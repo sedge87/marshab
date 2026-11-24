@@ -125,6 +125,7 @@ func sled_fitted() -> bool:
 func build_sled() -> bool:
 	if sled_built or not MHChapterOne.unpacked.has("radar_sled_frame"): return false
 	sled_built = true
+	MHChapterOne.parts.erase("radar_sled_fittings")   # (printed before the frame came in: they bolt on now)
 	MHAudio.sfx("suit_clamp", -4.0)
 	MHNotices.post("valid", "The survey sled", "The electronics box on its frame and the skid shoes on. It waits at the EVA station: set GAR-Y's hitch to it there.", "log")
 	get_tree().call_group("eva_station", "refresh")
@@ -136,6 +137,7 @@ func _process(delta: float) -> void:
 	_check -= delta
 	if _check > 0.0 or world == null: return
 	_check = .4
+	if not sled_built and MHChapterOne.parts.has("radar_sled_fittings") and MHChapterOne.unpacked.has("radar_sled_frame"): build_sled()
 	var outside := _outside()
 	# Out through the airlock: what the station set goes on GAR-Y.
 	if outside and not _was_outside and pending():

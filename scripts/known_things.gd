@@ -322,7 +322,8 @@ func compass_markers(from_world: Vector3) -> Array:
 		if not "you" in (entry.who as Array) or not COMPASS_KINDS.has(str(entry.kind)) or bool(entry.get("done", false)): continue
 		var offset: Vector2 = (entry.at as Vector2) - here
 		var distance := offset.length()
-		if distance > float(COMPASS_KINDS[str(entry.kind)]) or distance < 4.0: continue
+		# The one you're tracking shows at any distance (24 Nov: it vanished past its kind's range).
+		if (distance > float(COMPASS_KINDS[str(entry.kind)]) and str(id) != tracked) or distance < 4.0: continue
 		var colour := MHStyle.accent if str(entry.kind) in ["pin", "left", "vehicle"] else (MHStyle.WARN if str(entry.kind) == "find" else (Color("#8CC3CB") if str(entry.kind) == "marker" else MHStyle.INK_100))
 		out.append({"bearing": wrapf(rad_to_deg(atan2(offset.x, -offset.y)), 0.0, 360.0), "label": str(entry.name), "distance": distance, "colour": colour, "kind": str(entry.kind), "tracked": str(id) == tracked})
 	return out

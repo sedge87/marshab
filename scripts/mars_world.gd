@@ -1381,7 +1381,7 @@ func _unpause() -> void:
 	get_tree().paused = false
 	MHAudio.muffle(false)
 	MHAudio.pause_voice(false)
-	var needs_cursor := builder.build_mode or (interior_builder != null and interior_builder.wants_cursor())
+	var needs_cursor: bool = builder.build_mode or (interior_builder != null and interior_builder.wants_cursor()) or (surface_builder != null and surface_builder.wants_cursor())
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if needs_cursor else Input.MOUSE_MODE_CAPTURED
 
 # ---------- saving (scripts/saves.gd) ----------

@@ -319,6 +319,25 @@ func _chunk_three(days: Node, radio: Node, player: Node3D, gary: Node3D, core_ce
 	check(head == null or not bool(gary._in_fitting(head)), "GAR-Y's head is the radar head's")
 	check(days.done("sled_fitted"), "the sled on GAR-Y outside didn't count")
 	check(await _heard(radio, "s3_sled_out", 90.0), "the sled going out got no reaction")
+	# 24 Nov playtest: B outside has the same build bar as inside.
+	var outdoor: Node = world.surface_builder
+	world.builder.open_outdoor_build()
+	await wait(1.0)
+	check(bool(outdoor.active) and outdoor._bar != null and outdoor._cards.get_child_count() > 0, "B outside didn't open a build bar with cards")
+	if bool(outdoor.active):
+		var first := str(outdoor._tab)
+		var e_key := InputEventKey.new()
+		e_key.keycode = KEY_E
+		e_key.pressed = true
+		outdoor._unhandled_input(e_key)
+		check(str(outdoor._tab) != first, "E didn't move the outdoor bar to the next tab")
+		var one := InputEventKey.new()
+		one.keycode = KEY_1
+		one.pressed = true
+		outdoor._unhandled_input(one)
+		check(str(outdoor.selected_id) == str(outdoor._ids_in(outdoor._tab)[0]), "1 didn't pick the tab's first card")
+		outdoor.exit()
+		check(not bool(outdoor.active), "the outdoor bar didn't close")
 	# The effects case on the plain, the bear inside.
 	check(not is_inf(chunk.case_at.x), "no effects case on the plain")
 	var cases := root.get_tree().get_nodes_in_group("effects_case")

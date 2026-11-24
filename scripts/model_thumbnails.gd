@@ -105,6 +105,8 @@ func _bake(id: String) -> Texture2D:
 ## The item's model scene (without its interaction behaviour running).
 static func instantiate_model(id: String) -> Node3D:
 	var path := str(EquipmentCatalog.get_entry(id).get("asset_scene", ""))
+	# Outdoor props (BuildController.SURFACE_EQUIPMENT) aren't all in the catalogue.
+	if path.is_empty(): path = str((BuildController.SURFACE_EQUIPMENT.get(id, {}) as Dictionary).get("asset", ""))
 	if path.is_empty() or not ResourceLoader.exists(path): return null
 	var scene := load(path) as PackedScene
 	if scene == null: return null

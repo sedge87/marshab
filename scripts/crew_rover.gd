@@ -121,6 +121,11 @@ const CAB_LIFE_PER_H := 1.2     # battery % an hour while you're aboard
 const CAB_STALE_HOURS := 3.5    # no power: fresh to unbreathable in this long
 const CAB_MAKE_PER_H := 60.0    # cab air % an hour the core can make back
 const SUIT_O2_COST := .4        # battery % per hour of suit oxygen made
+## 24 Nov playtest: the open buggy carries one small oxygen bottle for an
+## emergency: about 30 minutes of suit air, given only when your suit is low
+## (G beside it), refilled when it charges at the lander, a base or a Garage.
+const SPARE_AIR_H := .5
+const SPARE_AIR_BELOW := .3      # your suit's air share below which the bottle opens
 ## Hull (%): hard knocks short of a crash, quakes and storms. Below
 ## HULL_LEAK_AT a seam leaks; the lower, the faster.
 const HULL_KNOCK_FROM := 2.6    # m/s into something solid starts denting
@@ -165,6 +170,7 @@ var speed := 0.0
 var steer := 0.0
 var battery := 100.0
 var reserve := 100.0
+var spare_air := SPARE_AIR_H    # the buggy's emergency bottle, hours of suit air
 var o2 := 100.0                 # cab air, % fresh (made from the battery)
 var hull := 100.0               # cab hull integrity, %
 var water_l := WATER_L
@@ -246,6 +252,22 @@ var _safe := Vector3.INF        # the last spot it sat level on firm ground (sav
 var _safe_clock := 0.0
 var _tipped := 0.0
 var _tow_hour := -1.0
+## 24 Nov playtest: a wreck you leave out there doesn't sit for ever. After
+## LEFT_HOURS of game time with you far off, GAR-Y goes and tows it home
+## (to the Garage, or beside the lander or your base if there's none).
+const LEFT_HOURS := 6.0
+## 24 Nov: the field repair kit (docs/vehicle-recovery.md). Each vehicle
+## carries one: on a crash with no spares kits, it splints the damage so it
+## limps home at LIMP_SHARE of its top speed. Fixed for good with spares kits
+## (G beside it) or at a Garage; a new kit is packed whenever it charges at
+## home. The kit's model is a PLACEHOLDER (a plain case strapped on).
+const LIMP_SHARE := .4
+var limping := false
+var repair_kits := 1
+var _splint: Node3D
+const LEFT_AWAY_M := 150.0
+var _left_hours := 0.0
+var _left_hour := -1.0
 var _rear_m := 3.4              # body centre to the rear airlock face
 var _cabin: Node                # the HabRover's walk-in cabin (scripts/vehicle_cabin.gd)
 var _boarding := false          # the camera is moving you in or out
@@ -442,6 +464,7 @@ func screen_state() -> Dictionary:
 		var r: Dictionary = suit.readout()
 		s["suit_minutes"] = float(r.o2_hours) * 60.0
 		s["suit_full_minutes"] = float(suit.o2_hours()) * 60.0
+	if kind == "buggy": s["spare_air_minutes"] = spare_air * 60.0
 	if sealed():
 		s["cab_live"] = SUIT.active()
 		s["cab_o2"] = o2
@@ -578,7 +601,7 @@ func use_cab_part(what: String) -> bool:
 		lead = not lead
 		MHAudio.sfx("place", -6.0)
 		_cab_move(what, lead)
-		_note(label(), "The charge lead clicks into your suit: the buggy's battery is charging it. It carries no air." if lead else "Lead unplugged.")
+		_note(label(), "The charge lead clicks into your suit: the buggy's battery is charging it. (Its one oxygen bottle is for emergencies: G beside it when your air is low.)" if lead else "Lead unplugged.")
 		return true
 	if not bool(_cab_open.get(what, false)):
 		_cab_move(what, true)
@@ -722,7 +745,11 @@ func interaction_prompt() -> Dictionary:
 	if kind == "rover" and hull < 100.0: head += " · hull %d%%" % roundi(hull)
 	if bogged: return {"label": head + " · BOGGED", "primary": "Drive", "tertiary": "Dig it out (%ds)" % roundi(DIG_SECONDS - _dig), "info": "About"}
 	var prompt := {"label": head, "primary": "Drive", "secondary": "Headlights off" if lights_on else "Headlights on", "info": "About"}
-	if leaking(): prompt["tertiary"] = "Patch the hull (patch kit)"
+	if limping:
+		prompt["label"] = head + " · LIMPING (%d%% speed)" % roundi(LIMP_SHARE * 100.0)
+		if _spares_enough(): prompt["tertiary"] = "Fix it properly (%d spares kit%s)" % [_crash_spares(), "" if _crash_spares() == 1 else "s"]
+	if prompt.has("tertiary"): pass
+	elif leaking(): prompt["tertiary"] = "Patch the hull (patch kit)"
 	elif kind == "rover" and wheels < 99.0 and MHChapterOne.stock.get("spares_kit", 0) > 0: prompt["tertiary"] = "Fix the wheels (spares kit, %d%%)" % roundi(wheels)
 	elif SUIT.active(): prompt["tertiary"] = "Top up suit" if sealed() else "Charge suit"
 	return prompt
@@ -794,6 +821,14 @@ func interact_secondary(_actor: Node = null) -> bool:
 ## G beside it: dig it out when bogged, fix worn wheels with a spares kit,
 ## or top your suit up (the buggy gives power only: it has no air).
 func interact_tertiary(_actor: Node = null) -> bool:
+	# A crash: G radios GAR-Y to tow it home (the Garage, or beside the base).
+	if wrecked and repair == "crash" and not driving:
+		_note(label(), _start_tow(_tow_home()) if tow.is_empty() else _tow_line() + ".")
+		return true
+	if limping and not driving and _spares_enough():
+		MHChapterOne.stock["spares_kit"] = int(MHChapterOne.stock.spares_kit) - _crash_spares()
+		_unsplint("Fixed for good: the splint's off and the bent parts swapped from the spares kits. Full speed again.")
+		return true
 	if wrecked or driving: return false
 	if bogged:
 		_dig_step()
@@ -813,9 +848,17 @@ func supply_suit(o2_hours: float, power_share: float) -> Vector2:
 	if sealed() and life_on():
 		give_o2 = clampf(o2_hours, 0.0, _power() / SUIT_O2_COST) if MHGame.simulation_on() else o2_hours
 		_draw(give_o2 * SUIT_O2_COST)
+	elif kind == "buggy" and bottle_opens():
+		give_o2 = minf(o2_hours, spare_air)
+		spare_air -= give_o2
 	var give_power := clampf(power_share, 0.0, battery / SUIT_POWER_COST)
 	battery -= give_power * SUIT_POWER_COST
 	return Vector2(give_o2, give_power)
+
+## The buggy's emergency bottle gives only when your suit's air is low.
+func bottle_opens() -> bool:
+	var suit := get_tree().get_first_node_in_group("suit")
+	return spare_air > .001 and suit != null and float(suit.o2) < SPARE_AIR_BELOW
 
 func interact_info(_actor: Node = null) -> bool:
 	_note(label(), about())
@@ -823,7 +866,7 @@ func interact_info(_actor: Node = null) -> bool:
 
 func about() -> String:
 	if kind == "buggy":
-		return "An open scout buggy: you stay suited and breathe your own air. About 2 km to a charge (5 m/s), then a short reserve. It charges fast at a Garage, slowly parked by the lander or a base's core, and a little from its solar panel by day. G beside it charges your suit from its battery. W/S drive, A/D steer, Space brake, C cruise, F lights, V cockpit or chase view, R free it if it's wedged, E get out."
+		return "An open scout buggy: you stay suited and breathe your own air. About 2 km to a charge (5 m/s), then a short reserve. It charges fast at a Garage, slowly parked by the lander or a base's core, and a little from its solar panel by day. G beside it charges your suit from its battery, and if your air is low it opens its one emergency oxygen bottle (about 30 minutes; a full one at home). W/S drive, A/D steer, Space brake, C cruise, F lights, V cockpit or chase view, R free it if it's wedged, E get out."
 	return "The HabRover: a sealed cabin whose life support runs off its batteries (hull %d%%), with water and food, and about 6 km to a charge at 3 m/s. Parked, Z sleeps and X eats and drinks; your suit tops up from it. It bogs on sand and ripples (dig out, or lay a traction mat with L), and sharp boulders and platy lava wear its wheels (spares kits, or the Garage's wheel bench). Add-ons are fitted at a Garage: dune wheels and traction mats. A Garage charges it fast, mends the hull and restocks its water and food; a patch kit seals a leak in the field." % roundi(hull)
 
 func _note(title: String, text: String) -> void:
@@ -851,7 +894,9 @@ func _wreck_prompt() -> Dictionary:
 		"parts": return {"label": what + " · drive train and seals damaged", "primary": "Repair it (%d spares kits, %s)" % [ROVER_FIX.spares, MHMaterials.cost_line(ROVER_FIX.cost).trim_prefix("0 kg · ")], "info": "About"}
 		"crash":
 			if not tow.is_empty(): return {"label": what + " · " + _tow_line(), "info": "About"}
-			var prompt := {"label": what + " · " + _crash_text(), "primary": "Fix it (%d spares kit%s, %d in store)" % [_crash_spares(), "" if _crash_spares() == 1 else "s", int(MHChapterOne.stock.get("spares_kit", 0))], "info": "About"}
+			var fix := "Fix it (%d spares kit%s, %d in store)" % [_crash_spares(), "" if _crash_spares() == 1 else "s", int(MHChapterOne.stock.get("spares_kit", 0))]
+			if not _spares_enough() and repair_kits > 0: fix = "Splint it with the field repair kit (it limps home)"
+			var prompt := {"label": what + " · " + _crash_text(), "primary": fix, "tertiary": "Radio GAR-Y for a tow", "info": "About"}
 			if sealed(): prompt["secondary"] = "Get in (the cabin still holds air)"
 			return prompt
 	return {"label": what}
@@ -862,8 +907,9 @@ func _work_on_wreck() -> bool:
 			if not tow.is_empty():
 				_note(label(), _tow_line())
 				return false
-			if int(MHChapterOne.stock.get("spares_kit", 0)) < _crash_spares():
-				_refuse("You need %d spares kit%s (the Print Shop prints them) to fix it. Or recall it from a Garage: GAR-Y tows it home, about a sol per 3 km." % [_crash_spares(), "" if _crash_spares() == 1 else "s"])
+			if not _spares_enough():
+				if repair_kits > 0: return _splint_it()
+				_refuse("No spares kits, and its field repair kit is used. G: radio GAR-Y to tow it home (the Garage, or beside your base). Or leave it: GAR-Y fetches it before long.")
 				return false
 			MHChapterOne.stock["spares_kit"] = int(MHChapterOne.stock.spares_kit) - _crash_spares()
 			crash = ""
@@ -912,6 +958,46 @@ func _work_on_wreck() -> bool:
 func _crash_spares() -> int:
 	return int(CRASH_SPARES.get(kind, 1))
 
+func _spares_enough() -> bool:
+	return int(MHChapterOne.stock.get("spares_kit", 0)) >= _crash_spares()
+
+## The field repair kit: clamps, straps and a brace. Driveable, slowly.
+func _splint_it() -> bool:
+	repair_kits -= 1
+	crash = ""
+	limping = true
+	_fixed(maxf(battery, 10.0))
+	_show_splint()
+	MHAudio.sfx("suit_clamp", -4.0)
+	_note(label(), "Splinted with the field repair kit: it drives, but only at %d%% speed. Fix it properly with %d spares kit%s (G beside it), or at a Garage." % [roundi(LIMP_SHARE * 100.0), _crash_spares(), "" if _crash_spares() == 1 else "s"])
+	return true
+
+## Limping no more: spares kits or a Garage fixed it for good.
+func _unsplint(why: String) -> void:
+	limping = false
+	_show_splint()
+	_note(label(), why)
+
+## PLACEHOLDER model: a plain orange case strapped by the front wheel.
+func _show_splint() -> void:
+	if limping and _splint == null and _model != null:
+		var mesh := MeshInstance3D.new()
+		mesh.name = "FieldRepairKit_PLACEHOLDER"
+		var box := BoxMesh.new()
+		box.size = Vector3(.45, .28, .3)
+		mesh.mesh = box
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("#D9762B")
+		mat.roughness = .6
+		mesh.material_override = mat
+		mesh.set_meta("placeholder", "field_repair_kit")
+		_model.add_child(mesh)
+		mesh.position = Vector3(-.9, .55, -1.2)
+		_splint = mesh
+	elif not limping and _splint != null:
+		_splint.queue_free()
+		_splint = null
+
 func _crash_text() -> String:
 	match crash:
 		"hit": return "a wheel and the steering bent in a hard hit"
@@ -932,7 +1018,7 @@ func _wreck_here(why: String, drop := 0.0) -> void:
 	MHAudio.sfx("land", 0.0)
 	var world := get_tree().get_first_node_in_group("habitat_world")
 	if world != null and world.has_method("_mark_wreck"): world._mark_wreck(kind, global_position, "%s (wrecked)" % label())
-	var line := "The %s is wrecked: %s. Fix it here with %d spares kit%s, or recall it from a Garage and GAR-Y tows it home." % [label().to_lower(), _crash_text(), _crash_spares(), "" if _crash_spares() == 1 else "s"]
+	var line := "The %s is wrecked: %s. Fix it here with %d spares kit%s or splint it with its field repair kit, or radio GAR-Y (G beside it) to tow it home." % [label().to_lower(), _crash_text(), _crash_spares(), "" if _crash_spares() == 1 else "s"]
 	if driving and not sealed():
 		_get_out(false)   # thrown clear of the open buggy; your suit takes it
 	elif driving:
@@ -968,7 +1054,7 @@ func _tow_line() -> String:
 ## Recalled while wrecked: GAR-Y tows it home, about a sol per 3 km.
 func _start_tow(home: Dictionary) -> String:
 	if not tow.is_empty(): return _tow_line() + "."
-	if home.is_empty(): return "It's wrecked, and there's no Garage for GAR-Y to tow it to. Fix it where it lies with spares."
+	if home.is_empty(): return "It's wrecked, and there's nowhere for GAR-Y to tow it to yet. Fix it where it lies."
 	var to := Vector3((home.centre as Vector2).x, float(home.get("y", global_position.y)), (home.centre as Vector2).y)
 	var metres := Vector2(global_position.x - to.x, global_position.z - to.z).length()
 	var out: Vector2 = home.out
@@ -979,6 +1065,7 @@ func _start_tow(home: Dictionary) -> String:
 ## The tow runs on game time (sleeping passes it too). Done: it's where it
 ## was taken, still wrecked, to be fixed with spares (a Garage is the easy place).
 func _tick_tow() -> void:
+	_tick_left()
 	if tow.is_empty(): return
 	var hour := MHGame.sol_hour
 	if _tow_hour < 0.0: _tow_hour = hour
@@ -994,6 +1081,46 @@ func _tick_tow() -> void:
 	var home := bool(tow.get("home", true))
 	tow = {}
 	_note(label(), ("GAR-Y has towed the %s home. It's still damaged: fix it with %d spares kit%s." if home else "GAR-Y has winched the %s back up on to firm ground. It's still damaged: fix it with %d spares kit%s.") % [label().to_lower(), _crash_spares(), "" if _crash_spares() == 1 else "s"])
+
+## Left wrecked too long, far from you: GAR-Y fetches it.
+func _tick_left() -> void:
+	var hour := MHGame.sol_hour
+	var passed := wrapf(hour - _left_hour, 0.0, 24.0) if _left_hour >= 0.0 else 0.0
+	_left_hour = hour
+	if not tow.is_empty() or repair != "crash" or driving or passed > 20.0:
+		_left_hours = 0.0
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var gary := get_tree().get_first_node_in_group("gar_y")
+	if player == null or gary == null or player.global_position.distance_to(global_position) < LEFT_AWAY_M or not gary_towing(get_tree()).is_empty():
+		return
+	_left_hours += passed
+	if _left_hours < LEFT_HOURS: return
+	_left_hours = 0.0
+	var home := _tow_home()
+	if home.is_empty(): return
+	var said := _start_tow(home)
+	if not tow.is_empty(): _note(label(), "You left the %s wrecked out there, so GAR-Y has gone to fetch it. %s" % [label().to_lower(), said.replace("GAR-Y's going out to tow it home: ", "Home in ").replace(" GAR-Y can't survey while it tows, but it always comes for you.", "")])
+
+## Where GAR-Y tows a wreck: the Garage, or else beside your base or the lander.
+func _tow_home() -> Dictionary:
+	var home := _home()
+	if not home.is_empty(): return home
+	var world := get_tree().get_first_node_in_group("habitat_world")
+	var anchor: Node3D = null
+	if world != null:
+		var module: Node = world.get("module_life")
+		if module != null and module.has_method("_centre") and not (module.zone() as Dictionary).is_empty():
+			var c: Vector3 = module._centre()
+			var out := Vector2(global_position.x - c.x, global_position.z - c.z).normalized()
+			if out == Vector2.ZERO: out = Vector2(0, 1)
+			var spot := Vector2(c.x, c.z) + out * 22.0
+			return {"centre": spot, "out": out, "y": c.y}
+		anchor = world.get("lander") as Node3D
+	if anchor == null: return {}
+	var out2 := Vector2(global_position.x - anchor.global_position.x, global_position.z - anchor.global_position.z).normalized()
+	if out2 == Vector2.ZERO: out2 = Vector2(0, 1)
+	return {"centre": Vector2(anchor.global_position.x, anchor.global_position.z) + out2 * 25.0, "out": out2, "y": anchor.global_position.y}
 
 ## Is GAR-Y busy towing anything? (companion_rover.gd won't survey then.)
 static func gary_towing(tree: SceneTree) -> String:
@@ -1662,6 +1789,7 @@ func top_speed() -> float:
 	elif reserve > 0.0: top = float(_spec.reserve_speed)
 	else: top = LIMP_SPEED if MHGame.sunlight_fraction > DAYLIGHT else 0.0
 	if kind == "rover": top *= (.45 if wheels < 15.0 else (.75 if wheels < 40.0 else 1.0))
+	if limping: top = minf(top, _max_speed * LIMP_SHARE)
 	return top
 
 func _drain_per_m() -> float:
@@ -1694,7 +1822,11 @@ func _battery(_delta: float, moved: float) -> void:
 			"base": add = BASE_PER_H
 			"solar": add = float(_spec.solar_per_h) * clampf(MHGame.sunlight_fraction, 0.0, 1.0)
 		battery = minf(100.0, battery + add * hours)
-		if _charging == "garage" or _charging == "base": reserve = minf(100.0, reserve + add * hours)
+		if _charging == "garage" or _charging == "base":
+			reserve = minf(100.0, reserve + add * hours)
+			spare_air = SPARE_AIR_H   # the bottle's swapped for a full one at home
+			repair_kits = 1           # and a fresh field repair kit packed
+			if limping and _charging == "garage": _unsplint("The Garage has fixed it for good: the splint's off. Full speed again.")
 		if sealed(): _cabin_air(hours)
 		else:
 			_lead_charge(hours)
@@ -1885,7 +2017,7 @@ func _port_exit() -> Vector3:
 ## tell the player.
 func recall() -> String:
 	var home := _home()
-	if wrecked and repair == "crash": return _start_tow(home)
+	if wrecked and repair == "crash": return _start_tow(_tow_home())
 	if wrecked: return "It's still a wreck where you found it."
 	if bogged: return "It's bogged down: someone has to dig it out or lay a mat first."
 	if home.is_empty(): return "There's no Garage to come home to."
@@ -2391,7 +2523,7 @@ func _update_hud() -> void:
 		var look := -_cam.global_transform.basis.z
 		_compass.heading = wrapf(rad_to_deg(atan2(look.x, -look.z)), 0.0, 360.0)
 		var hud := get_tree().get_first_node_in_group("explore_hud")
-		_compass.markers = hud.compass_markers() if hud != null and hud.has_method("compass_markers") else []
+		_compass.markers = hud.compass_markers(_compass.heading) if hud != null and hud.has_method("compass_markers") else []
 
 ## "HOME 240 m ↑": the way back to the Garage (or the lander), from where it faces.
 func _home_marker() -> String:
@@ -2414,15 +2546,16 @@ func _home_marker() -> String:
 # ---------- saving ----------
 
 func export_state() -> Dictionary:
-	return {"kind": kind, "position": global_position, "yaw": rotation.y, "battery": battery, "reserve": reserve, "o2": o2, "hull": hull, "lights": lights_on, "recalling": recalling, "radio": radio_on,
+	return {"kind": kind, "position": global_position, "yaw": rotation.y, "battery": battery, "reserve": reserve, "spare_air": spare_air, "o2": o2, "hull": hull, "lights": lights_on, "recalling": recalling, "radio": radio_on,
 		"water_l": water_l, "meals": meals, "wheels": wheels, "addons": addons, "mats": mats, "bogged": bogged, "slip": slip, "wrecked": wrecked, "repair": repair,
-		"trail": Array(trail), "stash": stash.duplicate(), "crash": crash, "tow": tow.duplicate(), "safe": _safe}
+		"trail": Array(trail), "stash": stash.duplicate(), "crash": crash, "tow": tow.duplicate(), "safe": _safe, "limping": limping, "repair_kits": repair_kits}
 
 func restore_state(state: Dictionary) -> void:
 	if state.has("position"): global_position = state.position as Vector3
 	rotation.y = float(state.get("yaw", rotation.y))
 	battery = float(state.get("battery", battery))
 	reserve = float(state.get("reserve", reserve))
+	spare_air = float(state.get("spare_air", SPARE_AIR_H))
 	o2 = float(state.get("o2", o2))
 	hull = float(state.get("hull", 100.0))
 	water_l = float(state.get("water_l", water_l))
@@ -2437,6 +2570,9 @@ func restore_state(state: Dictionary) -> void:
 	trail = PackedVector2Array(state.get("trail", []) as Array)
 	crash = str(state.get("crash", ""))
 	tow = (state.get("tow", {}) as Dictionary).duplicate()
+	limping = bool(state.get("limping", false))
+	repair_kits = int(state.get("repair_kits", 1))
+	_show_splint.call_deferred()
 	_safe = state.get("safe", Vector3.INF)
 	if state.get("stash") is Dictionary: stash = (state.stash as Dictionary).duplicate()
 	if wrecked: _model.rotation = Vector3(.05, 0, -.08)

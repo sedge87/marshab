@@ -318,7 +318,9 @@ func _free_tick() -> void:
 	_pin_print_shop()
 	MHChapterOne.hand_plan("beacon_connector")
 	if reached.has("bench_call"): MHChapterOne.hand_plan("wind_logger")
-	if MHChapterOne.unpacked.has("radar_sled_frame"): MHChapterOne.hand_plan("radar_sled_fittings")
+	# 24 Nov playtest: tied to opening pallet 6, the plan never showed for a
+	# player whose crate was still on GAR-Y's sled. Tamsin sent it on the walk home.
+	MHChapterOne.hand_plan("radar_sled_fittings")
 	if chunk3 != null: chunk3.place_case()
 	var radio: Node = world.get("radio")
 	if radio == null or bool(radio.on_air()): return

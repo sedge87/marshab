@@ -224,7 +224,7 @@ func _open_print_shop() -> void:
 	if int(world.get("opening_version")) >= 3:
 		MHChapterOne.unpacked["radar_sled_frame"] = true   # read by the sled's build (chunk 3)
 		_clear_away()
-		MHNotices.post("valid", "Pallet 6: the survey sled", "The deep-radar sled's frame and antenna, in the store. Its fittings want printing: Tamsin's plan is on your slate.", "log")
+		MHNotices.post("valid", "Pallet 6: the survey sled", "The deep-radar sled's frame and antenna go into the base's store, not into your hands: the frame waits on the EVA station (B, on the Unpacked tab, if it isn't up yet). Next, print its fittings at the Print Shop: Tamsin's plan is on your slate.", "log")
 		MHAudio.moment()
 		return
 	for id in ["fabricator", "regolith_intake"]:

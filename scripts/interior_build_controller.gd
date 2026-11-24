@@ -665,22 +665,24 @@ func _remove_target() -> void:
 	var hit := _raycast()
 	if hit.is_empty():
 		return
+	var before := builder.resources_snapshot()   # for what it gave back
 	var node := hit.get("collider") as Node
 	if node != null and node.has_meta("partition_index"):
 		builder.remove_partition(int(node.get_meta("partition_index")))
 		MHAudio.sfx("remove")
+		builder.removed_note("partition panel", before)
 		return
 	while node != null and not node.has_meta("interior_placement_id"):
 		node = node.get_parent()
 	if node != null:
-		builder.remove_free_interior_equipment(str(node.get_meta("interior_placement_id")))
+		_removed_item(builder.remove_free_interior_equipment(str(node.get_meta("interior_placement_id"))), before)
 		MHAudio.sfx("remove")
 		return
 	# Walk-over items (dust grates, mats) have no collision: aiming at the
 	# floor inside one picks it.
 	var flat := _walkover_at(hit.position)
 	if not flat.is_empty():
-		builder.remove_free_interior_equipment(flat)
+		_removed_item(builder.remove_free_interior_equipment(flat), before)
 		MHAudio.sfx("remove")
 		return
 	# Wall and roof upgrades (shielding, insulation).
@@ -688,12 +690,13 @@ func _remove_target() -> void:
 	if upgrade_index >= 0:
 		builder.remove_upgrade(upgrade_index)
 		MHAudio.sfx("remove")
+		builder.removed_note("wall upgrade", before)
 		return
 	# Thin wall-mounted items (a corridor light strip) are hard to hit: aiming
 	# at the wall right where one is picks it.
 	var mounted := _wall_item_at(hit.position)
 	if not mounted.is_empty():
-		builder.remove_free_interior_equipment(mounted)
+		_removed_item(builder.remove_free_interior_equipment(mounted), before)
 		MHAudio.sfx("remove")
 		return
 	# Interior doors: aim at the hatch or the wall right beside it to seal
@@ -702,11 +705,18 @@ func _remove_target() -> void:
 	if door_index >= 0:
 		builder.remove_interior_door(door_index)
 		MHAudio.sfx("remove")
+		builder.removed_note("door", before)
 		return
 	var window_index := builder.window_index_near(hit.position)
 	if window_index >= 0:
 		builder.remove_window(window_index)
 		MHAudio.sfx("remove")
+		builder.removed_note("window", before)
+
+func _removed_item(item: Dictionary, before: Dictionary) -> void:
+	if item.is_empty(): return
+	var id := str(item.get("id", ""))
+	builder.removed_note(str(EquipmentCatalog.get_entry(id).get("label", id)), before, id)
 
 ## The wall-mounted item nearest this point on a wall (within half its
 ## length, plus a little), or "".

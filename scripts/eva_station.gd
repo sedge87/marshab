@@ -59,7 +59,10 @@ func refresh() -> void:
 	for i in range(1, 7):
 		var kit := _model.find_child("Stow_Kit_%d" % i, true, false) as Node3D
 		if kit != null: kit.visible = i <= spares
-	var sled_here: bool = chunk != null and chunk.where("sled") == "station"
+	# 24 Nov playtest: the frame went "into the store" and couldn't be found.
+	# It sits on the rack from pallet 6 on, bare until its fittings are on.
+	var frame_only: bool = chunk != null and not bool(chunk.sled_built) and MHChapterOne.unpacked.has("radar_sled_frame")
+	var sled_here: bool = chunk != null and (chunk.where("sled") == "station" or frame_only)
 	if sled_here and _sled == null and ResourceLoader.exists(SLED):
 		var at := _model.find_child("Stow_Sled", true, false) as Node3D
 		_sled = (load(SLED) as PackedScene).instantiate() as Node3D
@@ -71,6 +74,7 @@ func interaction_prompt() -> Dictionary:
 	var chunk := _chunk()
 	var label := "EVA station"
 	if chunk != null and chunk.pending(): label += " · changes go on at the airlock"
+	elif chunk != null and not bool(chunk.sled_built) and MHChapterOne.unpacked.has("radar_sled_frame"): label += " · the survey sled's frame, waiting for its printed fittings"
 	return {"primary": "Get ready to go out", "label": label}
 
 func interact(_actor: Node = null) -> bool:

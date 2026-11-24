@@ -1,11 +1,24 @@
 class_name MHSurfaceBuildController
 extends Node
 const MHPlacementGhost := preload("res://scripts/placement_ghost.gd")
+const ModelThumbnails := preload("res://scripts/model_thumbnails.gd")
+const MODEL_PREVIEW := preload("res://scripts/model_preview.gd")
 
 ## First-person free placement for non-structural outdoor props.  This does
 ## not alter the plan-grid reactor, ice extractor, habitat shell or airlocks.
+## 24 Nov playtest: the same build bar as inside (scripts/interior_build_
+## controller.gd): picture cards in tabs along the bottom, Q / E for tabs,
+## 1-9 to pick, Tab frees the cursor, a turning preview on the right and the
+## fit-or-not tag under the crosshair. (It was Q / E cycling one prop at a time.)
 
 const BUILD_RANGE := 7.5
+## The bar's tabs. Props not listed here go on the first tab.
+const TABS := [
+	{"id": "cargo", "label": "Cargo", "icon": "package", "ids": ["cargo_crate_small", "cargo_crate_large", "equipment_pallet", "exterior_workbench"]},
+	{"id": "lights", "label": "Lights", "icon": "lightbulb", "ids": ["high_light_post", "portable_work_light", "solar_floodlight", "path_beacon"]},
+	{"id": "masts", "label": "Masts", "icon": "satellite", "ids": ["comms_antenna", "camera_mast"]},
+	{"id": "safety", "label": "Safety", "icon": "shield", "ids": ["safety_barrier", "hazard_bollard"]},
+]
 
 var builder: BuildController
 var player: CharacterBody3D
@@ -20,9 +33,23 @@ var preview: Node3D
 var _hit := {}
 var _valid_reason := "Look at outdoor ground"
 var _hud: CanvasLayer
-var _selection: Label
-var _status: Label
 var _valid_visual := true
+var _tab := "cargo"
+var _selector_open := false
+var _remove_mode := false
+var _bar: PanelContainer
+var _tabs_row: HBoxContainer
+var _cards: HBoxContainer
+var _details: PanelContainer
+var _preview_3d: SubViewportContainer
+var _details_group: Label
+var _details_title: Label
+var _details_text: Label
+var _tag: PanelContainer
+var _tag_label: Label
+var _tag_icon: TextureRect
+var _was_minimal := false
+var _key_state := ""
 
 func setup(target_player: CharacterBody3D, target_builder: BuildController) -> void:
 	player = target_player
@@ -33,11 +60,16 @@ func enter(id: String) -> void:
 		return
 	active = true
 	selected_id = id
+	_tab = _tab_of(id)
 	rotation_offset = 0.0
+	_remove_mode = false
 	player.set_meta("surface_build_active", true)
+	var explore := get_tree().get_first_node_in_group("explore_hud")
+	if explore != null:
+		_was_minimal = bool(explore.get("_minimal"))
+		explore.call("set_minimal", true)   # a clean screen while building, as inside
 	_build_hud()
-	get_tree().call_group("explore_hud", "set_key_strip", [[["LMB"], "Place", "accent"], [["Q", "E"], "Pick"], [["R"], "Turn"], [["Shift"], "Hold: snap"], [["X"], "Remove what you aim at"], [["B"], "Done"]])
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_set_selector_open(true)   # choosing comes first, as inside
 	MHAudio.sfx("mode_build", -2.0, 0.0)
 	MHAudio.build_layer(true)
 	_refresh_preview(true)
@@ -47,13 +79,18 @@ func exit() -> void:
 		return
 	active = false
 	player.set_meta("surface_build_active", false)
+	_key_state = ""
 	get_tree().call_group("explore_hud", "set_key_strip", [])
+	var explore := get_tree().get_first_node_in_group("explore_hud")
+	if explore != null and not _was_minimal: explore.call("set_minimal", false)
 	if preview != null:
 		preview.queue_free()
 		preview = null
 	if _hud != null:
 		_hud.queue_free()
 		_hud = null
+		_tag = null
+		_tabs_row = null
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	MHAudio.sfx("mode_explore", -2.0, 0.0)
 	MHAudio.build_layer(false)
@@ -71,33 +108,94 @@ func _unhandled_input(event: InputEvent) -> void:
 			_refresh_preview(true)
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode == KEY_X or event.keycode == KEY_DELETE:
-			_remove_target()
+		if event.keycode == KEY_TAB:
+			_set_selector_open(not _selector_open)
 			get_viewport().set_input_as_handled()
 			return
-		# 23 Nov: B outside opens this straight from Explore, so Q and E pick
-		# the prop here instead of in the Site plan's catalogue.
+		if event.keycode == KEY_X or event.keycode == KEY_DELETE:
+			_remove_mode = not _remove_mode
+			if _remove_mode: _set_selector_open(false)
+			_render_bar()
+			_refresh_preview(true)
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == KEY_Q or event.keycode == KEY_E:
-			_cycle(-1 if event.keycode == KEY_Q else 1)
+			var tabs := _tab_ids()
+			var index := maxi(0, tabs.find(_tab))
+			_select_tab(str(tabs[wrapi(index + (1 if event.keycode == KEY_E else -1), 0, tabs.size())]))
+			get_viewport().set_input_as_handled()
+			return
+		# Only the number keys 1-9 pick cards, as inside.
+		var number := int(event.keycode) - int(KEY_1)
+		var shown := _ids_in(_tab)
+		if event.keycode >= KEY_1 and event.keycode <= KEY_9 and not event.ctrl_pressed and number < shown.size():
+			_pick(str(shown[number]))
 			get_viewport().set_input_as_handled()
 			return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			_place_preview()
+			if _selector_open:
+				if _pointer_over_bar(): return   # the cards take their own clicks
+				_set_selector_open(false)
+			if _remove_mode: _remove_target()
+			else: _place_preview()
 			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			rotation_offset = wrapf(rotation_offset + (PI / 24.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -PI / 24.0), -PI, PI)
 			_refresh_preview(true)
 
+# ---------- what's on the bar ----------
+
 func _ids() -> Array:
 	return builder.SURFACE_EQUIPMENT.keys()
 
-func _cycle(step: int) -> void:
-	var ids := _ids()
-	if ids.is_empty(): return
-	selected_id = str(ids[wrapi(ids.find(selected_id) + step, 0, ids.size())])
+func _tab_ids() -> Array:
+	return TABS.map(func(t): return str(t.id))
+
+func _tab_of(id: String) -> String:
+	for tab in TABS:
+		if (tab.ids as Array).has(id): return str(tab.id)
+	return str(TABS[0].id)
+
+## The props on a tab (unlisted ones go on the first).
+func _ids_in(tab_id: String) -> Array:
+	return _ids().filter(func(id): return _tab_of(str(id)) == tab_id)
+
+func _select_tab(tab_id: String) -> void:
+	_tab = tab_id
+	var ids := _ids_in(tab_id)
+	if not ids.is_empty() and not ids.has(selected_id): selected_id = str(ids[0])
+	_remove_mode = false
+	rotation_offset = 0.0
 	MHAudio.sfx("ui_click", -6.0)
+	_render_bar()
 	_refresh_preview(true)
+
+func _pick(id: String) -> void:
+	selected_id = id
+	_tab = _tab_of(id)
+	_remove_mode = false
+	rotation_offset = 0.0
+	MHAudio.sfx("ui_click", -6.0)
+	_set_selector_open(false)
+	_render_bar()
+	_refresh_preview(true)
+
+## The bar's always on screen; open frees the cursor to click its cards (Tab).
+## Clicking the scene places the prop and captures the mouse again.
+func _set_selector_open(open: bool) -> void:
+	_selector_open = open
+	if active: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	_update_hud()
+
+## The cards need a free cursor (back from the pause screen).
+func wants_cursor() -> bool:
+	return active and _selector_open
+
+func _pointer_over_bar() -> bool:
+	return _bar != null and _bar.visible and _bar.get_global_rect().has_point(get_viewport().get_mouse_position())
+
+# ---------- placing ----------
 
 func _process(delta: float) -> void:
 	if active:
@@ -126,6 +224,11 @@ func _raycast() -> Dictionary:
 
 func _refresh_preview(force_rebuild: bool) -> void:
 	_hit = _raycast()
+	if _remove_mode:
+		if preview != null: preview.visible = false
+		_valid_reason = ""
+		_update_hud()
+		return
 	if _hit.is_empty() or float((_hit.get("normal", Vector3.UP) as Vector3).y) < .72:
 		_valid_reason = "Look at level outdoor ground"
 		if preview != null: preview.visible = false
@@ -208,32 +311,216 @@ func _remove_target() -> void:
 	var node := hit.get("collider") as Node if not hit.is_empty() else null
 	while node != null and not node.has_meta("surface_placement_id"):
 		node = node.get_parent()
+	var before := builder.resources_snapshot()   # for what it gave back
+	var id := ""
+	if node != null:
+		for item in builder.placed_surface:
+			if str(item.get("placement_id", "")) == str(node.get_meta("surface_placement_id")): id = str(item.get("id", ""))
 	if node != null and builder.remove_surface_equipment(str(node.get_meta("surface_placement_id"))):
 		MHAudio.sfx("remove")
+		builder.removed_note(str(builder.surface_entry(id).get("label", id)), before, id)
+	else:
+		MHAudio.sfx("invalid")
+
+# ---------- the build bar (as inside) ----------
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	_hud.layer = 25
 	add_child(_hud)
-	var panel := PanelContainer.new()
-	panel.anchor_left = 1.0; panel.anchor_right = 1.0; panel.anchor_top = 1.0; panel.anchor_bottom = 1.0
-	panel.offset_left = -392; panel.offset_right = -32; panel.offset_top = -246; panel.offset_bottom = -92
-	panel.add_theme_stylebox_override("panel", MHStyle.box(MHStyle.SURFACE_HUD_STRONG, MHStyle.BORDER_SUBTLE, MHStyle.RADIUS_MD, 1, Vector4(16, 16, 16, 16)))
-	_hud.add_child(panel)
-	var column := MHStyle.vbox(7)
-	panel.add_child(column)
-	column.add_child(MHStyle.eyebrow("Surface equipment", MHStyle.accent, 11))
-	_selection = MHStyle.title("", 19)
-	column.add_child(_selection)
-	_status = MHStyle.body("", 13, MHStyle.TEXT_SECONDARY)
-	column.add_child(_status)
-	column.add_child(MHStyle.mono("Wheel also turns · keys below", 11, MHStyle.TEXT_MUTED))
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = MHStyle.theme()
+	_hud.add_child(root)
+	root.add_child(_build_tag())
+	root.add_child(_build_details())
+	root.add_child(_build_bar())
+	_render_bar()
+	_update_hud()
+
+## Under the crosshair: fits here, or why not.
+func _build_tag() -> Control:
+	var band := CenterContainer.new()
+	band.anchor_top = .5
+	band.anchor_bottom = .5
+	band.anchor_right = 1.0
+	band.offset_top = 44
+	band.offset_bottom = 92
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag = PanelContainer.new()
+	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := MHStyle.hbox(8)
+	_tag_icon = TextureRect.new()
+	_tag_icon.custom_minimum_size = Vector2(18, 18)
+	_tag_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tag_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(_tag_icon)
+	_tag_label = MHStyle.mono("", 13, MHStyle.TEXT_PRIMARY, 600)
+	row.add_child(_tag_label)
+	_tag.add_child(row)
+	band.add_child(_tag)
+	return band
+
+## Right: the selected prop turning in 3D, and what it is.
+func _build_details() -> PanelContainer:
+	_details = PanelContainer.new()
+	_details.anchor_left = 1.0
+	_details.anchor_right = 1.0
+	_details.anchor_top = .5
+	_details.anchor_bottom = .5
+	_details.offset_left = -470
+	_details.offset_right = -48
+	_details.offset_top = -380
+	_details.offset_bottom = -380   # grows to fit its content
+	_details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_details.add_theme_stylebox_override("panel", MHStyle.box(MHStyle.SURFACE_HUD, MHStyle.BORDER_SUBTLE, 8, 1, Vector4(18, 18, 18, 18)))
+	MHStyle.add_rail(_details, 28)
+	var column := MHStyle.vbox(8)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_details.add_child(column)
+	var stage := PanelContainer.new()
+	stage.custom_minimum_size = Vector2(0, 230)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_theme_stylebox_override("panel", MHStyle.box(Color(1, 1, 1, .035), Color(0, 0, 0, 0), 6, 0))
+	_preview_3d = MODEL_PREVIEW.new()
+	stage.add_child(_preview_3d)
+	column.add_child(stage)
+	_details_group = MHStyle.eyebrow("", MHStyle.accent, 12)
+	column.add_child(_details_group)
+	_details_title = MHStyle.title("", 26)
+	column.add_child(_details_title)
+	_details_text = MHStyle.body("", 15, MHStyle.TEXT_SECONDARY)
+	_details_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_details_text.max_lines_visible = 4
+	column.add_child(_details_text)
+	return _details
+
+## Bottom: the tabs, then a row of picture cards.
+func _build_bar() -> PanelContainer:
+	_bar = PanelContainer.new()
+	_bar.anchor_left = 0.0
+	_bar.anchor_right = 1.0
+	_bar.anchor_top = 1.0
+	_bar.anchor_bottom = 1.0
+	_bar.offset_left = 48
+	_bar.offset_right = -48
+	_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_bar.offset_top = -330
+	_bar.offset_bottom = -92
+	_bar.add_theme_stylebox_override("panel", MHStyle.box(MHStyle.SURFACE_HUD_STRONG, MHStyle.BORDER_SUBTLE, 8, 1, Vector4(18, 16, 18, 16)))
+	MHStyle.add_rail(_bar, 28)
+	var column := MHStyle.vbox(12)
+	_bar.add_child(column)
+	var head := MHStyle.hbox(8)
+	_tabs_row = MHStyle.hbox(6)
+	head.add_child(_tabs_row)
+	head.add_child(MHStyle.spacer())
+	var context := MHStyle.mono("OUTSIDE · GEAR ON THE GROUND", 12, MHStyle.TEXT_MUTED)
+	context.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(context)
+	column.add_child(head)
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, 180)
+	MHStyle.chunky_hscroll(scroll)
+	column.add_child(scroll)
+	_cards = HBoxContainer.new()
+	_cards.add_theme_constant_override("separation", 10)
+	scroll.add_child(_cards)
+	return _bar
+
+func _render_bar() -> void:
+	if _tabs_row == null: return
+	for child in _tabs_row.get_children(): child.queue_free()
+	for tab in TABS:
+		var selected: bool = str(tab.id) == _tab
+		var b := Button.new()
+		b.text = ("  " + str(tab.label)) if selected else ""
+		b.tooltip_text = str(tab.label)
+		b.icon = MHIcons.texture(str(tab.icon), 18)
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0 if selected else 44, 40)
+		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_color_override("font_color", MHStyle.TEXT_PRIMARY)
+		var pad := Vector4(14, 6, 16, 6) if selected else Vector4(12, 6, 12, 6)
+		b.add_theme_stylebox_override("normal", MHStyle.box(MHStyle.tint(MHStyle.accent, .22) if selected else MHStyle.SURFACE_CONTROL, MHStyle.accent if selected else MHStyle.BORDER_SUBTLE, 6, 1, pad))
+		b.add_theme_stylebox_override("hover", MHStyle.box(MHStyle.SURFACE_CONTROL_HOVER, MHStyle.BORDER_STRONG, 6, 1, pad))
+		b.add_theme_stylebox_override("pressed", b.get_theme_stylebox("normal"))
+		b.pressed.connect(_select_tab.bind(str(tab.id)))
+		_tabs_row.add_child(b)
+	for child in _cards.get_children(): child.queue_free()
+	var index := 0
+	for id in _ids_in(_tab):
+		index += 1
+		_cards.add_child(_card(str(id), index))
+
+## One picture card: the model's thumbnail, its number key and name.
+func _card(id: String, index: int) -> Button:
+	var entry := builder.surface_entry(id)
+	var selected := id == selected_id and not _remove_mode
+	var card := Button.new()
+	card.custom_minimum_size = Vector2(186, 164)
+	card.focus_mode = Control.FOCUS_NONE
+	card.add_theme_stylebox_override("normal", MHStyle.box(MHStyle.tint(MHStyle.accent, .16) if selected else MHStyle.SURFACE_CONTROL, MHStyle.accent if selected else MHStyle.BORDER_SUBTLE, 8, 2 if selected else 1, Vector4(8, 8, 8, 8)))
+	card.add_theme_stylebox_override("hover", MHStyle.box(MHStyle.SURFACE_CONTROL_HOVER, MHStyle.accent if selected else MHStyle.BORDER_STRONG, 8, 2 if selected else 1, Vector4(8, 8, 8, 8)))
+	card.add_theme_stylebox_override("pressed", card.get_theme_stylebox("hover"))
+	var column := MHStyle.vbox(4)
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.offset_left = 8
+	column.offset_top = 8
+	column.offset_right = -8
+	column.offset_bottom = -8
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var picture := TextureRect.new()
+	picture.custom_minimum_size = Vector2(170, 104)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.texture = MHIcons.texture(str(entry.get("icon", "package")), 48)
+	picture.modulate = Color(1, 1, 1, .35)
+	var picture_ref: WeakRef = weakref(picture)   # the card may be rebuilt before its picture is ready
+	ModelThumbnails.request(get_tree(), id, func(texture: Texture2D) -> void:
+		var shown := picture_ref.get_ref() as TextureRect
+		if shown != null and texture != null:
+			shown.texture = texture
+			shown.modulate = Color.WHITE)
+	column.add_child(picture)
+	var title := MHStyle.label(str(entry.get("label", id)), 14, MHStyle.TEXT_PRIMARY, 600)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	column.add_child(title)
+	column.add_child(MHStyle.mono("%d  ·  %s" % [index, "STACKS" if bool(entry.get("stackable", false)) else "ON THE GROUND"], 11, MHStyle.TEXT_MUTED))
+	card.add_child(column)
+	card.pressed.connect(_pick.bind(id))
+	return card
 
 func _update_hud() -> void:
-	if _selection == null: return
+	if _tag == null: return
+	var ok := _valid_reason.is_empty()
+	var tone := MHStyle.WARN if _remove_mode else (MHStyle.VALID if ok else MHStyle.DANGER)
+	_tag_icon.texture = MHIcons.texture("trash-2" if _remove_mode else ("circle-check" if ok else "circle-x"), 18)
+	_tag_icon.modulate = tone
+	if _remove_mode: _tag_label.text = "AIM AT OUTDOOR GEAR   ·   LMB REMOVE   ·   X BACK TO PLACING"
+	elif ok: _tag_label.text = "FITS HERE   ·   LMB PLACE   ·   R TURN   ·   " + ("SNAPPING" if Input.is_key_pressed(KEY_SHIFT) else "HOLD SHIFT TO SNAP")
+	else: _tag_label.text = _valid_reason.to_upper()
+	_tag_label.add_theme_color_override("font_color", tone if not ok or _remove_mode else MHStyle.TEXT_PRIMARY)
+	_tag.add_theme_stylebox_override("panel", MHStyle.box(MHStyle.SURFACE_HUD_STRONG, tone, 20, 1, Vector4(14, 6, 16, 6)))
+	# The keys along the bottom, as inside.
+	var state := "remove" if _remove_mode else "place"
+	if state != _key_state:
+		_key_state = state
+		var rows: Array
+		if _remove_mode: rows = [[["LMB"], "Remove", "danger"], [["X"], "Back to placing"], [["Tab"], "Cursor"], [["B"], "Done"]]
+		else: rows = [[["LMB"], "Place", "accent"], [["R"], "Turn"], [["Shift"], "Hold: snap"], [["X"], "Remove"], [["Q", "E"], "Tabs"], [["1-9"], "Pick"], [["Tab"], "Cursor"], [["B"], "Done"]]
+		get_tree().call_group("explore_hud", "set_key_strip", rows)
+	# The details panel follows the selection.
 	var entry := builder.surface_entry(selected_id)
-	var ids := _ids()
-	_selection.text = "‹ Q   %s   E ›" % str(entry.get("label", selected_id)) if ids.size() > 1 else str(entry.get("label", selected_id))
-	_selection.tooltip_text = "%d of %d" % [ids.find(selected_id) + 1, ids.size()]
-	_status.text = "READY · free ground placement" if _valid_reason.is_empty() else _valid_reason
-	_status.add_theme_color_override("font_color", MHStyle.VALID if _valid_reason.is_empty() else MHStyle.DANGER)
+	var label := str(entry.get("label", selected_id))
+	if _details_title.text != label:
+		_preview_3d.show_item(selected_id)
+		for tab in TABS:
+			if str(tab.id) == _tab_of(selected_id): _details_group.text = "OUTDOOR · " + str(tab.label).to_upper()
+		_details_title.text = label
+		var stacks := " Crates stack on a pallet, a workbench or another crate." if bool(entry.get("stackable", false)) else ""
+		_details_text.text = str(EquipmentCatalog.get_entry(selected_id).get("description", "Outdoor gear: it stands on the ground round the base." + stacks))

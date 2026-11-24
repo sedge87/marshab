@@ -670,7 +670,7 @@ func load_on_sled(item: Node3D, gary: Node3D) -> void:
 	MHAudio.sfx("suit_clamp", -6.0)
 	gary.call("_say", "happy")
 	if gary.has_method("order"): gary.order("come")
-	MHNotices.post("info", "On GAR-Y's sled", "GAR-Y tows it now. At the lander, E on GAR-Y unloads it.", "log")
+	MHNotices.post("info", "On GAR-Y's sled", "GAR-Y tows it now. Home by the lander or your base, E on GAR-Y unloads it; then E on the crate opens it.", "log")
 
 ## 23 Nov playtest: the cargo comes off wherever you are (it only came off
 ## by the lander or a base, so the power module was stuck on the sled out at

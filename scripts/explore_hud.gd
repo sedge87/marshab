@@ -603,7 +603,7 @@ func _update_sol_clock() -> void:
 
 ## Landmarks and airlocks for a compass, from where you are (the rover's
 ## driving HUD shows them too).
-func compass_markers() -> Array:
+func compass_markers(heading := INF) -> Array:
 	var out: Array = []
 	_compass.show_distance = bool(MHGame.setting("compass_distance"))
 	if bool(MHGame.setting("compass_home")): _home_markers(out)
@@ -614,12 +614,15 @@ func compass_markers() -> Array:
 			var shown: Variant = MHGame.setting("compass_" + str(marker.kind) + "s")   # no setting yet (the drone's markers, A7): shown
 			if shown == null or bool(shown) or bool(marker.get("tracked", false)): out.append(marker)
 	# 21 Nov playtest: the strip was clogged. Home, the nearest airlock and the
-	# mark you're tracking always show; anything else only when it's near where
-	# you're facing (the Compass widget then merges any that overlap).
-	var heading := wrapf(rad_to_deg(-player.rotation.y), 0.0, 360.0)
+	# mark you're tracking always show; anything else when it's on the strip's
+	# visible span (the Compass widget then merges any that overlap). 24 Nov:
+	# a 35° window made marks pop in and out as you turned, and in a vehicle it
+	# went by your body's facing, not the vehicle's view: `heading` is the
+	# compass's own.
+	if is_inf(heading): heading = wrapf(rad_to_deg(-player.rotation.y), 0.0, 360.0)
 	return out.filter(func(m): return bool(m.get("always", false)) or bool(m.get("tracked", false)) or absf(wrapf(float(m.bearing) - heading, -180.0, 180.0)) <= FACING_SPREAD)
 
-const FACING_SPREAD := 35.0   # degrees either side of your heading where other marks show
+const FACING_SPREAD := 90.0   # degrees either side: the compass strip's whole span (MHWidgets.Compass.SPAN)
 
 func _home_markers(out: Array) -> void:
 	for landmark in get_tree().get_nodes_in_group("landmark"):

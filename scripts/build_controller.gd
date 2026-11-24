@@ -799,7 +799,7 @@ func _toggle() -> void:
 		player.velocity=Vector3.ZERO
 
 ## Version 3, B outside: outdoor props, placed in first person
-## (scripts/surface_build_controller.gd, which cycles them with Q and E).
+## (scripts/surface_build_controller.gd: the same build bar as inside).
 ## Never equipment: the power module, stakes and field kit are carried.
 func open_outdoor_build() -> void:
 	if SURFACE_EQUIPMENT.is_empty(): return
@@ -7341,6 +7341,29 @@ func _update_hologram_ui(cells: Array,reason: String, angled_mount: Dictionary =
 		var pill_width:=(hologram_pill.get_child(0) as Control).size.x if hologram_pill.get_child_count()>0 else 360.0
 		var right_edge:=ui.size.x-(504.0 if catalogue.visible else 136.0)
 		hologram_pill.position=Vector2(clampf(mouse.x+22,24,maxf(24.0,right_edge-pill_width)),clampf(mouse.y-64,24,ui.size.y))
+
+## 24 Nov playtest: removing something should say what it gave back.
+## Take resources_snapshot() before a removal, then removed_note() after it.
+func resources_snapshot() -> Dictionary:
+	return {"iron": MHMaterials.metal_kg, "salvage": MHMaterials.salvage_kg, "regolith": MHChapterOne.feedstock_kg, "cargo": total_cargo() if has_method("total_cargo") else 0}
+
+func removed_note(what: String, before: Dictionary, id := "") -> void:
+	if MHChapterOne.on():
+		MHChapterOne.settle(self)
+		MHChapterOne.settle_regolith(self)
+	var back: Array = []
+	for key in ["iron", "salvage", "regolith"]:
+		var gained := float(resources_snapshot()[key]) - float(before.get(key, 0.0))
+		if gained >= .5: back.append("+%s %s" % [MHStyle.kg(roundi(gained)), key])
+	var text := ""
+	if not back.is_empty(): text = ", ".join(back) + " returned to the store."
+	elif not MHChapterOne.on():
+		var cargo := int(before.get("cargo", 0)) - int(total_cargo()) if has_method("total_cargo") else 0
+		text = "+%s cargo returned." % MHStyle.kg(cargo) if cargo > 0 else "Nothing to refund."
+	elif not id.is_empty() and MHChapterOne.needs_stock(id) and MHChapterOne.available(id, self) > 0:
+		text = "Back on the build bar: ×%d ready to place again." % MHChapterOne.available(id, self)
+	else: text = "Nothing to refund: it cost nothing to place."
+	_flash_notice("valid", "Removed: " + what, text)
 
 func _flash_notice(tone: String,heading: String,text: String,play_sound := true) -> void:
 	if notice_column==null: return

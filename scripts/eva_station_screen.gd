@@ -38,6 +38,13 @@ func _fill(into: VBoxContainer) -> void:
 		var status := "Nothing fitted" if now.is_empty() else "On GAR-Y: %s" % str(chunk.FITTINGS[now].label).to_lower()
 		if set_to != now: status += " · %s at the airlock" % ("comes off" if set_to.is_empty() else "%s goes on" % str(chunk.FITTINGS[set_to].label).to_lower())
 		into.add_child(MHStyle.label("%s · %s" % [str(SLOT_TITLES[slot]), status], 16, MHStyle.TEXT_SECONDARY, 700))
+		if choices.is_empty() and slot == "hitch" and MHChapterOne.unpacked.has("radar_sled_frame"):
+			# 24 Nov playtest: the sled wasn't offered and nothing said why. The
+			# bare frame shows, greyed, with what it still needs.
+			var made := MHChapterOne.parts.has("radar_sled_fittings") or MHChapterOne.tray.values().has("radar_sled_fittings")
+			var need := "Its fittings are printed: take them from the Print Shop's drawer (E) and they bolt on." if made else "Not ready: print its fittings at the Print Shop first (\"Survey sled fittings\", Tamsin's plan). The Print Shop says if it's short of iron or salvage."
+			into.add_child(row(str(ICONS_GARY.get("sled", "box")), "Survey sled (frame only)", need, "", MHStyle.WARN, "Needs fittings", func() -> void: pass, false, false))
+			continue
 		if choices.is_empty():
 			var none := "Nothing for it yet. The radar head comes with the survey sled." if slot == "mast" else ("The sled's still waiting for its printed fittings." if slot == "hitch" else "Nothing for it yet.")
 			into.add_child(MHStyle.body(none, 14, MHStyle.TEXT_MUTED))

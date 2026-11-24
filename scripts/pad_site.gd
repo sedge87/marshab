@@ -407,13 +407,31 @@ func _part(id: String, at: Vector2, turn: float, sink: float, tilt := Vector3.ZE
 ## few centimetres into them): each mesh whose name starts with one of
 ## `prefixes` gets a static trimesh body, so a dropped or tilted section is
 ## solid where it really sits.
+## 24 Nov playtest: as trimeshes (57k triangles) the buggy's box sliding on
+## the pad dropped the frame rate hard; simplified convex hulls, one static
+## body per section, are solid enough to walk and drive on.
 func _solid(root: Node, prefixes: Array) -> void:
 	if root == null: return
+	var bodies := {}   # section node -> its StaticBody3D
 	for mesh in root.find_children("*", "MeshInstance3D", true, false):
+		var instance := mesh as MeshInstance3D
+		if instance.mesh == null: continue
 		var mesh_name := str(mesh.name)
 		for prefix in prefixes:
 			if mesh_name.begins_with(str(prefix)):
-				(mesh as MeshInstance3D).create_trimesh_collision()
+				var section := instance.get_parent()
+				if not bodies.has(section):
+					var made := StaticBody3D.new()
+					made.name = "Solid"
+					section.add_child(made)
+					bodies[section] = made
+				var body: StaticBody3D = bodies[section]
+				var hull := instance.mesh.create_convex_shape(true, false)   # exact: a simplified hull bulged ~0.2 m above the pad and GAR-Y stuck on it
+				if hull == null: break
+				var shape := CollisionShape3D.new()
+				shape.shape = hull
+				body.add_child(shape)
+				shape.transform = instance.transform   # the body sits at the section's origin, beside the mesh
 				break
 
 ## Fresh cracks: across the pad where the sections dropped, and on out to

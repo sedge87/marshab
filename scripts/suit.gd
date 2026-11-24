@@ -586,16 +586,26 @@ func debug_refill() -> void:
 	_patching = 0.0
 	_said.clear()
 
-## G beside a vehicle: as much as it can give (the buggy has no air, only power).
+var _bottle_before := -1.0   # the buggy's bottle before a top-up, for what it says
+
+## G beside a vehicle: as much as it can give (the buggy: power, and its
+## emergency oxygen bottle when your air is low).
 func top_up_from_rover(vehicle: Node = null) -> String:
 	if not active(): return "Suit life support only runs in Survival and Freedom."
 	if full(): return "Your suit is already full."
 	MHAudio.sfx("suit_fill", -6.0)
 	_rover_source = vehicle
+	_bottle_before = float(vehicle.get("spare_air")) if vehicle != null and vehicle.get("spare_air") != null else -1.0
 	var ok := fill(1.0, "rover")
 	_rover_source = null
 	if vehicle != null and vehicle.has_method("sealed") and not vehicle.sealed():
-		return "Charged your suit from the buggy's battery (it carries no air)." if ok else "The buggy's battery has nothing left to give."
+		var bottle := float(vehicle.get("spare_air")) if vehicle.get("spare_air") != null else 0.0
+		var air_before: float = _bottle_before
+		_bottle_before = -1.0
+		if air_before >= 0.0 and bottle < air_before - .001:
+			return "The buggy's emergency bottle hisses into your suit: about %d minutes of air. It's %s now; a full one waits at home." % [roundi((air_before - bottle) * 60.0), "empty" if bottle <= .001 else "partly used"]
+		if bottle <= .001: return ("Charged your suit from the buggy's battery. Its emergency bottle's empty: home for a full one." if ok else "The buggy's battery has nothing left to give, and its emergency bottle's empty.")
+		return "Charged your suit from the buggy's battery. Its emergency oxygen bottle opens only when your air is low." if ok else "The buggy's battery has nothing left to give."
 	_say("suit_full" if full() else ("suit_topping_up" if ok else "suit_no_supply"))
 	return "Topped up from the rover's tank and battery." if ok else "The rover has nothing left to give."
 
