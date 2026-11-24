@@ -142,9 +142,8 @@ All five already speak in the radio scripts: Castle in the calls, the other four
 
 ### Scene 7: the first indoor moment (sol 2 morning, about 8 min) · agreed 22 Nov
 - **First time inside the core:** rigid, bare, cold and dim. Life support is already running on the power module: the vents hum and the window frost clears. Power + hull, shown.
-- **The fit-out kit, one box (changed 23 Nov):** bunk, rack, table, chair, work light and the Site plan terminal, packed in one big case in the middle of the floor. E lifts the lid and the packed kit shows. From then on B works, with the whole kit on its list.
+- **The fit-out kit, one box (changed 23 Nov):** bunk, rack, table, chair and the Site plan terminal (the work light came out, 24 Nov), packed in one big case in the middle of the floor. E lifts the lid and the packed kit shows. From then on B works, with the whole kit on its list.
   - **The Print Shop is in the box too (23 Nov playtest):** opening it puts the Print Shop and its regolith intake on B's list, with a 250 kg sack of regolith. The box packs away once opened. Pallet 6 no longer carries the Print Shop (Scene 12).
-  - The work light changes the room as soon as it's down.
   - You choose where the terminal goes.
 - **The first room:** at your terminal, plan the first Quarters liner against the core. **Changed 23 Nov playtest:** it's paid in regolith like any room (~25 kg a cell), as big as the store allows; no free liner, no 4-cell cap. Once the kit's placed a one-off hint points to the terminal, and the terminal's screen pulses until a Quarters is planned.
   - Watch through the window as the liner inflates and the crawler lays the shell.

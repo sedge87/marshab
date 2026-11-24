@@ -4,7 +4,7 @@ extends StaticBody3D
 ## docs/opening-slice.md §4a Scene 7). 23 Nov: one box, not a crate a piece.
 ## E opens it: the lid lifts, the packed kit shows, and from then on B
 ## furnishes (scripts/build_rules.gd kit_open), with the whole kit on the
-## list: bunk, rack, table, chair, work light and the Site plan terminal.
+## list: bunk, rack, table, chair and the Site plan terminal.
 ## Once opened it's packed away (23 Nov playtest); the kit stays on B's list.
 ## Worked out from the kit still to place (build_rules.gd kit_left) and one
 ## flag, MHChapterOne.unpacked["kit_box"], so nothing else is saved.
@@ -12,7 +12,7 @@ extends StaticBody3D
 ## Model: assets/models/chunk1/fitout_kit_box.glb (24 Nov, the chunk 3
 ## additions): 1.99 x 1.16 x 1.24 m, a Lid hinged at the rear top that opens
 ## +103° about its X, and six packed assemblies under "Contents" (bunk,
-## table, rack, chair, work light, Site plan terminal). Open, its lid tops
+## table, rack, chair, Site plan terminal). Open, its lid tops
 ## out about 2.24 m up, under the General Module's 2.9 m. The chunk 1 large
 ## fit-out case, scaled up, stands in if it's missing (its lid opens the
 ## other way). No lettering: the prompt names it.
@@ -88,7 +88,7 @@ func _role(role: String) -> Material:
 
 func interaction_prompt() -> Dictionary:
 	if BUILD_RULES.kit_open(): return {"label": "Fit-out kit · unpacked: stand in a room and press B to furnish"}
-	return {"label": "Fit-out kit · the Print Shop and its intake, bunk, rack, table, chair, work light, Site plan terminal", "primary": "Open it"}
+	return {"label": "Fit-out kit · the Print Shop and its intake, bunk, rack, table, chair, Site plan terminal", "primary": "Open it"}
 
 func interact(_actor: Node = null) -> bool:
 	if BUILD_RULES.kit_open(): return false

@@ -24,7 +24,7 @@ const MODULE_CELLS := Vector2i(2, 3)
 ## Seen this much on the Map (scripts/known_things.gd seen_at) counts as explored.
 const EXPLORED := .5
 ## The fit-out kit that rides with the module: unfolded where you put it.
-const KIT := {"crew_bunk": 1, "general_module_rack": 1, "common_table": 1, "crew_chair": 1, "portable_interior_work_light": 1}
+const KIT := {"crew_bunk": 1, "general_module_rack": 1, "common_table": 1, "crew_chair": 1}   # (the work light came out, 24 Nov)
 
 ## The walker of the base the plan is on, or null.
 static func walker(builder: Node) -> Node:

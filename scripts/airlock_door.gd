@@ -254,8 +254,8 @@ func is_automatic() -> bool:
 	if _door_name != "INTERIOR": return false
 	return not _hatch or (not _held_back and not _alarm_shut)
 
-## Airlock hatches are worked by hand: hold E, the lever turns, the
-## leaf swings away and you step through (HandMoment below).
+## Airlock hatches are worked by hand: E throws the lever and the
+## leaf swings open; you walk through (hand_open).
 func wants_hands() -> bool:
 	return _hatch and (_door_name == "OUTER" or _door_name == "INNER")
 
@@ -532,7 +532,7 @@ func _update_status() -> void:
 		_indicator_material.emission=MHStyle.INFO*.6
 		_warning_light.light_energy=.2
 	else:
-		_status.text=("SEALED: BREACH\nE — OPEN " if _alarm_shut else ("HOLD E — OPEN " if wants_hands() else "E — OPEN "))+_door_name+_noun()
+		_status.text=("SEALED: BREACH\nE — OPEN " if _alarm_shut else "E — OPEN ")+_door_name+_noun()
 		_status.modulate=MHStyle.INK_100
 		_indicator_material.albedo_color=MHStyle.DANGER
 		_indicator_material.emission=MHStyle.DANGER*.7
