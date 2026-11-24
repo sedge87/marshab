@@ -596,7 +596,7 @@ func _initialize() -> void:
 			# (22 Nov playtest: the prompt showed but E pinged it instead).
 			gary.set("staying", true)
 			var head_cam := world.player.get_node("Head/Camera3D") as Camera3D
-			for side in [Vector3(1.6, 0, 0), Vector3(-1.6, 0, 0), Vector3(0, 0, 1.6), Vector3(0, 0, -1.6)]:
+			for side in [Vector3(1.6, 0, 0), Vector3(-1.6, 0, 0), Vector3(0, 0, 1.6), Vector3(0, 0, -1.6), Vector3(1.2, 0, 1.2), Vector3(-1.2, 0, 1.2), Vector3(1.2, 0, -1.2), Vector3(-1.2, 0, -1.2), Vector3(2.4, 0, 0), Vector3(-2.4, 0, 0), Vector3(0, 0, 2.4), Vector3(0, 0, -2.4)]:
 				var face: Vector3 = gary.global_position + side
 				face.y = MHSiteTerrain.height(face.x, face.z) + .1
 				world.player.global_position = face

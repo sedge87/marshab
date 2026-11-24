@@ -35,7 +35,7 @@ const RIDGE_VIEW := 45.0          # this close to the first canopy, you see the 
 const KINDS := [["power", 360.0, 440.0, "flat"], ["gary", 420.0, 480.0, "rough"], ["tools", 460.0, 540.0, "low"]]
 ## Version 3, the opening slice (docs/opening-slice.md §4a): GAR-Y's cradle in
 ## view of the hatch (~150 m), the power module and the tools a short walk on.
-const KINDS_V3 := [["gary", 120.0, 180.0, "flat"], ["power", 300.0, 380.0, "flat"], ["tools", 360.0, 440.0, "low"]]
+const KINDS_V3 := [["gary", 120.0, 180.0, "flat"], ["power", 300.0, 380.0, "flat"], ["tools", 360.0, 440.0, "flat"]]   # 24 Nov playtest: tools on flat ground too, its canopy in view (it was in a hollow)
 const WORK_OUT_V3 := 100.0       # how far past its cradle GAR-Y is, snagged
 const STAKE_EVERY := 9.0         # its survey stakes, cradle to where it is
 const SNAG := preload("res://scripts/gary_snag.gd")
@@ -45,6 +45,8 @@ var snag_freed := 0              # snag points freed (saved)
 var gary_greeted := false        # the meeting's over (the slice's "gary_met" beat)
 var _led := false
 var _g_hint := false
+var _near_marked := false          # v3: pallets 2 and 3 on the Map once the manifest is read
+var _tools_tracked := false        # v3: pallet 3 on the compass once pallet 2 is open
 const AIM := {"flat": 400.0, "rough": 450.0, "low": 500.0}   # the distance each kind leans to
 const APART_DEG := 50.0           # bearings at least this far apart, from the lander
 const DOOR_WAIT := 3.0            # GAR-Y waits this far out from the ramp's foot
@@ -122,6 +124,8 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	gary_working = bool(saved.get("gary_working", false))
 	snag_freed = int(saved.get("snag_freed", 0))
 	gary_greeted = bool(saved.get("gary_greeted", false))
+	_near_marked = bool(saved.get("near_marked", false))
+	_tools_tracked = bool(saved.get("tools_tracked", false))
 	if v3() and sites.has("gary"):
 		sites.gary.empty = true   # it let itself out in the storm
 		_show_cradle(true)
@@ -218,6 +222,27 @@ func _lead_to_pallet() -> void:
 	side.y = 0.0
 	side = side.normalized() * 3.0 if side.length() > .1 else Vector3(3, 0, 0)
 	gary.call("lead_to", at + side)
+
+## 24 Nov playtest: a new player couldn't find pallet 3 (the hitch's) even
+## after GAR-Y, as only the ridge view or GAR-Y's lead marked it, and GAR-Y
+## leads to the nearest. The manifest's "in your area" pallets go on the Map
+## once it's read, and once pallet 2 is open pallet 3 goes on the compass.
+func _mark_near_pallets() -> void:
+	var known: Node = world.get("known")
+	if known == null: return
+	var pda: Node = world.get("pda")
+	if not _near_marked and (pda == null or bool(pda.get("received"))):
+		_near_marked = true
+		for kind in ["power", "tools"]:
+			if not sites.has(kind): continue
+			var site: Node = sites[kind]
+			known.learn(site.id(), "find", region_at(site.at), str(SITE.NAMES[kind]), "you", "you")
+			known.rename(site.id(), str(SITE.NAMES[kind]))
+	if not _tools_tracked and sites.has("tools") and sites.has("power") and bool(sites.power.pallet.opened) and not bool(sites.tools.pallet.opened):
+		_tools_tracked = true
+		known.learn(sites.tools.id(), "find", region_at(sites.tools.at), str(SITE.NAMES.tools), "you", "you")
+		known.track(sites.tools.id())
+		MHNotices.hint("Pallet 3", "The field tools pallet is marked on your Map and your compass.")
 
 func _g_hint_near_pallet() -> void:
 	if _g_hint or not _led or not gary_greeted: return
@@ -437,6 +462,7 @@ func _process(delta: float) -> void:
 	_keep_in_cradle()
 	_found_at_work()
 	_g_hint_near_pallet()
+	if v3(): _mark_near_pallets()
 	var notes: Node = world.get("notes")
 	var second: String = "tools" if v2() else "gary"
 	if notes != null and notes.is_open("chutes") and sites.power.pallet.opened and sites[second].pallet.opened: notes.answer("chutes")
@@ -625,4 +651,6 @@ func export_state() -> Dictionary:
 		"print_crate": print_crate.export_state() if print_crate != null and is_instance_valid(print_crate) else {}}
 	for kind in sites: out.sites[kind] = sites[kind].export_state()
 	if hitch != null: out["hitch"] = hitch.export_state()
+	out["near_marked"] = _near_marked
+	out["tools_tracked"] = _tools_tracked
 	return out
