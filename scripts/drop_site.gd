@@ -225,6 +225,9 @@ func pallet_opened() -> void:
 			MHChapterOne.stock[MHChapterOne.SPARES_KIT] = int(MHChapterOne.stock.get(MHChapterOne.SPARES_KIT, 0)) + SPARES_IN_TOOLS
 			if field.hitch != null: field.hitch.found()
 			MHNotices.post("valid", "Pallet 3: field tools", "A rock hammer, a headlamp (F), %d spares kits, and a hitch bracket that fits GAR-Y's rear mount (E on GAR-Y)." % SPARES_IN_TOOLS, "log")
+			# 24 Nov playtest: the bracket was missed in that list. Its own hint.
+			if field.hitch != null and bool(field.hitch.have):
+				MHNotices.hint("Hitch bracket", "It's in your kit. Walk up to GAR-Y and press E to fit it: then GAR-Y can tow the heavy things, like the power module and crates.")
 			var suit: Node = world.get("suit")
 			if suit != null and suit.has_method("give_addon"): suit.give_addon("lamp")
 		"tools":

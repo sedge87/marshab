@@ -143,6 +143,8 @@ func near_walker() -> bool:
 
 func interaction_prompt() -> Dictionary:
 	var label := "Power module · %d kg" % roundi(kg())
+	var pod: Node = world.get("lifepod")
+	if where == "ground" and pod != null and not (pod.prints as Dictionary).has("hitch"): label += " · GAR-Y could tow it, with a hitch"
 	if where == "ground" and near_walker(): return {"label": label, "primary": "Plug it into Walker 1"}
 	return {"label": label, "primary": "Pick up (heavy)"}
 

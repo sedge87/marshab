@@ -174,7 +174,7 @@ func interaction_prompt() -> Dictionary:
 	if pod != null and gary != null and pod.sled_takes(gary) and gary.global_position.distance_to(global_position) < GARY_REACH:
 		return {"label": "%s · %d kg" % [_title(), roundi(_kg())], "primary": "Hitch it to GAR-Y's sled"}
 	if pod != null and bool((pod.prints as Dictionary).has("hitch")): return {"label": "%s · %d kg · bring GAR-Y close to hitch it" % [_title(), roundi(_kg())]}
-	return {"label": "%s · %d kg · too heavy to carry" % [_title(), roundi(_kg())]}
+	return {"label": "%s · %d kg · too heavy to carry: GAR-Y could tow it, with a hitch" % [_title(), roundi(_kg())]}
 
 func interact(_player: Node = null) -> bool:
 	if opened: return false

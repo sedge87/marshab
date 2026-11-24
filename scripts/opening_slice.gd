@@ -214,6 +214,11 @@ func open_goals() -> Array:
 		var id := str(beat[0])
 		if done(id): continue
 		var text := str(GOAL_THOUGHTS.get(id, ""))
+		# 24 Nov playtest: say where the hitch is, and what to do once it's found.
+		if id == "hitched":
+			var field: Node = world.get("drop_field")
+			var hitch: Node = field.get("hitch") if field != null else null
+			text = "The hitch bracket's in my kit. E on GAR-Y fits it." if hitch != null and bool(hitch.have) else "GAR-Y could tow the power module if it had a hitch. The tools pallet, maybe."
 		if not text.is_empty(): out.append({"text": text, "needs": ""})
 		break
 	return out
