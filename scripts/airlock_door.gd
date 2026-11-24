@@ -38,6 +38,9 @@ var _face_target := 1.0
 ## opens as you walk up and shuts again once you've gone.
 var _held_back := true
 var _close_behind := false
+var _clear_for := 0.0                        # s nobody's been at this hatch since it opened behind you
+const CLOSE_CLEAR := 2.4                     # you and GAR-Y this far off and it swings shut
+const CLOSE_AFTER := .8
 var _sealed_msec := -100000
 var _moment: Node
 var _alarm_shut := false
@@ -283,7 +286,11 @@ func in_sweep(body: Node3D) -> bool:
 
 func _sweep_blocked() -> bool:
 	if not is_inside_tree(): return false
-	return in_sweep(get_tree().get_first_node_in_group("player") as Node3D)
+	# Nor shut on GAR-Y (the interlock closing it while GAR-Y comes through).
+	if in_sweep(get_tree().get_first_node_in_group("player") as Node3D): return true
+	var gary := get_tree().get_first_node_in_group("gar_y") as Node3D
+	# (Cycling it itself, GAR-Y parks clear on purpose and waits for the shut.)
+	return gary != null and not (gary.has_method("in_airlock_trip") and bool(gary.in_airlock_trip())) and in_sweep(gary)
 
 ## Open away from `who` (null: whoever's nearest).
 func _aim_away(who: Node3D) -> void:
@@ -291,14 +298,37 @@ func _aim_away(who: Node3D) -> void:
 	if who == null: who = _nearest_user()
 	if who != null: _face_target = -side_of(who)
 
-## Begin the hands-on hatch: E held turns the lever, then you step through.
+## E at an airlock hatch: the lever throws and the hatch swings open, and you
+## walk through yourself. It stays open until you open the other hatch: the
+## interlock shuts this one first, then that one opens (toggle). 24 Nov
+## playtest: the old hold-E, step-you-through moment (HandMoment, below) was
+## a chore every trip, and shutting behind you could pen GAR-Y in.
 func hand_open(player: Node3D) -> void:
 	if in_hand_moment(): return
 	if _target_amount > .5:
 		toggle(player)   # already open: E just shuts it
 		return
-	_moment = HandMoment.new(self, player)
-	add_child(_moment)
+	var throw := create_tween().set_trans(Tween.TRANS_SINE)
+	throw.tween_property(self, "_lever_angle", LEVER_TURN, .18)
+	throw.tween_interval(.25)
+	throw.tween_property(self, "_lever_angle", 0.0, .3)
+	MHAudio.sfx_at("door_interlock", self, -8.0)
+	toggle(player)
+	# It swings its one way: if that's towards you, a quick step back out of its arc.
+	if player != null and signf(_face) == signf(side_of(player)) and in_sweep(player):
+		var back := to_global(Vector3(.55, 0.0, side_of(player) * 1.95))
+		back.y = player.global_position.y
+		create_tween().tween_property(player, "global_position", back, .25).set_trans(Tween.TRANS_SINE)
+
+## Nobody (you or GAR-Y) at this hatch.
+func _nobody_near() -> bool:
+	if not is_inside_tree(): return true
+	for group in ["player", "gar_y"]:
+		var body := get_tree().get_first_node_in_group(group) as Node3D
+		if body == null: continue
+		var offset := body.global_position - global_position
+		if Vector2(offset.x, offset.z).length() < CLOSE_CLEAR and absf(offset.y) < 2.5: return false
+	return true
 
 func in_hand_moment() -> bool:
 	return _moment != null and is_instance_valid(_moment)
@@ -395,8 +425,11 @@ func _hatch_step(delta: float) -> void:
 		if not _sweep_blocked(): _amount = move_toward(_amount, _target_amount, delta * 1.5)
 	# Stepped through by hand: it swings shut behind you once you're clear.
 	if _close_behind and _amount > .82 and not in_hand_moment() and not _sweep_blocked():
-		_close_behind = false
-		_target_amount = 0.0
+		_clear_for = _clear_for + delta if _nobody_near() else 0.0
+		if _clear_for >= CLOSE_AFTER:
+			_close_behind = false
+			_target_amount = 0.0
+	if _target_amount < .5 and not _pending_open: _close_behind = false
 	if not was_closed and _amount < .04 and _target_amount < .04 and _leads_to_environment():
 		_sealed_msec = Time.get_ticks_msec()
 		# The outer hatch seats: the chamber repressurises with a long hiss.

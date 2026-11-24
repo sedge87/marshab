@@ -77,6 +77,7 @@ const LADDER_STOW := [1.9, 3.6]  # how far sections 2 and 3 slide up to pack awa
 const LADDER_SECONDS := 1.6     # to run the ladder out or pack it away
 const WAIT_REACH := 5.0         # stand this near the ladder's foot and it stops for you
 const LEAVE_REACH := 12.0       # ... and walks on once you're this far off
+const HOLD_FOR_YOU := 8.0       # ... or once you've stood by it this long without climbing
 const PHOTO_SIZE := Vector2i(480, 300)
 const PHOTO_METRES := 70.0
 ## Version 3, the opening slice (docs/opening-slice.md §4a Scene 4): stalled
@@ -155,7 +156,9 @@ var _sections: Array = []       # [node, rest y, stow] for Ladder_2 and Ladder_3
 var _ladder_shape: CollisionShape3D
 var _waiting := false           # stopped with its ladder down because you came up behind it
 var _getting_off := false       # running the ladder out so you can climb down
+var _off_wait := 0.0            # ... for this long (a safety net: it never keeps you up there)
 var _clear := false             # you just climbed down: don't stop for you again until you've left
+var _held := 0.0                # seconds it has stood waiting for you at its ladder
 
 func _ready() -> void:
 	name = "Walker"
@@ -300,6 +303,7 @@ func power_in() -> void:
 	MHAudio.sfx_at("mode_build", self, -2.0, .6)
 	_twitch()
 	_show_seal_leak(true)
+	if _v3(): MHNotices.post("info", "The module's in", "It slid into " + NAME + "'s frame: it rides inside now. The front-left seal's still leaking.", "")
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("walker_seen")
 
@@ -902,12 +906,24 @@ func _wake() -> void:
 	MHAudio.sfx_at("mode_build", self, 0.0, .6)
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("walker_seen")
-	if not _v3(): MHNotices.post("info", NAME + " is walking home", "It knows where it is now. It'll park by the lander, with you aboard or not.", "")
+	_held = 0.0
+	if _v3(): MHNotices.post("info", NAME + " is waking up", "It'll walk home to the lander. Climb its ladder now to ride, or step back and it sets off.", "")
+	else: MHNotices.post("info", NAME + " is walking home", "It knows where it is now. It'll park by the lander, with you aboard or not.", "")
 
 # ---------- the walk ----------
 
 func _process(delta: float) -> void:
 	_clock += delta
+	# Climbing down comes first, ahead of everything below, and never waits
+	# long: if the ladder hasn't run out in time, it snaps out and puts you
+	# down (24 Nov playtest: "Stopping to let you down" for good, at home).
+	if _getting_off:
+		_off_wait += delta
+		if _off_wait > LADDER_SECONDS + 1.5:
+			ladder_out = 1.0
+			_place_ladder()
+			_step_off()
+	else: _off_wait = 0.0
 	# The fault lamp blinks until it's fixed.
 	var blink := state == "stalled" and fmod(_clock, 1.2) < .55
 	if _lamp != null: _lamp.visible = blink
@@ -1027,6 +1043,15 @@ func _watch_for_you() -> void:
 		_waiting = false
 		_clear = false
 	elif d < WAIT_REACH and not _clear: _waiting = true
+	# Stood at its foot and not climbing (say, you've just patched its leg
+	# right there): it waits a few seconds, then carries on without you.
+	# (24 Nov playtest: it stood still until you'd been up and down the ladder.)
+	if _waiting and ladder_out >= 1.0:
+		_held += get_process_delta_time()
+		if _held > HOLD_FOR_YOU:
+			_waiting = false
+			_clear = true
+	elif not _waiting: _held = 0.0
 
 ## It only moves with the ladder packed away and nobody climbing.
 func _can_move() -> bool:

@@ -149,6 +149,7 @@ const TRIP_LIMIT := 60.0       # s: a trip that can't finish gives up
 const APART_OUT := 40.0        # s you've been out (in daylight) before it comes to join you
 const APART_IN := 60.0         # s you've been in before it comes home
 var _trip: Array = []          # the airlock trip's steps, in order
+var _penned := 0.0             # s shut in an airlock chamber without you
 var _trip_age := 0.0
 var _trip_opened: Array = []   # hatches it opened, to shut if the trip is cut short
 var _trip_clock := 0.0
@@ -1513,6 +1514,7 @@ func _player_indoors() -> bool:
 ## GAR-Y sends it through the airlock.
 func _follow_point() -> Vector3:
 	if not _trip.is_empty(): return _trip_target()
+	if _let_self_out(): return _trip_target()
 	var point := _follow_point_here()
 	if habitat != null and not staying and habitat.is_inside(point) != _self_indoors() and (not _escorting() or global_position.distance_to(target.global_position) > 6.0):
 		if _start_trip(habitat.is_inside(point)): return _trip_target()
@@ -1809,7 +1811,9 @@ func _trip_step(delta: float) -> bool:
 				_trip.pop_front()
 				return true
 			# Only an empty airlock, with nobody waiting on its hatches.
-			if _trip_clock == 0.0 and not _airlock_busy(door) and door.idle() and door._partners.all(func(h): return (h as AirlockDoor).is_closed()):
+			# The interlock seals the other hatch first (you may have left it open).
+			var free := bool(step.get("free", false))   # letting itself out: even with you by a hatch
+			if _trip_clock == 0.0 and (free or (not _airlock_busy(door) and door.idle())):
 				door.toggle()
 				if not _trip_opened.has(door): _trip_opened.append(door)
 				_trip_clock = .01
@@ -1839,6 +1843,32 @@ func _end_trip(cut_short: bool) -> void:
 		for door in _trip_opened:
 			if is_instance_valid(door): (door as AirlockDoor).request_shut()
 	_trip_opened.clear()
+
+## Shut in an airlock chamber with you gone on (24 Nov playtest: the hatch
+## swung shut behind you and it sat there): after a moment it opens the
+## hatch on your side and comes through.
+func _let_self_out() -> bool:
+	var outer := AirlockDoor.chamber_at(global_position, get_tree())
+	if outer == null or staying or outer._partners.is_empty() or AirlockDoor.chamber_at(target.global_position, get_tree()) == outer:
+		_penned = 0.0
+		return false
+	_penned += get_physics_process_delta_time()
+	if _penned < 2.5: return false
+	_penned = 0.0
+	var inner: AirlockDoor = outer._partners[0]
+	var door: AirlockDoor = inner if _player_indoors() else outer
+	if door == null or door.is_open(): return false
+	var side := _side_of(door, global_position)
+	_trip.clear()
+	_trip_opened.clear()
+	_trip.append({"do": "drive", "to": _hatch_point(door, side, 1.0), "door": door})
+	_trip.append({"do": "open", "door": door, "free": true})
+	_trip.append({"do": "drive", "to": _hatch_point(door, -side, 1.6), "door": door})
+	_trip.append({"do": "shut", "door": door, "wait": .2})
+	_route.clear()
+	_trip_clock = 0.0
+	_trip_age = 0.0
+	return true
 
 ## Is GAR-Y partway through cycling the airlock? (tests, and its status)
 func in_airlock_trip() -> bool:

@@ -429,8 +429,8 @@ func _toggle_nearby_airlock_door() -> void:
 			nearest = door
 			nearest_distance = global_position.distance_to(door.global_position)
 	if nearest == null: return
-	# Airlock hatches by hand: hold E, the glove turns the lever and you step
-	# through (scripts/airlock_door.gd HandMoment). Others swing away from you.
+	# Airlock hatches: E throws the lever and it swings open; you walk through
+	# (scripts/airlock_door.gd hand_open). Others swing away from you.
 	if nearest is AirlockDoor and (nearest as AirlockDoor).wants_hands(): (nearest as AirlockDoor).hand_open(self)
 	elif nearest is AirlockDoor: (nearest as AirlockDoor).toggle(self)
 	else: nearest.toggle()

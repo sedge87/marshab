@@ -632,12 +632,29 @@ func _initialize() -> void:
 			await wait(1.0)
 			check(walker.interact(), "couldn't patch the seal")
 			check(days.done("walker_fixed"), "patching the seal didn't count")
-			player.global_position = _ground(world.lander.ramp_foot(4.0))
+			# 24 Nov playtest: stood at its foot, it waited for ever. Now it
+			# holds a few seconds for you to climb, then sets off; ride it home.
+			player.global_position = _ground(walker.to_global(walker.STEP_OFF))
+			await wait(2.5)
+			check(float(walker.ladder_out) >= 1.0, "Walker 1 didn't hold its ladder down for you after the patch")
+			check(walker.climb(), "couldn't climb aboard Walker 1 after the patch")
 			var t := 0.0
 			while t < 600.0 and str(walker.state) != "ready":
 				await wait(5.0)
 				t += 5.0
 			check(str(walker.state) == "ready", "Walker 1 didn't walk home (state %s)" % str(walker.state))
+			# Home: Space lets you down (24 Nov playtest: stuck on the deck).
+			var space := InputEventKey.new()
+			space.keycode = KEY_SPACE
+			space.physical_keycode = KEY_SPACE
+			space.pressed = true
+			Input.parse_input_event(space)
+			await wait(4.0)
+			check(not bool(walker.riding), "still on Walker 1's deck after climbing down at home (getting off %s, ladder %.2f, state %s)" % [str(walker._getting_off), float(walker.ladder_out), str(walker.state)])
+			var standing: Node3D = walker
+			player.global_position = _ground(world.lander.ramp_foot(4.0))
+			await wait(1.0)
+			check(str(standing.state) == "ready", "Walker 1 wandered off after you got down (%s)" % str(standing.state))
 			var parked: float = Vector2(walker.global_position.x - lander.global_position.x, walker.global_position.z - lander.global_position.z).length()
 			check(parked < 40.0, "Walker 1 parked %.0f m from the lander" % parked)
 			check(days.done("walker_home"), "the walker_home beat didn't count")
