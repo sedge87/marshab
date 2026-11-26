@@ -34,6 +34,7 @@ var _regrowing: Dictionary = {} # action index -> msec when crops are grown back
 var _sweepers: Dictionary = {}  # action index -> Array of {pivot, rest, axis, angle, speed}
 var _cavity_spinners: Array = [] # {node, axis, speed, state}
 var _hollow: Dictionary = {}    # action index -> {body: Array[MeshInstance3D], tray: Node3D}
+var _morphs: Dictionary = {}    # action index -> Array of {mesh, shape} ("morph": a modelled blend shape)
 var _clock := 0.0
 var _grid_powered := true
 var _power_check := 1.0
@@ -402,6 +403,14 @@ func _build_action(index: int, action: Dictionary) -> void:
 			if meshes.is_empty(): return
 			var box := _bounds(meshes)
 			pivots.append({"pivot": _pivot_for(meshes, Vector3(box.position.x, box.end.y, box.get_center().z))})
+		"morph":
+			# A part with a modelled blend shape (Crew Bunk 01's curtain, "Closed"):
+			# on = the shape at full weight, off = none.
+			var morphs: Array = []
+			for mesh in _parts(action.get("parts", [])):
+				var shape := mesh.find_blend_shape_by_name(StringName(str(action.get("shape", "Closed"))))
+				if shape >= 0: morphs.append({"mesh": mesh, "shape": shape})
+			_morphs[index] = morphs
 		"cycle_slide":
 			for group in action.get("groups", []):
 				var meshes := _parts(group)
@@ -832,6 +841,13 @@ func _apply_state(index: int, animate: bool) -> void:
 			# on = closed (let down); off = open (rolled up to its top edge).
 			var size := Vector3(float(action.get("width_scale", 1.0)), 1.0 if on else float(action.get("rolled", .08)), 1.0)
 			for entry in pivots: _move(entry, Transform3D((entry.rest as Transform3D).basis.scaled(size), (entry.rest as Transform3D).origin), animate)
+		"morph":
+			var weight := 1.0 if on else 0.0
+			for entry in _morphs.get(index, []):
+				var mesh: MeshInstance3D = entry.mesh
+				var shape := int(entry.shape)
+				if not animate: mesh.set_blend_shape_value(shape, weight)
+				else: create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).tween_method(func(v: float) -> void: mesh.set_blend_shape_value(shape, v), mesh.get_blend_shape_value(shape), weight, .45)
 		"cycle_slide":
 			var opened := int(_state.get(str(action.get("state", "")), 0))
 			for drawer in range(pivots.size()):
