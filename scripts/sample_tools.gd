@@ -163,6 +163,7 @@ func prompt_text() -> String:
 # ---------- holding E and I ----------
 
 func _process(delta: float) -> void:
+	_process_lab_marks()   # a bench's own read can prove ice too
 	# Out on the ground with the corer: the case's visor pips (Classic HUD; the
 	# wrist pad shows the count either way), the air reading and the I key.
 	var out_here: bool = MHSamples.on() and MHChapterOne.has_corer and world.player != null and not world.builder.is_inside(world.player.global_position) and not bool(world.lander.cabin_contains(world.player.global_position)) and world.explore_hud != null and world.explore_hud.visible
@@ -302,8 +303,8 @@ func claim(target: Node, method_name: String) -> bool:
 	MHAudio.sfx("ui_click")
 	var id := str(found[0])
 	if MHSamples.case_items.is_empty() and not MHSamples.hand.is_empty() and (id == "science_workbench" or id in MHSamples.CHAIN):
-		if id == "science_workbench": world.call("show_chapter_messages", MHSamples.finish_hand(_now()))
-		else: world.call("show_chapter_messages", MHSamples.do_step(id, MHSamples.bench_stations(world.builder, str(MHSamples.hand.get("bench", "")))))
+		if id == "science_workbench": _at_bench(target)
+		else: _at_station(id, target)
 		return true
 	if id == "smelter":
 		world.call("show_chapter_messages", [MHMaterials.smelt_by_hand()].filter(func(m): return not m.is_empty()))
@@ -317,3 +318,83 @@ func claim(target: Node, method_name: String) -> bool:
 		return true
 	world.call("open_lab", str(found[1]))
 	return true
+
+# ---------- the Lab's instruments (docs/lab-minigames.md) ----------
+
+const LAB_READS := preload("res://scripts/lab_reads.gd")
+const LAB_VIEW := preload("res://scripts/lab_station_view.gd")
+
+## E at a chain station with a sample in hand: sit at its instrument games,
+## then the step's done with whatever reads you kept.
+func _at_station(id: String, target: Node) -> void:
+	var have: Array = MHSamples.bench_stations(world.builder, str(MHSamples.hand.get("bench", "")))
+	var blocked := MHSamples.step_order(id, have)
+	var record := MHSamples.hand_record()
+	var games: Array = LAB_READS.instruments(id, record)
+	if not blocked.is_empty() or games.is_empty() or (MHSamples.hand.done as Array).has(id):
+		world.call("show_chapter_messages", MHSamples.do_step(id, have))
+		return
+	var station := _station_node(target)
+	if station == null:
+		world.call("show_chapter_messages", MHSamples.do_step(id, have))
+		return
+	var view: Control = LAB_VIEW.new().setup(world, station, games.map(func(g): return LAB_READS.make_game(str(g), record)))
+	view.kept.connect(func(reads: Dictionary) -> void:
+		if reads.is_empty():
+			world.call("show_chapter_messages", [{"id": "step", "title": "Nothing kept yet", "text": "Sit down at it again when you're ready (E).", "tone": "info"}])
+			return
+		MHSamples.keep_reads(reads)
+		world.call("show_chapter_messages", MHSamples.do_step(id, have)))
+	world.call("_open_live_view", view)
+
+## The placed station a target belongs to.
+func _station_node(target: Node) -> Node3D:
+	var node := target
+	while node != null:
+		if node.has_meta("interior_placement_id") and node is Node3D: return node as Node3D
+		node = node.get_parent()
+	return target as Node3D
+
+## Proven ice from a spectrometer read goes on the Map (a find you know).
+func _mark_reads() -> void:
+	var known: Node = world.get("known")
+	for mark in LAB_READS.pending_marks:
+		if known != null: known.learn(str(mark.id), str(mark.kind), mark.at, str(mark.name), "you", "lab")
+	LAB_READS.pending_marks.clear()
+
+func _process_lab_marks() -> void:
+	if not LAB_READS.pending_marks.is_empty(): _mark_reads()
+
+## E at the workbench with a sample in hand: any steps whose stations are
+## built into the bench (the Pit prototype) are played here first, then the
+## analysis is put together.
+func _at_bench(target: Node) -> void:
+	var bench := str(MHSamples.hand.get("bench", ""))
+	var have: Array = MHSamples.bench_stations(world.builder, bench)
+	var placed: Array = MHSamples.placed_stations(world.builder, bench)
+	var record := MHSamples.hand_record()
+	var here: Array = MHSamples.hand_steps().filter(func(s): return have.has(s) and not placed.has(s) and not (MHSamples.hand.done as Array).has(s))
+	var games: Array = []
+	for s in here:
+		for g in LAB_READS.instruments(str(s), record): games.append(g)
+	var station := _station_node(target)
+	if games.is_empty() or station == null:
+		for s in here: (MHSamples.hand.done as Array).append(s)
+		_finish_bench()
+		return
+	var view: Control = LAB_VIEW.new().setup(world, station, games.map(func(g): return LAB_READS.make_game(str(g), record)))
+	view.kept.connect(func(reads: Dictionary) -> void:
+		if reads.is_empty():
+			world.call("show_chapter_messages", [{"id": "step", "title": "Nothing kept yet", "text": "Sit down at the bench again when you're ready (E).", "tone": "info"}])
+			return
+		MHSamples.keep_reads(reads)
+		# A step is done once each of its games has a read (steps with none just are).
+		for s in here:
+			if LAB_READS.instruments(str(s), record).all(func(g): return reads.has(g) or (MHSamples.hand.reads as Dictionary).has(g)): (MHSamples.hand.done as Array).append(s)
+		if here.all(func(s): return (MHSamples.hand.done as Array).has(s)): _finish_bench()
+		else: world.call("show_chapter_messages", [{"id": "step", "title": "Reads kept", "text": "Some instruments still to go: sit down at the bench again (E).", "tone": "info"}]))
+	world.call("_open_live_view", view)
+
+func _finish_bench() -> void:
+	world.call("show_chapter_messages", MHSamples.finish_hand(_now()))
+	_mark_reads()

@@ -174,10 +174,18 @@ func _render_detail() -> void:
 				_close())
 		_detail.add_child(by_hand)
 		return
+	# By hand at the instruments is always the sharper read (docs/lab-minigames.md).
+	var sharper := MHStyle.button("Do it by hand at the instruments (sharper read)", "primary", "play", 48)
+	sharper.disabled = not MHSamples.hand.is_empty()
+	sharper.pressed.connect(func() -> void:
+		if MHSamples.start_hand(bench, _selected).is_empty():
+			MHAudio.sfx("ui_click")
+			_close())
+	_detail.add_child(sharper)
 	var hours := MHSamples.analysis_hours(str(record.kind), _microscope())
-	_detail.add_child(MHStyle.mono("Analysis: %s game hours · part of the sample is used up" % ("%.1f" % hours if hours < 10.0 else str(roundi(hours))), 14, MHStyle.TEXT_MUTED))
+	_detail.add_child(MHStyle.mono("Or let the bench run it: %s game hours, a rougher read" % ("%.1f" % hours if hours < 10.0 else str(roundi(hours))), 14, MHStyle.TEXT_MUTED))
 	var busy := MHSamples.jobs.has(bench)
-	var start := MHStyle.button("This bench is busy" if busy else "Analyse", "secondary" if busy else "primary", "play", 48)
+	var start := MHStyle.button("This bench is busy" if busy else "Let the bench run it", "secondary", "play", 48)
 	start.disabled = busy
 	start.pressed.connect(func() -> void:
 		if MHSamples.start_job(bench, _selected, _microscope()).is_empty():

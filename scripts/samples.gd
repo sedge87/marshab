@@ -13,6 +13,7 @@ extends RefCounted
 
 const MHResources := preload("res://scripts/mh_resources.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const LAB_READS := preload("res://scripts/lab_reads.gd")   # the instrument games' reads (docs/lab-minigames.md)
 const DATA_PATH := "res://data/discoveries.json"
 const CASE_SLOTS := 6
 ## Evidence only counts from a new spot this far from the earlier ones (m).
@@ -303,8 +304,19 @@ static func benches(builder: Object) -> Array:
 		for other in placed:
 			var id := str(other.get("id", ""))
 			if id in CHAIN and _same_room(builder, room, Vector2i(other.get("zone_cell", Vector2i.ZERO))): here[id] = true
-		out.append({"key": str(item.placement_id), "microscope": here.has("microscope_station"), "stations": CHAIN.filter(func(s): return here.has(s))})
+		var placed_here: Array = CHAIN.filter(func(s): return here.has(s))
+		# The Pit prototype's Lab is one workbench with the instruments built in
+		# (docs/lab-minigames.md): you sit at it for all four.
+		var stations: Array = CHAIN.duplicate() if MHGame.pit_prototype else placed_here
+		out.append({"key": str(item.placement_id), "microscope": stations.has("microscope_station"), "stations": stations, "placed": placed_here})
 	return out
+
+## The chain's stations actually standing in a bench's room (the rest, in
+## the Pit prototype, are built into the bench).
+static func placed_stations(builder: Object, bench: String) -> Array:
+	for entry in benches(builder):
+		if str(entry.key) == bench: return entry.get("placed", entry.stations)
+	return []
 
 static func bench_stations(builder: Object, bench: String) -> Array:
 	for entry in benches(builder):
@@ -352,7 +364,7 @@ static func start_hand(bench: String, sample_id: int) -> String:
 	if not hand.is_empty(): return "You're already working one by hand."
 	var record := sample(sample_id)
 	if record.is_empty(): return "Pick a sample."
-	hand = {"sample": sample_id, "bench": bench, "done": []}
+	hand = {"sample": sample_id, "bench": bench, "done": [], "reads": {}}
 	return ""
 
 static func hand_record() -> Dictionary:
@@ -373,25 +385,40 @@ static func step_action(station: String) -> String:
 ## bench's room. Returns messages.
 static func do_step(station: String, have: Array) -> Array:
 	if step_action(station).is_empty() or (hand.done as Array).has(station): return []
-	for earlier in hand_steps():
-		if earlier == station: break
-		if have.has(earlier) and not (hand.done as Array).has(earlier):
-			return [{"id": "step", "title": "%s first" % station_label(earlier), "text": "The chain runs saw, then microscope, then spectrometer.", "tone": "warn"}]
+	var blocked := step_order(station, have)
+	if not blocked.is_empty(): return blocked
 	(hand.done as Array).append(station)
 	var words: Dictionary = STEP_WORDS[station]
 	var left: Array = hand_steps().filter(func(s): return have.has(s) and not (hand.done as Array).has(s))
 	var next := ("Next: %s." % station_label(str(left[0]))) if not left.is_empty() else "Back to the workbench to put it together."
 	return [{"id": "step", "title": str(words.title), "text": "%s %s" % [str(words.text), next], "tone": "info"}]
 
+## Whether an earlier station (one that's in the room) still waits: its message.
+static func step_order(station: String, have: Array) -> Array:
+	for earlier in hand_steps():
+		if earlier == station: break
+		if have.has(earlier) and not (hand.done as Array).has(earlier):
+			return [{"id": "step", "title": "%s first" % station_label(earlier), "text": "The chain runs saw, then microscope, then spectrometer.", "tone": "warn"}]
+	return []
+
+## Reads kept at a station's games, onto the sample in hand (sharper wins).
+static func keep_reads(reads: Dictionary) -> void:
+	var held: Dictionary = hand.get("reads", {})
+	for id in reads:
+		if not held.has(id) or float(reads[id].get("q", 0.0)) > float(held[id].get("q", 0.0)): held[id] = reads[id]
+	hand.reads = held
+
 ## E at the workbench with the sample in hand: the read, at once.
 static func finish_hand(now: float) -> Array:
 	var record := hand_record()
 	var done: Array = hand.get("done", [])
+	var reads: Dictionary = hand.get("reads", {})
 	hand = {}
 	if record.is_empty(): return []
+	var first := not learned.has(hands_key(record))
 	learned[hands_key(record)] = true
-	var out := finish_analysis(record, now, done)
-	out.append({"id": "learned", "title": "Done by hand once", "text": "Next time a sample like this comes in, the workbench runs it through the stations by itself.", "tone": "info"})
+	var out := finish_analysis(record, now, done, reads)
+	if first: out.append({"id": "learned", "title": "Done by hand once", "text": "Next time a sample like this comes in, the workbench can run it through the stations by itself, for a rougher read. By hand is always sharper.", "tone": "info"})
 	return out
 
 static func drop_hand() -> void:
@@ -451,7 +478,7 @@ static func log_reading(id: String, daylight: bool, hours: float) -> Array:
 ## A finished analysis with the stations `have` (null: every station):
 ## findings onto the record, then evidence; a partial read names what it
 ## needed, and the first time short of a station brings its plan. Messages.
-static func finish_analysis(record: Dictionary, hours: float, have = null) -> Array:
+static func finish_analysis(record: Dictionary, hours: float, have = null, reads := {}) -> Array:
 	var out: Array = []
 	var before: Array = record.get("findings", []) if bool(record.get("analysed", false)) else []
 	var result := read(record, CHAIN if have == null else have)
@@ -470,6 +497,11 @@ static func finish_analysis(record: Dictionary, hours: float, have = null) -> Ar
 		if not before.has(id): out.append_array(_add_evidence(str(id), record, hours))
 	for s in result.missing:
 		for plan in MHChapterOne.learn_after("partial:" + str(s)): out.append(MHChapterOne._plan_message(str(plan)))
+	# The instruments: your reads by hand, then the stations' own rough ones.
+	var changed := LAB_READS.merge(record, reads)
+	for id in LAB_READS.fill_auto(record, CHAIN if have == null else have):
+		if not changed.has(id): changed.append(id)
+	out.append_array(LAB_READS.messages(record, changed, hours))
 	return out
 
 static func _add_evidence(id: String, record: Dictionary, hours: float) -> Array:

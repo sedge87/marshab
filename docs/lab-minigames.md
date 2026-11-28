@@ -100,3 +100,34 @@ shows the questions still open for each sample, for example "How pure? (spectrom
 - **Repeats:** after your first time with a kind of sample, a station can run it by itself and gives a fuzzy read (quality about .4). Doing it by hand gives the sharp read. This replaces A5's "by hand once, then the same result automatically".
 - **View:** the camera moves onto the real station model. The lamp, dials and eyepiece are in the world, the trace shows on the station's own screen, and there's no HUD panel.
 - **Build:** all four at once, then one playtest of the set.
+
+## 5. As built (29 Nov)
+
+- **Scripts:**
+  - `scripts/lab_instrument.gd` is the base.
+  - `lab_core_reader.gd`, `lab_microscope.gd`, `lab_spectrometer.gd` and `lab_oven.gd` are the four games, each drawn at 1000 × 620.
+  - `lab_station_view.gd`: the camera moves in to a panel in front of the station, and the game is drawn on it through a SubViewport.
+  - `lab_reads.gd` holds each sample's truth, the station-to-game map, the benches' own rough reads (quality .4) and the words a read gives.
+- **Controls:**
+
+  | Game | Controls |
+  |---|---|
+  | Core reader | mouse or D to move the lamp, Space to mark |
+  | Microscope | W/S to focus, mouse wheel or Q/E for the polariser, 1–5 to name a grain |
+  | Spectrometer | mouse or D/A to sweep, 1–6 and wheel or W/S to set the mix, Enter to keep the fit |
+  | Oven | hold Space to heat, C or click to catch a gas |
+
+  Everywhere: R tries again, Enter keeps the read, Esc steps back and keeps what you have.
+- **Where you play:**
+  - At a station placed in the Lab's room, E plays that station's games.
+  - In the Pit prototype the Lab is one workbench with the instruments built in, so E at the bench plays them all, in chain order, then puts the analysis together.
+  - The Lab screen offers "by hand" for every sample. "Let the bench run it" gives the rough read.
+- **What reads do:**
+  - The spectrometer's purity read on ice says how many litres a sol an intake there would give, and puts "Ice, N% pure" on the Map as a find you know.
+  - The oven's perchlorate means filtering the meltwater, or washing the soil.
+  - A storm band from the core reader makes a lead for the layered sediments in the canyon walls.
+- **Not yet:**
+  - re-reading an already analysed sample by hand for a sharper read;
+  - placing the separate stations in the Pit base;
+  - sounds for each game.
+- **Test:** `tests/lab_minigames_test.gd`. The look tools are `tools/lab_look.gd` (the four screens) and `tools/lab_station_look.gd` (sitting at the bench in the Pit base).
