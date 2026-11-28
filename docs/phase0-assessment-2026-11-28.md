@@ -88,7 +88,7 @@ Nothing has been hand-played to the end. Every chunk commit says "not hand-playe
 3. **Fix the pallet 6 data bug.** `data/cargo_manifest.json` has no `name_v3`/`holds_v3`, so the Cargo page says "Print Shop" for the survey sled.
 4. **Gravity:** use one constant for GAR-Y and the player.
 5. **Save GAR-Y's position, task and staying state.**
-6. **You hand-play chunks 1–4 once, timed.** That gives a baseline for "how long is walking, how long is deciding". My code-based estimate is about 8–10 km on foot, and over 60% of play time is moving.
+6. ~~Hand-play chunks 1–4 once, timed.~~ **Baseline from the user's play (28 Nov): over an hour of walking back and forth, and 5–10 minutes of decisions, and even those only if you know what you're supposed to be doing.** That's more than 85% walking, worse than my estimate from the code (about 8–10 km, over 60%). No replay is needed.
 7. **Do not build chunk 5.** Its cause is being re-decided (§9).
 
 ### 1d. Retire or replace
@@ -416,6 +416,8 @@ The expedition assumes:
   - [ ] GAR-Y separates out of line of sight and comes back;
   - [ ] rescue succeeds on the plain, refuses honestly in the pit, and failure reloads;
   - [ ] a Lab result puts a lead on the map;
+  - [ ] **pace, against the 28 Nov baseline (over an hour walking to 5–10 minutes deciding):** in the 15-minute pit trip, at most about a third of the time is plain travel. There's never more than about 90 s on foot without something to notice or decide.
+  - [ ] **always a next move:** at any point a new player can say what they could do next and why, without a marker, a hint card or the Today note telling them;
   - [ ] you want a second trip.
 
 **Then:** the new opening (§2) on proven mechanics. Then landing prep (repeat surveys of candidate pads with the same line). Then the agreed rehearsal.
