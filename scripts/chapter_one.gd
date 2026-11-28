@@ -621,7 +621,7 @@ static func _run_printers(hours: float, builder: Object, sim: Object) -> Array:
 		elif id == LINE_KIT:
 			var ropes: Node = (builder as Node).get_tree().get_first_node_in_group("rope_routes") if builder is Node else null
 			if ropes != null: ropes.add_line_kit()
-			out.append({"id": "made", "title": "Print Shop: line kit printed", "text": "A 40 m rope and two anchors, in your kit. %s" % (ropes.kit_text() if ropes != null else ""), "tone": "valid"})
+			out.append({"id": "made", "title": "Print Shop: line kit printed", "text": "A 40 m rope and two anchors, in your kit: 6 brings it out. %s" % (ropes.kit_text() if ropes != null else ""), "tone": "valid"})
 		elif HAND.has(id):
 			# Chunk 3: it's in the output drawer, waiting for your hand.
 			made[id] = true

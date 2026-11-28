@@ -32,7 +32,9 @@ class RopeEnd extends StaticBody3D:
 	var id := ""
 	var top := true
 	func interact(_actor: Node = null) -> bool:
-		return routes.clip_on(id, top)
+		if not routes.can_clip(id): return false
+		routes.clip_on(id, top)   # a coroutine (the clip-on move): started, not waited on
+		return true
 	func interaction_prompt() -> Dictionary:
 		return {"label": routes.end_label(id, top), "primary": "Clip on"}
 
@@ -105,7 +107,7 @@ func _player() -> Node3D:
 ## The ground you're aiming at with the hammer, within reach: a point or INF.
 func _aim() -> Vector3:
 	var player := _player()
-	if player == null or not FIELD_KIT.holding_in(world, "hammer"): return Vector3.INF
+	if player == null or not _rigging(): return Vector3.INF
 	if bool(player.get_meta("driving", false)) or bool(player.get_meta("riding", false)) or player._any_build_mode_active(): return Vector3.INF
 	if world.builder.is_inside(player.global_position): return Vector3.INF
 	var tools := get_tree().get_first_node_in_group("sample_tools")
@@ -120,6 +122,10 @@ func _aim() -> Vector3:
 	var pit := _pit()
 	if pit == null or str(pit.rock_at(Vector2(hit.position.x, hit.position.z), hit.position.y)).is_empty(): return Vector3.INF
 	return hit.position
+
+## The line kit in your hand (key 6) or the hammer: either tests the rock and sets anchors.
+func _rigging() -> bool:
+	return FIELD_KIT.holding_in(world, "line") or FIELD_KIT.holding_in(world, "hammer")
 
 static func _cell(p: Vector3) -> String:
 	return "%d,%d" % [roundi(p.x), roundi(p.z)]
@@ -221,7 +227,7 @@ func _process(delta: float) -> void:
 		_down = 0.0
 	if not down: _down = 0.0
 	_was_down = down
-	_preview(_aim() if FIELD_KIT.holding_in(world, "hammer") else Vector3.INF)
+	_preview(_aim() if _rigging() else Vector3.INF)
 
 ## The hammer on the rock: rings or thuds, with dust and a jolt.
 func _strike(at: Vector3) -> void:
@@ -329,9 +335,9 @@ func _preview(at: Vector3) -> void:
 		cyl.top_radius = .03; cyl.bottom_radius = .03; cyl.height = .14
 		bolt.mesh = cyl
 		_ghost.add_child(bolt)
-		var line := MeshInstance3D.new()
-		line.name = "Line"
-		_ghost.add_child(line)
+		var strand := MeshInstance3D.new()
+		strand.name = "Line"
+		_ghost.add_child(strand)
 		add_child(_ghost)
 	_ghost.visible = true
 	_ghost.global_position = at
@@ -444,10 +450,13 @@ func end_label(id: String, top: bool) -> String:
 func on_rope() -> bool:
 	return not _on.is_empty()
 
+func can_clip(id: String) -> bool:
+	return not route(id).is_empty() and _player() != null and _on.is_empty() and not _busy
+
 func clip_on(id: String, top: bool) -> bool:
+	if not can_clip(id): return false
 	var r := route(id)
 	var player := _player()
-	if r.is_empty() or player == null or not _on.is_empty() or _busy: return false
 	_busy = true
 	player.set_meta("on_rope", true)
 	if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO

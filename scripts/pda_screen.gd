@@ -357,13 +357,14 @@ func _lines_page() -> Control:
 
 func _kit_page() -> Control:
 	var page := MHStyle.vbox(14)
-	page.add_child(_heading("Kit", "What's in your hands is what you chose: 1–5."))
+	page.add_child(_heading("Kit", "What's in your hands is what you chose: 1–6."))
 	var kit: Node = world.get("field_kit")
 	if kit != null:
 		for slot in kit.slots():
 			var row := MHStyle.hbox(12)
 			row.add_child(MHStyle.mono(str(slot[0]), 20, MHStyle.accent if bool(slot[4]) else MHStyle.TEXT_MUTED))
 			var name_text := str(slot[2]) if bool(slot[3]) else "Empty"
+			if str(slot[1]) == "line" and bool(slot[3]) and world.get("rope_routes") != null: name_text = str(world.rope_routes.kit_text())
 			# 22 Nov playtest: a wrapping label in a row has no width of its own
 			# and fell to one letter per line; give the name the row's room.
 			var name_label := MHStyle.body(name_text, 19, MHStyle.TEXT_PRIMARY if bool(slot[3]) else MHStyle.TEXT_MUTED)

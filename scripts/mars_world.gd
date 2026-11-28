@@ -1561,7 +1561,7 @@ func _pit_fresh_start() -> void:
 	if day_night != null: day_night.set_hour(9.0)
 	await get_tree().create_timer(2.0).timeout
 	MHSaves.save_current(current_state(), null, save_details())
-	if explore_hud != null: explore_hud.show_equipment_note("Pit prototype", "Somewhere east of here, out on the plain, the ground's been giving way. GAR-Y's with you. You've a line kit (40 m, two anchors) and the hammer.")
+	if explore_hud != null: explore_hud.show_equipment_note("Pit prototype", "Somewhere east of here, out on the plain, the ground's been giving way. GAR-Y's with you. You've a line kit (40 m, two anchors: key 6) and the hammer (key 2).")
 
 ## From Settings: turn this game's tutorial to Full, Hints only or Off.
 ## Full again picks up from the step it was on.

@@ -22,6 +22,7 @@ const SLOTS := [
 	["scoop", "Sample scoop"],
 	["stakes", "Survey stakes"],
 	["logger", "Wind logger"],   # chunk 4: printed after Devan's ask
+	["line", "Line kit"],        # the Pit prototype: rope and anchors (scripts/rope_routes.gd)
 ]
 const HELD_AT := Vector3(.32, -.34, -.62)
 
@@ -62,6 +63,9 @@ func has(id: String) -> bool:
 			var line: Node = get_tree().get_first_node_in_group("survey_line") if is_inside_tree() else null
 			return line != null and bool(line.have_stakes())
 		"logger": return MHChapterOne.parts.has("wind_logger")
+		"line":
+			var ropes: Node = get_tree().get_first_node_in_group("rope_routes") if is_inside_tree() else null
+			return ropes != null and (int(ropes.ropes) > 0 or int(ropes.anchors) > 0)
 	return false
 
 func label(id: String) -> String:
@@ -91,12 +95,15 @@ func select(index: int) -> void:
 	_show()
 	if hud != null:
 		if held.is_empty(): hud.hide_equipment_note("In hand")
+		elif held == "line":
+			var ropes: Node = get_tree().get_first_node_in_group("rope_routes")
+			hud.show_equipment_note("In hand: Line kit", "%s Aim at bare rock near an edge: tap E to test it, hold E to set an anchor. 6 again puts it away." % (str(ropes.kit_text()) if ropes != null else ""))
 		else: hud.show_equipment_note("In hand: " + label(held), "%d again puts it away." % (index + 1))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not gates(world) or not (event is InputEventKey) or not event.pressed or event.echo: return
 	var key := (event as InputEventKey).keycode
-	if key < KEY_1 or key > KEY_5 or (event as InputEventKey).ctrl_pressed: return
+	if key < KEY_1 or key > KEY_6 or (event as InputEventKey).ctrl_pressed: return
 	var player: Node = world.get("player")
 	if player == null or bool(player.get_meta("ui_freeze", false)) or bool(player.get_meta("driving", false)) or player._any_build_mode_active(): return
 	var pda: Node = world.get("pda")
@@ -139,6 +146,22 @@ func _show() -> void:
 		"logger":
 			# A folded tripod (a stand-in until the logger model comes): legs, a box, a cup head.
 			_model = _stand_in([[Vector3(.03, .5, .03), Vector3(0, 0, .1), "dark_alloy"], [Vector3(.12, .08, .1), Vector3(0, -.12, .1), "graphite"], [Vector3(.07, .03, .07), Vector3(0, .26, .1), "white_painted"]])
+		"line":
+			# A coil of orange rope with an anchor bolt clipped to it.
+			_model = Node3D.new()
+			var coil := MeshInstance3D.new()
+			var torus := TorusMesh.new()
+			torus.inner_radius = .09; torus.outer_radius = .14
+			coil.mesh = torus
+			var rope := StandardMaterial3D.new()
+			rope.resource_name = "orange"
+			coil.material_override = MHPalette.material(rope)
+			coil.rotation_degrees = Vector3(80, 0, 0)
+			_model.add_child(coil)
+			var bolt := _stand_in([[Vector3(.03, .03, .12), Vector3(.12, -.02, 0), "steel"], [Vector3(.06, .06, .01), Vector3(.12, -.02, -.06), "graphite"]])
+			bolt.rotation_degrees = Vector3.ZERO
+			_model.add_child(bolt)
+			_model.rotation_degrees = Vector3(-15, 20, -5)
 	if _model == null: return
 	_model.name = "InHand"
 	camera.add_child(_model)

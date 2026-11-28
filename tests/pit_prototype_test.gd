@@ -76,6 +76,12 @@ func _initialize() -> void:
 	await ropes._set_anchor(anchor)
 	_check(ropes.routes.is_empty(), "no line kit, no anchor")
 	ropes.add_line_kit()
+	var kit: Node = world.get("field_kit")
+	if kit != null:   # the field kit is chapter one's (crate games); this test runs Creative
+		_check(kit.has("line"), "the line kit is in your field kit (key 6)")
+		kit.select(5)
+		_check(kit.held == "line" and ropes._rigging(), "and in hand it rigs")
+		kit.select(5)
 	ropes._strike(anchor)
 	_check(str(ropes.rung.get(ropes._cell(anchor), "")) == "solid", "the hammer rings on the west lip")
 	await ropes._set_anchor(anchor)
@@ -137,6 +143,12 @@ func _initialize() -> void:
 		_check(w2.rope_routes.ropes >= 1 and w2.scout_rover.global_position.distance_to(w2.player.global_position) < 8.0, "with a line kit and GAR-Y beside you")
 		_check(not MHSamples.benches(w2.builder).is_empty() and not MHChapterOne.fabricators(w2.builder).is_empty(), "the base has a Lab bench and a Print Shop")
 		_check(not MHSaves_path().is_empty(), "and the first save is made")
+		var kit2: Node = w2.get("field_kit")
+		_check(kit2 != null and kit2.has("line"), "the line kit is a slot in your field kit (key 6)")
+		if kit2 != null:
+			kit2.select(5)
+			_check(kit2.held == "line" and w2.rope_routes._rigging(), "and in hand, it rigs")
+		_check(w2.rope_routes.can_clip("none") == false, "no clipping on to a rope that isn't there")
 	else:
 		print("(no data/pit_start.state: the start isn't checked; write it with MH_EXPORT_PIT_START=1 on the opening slice test)")
 
