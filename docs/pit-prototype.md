@@ -138,3 +138,39 @@ It also has to beat the 28 Nov baseline (over an hour of walking to 5–10 minut
 2. rigged (Pathfinder can use it);
 3. GAR-Y can use it (automatic when the drop and slope fit his winch);
 4. rescue-rated (two anchors).
+
+## 5. The pit site (decided 28 Nov)
+
+**Shape.** A real lava-tube skylight, made bigger: about **26 m across and 12 m deep** (was 14 × 10, `data/region_layout.json` `collapse_pit`). It keeps its place at region (-1050, 1340).
+
+| Part | What it is | What it's for |
+|---|---|---|
+| **West lip** | Solid dark layered rock right to the edge | Anchors ring here. The obvious, safe place to rig. |
+| **East lip** | Overhangs by 2–3 m over an undercut, with fine cracks and grit at the edge | Reads hollow on a survey line (the existing undercut model in `survey_line.gd`). |
+| **South ledge** | A 6 m-down ledge, about 4 m deep, under the layered south wall | Where the pale band is. A rope from the west lip reaches it. |
+| **North rubble slope** | An old collapse, about 35°, from the floor up to the lip | The way out on foot: slow and tiring, but it never traps you. Too steep and loose for GAR-Y's wheels, so he needs the rope. |
+| **Tube mouth** | Off the floor's north-west side, low and loose: too tight for you, fine for GAR-Y | Runs on north-west under the plain. It reuses the buried-tube model (`survey_line.gd` `void_at`), which already runs that way. |
+
+**Seeing it coming (no marker):**
+- a dark gap in the plain;
+- a pale dust skirt round the rim;
+- a sag in the ground line, visible from the Dry channel's west rim about 300 m off;
+- at dawn and dusk, a long shadow inside.
+
+**The undercut lip: warned, then you slide.**
+- Within about 3 m of the east edge it tells you first: cracks open, grit trickles, a creak comes through your boots, and the suit's ground sensor ticks.
+- Carry on and the lip breaks. You slide down the rubble to the floor: shaken, the suit scuffed, **no blackout**.
+- You're inside, and you can scramble out or rope out. A mistake costs time and a scare, never the save.
+
+**What you get there:**
+1. **A pale band in the ledge wall.** It cores as ice-cemented ground, counts as **proven ice**, and goes to the Lab.
+2. **The tube.**
+   - Send GAR-Y in. His radar profiles about **60 m** before the link breaks (§1), then he comes back.
+   - The profile shows the tube running on north-west under the plain, with its end hatched as unresolved.
+   - A small result and an open question that points you on.
+3. No story beat in the test scene.
+
+**Build notes:**
+- **Bowl, ledge floor and rubble slope:** the first real use of the B5 sculpt layer (`data/region_sculpt.landdelta`).
+- **East overhang, the ledge's roof and the tube mouth:** these can't be heightmap. They're mesh pieces over sunk terrain, the way `caves.gd` already handles caves.
+- **The 35° slope:** check `player.gd`'s climb stride and floor angle so you can scramble it. GAR-Y's own steep limit (§1) is set below it.
