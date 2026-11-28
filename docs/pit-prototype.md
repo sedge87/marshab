@@ -57,7 +57,18 @@ It also has to beat the 28 Nov baseline (over an hour of walking to 5–10 minut
 - the 70 m block (l.322–326);
 - plus a new GAR-Y planner wrapper around `rover_route.gd`.
 
-**As built (28 Nov, not hand-played).** Following, pathfinding and the safety net are in. Line of sight and the out-of-link rule are not built yet.
+**As built (28 Nov, not hand-played).** Following, pathfinding, the safety net, the radio link and the out-of-link rule are all in.
+- **Link:** `line_of_sight()` samples the heightmap every 2 m between his mast (1 m up) and your helmet. It's checked every 0.5 s. When either of you is indoors, the habitat's network counts as a link.
+  - From the Collapse pit floor there's no line to you 40 m away. Standing at the lip, you can see him down there.
+  - `_last_link` is where he last had a link, and it's saved.
+- **Out of link:**
+  - orders are refused, with the reason;
+  - his status reads "out of link · …";
+  - his reports are held (up to 6).
+  - An errand still finishes. Then `returning` drives him back to `_last_link`, and when the link is back the held reports come through.
+  - A Go there out of link doesn't leave him waiting out there.
+  - There's no body cue yet (lamp or eyes). It goes in with the observation work in §2.
+- **Test:** `tests/gar_y_link_test.gd`.
 - **Planner:** `scripts/gar_y_route.gd`.
   - A* on a 2 m grid, at most 256 m across. A further goal is planned part of the way and planned again as he goes.
   - Over about 37° is a wall; steep ground costs more.
@@ -70,7 +81,7 @@ It also has to beat the 28 Nov baseline (over an hour of walking to 5–10 minut
 - **Snags:** when he's stuck for 2 s on something the map doesn't know about, he marks the spot as an obstacle for 90 s and plans round it. An errand gives up after 3 snags.
 - **Safety net:** it replaces the 70 m teleport. It fires only when he is out of your sight (camera view, then a ray) and has got no closer for 20 s. If you're indoors, it also needs him more than 70 m away. It puts him back behind you and logs a warning with the details; `safety_net_uses` counts the times.
 - It doesn't count time while he's leading you and has stopped for you to catch up.
-- **Known case:** in the old chunk 2 mast pull, the dropped pad slabs are solid bodies that the heightmap doesn't know about. He can't get across them, and the net fires once. That set piece is being retired. Anywhere it stays, the planner needs those bodies.
+- **Known case:** in the old chunk 2 mast pull, the dropped pad slabs are solid bodies that the heightmap doesn't know about. He can't get across them, and the net fires once or twice there. That set piece is being retired. Anywhere it stays, the planner needs those bodies.
 - **Test:** `tests/gar_y_follow_test.gd`. `gar_y_test`, `gar_y_nav_test`, `gar_y_orders_test`, `gary_snap_test`, `saves_test` and `opening_slice_test` all pass.
 
 ---

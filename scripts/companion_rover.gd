@@ -180,6 +180,18 @@ var _strikes := 0                      # stuck outdoors on this errand (re-plann
 var _lost_timer := 0.0
 var _lost_best := INF
 var _snags: Array = []                 # [Vector4(x, 0, z, r), until msec]: where he got stuck on something the map doesn't know
+# Radio link (pit-prototype §1): line of sight over the ground between his
+# mast and your suit. Out of link he finishes his errand, drives back to
+# where he last had a link and reports then; nothing is said by script.
+const LINK_EVERY := .5                 # s between checks
+const MAST_HEIGHT := 1.0               # his mast above his origin (m)
+const SUIT_HEIGHT := .6                # your helmet above yours (m)
+var linked := true
+var force_link: Variant = null         # tests only: true or false overrides the check
+var _link_timer := 0.0
+var _last_link := Vector3.INF          # where he last had a link outdoors
+var returning := false                 # driving back into link after an errand out of it
+var _held: Array = []                  # reports waiting for the link: [title, text, tone]
 var _waiting_for_you := false          # leading you ("Show me") and stopped till you catch up
 var safety_net_uses := 0               # times the safety net put him back by you (a bug if it happens)
 var _stuck_timer := 0.0
@@ -294,6 +306,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _trip.is_empty() and _trip_step(delta): return
 	_think(delta)
+	_update_link(delta)
 	_apart = _apart + delta if _self_indoors() != _player_indoors() else 0.0
 	var desired := global_position if (_busy or napping) else _follow_point()
 	# "Show me": it leads, and waits when you fall behind.
@@ -437,6 +450,9 @@ func _end_task(failed := false) -> void:
 	task_data = {}
 	_busy = false
 	_ordered = false
+	if not linked and _last_link != Vector3.INF and not _self_indoors():
+		returning = true
+		staying = false
 	if not docked: _set_pose("stow")
 
 func _arrived() -> void:
@@ -449,7 +465,7 @@ func _arrived() -> void:
 		"look": _look_here()
 		"charge": _dock()
 		"goto":
-			staying = true
+			staying = linked   # out of link he comes back instead (pit-prototype §1)
 			_stay_point = global_position
 			_say("happy")
 			_end_task()
@@ -1078,6 +1094,7 @@ func wait_at(spot: Vector3, look: Vector3) -> void:
 ## the placement you're looking at (fetch). Returns "" or why it can't.
 func order(kind: String, point := Vector3.INF, item := "") -> String:
 	if habitat == null or target == null: return "GAR-Y isn't ready."
+	if not linked: return "No link to GAR-Y: there's no line of sight between you. He'll come back into touch when he's done."
 	if napping: _wake()
 	if not task.is_empty():
 		_ordered = false   # replaced, not failed
@@ -1312,6 +1329,11 @@ func interaction_prompt() -> Dictionary:
 	return {"label": "%s · %s" % [NAME, status_text()], "primary": "Ping", "info": "About"}
 
 func status_text() -> String:
+	if returning: return "out of link · coming back into touch"
+	if not linked: return "out of link · " + _status_here()
+	return _status_here()
+
+func _status_here() -> String:
 	if not _trip.is_empty(): return "cycling the airlock"
 	if docked: return "charging %d%%" % clampi(roundi(100.0 * fmod(Time.get_ticks_msec() / 90000.0, 1.0)), 5, 99)
 	if napping: return "napping"
@@ -1417,6 +1439,8 @@ func export_state() -> Dictionary:
 		out["yaw"] = rotation.y
 	out["staying"] = staying
 	if _stay_point != Vector3.INF: out["stay_at"] = [_stay_point.x, _stay_point.y, _stay_point.z]
+	if _last_link != Vector3.INF: out["last_link"] = [_last_link.x, _last_link.y, _last_link.z]
+	if returning: out["returning"] = true
 	if task in RESUMABLE and task_goal != Vector3.INF and not task_data.get("show", false):
 		out["task"] = task
 		out["task_goal"] = [task_goal.x, task_goal.y, task_goal.z]
@@ -1445,6 +1469,8 @@ func restore_state(state: Dictionary) -> void:
 	staying = bool(state.get("staying", false))
 	_stay_point = _vec(state.get("stay_at"))
 	if staying and _stay_point == Vector3.INF: _stay_point = global_position
+	_last_link = _vec(state.get("last_link"))
+	returning = bool(state.get("returning", false)) and _last_link != Vector3.INF
 	var kind := str(state.get("task", ""))
 	var goal := _vec(state.get("task_goal"))
 	if kind in RESUMABLE and goal != Vector3.INF:
@@ -1559,6 +1585,10 @@ func _pet_sounds(delta: float) -> void:
 	_chirp_timer = randf_range(9.0, 16.0)
 
 func _toast(title: String, text: String, tone: Color) -> void:
+	if not linked:
+		_held.append([title, text, tone])
+		while _held.size() > 6: _held.pop_front()
+		return
 	var world := get_parent()
 	if world != null and world.get("weather") != null: world.weather.toast(title, text, tone)
 
@@ -1641,6 +1671,36 @@ func _hull_blocks(p: Vector2) -> bool:
 		if not habitat._zone_at_point(p + offset).is_empty(): return true
 	return false
 
+## Checks the link every LINK_EVERY s. Coming back into it ends a return
+## and hands over the reports he held.
+func _update_link(delta: float) -> void:
+	_link_timer -= delta
+	if _link_timer > 0.0: return
+	_link_timer = LINK_EVERY
+	var was := linked
+	if force_link != null: linked = bool(force_link)
+	elif _self_indoors() or _player_indoors(): linked = true   # the habitat's own network
+	else: linked = line_of_sight(global_position + Vector3.UP * MAST_HEIGHT, target.global_position + Vector3.UP * SUIT_HEIGHT)
+	if linked and not _self_indoors(): _last_link = global_position
+	if linked and not was:
+		returning = false
+		var held := _held.duplicate()
+		_held.clear()
+		if not held.is_empty(): _say("happy")
+		for report in held: _toast(str(report[0]), str(report[1]), report[2] as Color)
+
+## Whether the ground leaves a clear line between two points (site metres),
+## sampled every 2 m. Caves and pit floors are below the ground's surface,
+## so the rock over them breaks the line. Relay stakes will join here later.
+static func line_of_sight(from: Vector3, to: Vector3) -> bool:
+	var flat := Vector2(to.x - from.x, to.z - from.z).length()
+	var steps := mini(ceili(flat / 2.0), 2000)
+	for i in range(1, steps):
+		var t := float(i) / steps
+		var at := from.lerp(to, t)
+		if MHSiteTerrain.height(at.x, at.z) > at.y + .05: return false
+	return true
+
 ## The safety net (pit-prototype §1): out of your sight and no closer to
 ## where he's going for LOST_AFTER s, he's put back on ground near you and
 ## it's logged. Following should never need it; when it fires, that's a
@@ -1650,7 +1710,7 @@ func _check_lost(delta: float) -> void:
 		_lost_timer = 0.0
 		_lost_best = INF
 		return
-	var aim: Vector3 = task_goal if task_goal != Vector3.INF else target.global_position
+	var aim: Vector3 = task_goal if task_goal != Vector3.INF else (_last_link if returning else target.global_position)
 	var gap := Vector2(aim.x - global_position.x, aim.z - global_position.z).length()
 	# You've gone in: he waits by the hull unless he's been left far behind.
 	var far_enough := 70.0 if (_player_indoors() and task_goal == Vector3.INF) else ACCOMPANY.y + 2.0
@@ -1690,6 +1750,9 @@ func _in_view() -> bool:
 func _follow_point_here() -> Vector3:
 	if task_goal != Vector3.INF:
 		return _routed(task_goal, TASK_STOP)
+	if returning:
+		_stop = 1.0
+		return _last_link
 	if staying:
 		_stop = .4
 		return _stay_point if _stay_point != Vector3.INF else global_position
