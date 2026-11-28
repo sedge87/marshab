@@ -135,6 +135,10 @@ func prompt() -> String:
 	return "scoop" if FIELD_KIT.holding_in(world, "scoop") and _scoop_target() != Vector3.INF else ""
 
 func prompt_text() -> String:
+	# The pale band with something else in hand: say what cuts it.
+	if prompt().is_empty() and _outside_free() and not FIELD_KIT.holding_in(world, "hammer"):
+		var look := _rock_target()
+		if look.get("band", false) and not MHSamples.chipped.has(str(look.key)): return "Pale band: bring out the hammer (2) to cut a sample"
 	match prompt():
 		"chip": return "Hold to chip a rock sample"
 		"cut": return "Hold to cut an ice sample"
@@ -202,7 +206,7 @@ func _take(mode: String) -> void:
 		if rock.is_empty(): return
 		var point: Vector3 = rock.point
 		var extra := _cave_extra(rock.cave)
-		if mode == "cut" and rock.get("band", false): extra.merge({"unit": "pit_ice_band", "depth_m": 6.0, "purity": .45})
+		if mode == "cut" and rock.get("band", false): extra.merge({"unit": "pit_ice_band", "depth_m": snappedf(float(get_tree().get_first_node_in_group("pit_site").band_depth()), 1.0), "purity": .45})
 		elif mode == "cut": extra.merge({"depth_m": 0.0, "purity": .9})
 		else: extra["rock"] = MHSamples.rock_at(point)
 		message = MHSamples.take("ice_core" if mode == "cut" else "rock", Vector2(point.x, point.z), _now(), extra)

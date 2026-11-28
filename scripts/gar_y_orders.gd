@@ -14,7 +14,7 @@ const HOLD := .25          # seconds: shorter is a tap (the item's G action)
 const RANGE := 30.0
 const RADIUS := 150.0
 const ICONS := {"come": "footprints", "stay": "map-pin", "home": "door-closed", "fetch": "package", "patrol": "clipboard-check",
-	"survey": "mountain-snow", "core": "flask-conical", "find_ice": "droplets", "show": "search"}
+	"survey": "mountain-snow", "core": "flask-conical", "find_ice": "droplets", "show": "search", "investigate": "eye"}
 
 var world: Node
 var _held := 0.0
@@ -28,6 +28,7 @@ var _blocked := ""          # why there's no menu (too far away)
 var _canvas: Control
 
 func setup(target_world: Node) -> void:
+	add_to_group("gar_y_orders")
 	world = target_world
 	layer = 7
 	_canvas = Control.new()
@@ -139,12 +140,32 @@ func _tap_look() -> void:
 	var gary := rover()
 	if gary == null or gary._self_indoors() or gary._player_indoors(): return
 	_aim_at(false)
-	if _aim == Vector3.INF or _aim.distance_to(_player().global_position) < 3.0: return
+	if _aim == Vector3.INF or _aim.distance_to(_player().global_position) < 3.0:
+		get_tree().call_group("explore_hud", "show_equipment_note", "GAR-Y", "Look there: aim at the ground further off, then tap G (or hold G for his orders).")
+		return
 	var why: String = gary.order("investigate", _aim)
 	if why.is_empty(): MHAudio.sfx("ui_confirm", -6.0, 0.0)
 	else:
 		MHAudio.sfx("invalid", -4.0, 0.0)
 		get_tree().call_group("explore_hud", "show_equipment_note", "GAR-Y", why)
+
+## The prompt row's hint (explore_hud.gd): looking at something in the pit
+## or a cave mouth, outside, with GAR-Y in link. "" otherwise.
+func look_prompt() -> String:
+	var gary := rover()
+	if gary == null or _open or not _can_use() or not bool(gary.linked) or gary._self_indoors() or gary._player_indoors(): return ""
+	var camera := _player().get_node_or_null("Head/Camera3D") as Camera3D
+	if camera == null: return ""
+	var from := camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(from, from - camera.global_transform.basis.z * 40.0)
+	query.exclude = [_player().get_rid()]
+	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or (hit.position as Vector3).distance_to(_player().global_position) < 3.0: return ""
+	var at: Vector3 = hit.position
+	var pit := get_tree().get_first_node_in_group("pit_site")
+	var zone := str(pit.zone_at(Vector2(at.x, at.z), at.y)) if pit != null and not is_inf(pit.centre.x) else ""
+	if zone.is_empty() and MHCaves.cave_at(at + Vector3.UP * .5).is_empty(): return ""
+	return "Tap: GAR-Y, look there"
 
 func _label(kind: String) -> String:
 	var gary := rover()

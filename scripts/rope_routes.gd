@@ -25,6 +25,8 @@ const SET_SECONDS := 1.4      # holding E to drive a bolt
 const CLIMB := .9             # m/s on the rope
 const CLIP_FIRST := 1.8       # seconds clipping in, the first time
 const CLIP_AGAIN := .7
+const DRAPE_STEP := .5        # metres between ground samples under the rope
+const LIE := .08              # the rope sits this far proud of the ground
 const PAIR_M := 2.5           # a second anchor this close to a route's joins it
 
 class RopeEnd extends StaticBody3D:
@@ -53,6 +55,7 @@ var _total := 0.0
 var _busy := false
 var _ghost: Node3D
 var _views := {}              # id -> Node3D
+var _paths := {}              # id -> the rope as it lies (path_of)
 
 func setup(target_world: Node, saved: Dictionary) -> void:
 	world = target_world
@@ -126,6 +129,9 @@ func _aim() -> Vector3:
 ## The line kit in your hand (key 6) or the hammer: either tests the rock and sets anchors.
 func _rigging() -> bool:
 	return FIELD_KIT.holding_in(world, "line") or FIELD_KIT.holding_in(world, "hammer")
+
+func _holding_line() -> bool:
+	return FIELD_KIT.holding_in(world, "line")
 
 static func _cell(p: Vector3) -> String:
 	return "%d,%d" % [roundi(p.x), roundi(p.z)]
@@ -202,6 +208,11 @@ func prompt_text() -> String:
 	var at := _aim()
 	if at == Vector3.INF: return ""
 	var heard := str(rung.get(_cell(at), ""))
+	# The hammer only tests; the line kit (key 6) sets anchors (28 Nov playtest).
+	if not _holding_line():
+		if heard.is_empty(): return "Tap to test the rock"
+		if heard == "loose": return "It thuds: loose rock. No anchor here"
+		return "It rings: solid · the line kit (6) sets an anchor here"
 	var p := plan(at)
 	if heard.is_empty(): return "Tap to test the rock" + (" · hold to set an anchor" if p.ok else "")
 	if heard == "loose": return "It thuds: loose rock. No anchor here"
@@ -219,6 +230,7 @@ func _process(delta: float) -> void:
 	var at := _aim() if down or _was_down else Vector3.INF
 	if down and at != Vector3.INF:
 		_down += delta
+		if not _holding_line(): _down = minf(_down, TAP * .5)   # the hammer: a tap, never an anchor
 		if _down >= SET_SECONDS:
 			_down = -INF   # once per hold
 			_set_anchor(at)
@@ -227,7 +239,7 @@ func _process(delta: float) -> void:
 		_down = 0.0
 	if not down: _down = 0.0
 	_was_down = down
-	_preview(_aim() if _rigging() else Vector3.INF)
+	_preview(_aim() if _holding_line() else Vector3.INF)
 
 ## The hammer on the rock: rings or thuds, with dust and a jolt.
 func _strike(at: Vector3) -> void:
@@ -350,7 +362,9 @@ func _preview(at: Vector3) -> void:
 	(_ghost.get_child(0) as MeshInstance3D).material_override = material
 	var line := _ghost.get_node("Line") as MeshInstance3D
 	if ok and p.has("edge"):
-		line.mesh = _rope_mesh(PackedVector3Array([Vector3.ZERO, (p.edge as Vector3) + Vector3.UP * .05 - at, (p.bottom as Vector3) - at]), .012)
+		var lies := path_of({"top": at, "bottom": p.bottom})
+		for i in lies.size(): lies[i] -= at
+		line.mesh = _rope_mesh(lies, .012)
 		line.material_override = material
 		line.visible = true
 	else:
@@ -358,12 +372,56 @@ func _preview(at: Vector3) -> void:
 
 # ---------- the rope in the world ----------
 
+## The rope as it lies (28 Nov playtest: it ran straight down from the lip,
+## through the wall). The terrain is a heightmap, so the pit's wall is a steep
+## slope, not a sheer face: a taut rope from the anchor to the foot rests on
+## that slope and bridges any hollow, the upper hull of the ground's profile.
+## Never under the surface.
 func path_of(r: Dictionary) -> PackedVector3Array:
+	var key := str(r.get("id", ""))
+	if _paths.has(key): return (_paths[key] as PackedVector3Array).duplicate()
 	var top: Vector3 = r.top
-	var edge: Vector3 = r.edge
 	var bottom: Vector3 = r.bottom
-	var inward := Vector3(bottom.x - top.x, 0, bottom.z - top.z).normalized()
-	return PackedVector3Array([top - inward * .4, edge + Vector3.UP * .08 + inward * .15, Vector3(edge.x, bottom.y, edge.z) + inward * .45, bottom + inward * .3])
+	var a := Vector2(top.x, top.z)
+	var b := Vector2(bottom.x, bottom.z)
+	var run := a.distance_to(b)
+	var dir := (b - a) / maxf(run, .001)
+	# The ground's profile along the line: (metres along, height).
+	var profile: Array[Vector2] = [Vector2(0.0, top.y + LIE)]
+	var s := DRAPE_STEP
+	while s < run:
+		var q := a + dir * s
+		profile.append(Vector2(s, MHSiteTerrain.height(q.x, q.y) + LIE))
+		s += DRAPE_STEP
+	profile.append(Vector2(run, bottom.y + LIE))
+	# Its upper convex hull (left to right): where a taut rope touches.
+	var hull: Array[Vector2] = []
+	for point in profile:
+		while hull.size() >= 2:
+			var o := hull[hull.size() - 2]
+			var m := hull[hull.size() - 1]
+			if (m - o).cross(point - o) >= 0.0: hull.pop_back()   # m sits under the line o→point
+			else: break
+		hull.append(point)
+	var out := PackedVector3Array()
+	for h in hull:
+		var q := a + dir * h.x
+		out.append(Vector3(q.x, h.y, q.y))
+	if not key.is_empty(): _paths[key] = out.duplicate()
+	return out
+
+## Where a body on the rope is: off the face along the ground's normal, and
+## clear of the ground under its whole width.
+func off_face(p: Vector3, out: float, above: float, width := .4) -> Vector3:
+	var dx := MHSiteTerrain.height(p.x + 1.0, p.z) - MHSiteTerrain.height(p.x - 1.0, p.z)
+	var dz := MHSiteTerrain.height(p.x, p.z + 1.0) - MHSiteTerrain.height(p.x, p.z - 1.0)
+	var normal := Vector3(-dx * .5, 1.0, -dz * .5).normalized()
+	var at := p + normal * out + Vector3.UP * above
+	var ground := MHSiteTerrain.height(at.x, at.z)
+	for side in [Vector2(width, 0), Vector2(-width, 0), Vector2(0, width), Vector2(0, -width)]:
+		ground = maxf(ground, MHSiteTerrain.height(at.x + side.x, at.z + side.y))
+	at.y = maxf(at.y, ground + above)
+	return at
 
 func _show(r: Dictionary) -> void:
 	var id := str(r.id)
@@ -469,7 +527,7 @@ func clip_on(id: String, top: bool) -> bool:
 	if not clipped_before: _note("Clipped on", "Harness to the rope, the descender locked. Hold W to go down, S to go up. You step off at the ends.")
 	clipped_before = true
 	var t := create_tween()
-	t.tween_property(player, "global_position", _at(_s) + Vector3.UP * .95, seconds).set_trans(Tween.TRANS_SINE)
+	t.tween_property(player, "global_position", off_face(_at(_s), .45, .95), seconds).set_trans(Tween.TRANS_SINE)
 	await t.finished
 	_on = r
 	_busy = false
@@ -488,7 +546,7 @@ func _climb(delta: float) -> void:
 	var go := (1.0 if MHInput.held("move_forward") else 0.0) - (1.0 if MHInput.held("move_back") else 0.0)
 	if get_tree().paused: go = 0.0
 	_s = clampf(_s + go * CLIMB * delta, 0.0, _total)
-	player.global_position = _at(_s) + Vector3.UP * .95
+	player.global_position = off_face(_at(_s), .45, .95)
 	if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO
 	if go > 0.0 and _s >= _total: _step_off(false)
 	elif go < 0.0 and _s <= 0.0: _step_off(true)

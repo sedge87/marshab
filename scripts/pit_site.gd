@@ -21,7 +21,7 @@ const SECTOR := .9            # radians either side of due east (and west) for t
 const OVERHANG_IN := .80      # the slab reaches in to here (of the pit's radius)
 const WARN_E := 1.22          # within this you feel it going
 const BREAK_E := .94          # on the slab this far in, it goes
-const BAND := Vector2(1.0, 2.4)   # the ice band: metres above the ledge
+const BAND := Vector2(.6, 2.0)    # the ice band: metres above the pit floor, on the south wall (28 Nov playtest: over the ledge it was out of reach)
 
 var world: Node
 var centre := Vector2.INF     # site metres
@@ -145,7 +145,11 @@ func tube() -> Dictionary:
 func in_band(at: Vector3) -> bool:
 	var p := Vector2(at.x, at.z)
 	var d := p - centre
-	return not is_inf(centre.x) and d.y > ledge_from and d.x > ledge_x.x and d.x < ledge_x.y and e_at(p) > .9 and e_at(p) < 1.12 and at.y > ledge_y + BAND.x - .4 and at.y < ledge_y + BAND.y + .4
+	return not is_inf(centre.x) and d.y > 2.0 and d.x > ledge_x.x and d.x < ledge_x.y and e_at(p) < 1.3 and at.y > floor_y + BAND.x - .4 and at.y < floor_y + BAND.y + .4
+
+## How far below the rim the band is (the Lab's depth for its sample).
+func band_depth() -> float:
+	return rim_y - (floor_y + (BAND.x + BAND.y) * .5)
 
 ## Sensor facts about a point (GAR-Y's investigate, pit-prototype §2): what
 ## his lamp, mast and radar show, never what it means.
@@ -154,7 +158,7 @@ func observe(at: Vector3) -> Array:
 	match zone_at(p, at.y):
 		"overhang", "east_lip": return ["Rim overhangs about %.0f m." % ((1.0 - OVERHANG_IN) * radius.x), "Fine cracks along the edge. Grit trickling."]
 		"west_lip": return ["Bare layered rock to the edge."]
-		"ledge": return ["Shelf, about %.0f m down. Rock floor." % (rim_y - ledge_y), "Pale band in the wall, %.0f-%.0f m above it." % [BAND.x, BAND.y]]
+		"ledge": return ["Shelf, about %.0f m down. Rock floor." % (rim_y - ledge_y), "Pale band in the wall below it, just above the pit floor."]
 		"slope": return ["Loose rubble. Slope about 35°."]
 		"tube": return ["Opening at the floor. About 1 m high.", "Runs on north-west."]
 		"floor": return ["Rubble floor. Walls sheer all round." + (" Opening low in the north-west wall." if tube_mouth() != Vector3.INF else "")]
@@ -283,33 +287,50 @@ func _build_slab() -> void:
 
 ## The pale band: a strip along the south wall over the ledge.
 func _build_band() -> void:
+	# Painted on the south wall where it rises through the band's heights:
+	# the wall's a steep slope (a heightmap), not a sheer face, so each edge
+	# of the strip sits where the ground reaches that height.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps := 16
-	var points: Array = []
+	var steps := 32
+	var rows := 4
+	var grid: Array = []
 	for i in steps + 1:
-		var x := lerpf(ledge_x.x + 1.0, ledge_x.y - .5, float(i) / steps)
-		var along := sqrt(maxf(0.0, 1.0 - pow(x / radius.x, 2.0)))
-		var wall := centre + Vector2(x, radius.y * along * .985)
-		points.append(wall)
+		var x := lerpf(ledge_x.x + .5, ledge_x.y - .5, float(i) / steps)
+		var column: Array = []
+		for j in rows + 1:
+			var y := floor_y + lerpf(BAND.x, BAND.y, float(j) / rows) + .12 * sin(i * 1.3 + j)
+			column.append(_wall_at(x, y))
+		grid.append(column)
 	for i in steps:
-		var a: Vector2 = points[i]; var b: Vector2 = points[i + 1]
-		var y0 := ledge_y + BAND.x + .15 * sin(i * 1.3); var y1 := ledge_y + BAND.y + .2 * sin(i * .9 + 1.0)
-		var quad := [Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(b.x, y1, b.y), Vector3(a.x, y1, a.y)]
-		for tri in [[quad[0], quad[2], quad[1]], [quad[0], quad[3], quad[2]]]:
-			for v in tri: st.add_vertex(v)
+		for j in rows:
+			var a: Vector3 = grid[i][j]; var b: Vector3 = grid[i + 1][j]; var c: Vector3 = grid[i + 1][j + 1]; var d: Vector3 = grid[i][j + 1]
+			if a == Vector3.INF or b == Vector3.INF or c == Vector3.INF or d == Vector3.INF: continue
+			for tri in [[a, c, b], [a, d, c]]:
+				for v in tri: st.add_vertex(v)
 	st.generate_normals()
 	var view := MeshInstance3D.new()
 	view.name = "IceBand"
 	view.mesh = st.commit()
 	var material := StandardMaterial3D.new()
 	material.resource_name = "ice_band"
-	material.albedo_color = Color("#D8CFC0")
-	material.roughness = .75
+	material.albedo_color = Color("#E4DCCD")
+	material.roughness = .7
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	view.material_override = material
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(view)
+
+## The point on the south wall at this x (from the centre) where the ground
+## reaches height y, a few centimetres proud of it; INF if it never does.
+func _wall_at(x: float, y: float) -> Vector3:
+	var z := 1.0
+	while z < radius.y * 1.4:
+		var p := centre + Vector2(x, z)
+		if MHSiteTerrain.height(p.x, p.y) >= y:
+			return Vector3(p.x, y, p.y - .06)
+		z += .05
+	return Vector3.INF
 
 ## A pale dust skirt round the rim, fading out over a few metres.
 func _build_skirt() -> void:

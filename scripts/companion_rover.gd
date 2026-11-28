@@ -986,7 +986,7 @@ func _winch() -> void:
 	await get_tree().create_timer(.6).timeout
 	var t := create_tween()
 	for i in range(1, path.size()):
-		t.tween_property(self, "global_position", path[i] + Vector3.UP * .3, maxf(.3, path[i - 1].distance_to(path[i]) / .6))
+		t.tween_property(self, "global_position", ropes.off_face(path[i], .5, .3, .5), maxf(.3, path[i - 1].distance_to(path[i]) / .6))
 	await t.finished
 	var off := path[path.size() - 1] + (path[path.size() - 1] - path[path.size() - 2]).normalized() * 1.2
 	off.y = MHSiteTerrain.height(off.x, off.z) + .3
@@ -1086,7 +1086,9 @@ func _investigate_here() -> void:
 	_say("curious")
 	await get_tree().create_timer(2.5).timeout
 	if task != "investigate": return
-	_pin_observation(at, GAR_Y_LOOK.observe(get_tree(), at, global_position))
+	var seen := GAR_Y_LOOK.observe(get_tree(), at, global_position)
+	if bool(task_data.get("no_way", false)): (seen.facts as Array).append("He can't get down to it from up here: rig a rope, then Come here from the floor and Look there again.")
+	_pin_observation(at, seen)
 	_say("happy")
 	_end_task()
 
@@ -1226,7 +1228,7 @@ func end_rescue() -> void:
 ## The orders the menu offers right now (they depend on where GAR-Y is).
 func available_orders() -> Array:
 	if _self_indoors(): return ["come", "stay", "home", "fetch", "patrol"]
-	var out := ["come", "stay", "home", "survey", "find_ice", "core"]
+	var out := ["investigate", "come", "stay", "home", "survey", "find_ice", "core"]
 	var pod := get_tree().get_first_node_in_group("lifepod")
 	if pod != null and pod.gary_mark_to_show(global_position) != null: out.push_front("show")
 	return out
@@ -1360,14 +1362,22 @@ func order(kind: String, point := Vector3.INF, item := "") -> String:
 			staying = false
 			# The tube's mouth: he goes in and profiles it (pit-prototype §5).
 			var pit := get_tree().get_first_node_in_group("pit_site")
+			var no_way := false
 			if pit != null and str(pit.zone_at(Vector2(point.x, point.z), point.y)) == "tube":
+				var mouth: Vector3 = pit.tube_mouth()
+				# Up on the plain with no rope down: he looks from the rim instead
+				# (28 Nov playtest: he held at the edge and said nothing).
+				var ropes := get_tree().get_first_node_in_group("rope_routes")
+				no_way = absf(global_position.y - mouth.y) > 2.5 and (ropes == null or (ropes.route_between(global_position, mouth) as Dictionary).is_empty())
+			if no_way: pass
+			elif pit != null and str(pit.zone_at(Vector2(point.x, point.z), point.y)) == "tube":
 				var mouth: Vector3 = pit.tube_mouth()
 				var out := Vector3(pit.centre.x - mouth.x, 0, pit.centre.y - mouth.z).normalized()
 				_start("tube", mouth + out * 2.0, {"at": point})
 				_ordered = true
 				_say("curious")
 				return ""
-			_start("investigate", GAR_Y_LOOK.look_from(global_position, point), {"at": point})
+			_start("investigate", GAR_Y_LOOK.look_from(global_position, point), {"at": point, "no_way": no_way})
 			_ordered = true
 			_say("curious")
 		"fetch":

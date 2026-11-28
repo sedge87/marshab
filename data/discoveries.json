@@ -152,8 +152,8 @@
      "text": "A lump of iron and nickel from space. Rovers have found several lying on Mars.",
      "reply": "A visitor from the asteroid belt. Mission Control wants it kept safe."},
 
-    {"id": "ice_cemented_ground", "label": "Ice-cemented ground", "section": "geology", "kind": "ice_core", "unit": "pit_ice_band", "need": 1, "mark": "Proven ice · 6 m down",
-     "text": "The pale band in the Collapse pit's wall is ground held together by ice, about 6 m down: proven ice, a real store under the plain.",
+    {"id": "ice_cemented_ground", "label": "Ice-cemented ground", "section": "geology", "kind": "ice_core", "unit": "pit_ice_band", "need": 1, "mark": "Proven ice · 9 m down",
+     "text": "The pale band low in the Collapse pit's wall is ground held together by ice, about 9 m down: proven ice, a real store under the plain.",
      "reply": "Ice-cemented ground at six metres, cored by hand. That's the kind of proof the crew's water plan needs."},
     {"id": "cave_ice", "stations": ["rock_saw", "spectrometer"], "label": "Ice in the caves", "section": "climate", "kind": "ice_core", "in_cave": true, "need": 2,
      "lead": "There may be ice that lasts underground",

@@ -734,6 +734,15 @@ func _update_prompt() -> void:
 			_prompt_keys.text = "" if text == "Already sampled" else MHInput.glyph("use")
 			_prompt_verb.text = text
 			_prompt_state.text = ""
+	# The pit prototype: looking at the pit or a cave mouth, GAR-Y can go and look.
+	if not show and MHGame.pit_prototype:
+		var orders := get_tree().get_first_node_in_group("gar_y_orders")
+		var look: String = orders.call("look_prompt") if orders != null else ""
+		if not look.is_empty():
+			show = true
+			_prompt_keys.text = "G"
+			_prompt_verb.text = look
+			_prompt_state.text = ""
 	# Chapter one: holding E on ground GAR-Y hasn't surveyed says why no core.
 	if not show and MHInput.held("use") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var corer := get_tree().get_first_node_in_group("hand_corer")

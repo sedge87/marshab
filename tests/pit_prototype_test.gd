@@ -49,6 +49,8 @@ func _initialize() -> void:
 	_check(pit.zone_at(c) == "floor" and pit.rock_at(c + Vector2(-15.5, 0)) == "solid" and pit.rock_at(c + Vector2(15.5, 0)) == "loose", "floor; the west lip rings, the east lip thuds")
 	_check(pit.zone_at(c + Vector2(-3, 8)) == "ledge" and pit.zone_at(c + Vector2(0, -14)) == "slope", "the ledge to the south, the rubble slope to the north")
 	_check(pit.tube_mouth() != Vector3.INF and pit._slab != null, "the tube's mouth and the east overhang")
+	var band_spot: Vector3 = pit._wall_at(-3.0, pit.floor_y + 1.3)
+	_check(band_spot != Vector3.INF and pit.in_band(band_spot) and pit.band_depth() > 7.0, "the pale band is on the south wall, within reach of the floor (%.0f m down)" % pit.band_depth())
 
 	# ---------- Look there ----------
 	p.process_mode = Node.PROCESS_MODE_DISABLED
@@ -61,6 +63,14 @@ func _initialize() -> void:
 	var seen: Dictionary = world.known.thing("obs_%d_%d" % [roundi(c.x), roundi(c.y)])
 	_check(not seen.is_empty() and str(seen.kind) == "observation" and str(seen.facts[0]).begins_with("Drop about"), "a pin with a drop, in facts (%s)" % str(seen.get("facts", [])))
 	_check(g.global_position.y > pit.rim_y - 2.0, "and he's still up on the plain")
+	_check(g.available_orders().has("investigate"), "Look there is in his hold-G wheel")
+	# The tube from up on the plain, with no rope down: he looks from the rim.
+	_check(g.order("investigate", pit.tube_mouth()).is_empty() and g.task == "investigate", "the tube from the rim: a look, not a run")
+	await _wait_until(60.0, func(): return g.task.is_empty())
+	var mouth: Vector3 = pit.tube_mouth()
+	var rim_look: Dictionary = world.known.thing("obs_%d_%d" % [roundi(mouth.x), roundi(mouth.z)])
+	_check(str(rim_look.get("facts", [])).contains("rope"), "and his pin says he needs a rope down (%s)" % str(rim_look.get("facts", [])))
+	_check(g.global_position.y > pit.rim_y - 2.0, "still up top")
 
 	# ---------- the reserve ----------
 	var spare: float = g.reserve
@@ -87,12 +97,22 @@ func _initialize() -> void:
 	await ropes._set_anchor(anchor)
 	_check(ropes.routes.size() == 1 and ropes.ropes == 0 and ropes.anchors == 1, "set: a rope and an anchor used")
 	var r: Dictionary = ropes.routes[0]
+	var under := 0
+	for q in ropes.path_of(r):
+		if q.y < MHSiteTerrain.height(q.x, q.z) - .02: under += 1
+	_check(under == 0, "the rope lies on the wall, never under it (%d points under)" % under)
 	p.process_mode = Node.PROCESS_MODE_INHERIT
 	p.global_position = (r.top as Vector3) + Vector3(-1.5, 1.0, 0)
 	g.global_position = _ground(Vector2((r.top as Vector3).x - 6, (r.top as Vector3).z + 3), .4)
 	await _wait(.5)
 	await ropes.clip_on(r.id, true)
 	_check(ropes.on_rope() and bool(p.get_meta("on_rope")), "clipped on at the top")
+	var buried := 0
+	for k in 11:
+		ropes._s = ropes._total * k / 10.0
+		var body: Vector3 = ropes.off_face(ropes._at(ropes._s), .45, .95)
+		if body.y - .95 < MHSiteTerrain.height(body.x, body.z) - .02: buried += 1
+	_check(buried == 0, "riding it, you stay above the ground (%d of 11 under)" % buried)
 	ropes._s = ropes._total
 	ropes._step_off(false)
 	_check(p.global_position.y < pit.floor_y + 2.0 and not bool(p.get_meta("on_rope")), "stepped off on the floor")
