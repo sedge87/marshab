@@ -240,3 +240,37 @@ It also has to beat the 28 Nov baseline (over an hour of walking to 5–10 minut
 - `gar_y_rescue.gd` (keep the cutscene, add the reach check, change the costs);
 - `saves.gd` / `mars_world.gd` autosave;
 - `wrist_pad.gd`.
+
+## 7. As built (28 Nov, §2–6; not hand-played)
+
+**Playing it:** main menu → **Pit prototype · the Collapse pit**. It loads `data/pit_start.state` (the end of the opening slice plus a small Lab, written by `MH_EXPORT_PIT_START=1` on `tests/opening_slice_test.gd`), then puts you suited on the plain about 70 m west of the pit at 09:00, GAR-Y beside you, one line kit, and saves once. `MHGame.pit_prototype` is saved with the game; the old chunk 2 pit fall (`pad_site.gd`) is off in it, and the overhang, rescue rules and wrist mark are on only in it.
+
+**The pit** (`tools/generate_region.py` collapse-pit recipe, `data/region_layout.json` `collapse_pit`, `scripts/pit_site.gd`):
+- 26 × 20 m, floor 11.7 m below the rim; ledge about 5–6 m down under the south wall; 35° rubble gully to the north; `caves.natural` `pit_tube` (0.95 m high, 60 m) off the north-west floor.
+- `zone_at` / `rock_at`: west lip solid (rings), ledge solid; east lip, rim, slope, floor loose (thuds).
+- East overhang: a crust slab over the undercut. Within about 3 m: a ground note, creaks, grit, the wrist flicker; on the slab it breaks and slides you to the floor (no blackout, saved as broken).
+- The ice band is a pale strip over the ledge; with the hammer it cuts as an ice core (`unit` `pit_ice_band`, 6 m). The Lab reads it as `ice_cemented_ground` and marks "Proven ice · 6 m down" on the map (`discoveries.json` `mark`).
+- A pale dust skirt round the rim.
+- Side effect of regenerating: `check_routes` re-graded ramps near region (850–950, 1850–2000) and (400–500, 700–800) by up to about 10 m.
+
+**GAR-Y:**
+- **Look there** (`gar_y_look.gd`): tap G aimed past arm's reach outside. He stops 2.5 m short of the first edge on the line, lamp and mast on the spot, and pins facts (map kind `observation`). A toast only for edges, openings and voids.
+- **Work reserve:** `reserve` (saved), `RESCUE_SHARE` 0.3, costs winch 0.2, tow 0.25, deep radar 0.15. Sun refills empty to full in 4 game hours; the dock in 0.75. Four lights on his deck, the last one amber; shown in his status and on the slate's Kit page.
+- **Winching:** an ordered trip (Come here on another level, Look there, the tube) or a return to link plans to a rope's end and winches along it. Following you never winches: he waits at the top.
+- **Tube:** Look there at the mouth gets him down, spends deep radar, drives about 60 m in (scripted), back out, and draws a dashed trace ending "Tube runs on · unresolved" (map kind `trace`).
+
+**Ropes** (`rope_routes.gd`):
+- Hammer in hand at the pit: tap E to test (rings or thuds, remembered per metre), hold E 1.4 s to set an anchor.
+- The preview is green or red on the geometry only: within 1.5 m of the edge, not on the wall face, and the rope reaching ground you can stand on.
+- A line kit (Print Shop, repeatable: 8 kg iron, 4 kg salvage, 15 min) is a rope and two anchors. A second anchor within 2.5 m makes the route rescue-rated.
+- Clip on with E at either end; W down, S up; you step off at the ends. Routes are saved and shown on the map (kind `rope`).
+- **Decision taken while building (to confirm):** each anchor carries a small radio relay, so a rope carries GAR-Y's link over its edge. Without it you can't call him down into the pit.
+
+**Rescue** (`rescue_reach.gd`):
+- Out of air or at zero health, `on_down` checks:
+  - he must be in link, not on a job, not on a rope;
+  - below the pit rim, a rescue-rated rope must come down to your level;
+  - elsewhere, some way out no steeper than 12° for 30 m.
+- If any check fails, the screen goes dark with the reason and the latest save loads. If they pass, the usual rescue runs with no suit leak, and your samples and rock stay where you fell as a bag marked on the map (E picks it up).
+- Settings → **Autosave at safe places** (off by default) saves when you come in from outside or fall asleep.
+- The wrist shows a small GAR-Y mark, teal when `check()` passes and dim when it doesn't.

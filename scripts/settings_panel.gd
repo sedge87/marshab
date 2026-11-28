@@ -84,6 +84,7 @@ const GRAPHICS_TOGGLES := [
 ]
 const GAME_TOGGLES := [
 	["gary_autonomy", "GAR-Y autonomy", "GAR-Y goes off surveying, naps at night, tidies up and checks on trouble."],
+	["autosave_safe", "Autosave at safe places", "Also saves when you come into safety: in through an airlock, into the lander or a sealed rover cab, and when you sleep."],
 	["alert_advisories", "Habitat advisories", "Early heads-ups (like low batteries before sunset). Warnings and critical alerts always show."],
 	["tutorial_cards", "How it works cards", "Short cards the first time you meet something new. They're always in the Field guide."],
 ]

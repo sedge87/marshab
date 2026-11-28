@@ -916,6 +916,12 @@ static func _mist(t: float) -> float:
 ## Out of oxygen: you black out and GAR-Y drags you home (or, with no GAR-Y,
 ## you come round inside).
 func pass_out() -> void:
+	# The pit prototype: GAR-Y comes only if he can reach you; if not, the
+	# latest save loads (scripts/rescue_reach.gd).
+	var reach: Node = world.get("rescue_reach") if MHGame.pit_prototype else null
+	if reach != null and not reach.on_down():
+		passed_out = true
+		return
 	passed_out = true
 	var vehicle := _vehicle()
 	if bool(world.player.get_meta("driving", false)) and vehicle != null: vehicle._get_out(false)
@@ -946,7 +952,10 @@ func _come_round(summary: Dictionary) -> void:
 	if not bool(summary.rescued):
 		get_tree().call_group("explore_hud", "show_equipment_note", "You blacked out", "Your suit ran out of oxygen and you came round in %s, groggy. Watch the turn-back time on your wrist (hold T)." % place)
 		return
-	leak = not _guided()   # the guided days: no lasting harm, the hours are the cost
+	leak = not _guided() and not MHGame.pit_prototype   # the guided days and the pit prototype: no leak, the hours are the cost
+	var left_line := ""
+	var reach: Node = world.get("rescue_reach") if MHGame.pit_prototype else null
+	if reach != null: left_line = reach.leave_finds(summary.get("fell", world.player.global_position) as Vector3)
 	_patching = 0.0
 	var item: Dictionary = summary.dropped
 	if not item.is_empty(): dropped.append(item)
@@ -956,6 +965,7 @@ func _come_round(summary: Dictionary) -> void:
 		("%.1f km" % (metres / 1000.0)) if metres >= 1000.0 else "%d m" % roundi(metres), place, int(hours), int(fmod(hours, 1.0) * 60.0)]]
 	if not item.is_empty():
 		lines.append("You dropped the %s where you fell%s." % [str(item.label).to_lower(), " (it's on the region map, Tab)" if MHSiteTerrain.shape() == "region" else ""])
+	if not left_line.is_empty(): lines.append(left_line)
 	if leak: lines.append("The suit's seals took a knock: it leaks, so oxygen runs out faster, until you repair it at a suit service panel." if _has_panel else "The suit's seals took a knock: it leaks, so oxygen runs out faster, until you've patched it (an hour somewhere sealed).")
 	for vehicle in get_tree().get_nodes_in_group("vehicle"):
 		if (vehicle as Node3D).global_position.distance_to(world.player.global_position) > 30.0:

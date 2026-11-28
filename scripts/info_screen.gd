@@ -334,6 +334,17 @@ func _wrist_icons(r: Dictionary, u: float, flash: bool) -> void:
 	draw_arc(hc, 11 * u, 0, TAU, 24, lc, 2 * u, true)
 	draw_line(hc + Vector2(-11, 2) * u, hc + Vector2(11, 2) * u, lc, 2 * u, true)
 	if leak: draw_polyline(PackedVector2Array([hc + Vector2(2, -11) * u, hc + Vector2(-2, -5) * u, hc + Vector2(3, -1) * u, hc + Vector2(-1, 2) * u]), lc, 2 * u, true)
+	# The pit prototype (§6): GAR-Y's mark, lit when he could reach you now,
+	# dim when he couldn't (out of link, on a job, past a rope that isn't
+	# rescue-rated).
+	var reach := get_tree().get_first_node_in_group("rescue_reach") if MHGame.pit_prototype else null
+	if reach != null:
+		var gc := Color("#8CC3CB") if bool(reach.reachable.get("ok", false)) else WRIST_DIM
+		var g := Vector2(382 * u, y2)
+		draw_rect(Rect2(g + Vector2(-11, -4) * u, Vector2(22, 8) * u), gc)
+		draw_line(g + Vector2(4, -4) * u, g + Vector2(4, -13) * u, gc, 2 * u, true)
+		draw_circle(g + Vector2(4, -14) * u, 2.5 * u, gc)
+		for wx in [-8.0, 0.0, 8.0]: draw_circle(g + Vector2(wx, 6) * u, 3 * u, gc)
 
 # ---------- planets ----------
 

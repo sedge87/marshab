@@ -130,6 +130,7 @@ var _reserve_hour := -1.0
 var _bar: Array = []            # the light bar's segments on his deck
 var _rope_next := {}           # a rope route his errand needs next (rope_routes.gd route_between)
 var _winching := false
+var _edge_hold := false         # no way to a goal on another level: holding, not arrived
 var observations := 0
 var tube_profiled := false     # he has run the Collapse pit tube (saved)          # "Look there" pins dropped (pit-prototype §2)
 var _held_pins: Array = []     # observation ids made out of link, told to you on relink
@@ -350,7 +351,7 @@ func _physics_process(delta: float) -> void:
 		_idle_time += delta
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
-		if task_goal != Vector3.INF and not _busy and not waiting: _arrived()
+		if task_goal != Vector3.INF and not _busy and not waiting and not _edge_hold: _arrived()
 		elif not _rope_next.is_empty() and not _busy: _arrived()   # coming back by rope
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
@@ -456,6 +457,8 @@ func _start(kind: String, goal: Vector3, data := {}) -> void:
 	_strikes = 0
 	_path.clear()
 	_path_goal = Vector3.INF
+	_replan = 0.0
+	_edge_hold = false
 	napping = false
 	docked = false
 
@@ -1534,7 +1537,7 @@ func status_text() -> String:
 
 func _status_here() -> String:
 	if not _trip.is_empty(): return "cycling the airlock"
-	if docked: return "charging %d%%" % roundi(reserve * 100.0) if reserve < .995 else "docked, charged"
+	if docked: return "charging %d%%" % roundi(reserve * 100.0) if reserve < .995 else "charging · full"
 	if napping: return "napping"
 	match task:
 		"survey": return ("finding ice: stop %d of %d" % [int(task_data.stops) - (task_data.hunt as Array).size(), int(task_data.stops)]) if task_data.has("hunt") else "surveying"
@@ -1851,7 +1854,10 @@ func _steer_outdoors(dest: Vector3) -> Vector3:
 	while _path.size() > 1 and here.distance_to(_path[0]) < 1.5: _path.remove_at(0)
 	# The last leg goes to where dest is now, not where it was when planned.
 	if _path.size() == 1 and not _path_partial and _rope_next.is_empty(): _path[0] = to
-	if _path.is_empty(): return dest   # no way found: try straight (the safety net watches)
+	# No way found: try straight (the safety net watches), but never at a goal
+	# on another level: that's over an edge. He holds where he is instead.
+	_edge_hold = _path.is_empty() and not level
+	if _path.is_empty(): return dest if level else global_position
 	for index in range(1, _path.size()): _ahead += _path[index - 1].distance_to(_path[index])
 	if _path_partial: _ahead += _path[_path.size() - 1].distance_to(to)
 	if _path.size() > 1 or _path_partial: _stop = .6
@@ -1871,6 +1877,13 @@ func _plan_path(dest: Vector3) -> void:
 	_path = GAR_Y_ROUTE.plan(from, to, _hull_blocks, rocks)
 	_no_path = _path.is_empty()
 	_path_partial = not _no_path and _path[_path.size() - 1].distance_to(to) > 1.0
+	# Can't get all the way: stop a little back from wherever the way runs
+	# out (it's often an edge), not on it.
+	if _path_partial:
+		var last := _path[_path.size() - 1]
+		var before := _path[_path.size() - 2] if _path.size() > 1 else from
+		var back := last + (before - last).normalized() * minf(2.5, before.distance_to(last))
+		if absf(MHSiteTerrain.height(back.x, back.y) - MHSiteTerrain.height(last.x, last.y)) < 1.0: _path[_path.size() - 1] = back
 	# An errand to another level: by one of your rope routes, if there is one.
 	_rope_next = {}
 	if (_no_path or _path_partial) and ((not task.is_empty() and (_ordered or task_data.get("rescue", false))) or (task.is_empty() and returning)):

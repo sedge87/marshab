@@ -12,7 +12,7 @@ const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 func _initialize() -> void:
 	MHGame.site_id = "region_plains"
 	var caves := MHCaves.caves()
-	assert(caves.size() == 3, "The region has the lava tube and two caves (%d)." % caves.size())
+	assert(caves.size() == 4, "The region has the lava tube, two caves and the Collapse pit's tube (%d)." % caves.size())
 	var tube: Dictionary = caves.filter(func(c): return c.kind == "lava_tube")[0]
 	for cave in caves:
 		var points: PackedVector3Array = cave.points

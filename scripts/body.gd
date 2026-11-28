@@ -469,6 +469,13 @@ func _muffle(amount: float) -> void:
 # ---------- collapse ----------
 
 func _collapse() -> void:
+	# The pit prototype: one rule for being down, the same as running out of
+	# air (docs/pit-prototype.md §6): GAR-Y's rescue, if he can reach you.
+	var suit: Node = world.get("suit")
+	if MHGame.pit_prototype and suit != null and suit.has_method("pass_out"):
+		health = maxf(health, WAKE_HEALTH)
+		if not bool(suit.get("passed_out")): suit.pass_out()
+		return
 	collapsed = true
 	_out_for = 0.0
 	var sleep: Node = world.get("sleep")

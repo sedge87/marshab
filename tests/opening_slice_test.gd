@@ -43,6 +43,47 @@ func _beside(builder: Node, core: Array) -> Array:
 				if not cells.is_empty() and builder._invalid_reason(cells).is_empty(): return cells
 	return []
 
+func _export_pit_start(builder: Node, rules: Variant, taken: Array) -> void:
+	MHChapterOne.feedstock_kg += 400.0
+	var lab := _beside(builder, taken)
+	check(not lab.is_empty(), "pit start: no room for the Lab")
+	if lab.is_empty(): return
+	var zone := {"kind": "science", "cells": lab, "door_direction": builder.airlock_direction, "cost": builder._zone_cost(lab)}
+	rules.placed(builder, zone)
+	builder.zones.append(zone)
+	builder._history.append({"type": "zone", "zone": zone})
+	builder._rebuild()
+	var doored := false
+	for cell in lab:
+		for side in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if not doored and taken.has(cell + side) and builder.place_interior_door(cell, side): doored = true
+	check(doored, "pit start: no door into the Lab")
+	var c1: Vector2i = lab[0]
+	var middle := Vector3(c1.x * builder.CELL, builder.habitat_base_y + 1.0, c1.y * builder.CELL)
+	var waited := 0.0
+	while waited < 600.0 and not builder.is_inside(middle):
+		await wait(5.0)
+		waited += 5.0
+	print("pit start: the Lab stood after %d s" % roundi(waited))
+	MHChapterOne.known["science_workbench"] = "story"
+	MHChapterOne.stock["science_workbench"] = int(MHChapterOne.stock.get("science_workbench", 0)) + 1
+	var spot := _free_spot(builder, "science_workbench", lab)
+	if spot.is_empty():
+		var c0: Vector2i = lab[0]
+		print("pit start: why no bench: ", builder.free_interior_invalid_reason("science_workbench", Vector3(c0.x * builder.CELL, builder.habitat_base_y, c0.y * builder.CELL), Vector3.UP, 0.0), " zone ", builder._zone_at_point(Vector2(c0.x * builder.CELL, c0.y * builder.CELL)).get("kind", ""))
+	check(not spot.is_empty(), "pit start: no spot for the bench")
+	if spot.is_empty(): return
+	var at: Vector3 = spot.at
+	builder.place_free_interior_equipment("science_workbench", at, float(spot.rot), Vector2i(roundi(at.x / builder.CELL), roundi(at.z / builder.CELL)), builder.free_interior_visual("science_workbench", at, float(spot.rot)))
+	await wait(1.0)
+	check(not MHSamples.benches(builder).is_empty(), "pit start: the Lab bench isn't a bench")
+	var state: Dictionary = world.current_state()
+	state["pit_prototype"] = true
+	var file := FileAccess.open("res://data/pit_start.state", FileAccess.WRITE)
+	file.store_var(state, false)
+	file.close()
+	print("Pit start written: data/pit_start.state")
+
 func _heard(radio: Node, section: String, seconds: float) -> bool:
 	var t := 0.0
 	while t < seconds and not (radio.heard as Dictionary).has(section):
@@ -863,6 +904,9 @@ func _initialize() -> void:
 					await _chunk_two(days, radio, player, gary, lander)
 					await _chunk_three(days, radio, player, gary, core_cells)
 					await _chunk_four(days, radio, player, gary)
+					# MH_EXPORT_PIT_START=1: the Pit prototype's start (docs/pit-prototype.md):
+					# this base plus a small Lab, written to data/pit_start.state.
+					if OS.get_environment("MH_EXPORT_PIT_START") == "1": await _export_pit_start(builder, rules, core_cells + quarters)
 	Engine.time_scale = 1.0
 	if failures.is_empty(): print("Opening slice test passed: version 3 boots, the slice's calls load (not the old days), the assignment plays, the slate and helmet open the hatch, GAR-Y's cradle is near and it's snagged past its stakes, freeing it runs the meeting, it leads to a pallet, the three pallets give the stores, the stakes bundle comes off the stores pallet by hand, tools go in hand with 1-4 and show on the slate's Kit page, the module, spares and the hitch, the module tows on the sled and wakes Walker 1, the seal patches and it walks home by the lander, the crew call at dusk in the cabin, GAR-Y parks by the steps, the hatch stays shut that night, the seat sleeps you to dawn, you ride Walker 1 at dawn steering where you look, the deck screen reads the ground, Set down here lays the outline and folds the core, which runs on the power module, B waits for the one kit box, opening it puts the whole kit on B's list, and the terminal plans a paid Quarters. Chunk 2: the pad is ~200 m from the pit with pallet 6 in sight and no base allowed on it; up close it counts as seen and Castle calls; the foot levers, GAR-Y's cable pulls the mast upright; stakes go in hand with 4; a line across the pad reads a void band with solid ends; the Lines tab shows it; at the pit a far line reads faint and Tamsin asks for closer, a line over the pit is refused, a close one reads void; the hold plays; the lip gives way on the last metre and GAR-Y brings you round inside; Tamsin's sled plan, then the new job at home pins pallet 6 and ends the opening. Chunk 3: the free stretch keeps Ask orbit, the ready call is refused without the sled, pallet 6 opened at home brings the frame and radar head, the Print Shop and EVA station place, the connector prints into the drawer and E takes it, Tamsin teaches the outcrop (hematite) on first use, emptied pallets strip once for salvage, rock goes in the hopper at half, the fittings build the sled, the front mount takes scoop or lamps never both, the fittings go on GAR-Y out through the lock without stealing its head, the effects case gives the bear once, the ready call pins the bench, and a reload re-pays nothing.")
 	else:

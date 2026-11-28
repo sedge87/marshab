@@ -1,0 +1,155 @@
+extends SceneTree
+
+# The Pit prototype (docs/pit-prototype.md §2-7, built 28 Nov): the pit's
+# zones and what the hammer finds; GAR-Y's Look there pins; his work reserve
+# and its rescue share; rigging a rope on the west lip, riding it down and
+# GAR-Y winching after you; the tube profile; who can reach you when you're
+# down; what you dropped; and the new-game start, when data/pit_start.state
+# has been written.
+# Run with: godot --headless --path . --script res://tests/pit_prototype_test.gd
+const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+var failures := 0
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		print("FAIL ", what)
+
+func _wait(seconds: float) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end: await physics_frame
+
+func _wait_until(seconds: float, done: Callable) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end and not done.call(): await physics_frame
+
+func _ground(p: Vector2, h := 0.0) -> Vector3:
+	return Vector3(p.x, MHSiteTerrain.height(p.x, p.y) + h, p.y)
+
+func _initialize() -> void:
+	MHGame.site_id = "region"; MHGame.game_mode = "creative"; MHGame.pending_save_state = {}; MHGame.pit_prototype = true; MHGame.landing_target = Vector2.INF
+	MHGame._settings["gary_autonomy"] = false
+	var world = load("res://scenes/mars_world.tscn").instantiate()
+	root.add_child(world)
+	for i in 20: await process_frame
+	world._intro_stage = "done"
+	world.day_night.time_scale = 0.0
+	world.day_night.set_hour(12.0)
+	var pit = world.pit_site
+	var ropes = world.rope_routes
+	var reach = world.rescue_reach
+	var g = world.scout_rover
+	var p: CharacterBody3D = world.player
+	_check(pit != null and not is_inf(pit.centre.x), "the pit site is built")
+	if pit == null: return quit(1)
+	var c: Vector2 = pit.centre
+
+	# ---------- the pit ----------
+	_check(pit.rim_y - pit.floor_y > 9.0, "the pit is about 12 m deep (%.1f)" % (pit.rim_y - pit.floor_y))
+	_check(pit.zone_at(c) == "floor" and pit.rock_at(c + Vector2(-15.5, 0)) == "solid" and pit.rock_at(c + Vector2(15.5, 0)) == "loose", "floor; the west lip rings, the east lip thuds")
+	_check(pit.zone_at(c + Vector2(-3, 8)) == "ledge" and pit.zone_at(c + Vector2(0, -14)) == "slope", "the ledge to the south, the rubble slope to the north")
+	_check(pit.tube_mouth() != Vector3.INF and pit._slab != null, "the tube's mouth and the east overhang")
+
+	# ---------- Look there ----------
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	p.global_position = _ground(c + Vector2(-30, 0), 1.0)
+	g.global_position = _ground(c + Vector2(-27, 2), .4)
+	await _wait(.6)
+	_check(g.order("investigate", _ground(c)).is_empty() and g.task == "investigate", "Look there at the pit floor goes")
+	_check(Vector2(g.task_goal.x, g.task_goal.z).distance_to(c) > pit.radius.x + 2.0, "he looks from short of the edge, not over it")
+	await _wait_until(60.0, func(): return g.task.is_empty())
+	var seen: Dictionary = world.known.thing("obs_%d_%d" % [roundi(c.x), roundi(c.y)])
+	_check(not seen.is_empty() and str(seen.kind) == "observation" and str(seen.facts[0]).begins_with("Drop about"), "a pin with a drop, in facts (%s)" % str(seen.get("facts", [])))
+	_check(g.global_position.y > pit.rim_y - 2.0, "and he's still up on the plain")
+
+	# ---------- the reserve ----------
+	var spare: float = g.reserve
+	_check(g.spend("winch").is_empty() and absf(g.reserve - (spare - .2)) < .001, "a winch spends 20%")
+	g.reserve = .4
+	_check(not g.spend("winch").is_empty() and absf(g.reserve - .4) < .001, "but not into the rescue share")
+	g.reserve = 1.0
+
+	# ---------- a rope down the west lip ----------
+	var anchor := _ground(c + Vector2(-16.3, 0))
+	_check(not ropes.plan(_ground(c + Vector2(-14.5, 0))).ok, "no anchor on the wall face")
+	_check(ropes.plan(anchor).ok, "an anchor on the lip, within reach of the edge")
+	await ropes._set_anchor(anchor)
+	_check(ropes.routes.is_empty(), "no line kit, no anchor")
+	ropes.add_line_kit()
+	ropes._strike(anchor)
+	_check(str(ropes.rung.get(ropes._cell(anchor), "")) == "solid", "the hammer rings on the west lip")
+	await ropes._set_anchor(anchor)
+	_check(ropes.routes.size() == 1 and ropes.ropes == 0 and ropes.anchors == 1, "set: a rope and an anchor used")
+	var r: Dictionary = ropes.routes[0]
+	p.process_mode = Node.PROCESS_MODE_INHERIT
+	p.global_position = (r.top as Vector3) + Vector3(-1.5, 1.0, 0)
+	g.global_position = _ground(Vector2((r.top as Vector3).x - 6, (r.top as Vector3).z + 3), .4)
+	await _wait(.5)
+	await ropes.clip_on(r.id, true)
+	_check(ropes.on_rope() and bool(p.get_meta("on_rope")), "clipped on at the top")
+	ropes._s = ropes._total
+	ropes._step_off(false)
+	_check(p.global_position.y < pit.floor_y + 2.0 and not bool(p.get_meta("on_rope")), "stepped off on the floor")
+	await _wait(1.2)
+	_check(g.linked, "the anchor's relay carries the link down")
+	_check(not reach.check().ok, "one anchor: he couldn't bring you up")
+	_check(g.order("come").is_empty() and g.task == "goto", "Come here, on another level, is a trip")
+	await _wait_until(60.0, func(): return g.task.is_empty())
+	_check(g.global_position.y < pit.floor_y + 2.0 and g.global_position.distance_to(p.global_position) < 6.0 and absf(g.reserve - .8) < .001, "he winched down to you (%.1f m off, reserve %.2f)" % [g.global_position.distance_to(p.global_position), g.reserve])
+
+	# ---------- the tube ----------
+	_check(g.order("investigate", pit.tube_mouth()).is_empty() and g.task == "tube", "Look there at the mouth: the tube run")
+	await _wait_until(120.0, func(): return g.task.is_empty())
+	var trace: Dictionary = world.known.thing("tube_profile")
+	_check(g.tube_profiled and (trace.get("points", []) as Array).size() > 5 and str(trace.name).contains("unresolved"), "a tube profile on the map, its end unresolved")
+	_check(absf(g.reserve - .65) < .001, "deep radar spent 15%")
+
+	# ---------- down ----------
+	var second := anchor + Vector3(0, 0, 1.2)
+	second.y = MHSiteTerrain.height(second.x, second.z)
+	ropes._strike(second)
+	await ropes._set_anchor(second)
+	_check(ropes.rescue_rated(ropes.routes[0]) and reach.check().ok, "two anchors: rescue-rated, and he could reach you")
+	g._start("survey", g.global_position + Vector3(10, 0, 0)); g._ordered = true
+	_check(not reach.check().ok, "not while he's on a job")
+	g._end_task()
+	MHSamples.case_items = [{"id": 900, "kind": "rock"}]
+	_check(not reach.leave_finds(p.global_position).is_empty() and MHSamples.case_items.is_empty(), "what you'd picked up stays where you fell")
+	_check(reach.pick_up(0) and MHSamples.case_items.size() == 1, "and you can pick it up again")
+
+	# ---------- saved ----------
+	var state: Dictionary = world.current_state()
+	_check(state.pit_prototype and state.rope_routes.routes.size() == 1 and state.gary.has("reserve") and state.gary.tube_profiled, "the prototype flag, routes, reserve and the tube are saved")
+	world.queue_free()
+	await process_frame
+
+	# ---------- the new-game entry ----------
+	if MHGame.pit_start_ready():
+		MHSaves_dir()
+		_check(MHGame.start_pit_prototype(), "the Pit prototype start loads")
+		var w2 = load("res://scenes/mars_world.tscn").instantiate()
+		root.add_child(w2)
+		for i in 30: await process_frame
+		await _wait(3.0)
+		var c2: Vector2 = w2.pit_site.centre
+		var you := Vector2(w2.player.global_position.x, w2.player.global_position.z)
+		_check(MHGame.pit_prototype and you.distance_to(c2) > 50.0 and you.distance_to(c2) < 90.0, "you start a short walk from the pit (%.0f m)" % you.distance_to(c2))
+		_check(w2.rope_routes.ropes >= 1 and w2.scout_rover.global_position.distance_to(w2.player.global_position) < 8.0, "with a line kit and GAR-Y beside you")
+		_check(not MHSamples.benches(w2.builder).is_empty() and not MHChapterOne.fabricators(w2.builder).is_empty(), "the base has a Lab bench and a Print Shop")
+		_check(not MHSaves_path().is_empty(), "and the first save is made")
+	else:
+		print("(no data/pit_start.state: the start isn't checked; write it with MH_EXPORT_PIT_START=1 on the opening slice test)")
+
+	if failures == 0:
+		print("Pit prototype test passed: the pit's zones and rock, Look there pins from short of the edge, the reserve keeps its rescue share, a rope rigged on the west lip and ridden down, GAR-Y winching after you on Come here, the tube profile, who can reach you, what you dropped, saving, and the start.")
+	quit(1 if failures > 0 else 0)
+
+# Saves from this test go to a scratch folder, not your own.
+func MHSaves_dir() -> void:
+	var saves := preload("res://scripts/saves.gd")
+	MHGame.save_directory = "user://test_saves_pit"
+	DirAccess.make_dir_recursive_absolute(MHGame.save_directory)
+	saves.current_path = ""
+
+func MHSaves_path() -> String:
+	return preload("res://scripts/saves.gd").current_path

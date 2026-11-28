@@ -79,9 +79,11 @@ func _initialize() -> void:
 	hud.set_minimal(false)
 	var keep := MHGame.settings()
 	var values := keep.duplicate(); values["compass_pins"] = false; values["compass_distance"] = false; MHGame.save_settings(values)
+	known.tracked = ""   # a tracked mark always shows (24 Nov); a dropped pin is tracked
 	var marks: Array = hud.compass_markers()
 	_check(not marks.any(func(m): return str(m.label) == str(known.thing(kept).name)) and not hud._compass.show_distance, "Settings can take pins and distances off the compass")
 	MHGame.save_settings(keep)
+	known.tracked = kept
 	_check(hud.compass_markers().any(func(m): return str(m.label) == str(known.thing(kept).name)), "and put them back")
 
 	# Saving.
