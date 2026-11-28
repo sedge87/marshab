@@ -496,7 +496,11 @@ static func discover(id: String, hours: float, sample_id := -1) -> Array:
 	found[id] = {"hours": hours, "sol": floori(hours / 24.0) + 1, "sample": sample_id, "replied": false}
 	leads.erase(id)
 	replies.append({"id": id, "due": hours + REPLY_HOURS})
-	return [{"id": "discovery", "title": "Discovery: %s" % str(entry.label), "text": "%s Logged under %s on the terminal." % [str(entry.get("text", "")), section_label(str(entry.section))], "tone": "valid", "discovery": id}]
+	var message := {"id": "discovery", "title": "Discovery: %s" % str(entry.label), "text": "%s Logged under %s on the terminal." % [str(entry.get("text", "")), section_label(str(entry.section))], "tone": "valid", "discovery": id}
+	# Some results mark the map where the sample came from (pit-prototype §5).
+	var record := sample(sample_id) if sample_id >= 0 else {}
+	if entry.has("mark") and not record.is_empty(): message["mark"] = {"name": str(entry.mark), "at": Vector2(float(record.rx), float(record.rz))}
+	return [message]
 
 # ---------- each tick ----------
 

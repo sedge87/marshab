@@ -1,0 +1,359 @@
+extends Node3D
+
+## The Collapse pit (docs/pit-prototype.md §5): a lava-tube skylight about
+## 26 x 20 m and 12 m deep, made by tools/generate_region.py (the bowl, the
+## ledge 6 m down under the south wall and the rubble slope out to the north),
+## with what a heightmap can't make built here:
+## - the east lip's overhang: a slab of crust over the undercut, which warns
+##   you (cracks, grit, a creak through your boots) and then breaks, sliding
+##   you down to the floor (no blackout);
+## - the pale ice-cemented band in the south wall over the ledge (cut it for
+##   the Lab);
+## - a pale dust skirt round the rim, so you see it coming without a marker.
+## The tube off the floor is a cave (caves.natural pit_tube, scripts/caves.gd).
+## It also answers what's here for the hammer (does the rock ring?) and for
+## GAR-Y's sensors (facts, never meanings). Site metres; saved: the lip broken.
+
+const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const MHPalette := preload("res://scripts/mh_palette.gd")
+const REGION_CENTRE := Vector2(-1050.0, 1340.0)
+const SECTOR := .9            # radians either side of due east (and west) for the lips
+const OVERHANG_IN := .80      # the slab reaches in to here (of the pit's radius)
+const WARN_E := 1.22          # within this you feel it going
+const BREAK_E := .94          # on the slab this far in, it goes
+const BAND := Vector2(1.0, 2.4)   # the ice band: metres above the ledge
+
+var world: Node
+var centre := Vector2.INF     # site metres
+var radius := Vector2(13.0, 10.0)
+var rim_y := 0.0
+var floor_y := 0.0
+var ledge_y := 0.0
+var ledge_x := Vector2(-11.5, 5.0)
+var ledge_from := 4.5
+var broken := false           # the overhang has gone (saved)
+var _slab: Node3D
+var _warned := 0.0
+var _creak := 0.0
+var _sliding := false
+
+static func site(tree: SceneTree) -> Node3D:
+	return tree.get_first_node_in_group("pit_site") as Node3D if tree != null else null
+
+func setup(target_world: Node, saved: Dictionary) -> void:
+	world = target_world
+	name = "PitSite"
+	add_to_group("pit_site")
+	broken = bool(saved.get("broken", false))
+	var zone: Dictionary = MHSiteTerrain.region_zone()
+	if zone.is_empty(): return
+	_read_layout()
+	centre = REGION_CENTRE - Vector2(float(zone.centre[0]), float(zone.centre[1]))
+	rim_y = 0.0
+	for k in 8: rim_y += _rim_height(TAU * k / 8.0) / 8.0
+	floor_y = MHSiteTerrain.height(centre.x, centre.y)
+	ledge_y = MHSiteTerrain.height(centre.x - 2.0, centre.y + (ledge_from + radius.y) * .5)
+
+func export_state() -> Dictionary:
+	return {"broken": broken}
+
+func _ready() -> void:
+	if is_inf(centre.x): return
+	# The overhang is the prototype's; the old opening keeps chunk 2's own
+	# pit-edge fall (scripts/pad_site.gd).
+	if not broken and MHGame.pit_prototype: _build_slab()
+	_build_band()
+	_build_skirt()
+
+func _read_layout() -> void:
+	var file := FileAccess.open("res://data/region_layout.json", FileAccess.READ)
+	if file == null: return
+	var layout: Variant = JSON.parse_string(file.get_as_text())
+	if not (layout is Dictionary): return
+	for form in (layout as Dictionary).get("landforms", []):
+		if str(form.get("id", "")) != "collapse_pit": continue
+		radius = Vector2(float(form.get("radius", 13.0)), float(form.get("radius_z", form.get("radius", 10.0))))
+		var ledge: Dictionary = form.get("ledge", {})
+		if not ledge.is_empty():
+			ledge_x = Vector2(float(ledge.x[0]), float(ledge.x[1]))
+			ledge_from = float(ledge.from_z)
+
+# ---------- where things are ----------
+
+## How far out from the middle a point is, in pit radii (1 at the rim).
+func e_at(p: Vector2) -> float:
+	var d := p - centre
+	return sqrt(pow(d.x / radius.x, 2.0) + pow(d.y / radius.y, 2.0))
+
+func _angle(p: Vector2) -> float:
+	var d := p - centre
+	return atan2(d.y, d.x)
+
+## A point on the rim at angle a (radians, 0 east), pushed out by `out` pit radii.
+func rim_point(a: float, out := 1.0) -> Vector2:
+	return centre + Vector2(cos(a) * radius.x, sin(a) * radius.y) * out
+
+func _rim_height(a: float) -> float:
+	var p := rim_point(a, 1.25)
+	return MHSiteTerrain.height(p.x, p.y)
+
+func in_east(p: Vector2) -> bool:
+	return absf(_angle(p)) < SECTOR
+
+func in_west(p: Vector2) -> bool:
+	return absf(wrapf(_angle(p) - PI, -PI, PI)) < SECTOR
+
+## What a point is: "overhang", "east_lip", "west_lip", "rim", "ledge",
+## "slope", "floor", "tube" or "" (away from the pit).
+func zone_at(p: Vector2, y := NAN) -> String:
+	if is_inf(centre.x): return ""
+	var d := p - centre
+	var e := e_at(p)
+	var mouth := tube_mouth()
+	if mouth != Vector3.INF and Vector2(mouth.x, mouth.z).distance_to(p) < 3.0 and (is_nan(y) or y < floor_y + 2.0): return "tube"
+	if absf(d.x) < 4.8 and d.y < -radius.y * .3 and e < 2.1 and (is_nan(y) or y < rim_y - .8): return "slope"
+	if e < 1.0:
+		if in_east(p) and e >= OVERHANG_IN and _slab != null and (is_nan(y) or y > rim_y - 1.5): return "overhang"
+		if d.y > ledge_from and d.x > ledge_x.x and d.x < ledge_x.y and (is_nan(y) or absf(y - ledge_y) < 1.5): return "ledge"
+		return "floor"
+	if e < 1.45 and in_east(p): return "east_lip"
+	if e < 1.45 and in_west(p): return "west_lip"
+	if e < 1.6: return "rim"
+	return ""
+
+## What the hammer finds here: "solid" (it rings: an anchor holds), "loose"
+## (it thuds), "dust" (no rock to strike) or "" (away from the pit).
+func rock_at(p: Vector2, y := NAN) -> String:
+	match zone_at(p, y):
+		"west_lip", "ledge": return "solid"
+		"overhang", "east_lip", "rim", "slope", "floor", "tube": return "loose"
+	return ""
+
+## The tube's mouth (site metres, its floor), or INF.
+func tube_mouth() -> Vector3:
+	for cave in MHCaves.caves():
+		if str(cave.id) == "pit_tube" and (cave.points as PackedVector3Array).size() > 0: return (cave.points as PackedVector3Array)[0]
+	return Vector3.INF
+
+func tube() -> Dictionary:
+	for cave in MHCaves.caves():
+		if str(cave.id) == "pit_tube": return cave
+	return {}
+
+## Whether a point on the south wall is in the pale band (for the corer and
+## GAR-Y's lamp).
+func in_band(at: Vector3) -> bool:
+	var p := Vector2(at.x, at.z)
+	var d := p - centre
+	return not is_inf(centre.x) and d.y > ledge_from and d.x > ledge_x.x and d.x < ledge_x.y and e_at(p) > .9 and e_at(p) < 1.12 and at.y > ledge_y + BAND.x - .4 and at.y < ledge_y + BAND.y + .4
+
+## Sensor facts about a point (GAR-Y's investigate, pit-prototype §2): what
+## his lamp, mast and radar show, never what it means.
+func observe(at: Vector3) -> Array:
+	var p := Vector2(at.x, at.z)
+	match zone_at(p, at.y):
+		"overhang", "east_lip": return ["Rim overhangs about %.0f m." % ((1.0 - OVERHANG_IN) * radius.x), "Fine cracks along the edge. Grit trickling."]
+		"west_lip": return ["Bare layered rock to the edge."]
+		"ledge": return ["Shelf, about %.0f m down. Rock floor." % (rim_y - ledge_y), "Pale band in the wall, %.0f-%.0f m above it." % [BAND.x, BAND.y]]
+		"slope": return ["Loose rubble. Slope about 35°."]
+		"tube": return ["Opening at the floor. About 1 m high.", "Runs on north-west."]
+		"floor": return ["Rubble floor. Walls sheer all round." + (" Opening low in the north-west wall." if tube_mouth() != Vector3.INF else "")]
+		"rim": return ["Crumbly crust near the edge."]
+	return []
+
+# ---------- the overhang ----------
+
+func _process(delta: float) -> void:
+	if is_inf(centre.x) or broken or _sliding or world == null or _slab == null: return
+	var player: Node3D = world.get("player")
+	if player == null or bool(player.get_meta("driving", false)) or bool(player.get_meta("riding", false)): return
+	var p := Vector2(player.global_position.x, player.global_position.z)
+	if not in_east(p) or player.global_position.y < rim_y - 2.0: return
+	var e := e_at(p)
+	if e > WARN_E:
+		_warned = 0.0
+		return
+	# Within about 3 m: it tells you first (pit-prototype §5).
+	player.set_meta("unsteady_until", Time.get_ticks_msec() + 400)
+	player.set_meta("unsteady", clampf((WARN_E - e) / (WARN_E - BREAK_E), .3, 1.0))
+	if _warned == 0.0:
+		_say("The ground's creaking under me. Cracks opening at the edge.")
+	_warned += delta
+	_creak -= delta
+	if _creak <= 0.0:
+		_creak = randf_range(.7, 1.4)
+		MHAudio.sfx_at("land", player, -12.0, randf_range(.4, .55))
+		_grit(player)
+	if e <= BREAK_E: _give_way(player)
+
+func _say(text: String) -> void:
+	var hud: Node = world.get("explore_hud")
+	if hud != null and hud.has_method("show_equipment_note"): hud.show_equipment_note("Suit: ground", text)
+
+## A trickle of grit over the edge where you stand.
+func _grit(player: Node3D) -> void:
+	var at := Vector2(player.global_position.x, player.global_position.z)
+	var out := (at - centre).normalized()
+	for i in 3:
+		var stone := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3.ONE * randf_range(.04, .09)
+		stone.mesh = box
+		stone.material_override = MHPalette.ground_rock_material()
+		add_child(stone)
+		var from := at - out * randf_range(.3, 1.4) + Vector2(-out.y, out.x) * randf_range(-1.0, 1.0)
+		stone.global_position = Vector3(from.x, rim_y, from.y)
+		var t := create_tween()
+		t.tween_property(stone, "global_position", Vector3(from.x - out.x * .8, floor_y + .1, from.y - out.y * .8), randf_range(.8, 1.2)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		t.tween_callback(stone.queue_free)
+
+## The lip goes: you slide down the rubble to the floor, shaken, the suit
+## scuffed. No blackout; you can scramble out or rope out.
+func _give_way(player: Node3D) -> void:
+	broken = true
+	_sliding = true
+	MHAudio.sfx_at("rockfall", player, -2.0, 1.0)
+	if _slab != null:
+		var t := create_tween()
+		t.tween_property(_slab, "position:y", _slab.position.y - (rim_y - floor_y), .9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		t.tween_callback(_slab.queue_free)
+		_slab = null
+	player.set_meta("ui_freeze", true)
+	var at := Vector2(player.global_position.x, player.global_position.z)
+	var down := centre + (at - centre).normalized() * radius.x * .55
+	var land := Vector3(down.x, MHSiteTerrain.height(down.x, down.y) + 1.0, down.y)
+	var slide := create_tween()
+	slide.tween_property(player, "global_position", land, 1.4).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	await slide.finished
+	if is_instance_valid(player):
+		if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO
+		player.set_meta("ui_freeze", false)
+	_sliding = false
+	var suit: Node = world.get("suit")
+	if suit != null and suit.has_method("scuff"): suit.scuff()
+	var weather: Node = world.get("weather")
+	if weather != null: weather.toast("The lip gave way", "You slid down the rubble to the pit floor. Shaken, the suit scuffed but holding. The slope to the north is a way out, or a rope.", MHStyle.WARN)
+	get_tree().call_group("pit_listeners", "pit_lip_broke")
+
+## The slab over the undercut: crust at the rim's height, reaching in over
+## the hole, solid to walk on (until it isn't).
+func _build_slab() -> void:
+	var mesh := ArrayMesh.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 18
+	var rings := [OVERHANG_IN, .88, .97, 1.1]
+	var top: Array = []
+	for i in steps + 1:
+		var a := -SECTOR + 2.0 * SECTOR * i / steps
+		var row: Array = []
+		var h := _rim_height(a)
+		for k in rings.size():
+			var q := rim_point(a, rings[k])
+			var y := h - .05 - (.08 if k == 0 else 0.0)
+			row.append(Vector3(q.x, y, q.y))
+		top.append(row)
+	var thick := .7
+	for i in steps:
+		for k in rings.size() - 1:
+			var a: Vector3 = top[i][k]; var b: Vector3 = top[i + 1][k]; var c: Vector3 = top[i + 1][k + 1]; var d: Vector3 = top[i][k + 1]
+			for tri in [[a, b, c], [a, c, d]]:
+				for v in tri: st.add_vertex(v)
+			for tri in [[a + Vector3.DOWN * thick, c + Vector3.DOWN * thick, b + Vector3.DOWN * thick], [a + Vector3.DOWN * thick, d + Vector3.DOWN * thick, c + Vector3.DOWN * thick]]:
+				for v in tri: st.add_vertex(v)
+		# The broken front edge, facing into the pit.
+		var e0: Vector3 = top[i][0]; var e1: Vector3 = top[i + 1][0]
+		for tri in [[e0, e0 + Vector3.DOWN * thick, e1 + Vector3.DOWN * thick], [e0, e1 + Vector3.DOWN * thick, e1]]:
+			for v in tri: st.add_vertex(v)
+	st.generate_normals()
+	st.commit(mesh)
+	var body := StaticBody3D.new()
+	body.name = "Overhang"
+	var view := MeshInstance3D.new()
+	view.mesh = mesh
+	view.material_override = MHPalette.ground_rock_material()
+	body.add_child(view)
+	var shape := CollisionShape3D.new()
+	shape.shape = mesh.create_trimesh_shape()
+	body.add_child(shape)
+	add_child(body)
+	_slab = body
+
+# ---------- the band, the skirt ----------
+
+## The pale band: a strip along the south wall over the ledge.
+func _build_band() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 16
+	var points: Array = []
+	for i in steps + 1:
+		var x := lerpf(ledge_x.x + 1.0, ledge_x.y - .5, float(i) / steps)
+		var along := sqrt(maxf(0.0, 1.0 - pow(x / radius.x, 2.0)))
+		var wall := centre + Vector2(x, radius.y * along * .985)
+		points.append(wall)
+	for i in steps:
+		var a: Vector2 = points[i]; var b: Vector2 = points[i + 1]
+		var y0 := ledge_y + BAND.x + .15 * sin(i * 1.3); var y1 := ledge_y + BAND.y + .2 * sin(i * .9 + 1.0)
+		var quad := [Vector3(a.x, y0, a.y), Vector3(b.x, y0, b.y), Vector3(b.x, y1, b.y), Vector3(a.x, y1, a.y)]
+		for tri in [[quad[0], quad[2], quad[1]], [quad[0], quad[3], quad[2]]]:
+			for v in tri: st.add_vertex(v)
+	st.generate_normals()
+	var view := MeshInstance3D.new()
+	view.name = "IceBand"
+	view.mesh = st.commit()
+	var material := StandardMaterial3D.new()
+	material.resource_name = "ice_band"
+	material.albedo_color = Color("#D8CFC0")
+	material.roughness = .75
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	view.material_override = material
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
+
+## A pale dust skirt round the rim, fading out over a few metres.
+func _build_skirt() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 48
+	var rings := [1.04, 1.25, 1.6]
+	var alpha := [.5, .3, 0.0]
+	var grid: Array = []
+	for i in steps + 1:
+		var a := TAU * i / steps
+		var row: Array = []
+		for k in rings.size():
+			var q := rim_point(a, rings[k])
+			row.append(Vector3(q.x, MHSiteTerrain.height(q.x, q.y) + .04, q.y))
+		grid.append(row)
+	for i in steps:
+		for k in rings.size() - 1:
+			var corners := [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]
+			for tri in [[0, 2, 1], [0, 3, 2]]:
+				for c in tri:
+					var at: Array = corners[c]
+					st.set_color(Color(1, 1, 1, alpha[at[1]]))
+					st.add_vertex(grid[at[0]][at[1]])
+	var view := MeshInstance3D.new()
+	view.name = "DustSkirt"
+	view.mesh = st.commit()
+	var material := StandardMaterial3D.new()
+	material.resource_name = "dust_skirt"
+	material.albedo_color = Color("#E2C8A8")
+	material.vertex_color_use_as_albedo = false
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 1.0
+	view.material_override = material
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Alpha from the vertex colour, colour from the material.
+	material.set("albedo_color", Color("#E2C8A8"))
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = _skirt_shader()
+	view.material_override = shader_material
+	add_child(view)
+
+static func _skirt_shader() -> Shader:
+	var shader := Shader.new()
+	shader.code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_never;\nuniform vec3 dust : source_color = vec3(0.886, 0.784, 0.659);\nvoid fragment() { ALBEDO = dust; ALPHA = COLOR.a; ROUGHNESS = 1.0; }\n"
+	return shader

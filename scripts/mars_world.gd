@@ -21,6 +21,8 @@ const KNOWN := preload("res://scripts/known_things.gd")
 const NOTES := preload("res://scripts/notes.gd")
 const STORM_DROP := preload("res://scripts/storm_drop.gd")
 const DROP_FIELD := preload("res://scripts/drop_field.gd")
+const PIT_SITE := preload("res://scripts/pit_site.gd")
+const ROPE_ROUTES := preload("res://scripts/rope_routes.gd")
 const LIFEPOD := preload("res://scripts/lifepod.gd")
 const OPENING_DAYS := preload("res://scripts/opening_days.gd")
 const OPENING_SLICE := preload("res://scripts/opening_slice.gd")   # version 3 (docs/opening-slice.md)
@@ -107,6 +109,10 @@ var _cores_state := {}
 var walkers: Dictionary = {}
 var _walkers_state := {}
 var _field_state := {}
+var pit_site: Node3D  # scripts/pit_site.gd: the Collapse pit's overhang, ice band and what the hammer and GAR-Y find there
+var _pit_state := {}
+var rope_routes: Node3D  # scripts/rope_routes.gd: anchors, ropes and your line kit
+var _ropes_state := {}
 var _first_step_state := {}
 var first_step: Node             # the first step on Mars and its boot print (scripts/first_step.gd)
 var _lifepod_state := {}
@@ -320,6 +326,13 @@ func _ready() -> void:
 		opening_days = OPENING_SLICE.new() if opening_version >= 3 else OPENING_DAYS.new()
 		add_child(opening_days)
 		opening_days.setup(self, _days_state)
+	if not MHSiteTerrain.region_zone().is_empty():
+		pit_site = PIT_SITE.new()
+		pit_site.setup(self, _pit_state)
+		add_child(pit_site)
+	rope_routes = ROPE_ROUTES.new()
+	rope_routes.setup(self, _ropes_state)
+	add_child(rope_routes)
 	replies = REPLIES.new()
 	replies.setup(self, _replies_state)
 	add_child(replies)
@@ -1200,6 +1213,8 @@ func show_chapter_messages(messages: Array) -> void:
 	# until the General Module is down (playthrough, 8 Nov).
 	var quiet := opening_part() < 4
 	for message in messages:
+		if message.has("mark") and known != null:
+			known.learn("mark_" + str(message.get("discovery", "")), "find", message.mark.at as Vector2, str(message.mark.name), "you", "lab")
 		var science := str(message.get("id", "")) in ["lead", "discovery", "reply", "plan"]
 		MHNotices.post(str(message.get("tone", "info")), str(message.title), str(message.text), app, -1, not (quiet and science))
 	if not messages.is_empty(): MHAudio.sfx("undo")
@@ -1453,6 +1468,7 @@ func current_state() -> Dictionary:
 	if carry != null: carry.put_back()
 	return {
 		"site_id": MHGame.site_id,
+		"pit_prototype": MHGame.pit_prototype,
 		"base_site": MHGame.base_site,   # where the base was founded (empty: the site's named zone)
 		"site_name": MHGame.site_name(),
 		"colony_name": MHGame.colony_name,
@@ -1487,6 +1503,8 @@ func current_state() -> Dictionary:
 		"notes": notes.export_state() if notes != null else {},
 		"storm_drop": storm_drop.export_state() if storm_drop != null else {},
 		"drop_field": drop_field.export_state() if drop_field != null else {},
+		"pit_site": pit_site.export_state() if pit_site != null else _pit_state,
+		"rope_routes": rope_routes.export_state() if rope_routes != null else _ropes_state,
 		"first_step": first_step.export_state() if first_step != null else {},
 		"lifepod": lifepod.export_state() if lifepod != null else {},
 		"walker": walker.export_state() if walker != null else {},
@@ -1577,6 +1595,9 @@ func _restore_pending_habitat() -> void:
 	_notes_state = state.get("notes", {}) as Dictionary
 	_drop_state = state.get("storm_drop", {}) as Dictionary
 	_field_state = state.get("drop_field", {}) as Dictionary
+	_pit_state = state.get("pit_site", {}) as Dictionary
+	_ropes_state = state.get("rope_routes", {}) as Dictionary
+	MHGame.pit_prototype = bool(state.get("pit_prototype", false))
 	_first_step_state = state.get("first_step", {}) as Dictionary
 	_lifepod_state = state.get("lifepod", {}) as Dictionary
 	_walker_state = state.get("walker", {}) as Dictionary

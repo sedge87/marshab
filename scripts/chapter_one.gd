@@ -33,6 +33,13 @@ const KITS_PER_JOB := 2
 ## 23 Nov: the Print Shop prints from iron and salvage; regolith only grows
 ## the base (rooms, corridors, the site plan).
 const KIT_COST := {"feedstock_kg": 0.0, "metal_kg": 3.0, "salvage_kg": 1.0, "hours": 2.0}
+## The pit prototype's line kit (docs/pit-prototype.md §4): one 40 m rope and
+## two anchors, printed as often as you like, straight into your kit
+## (scripts/rope_routes.gd). Known in the pit prototype, or once handed over.
+const LINE_KIT := "line_kit"
+const LINE_KIT_COST := {"feedstock_kg": 0.0, "metal_kg": 8.0, "salvage_kg": 4.0, "hours": 2.0}
+static func repeatable(id: String) -> bool:
+	return id == SPARES_KIT or id == LINE_KIT
 ## Chunk 3 (docs/assets-chunk3-review.md): hand-sized parts. Each fits the
 ## Print Shop's build plate (0.65 x 0.32 m) and comes out in its output
 ## drawer: E at the printer takes it (scripts/fabricator.gd). One of each,
@@ -271,6 +278,7 @@ static func crates_left() -> int:
 
 static func label(id: String) -> String:
 	if id == SPARES_KIT: return "Spares kits (%d)" % KITS_PER_JOB
+	if id == LINE_KIT: return "Line kit"
 	if ZONE_STOCK_LABELS.has(id): return str(ZONE_STOCK_LABELS[id])
 	if HAND.has(id): return str(HAND[id].label)
 	return str(EquipmentCatalog.get_entry(id).get("label", id.capitalize()))
@@ -436,6 +444,7 @@ static func _give_first(id: String) -> void:
 ## {feedstock_kg, hours} for one job.
 static func plan_cost(id: String) -> Dictionary:
 	if id == SPARES_KIT: return {"feedstock_kg": 0.0, "metal_kg": KIT_COST.metal_kg, "salvage_kg": KIT_COST.salvage_kg, "hours": maxf(MIN_PRINT_HOURS, KIT_COST.hours * PRINT_PACE)}
+	if id == LINE_KIT: return {"feedstock_kg": 0.0, "metal_kg": LINE_KIT_COST.metal_kg, "salvage_kg": LINE_KIT_COST.salvage_kg, "hours": maxf(MIN_PRINT_HOURS, LINE_KIT_COST.hours * PRINT_PACE)}
 	if HAND.has(id): return {"feedstock_kg": 0.0, "metal_kg": float(HAND[id].metal_kg), "salvage_kg": float(HAND[id].salvage_kg), "hours": maxf(MIN_PRINT_HOURS, float(HAND[id].hours) * PRINT_PACE)}
 	var p := plan(id)
 	var d: Dictionary = plans_data().get("defaults", {})
@@ -450,6 +459,7 @@ static func plan_cost(id: String) -> Dictionary:
 ## Everything the fabricator could make now (known plans), in catalogue order.
 static func fabricable() -> Array:
 	var out: Array = [SPARES_KIT]
+	if MHGame.pit_prototype or known.has(LINE_KIT): out.append(LINE_KIT)
 	for id in HAND:
 		if plan_known(str(id)) and not parts.has(id) and not made.has(id): out.append(str(id))
 	for id in ZONE_STOCK_LABELS:
@@ -504,10 +514,10 @@ static func job_reason(id: String, builder: Object, printer := "") -> String:
 	if fabricators(builder).is_empty(): return "Place the Print Shop first"
 	printer = _printer(builder, printer)
 	if HAND.has(id) and (made.has(id) or parts.has(id)): return "Already made: it's in the drawer" if tray.values().has(id) else "Already made"
-	if made.has(id) and id != SPARES_KIT: return "Already made: place it from the build bar"
-	if id != SPARES_KIT and not printing_where(id).is_empty():
+	if made.has(id) and not repeatable(id): return "Already made: place it from the build bar"
+	if not repeatable(id) and not printing_where(id).is_empty():
 		return "Already printing" if printing_where(id) == printer else "Printing at the other Print Shop"
-	if not plan_known(id) and id != SPARES_KIT: return plan_hint(id)
+	if not plan_known(id) and not repeatable(id): return plan_hint(id)
 	var work := printer_work(printer)
 	if HAND.has(id) and tray.has(printer): return "Take the %s out of the drawer first" % label(str(tray[printer])).to_lower()
 	if (work.queue as Array).size() >= QUEUE_MAX: return "The queue is full (%d)" % QUEUE_MAX
@@ -608,6 +618,10 @@ static func _run_printers(hours: float, builder: Object, sim: Object) -> Array:
 			var life: Object = sim.get("life")
 			life.set("spares", int(life.get("spares")) + KITS_PER_JOB)
 			out.append({"id": "made", "title": "Print Shop: %d spares kits printed" % KITS_PER_JOB, "text": "%d on the shelf. Each one services a worn machine or repairs a broken one." % int(life.get("spares")), "tone": "valid"})
+		elif id == LINE_KIT:
+			var ropes: Node = (builder as Node).get_tree().get_first_node_in_group("rope_routes") if builder is Node else null
+			if ropes != null: ropes.add_line_kit()
+			out.append({"id": "made", "title": "Print Shop: line kit printed", "text": "A 40 m rope and two anchors, in your kit. %s" % (ropes.kit_text() if ropes != null else ""), "tone": "valid"})
 		elif HAND.has(id):
 			# Chunk 3: it's in the output drawer, waiting for your hand.
 			made[id] = true

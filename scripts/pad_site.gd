@@ -686,7 +686,7 @@ func _process(delta: float) -> void:
 		if _dwell > 1.0 and _dwell - delta <= 1.0: _think("pad_wrong")
 		if _dwell >= SEEN_SECONDS: seen = true
 	if _cable != null and is_instance_valid(_cable): _cable_frame()
-	if is_inf(pit.x) or not outside: return
+	if is_inf(pit.x) or not outside or MHGame.pit_prototype: return   # the pit site has its own lip there
 	var r := Vector2(you.x - pit.x, you.z - pit.y).length()
 	if not pit_seen and r < pit_edge + 5.0:
 		pit_seen = true

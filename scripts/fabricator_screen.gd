@@ -207,7 +207,7 @@ static func tab_of(id: String) -> String:
 func needed_now(ids: Array) -> Array:
 	var out: Array = []
 	for id in ids:
-		if MHChapterOne.made.has(id) or id == MHChapterOne.SPARES_KIT: continue
+		if MHChapterOne.made.has(id) or MHChapterOne.repeatable(id): continue
 		if MHChapterOne.HAND.has(id): out.append(id); continue   # chunk 3: the story's parts
 		if str(MHChapterOne.plan(str(id)).get("after", "")) in MHChapterOne.STEPS: out.append(id)
 	var builder := _builder()
@@ -222,6 +222,7 @@ func _label(id: String) -> String:
 
 func _icon(id: String) -> String:
 	if id == MHChapterOne.SPARES_KIT: return "package"
+	if id == MHChapterOne.LINE_KIT: return "link" if MHIcons.SVG.has("link") else "package"
 	var icon := str(EquipmentCatalog.get_entry(id).get("icon", ""))
 	return icon if MHIcons.SVG.has(icon) else str(TAB_ICONS.get(tab_of(id), "package"))
 
@@ -289,7 +290,7 @@ func _state(id: String) -> Array:
 	if str((work.current as Dictionary).get("id", "")) == id: return ["Printing…", MHStyle.accent]
 	if (work.queue as Array).has(id): return ["Queued", MHStyle.accent]
 	if MHChapterOne.HAND.has(id) and MHChapterOne.made.has(id): return ["Printed · in the drawer", MHStyle.VALID]
-	if MHChapterOne.made.has(id) and id != MHChapterOne.SPARES_KIT: return ["Printed · on the build bar", MHStyle.VALID]
+	if MHChapterOne.made.has(id) and not MHChapterOne.repeatable(id): return ["Printed · on the build bar", MHStyle.VALID]
 	var reason := MHChapterOne.job_reason(id, _builder(), printer)
 	if reason.is_empty(): return ["Ready to print", MHStyle.TEXT_PRIMARY]
 	if reason.begins_with("Not enough"): return [reason.replace("Not enough", "Short of"), MHStyle.WARN]
@@ -397,13 +398,14 @@ func _render_detail() -> void:
 		_detail.add_child(where)
 	var on_bar := "On the build bar: each extra one takes this iron and salvage as you place it" if MHChapterOne.made.has(_selected) else "Not printed yet: the first job puts it on the build bar for good"
 	if _selected == MHChapterOne.SPARES_KIT: on_bar = "Print them as you need them: worn machines lose output, then break"
+	if _selected == MHChapterOne.LINE_KIT: on_bar = "A 40 m rope and two anchors, straight into your kit. One anchor holds you; two make a route rescue-rated. A rigged rope stays for good"
 	if hand: on_bar = "Hand-sized: it comes out in the output drawer, and E at the Print Shop takes it"
 	var bar_note := MHStyle.body(on_bar, 14, MHStyle.TEXT_MUTED)
 	bar_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(bar_note)
 	var reason := MHChapterOne.job_reason(_selected, _builder(), printer)
 	var busy := not (_work().current as Dictionary).is_empty()
-	var verb := "Add to the queue" if busy else ("Print %d" % MHChapterOne.KITS_PER_JOB if _selected == MHChapterOne.SPARES_KIT else ("Print it" if hand else "Print the first one"))
+	var verb := "Add to the queue" if busy else ("Print %d" % MHChapterOne.KITS_PER_JOB if _selected == MHChapterOne.SPARES_KIT else ("Print a line kit" if _selected == MHChapterOne.LINE_KIT else ("Print it" if hand else "Print the first one")))
 	var start := MHStyle.button(verb if reason.is_empty() else reason, "primary" if reason.is_empty() else "secondary", "plus" if busy else "play", 48)
 	start.disabled = not reason.is_empty()
 	start.pressed.connect(func() -> void:

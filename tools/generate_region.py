@@ -193,6 +193,7 @@ HOME_GROUND = {
     "sand_sheet": tuple(landform("sand_sheet")["centre"]) + (landform("sand_sheet")["radius"],),
     "outcrop": tuple(landform("outcrop")["centre"]) + (landform("outcrop")["radius"], landform("outcrop")["height"]),          # the ladder's place: x, z, radius, height
     "pit": tuple(landform("collapse_pit")["centre"]) + (landform("collapse_pit")["radius"], landform("collapse_pit")["depth"]),  # the rope's place: x, z, radius, depth
+    "pit_shape": landform("collapse_pit"),   # the Pit prototype's skylight (docs/pit-prototype.md §5): ledge, ramp
     "sliver": {"from": _xz(_sl["points"][0]), "to": _xz(_sl["points"][-1]), "split": tuple(_sl["split"]), "bulge": _sl["bulge"], "half_width": _sl["half_width"], "depth": _sl["depth"]},   # the bridge's
 }
 # Step lines: where the land steps up from the home plain to the Reach. Each follows the geology and
@@ -1539,12 +1540,41 @@ def add_home_ground(h, x, z, masks, medium):
     knob = 1.0 - smoothstep(1.0, 1.0 + 2.2 / orad, d)
     h[w] = h[w] * (1.0 - knob) + (top + 0.25 * medium[w]) * knob
     h[w] += 1.2 * np.clip(1.0 - (d - 1.1) / 0.9, 0.0, 1.0) * (d > 1.1)   # a little fallen rubble at its foot
-    # The collapse pit: sheer, with a low rubble lip, so nobody walks in by accident.
+    # The collapse pit (docs/pit-prototype.md §5, 28 Nov): a lava-tube skylight
+    # about 26 x 20 m and 12 m deep with sheer walls, a ledge 6 m down under the
+    # south wall, a rubble slope out to the north (about 35 degrees) and a sag
+    # in the plain round it you can see from afar. The east lip's overhang and
+    # the tube off the floor are meshes in the game (scripts/pit_site.gd).
     px, pz, prad, pdepth = c["pit"]
+    shape = c["pit_shape"]
+    rz = shape.get("radius_z", prad)
     w = window(px, pz, prad * 3.0)
-    d = np.hypot(x[w] - px, z[w] - pz) / prad
-    h[w] += 0.9 * np.exp(-((d - 1.35) / 0.25) ** 2)
-    h[w] -= pdepth * (1.0 - smoothstep(0.86, 1.0, d))
+    dx = x[w] - px; dz = z[w] - pz
+    ring = (np.hypot(dx, dz) > prad * 1.25) & (np.hypot(dx, dz) < prad * 1.45)
+    rim = float(np.percentile(h[w][ring], 60))
+    e = np.sqrt((dx / prad) ** 2 + (dz / rz) ** 2) + 0.03 * medium[w]
+    sag = shape.get("sag", 1.2) * (1.0 - smoothstep(1.0, 1.9, e))
+    # Level plain round it (it sits where the land steps up, with a groove
+    # passing): the walls stand their full height all round.
+    level = 1.0 - smoothstep(prad * 1.7, prad * 2.7, np.hypot(dx, dz))
+    ground = h[w] * (1.0 - level) + (rim + 0.3 * medium[w]) * level - sag
+    inside = 1.0 - smoothstep(0.95, 1.0, e)                      # sheer: over about half a metre
+    floor = rim - pdepth + 0.35 * medium[w] + 0.6 * smoothstep(0.75, 0.95, e)   # rubble banked at the wall's foot
+    ledge = shape.get("ledge", {})
+    if ledge:
+        on = (dz > ledge["from_z"]) & (dx > ledge["x"][0]) & (dx < ledge["x"][1])
+        floor = np.where(on, rim - ledge["depth"] + 0.15 * medium[w], floor)
+    out = ground * (1.0 - inside) + floor * inside
+    ramp = shape.get("ramp", {})
+    if ramp:   # the rubble slope: a gully up from the floor through the north wall
+        slope = math.tan(math.radians(ramp["angle"]))
+        up = np.clip(-dz - ramp["from_z"], 0.0, None)            # metres north of the slope's foot
+        gully = rim - pdepth + up * slope + 0.25 * medium[w]
+        strip = 1.0 - smoothstep(ramp["half_width"], ramp["half_width"] + 0.8, np.abs(dx))
+        north = -dz > ramp["from_z"] - 1.0
+        out = np.where(north & (strip > 0.0), np.minimum(out, gully * strip + out * (1.0 - strip)), out)
+    h[w] = out
+    print(f"  collapse pit: rim {rim:.1f} m, floor {rim - pdepth:.1f} m")
     clear = masks.setdefault("kit_clear", np.zeros_like(h))
     for qx, qz, qr in ((ox, oz, orad * 2.2), (px, pz, prad * 2.5)):
         w = window(qx, qz, qr)
@@ -1869,9 +1899,27 @@ def plan_minor_cracks(masks, plans, block):
         taper = np.sin(np.pi * t) ** 0.6
         half_width = 0.6 + rng.uniform(1.3, 2.4) * taper
         depth = rng.uniform(3.0, 5.0) * taper
+        # Stops short of the collapse pit (pit prototype, 28 Nov): a crack ran
+        # through it and cut its south wall down. It keeps its longest stretch
+        # clear of the pit; no random draws, so every other crack stays as it was.
+        pit = np.array(HOME_GROUND["pit"][:2], dtype=float)
+        clear = np.hypot(line[:, 0] - pit[0], line[:, 1] - pit[1]) > 50.0
+        # What's kept clear for later placements is the whole crack, as before,
+        # so nothing else moves.
         d, tt, _ = polyline_field(line, 30.0, t, step=1)
+        block |= (d < np.interp(tt, t, half_width) + 5.0) & (np.interp(tt, t, depth) > 1.5)
+        if not clear.all():
+            runs, start = [], None
+            for k, ok in enumerate(list(clear) + [False]):
+                if ok and start is None: start = k
+                if not ok and start is not None: runs.append((start, k)); start = None
+            if not runs: continue
+            a0, a1 = max(runs, key=lambda r: r[1] - r[0])
+            if a1 - a0 < 4: continue
+            line, t, half_width, depth = line[a0:a1], t[a0:a1], half_width[a0:a1], depth[a0:a1]
+            length = length * (a1 - a0) / n; n = a1 - a0
+            d, tt, _ = polyline_field(line, 30.0, t, step=1)
         width_at = np.interp(tt, t, half_width)
-        block |= (d < width_at + 5.0) & (np.interp(tt, t, depth) > 1.5)
         plans.append({"f": {"id": "crack", "half_width": float(half_width.max()), "depth": float(depth.max()), "bridge": None}, "line": line, "t": t,
                       "half_width": half_width, "depth": depth, "length": length, "d": d, "tt": tt, "width_at": width_at, "wall_run": 1.5})
     masks["minor_cracks"] = [[round(px, 1), round(pz, 1)] for px, pz in placed]
@@ -2274,7 +2322,7 @@ def add_natural_cave(h, x, z, masks, c, index):
     return {"id": c["id"], "name": c["name"], "kind": c["kind"], "half_width": hw, "height": ht, "seed": SEED + 310 + index,
             "points": [[round(float(q[0]), 2), round(float(q[1]), 2), round(float(f), 2)] for q, f in zip(p, floor)],
             "mouth": [round(float(mouth[0]), 2), round(float(mouth[1]), 2)], "skylights": [],
-            "finds": ([{"id": "layered_sediments", "point": len(p) // 3}, {"id": "mineral_crust", "point": len(p) - 3}]
+            "finds": c["finds"] if "finds" in c else ([{"id": "layered_sediments", "point": len(p) // 3}, {"id": "mineral_crust", "point": len(p) - 3}]
                       if c["kind"] == "cave" else [{"id": "cave_ice", "point": len(p) - 2}])}
 
 

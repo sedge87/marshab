@@ -1055,6 +1055,10 @@ func _tow_line() -> String:
 func _start_tow(home: Dictionary) -> String:
 	if not tow.is_empty(): return _tow_line() + "."
 	if home.is_empty(): return "It's wrecked, and there's nowhere for GAR-Y to tow it to yet. Fix it where it lies."
+	var gary := get_tree().get_first_node_in_group("gar_y")
+	if gary != null and gary.has_method("spend"):
+		var why: String = gary.spend("tow")
+		if not why.is_empty(): return why
 	var to := Vector3((home.centre as Vector2).x, float(home.get("y", global_position.y)), (home.centre as Vector2).y)
 	var metres := Vector2(global_position.x - to.x, global_position.z - to.z).length()
 	var out: Vector2 = home.out

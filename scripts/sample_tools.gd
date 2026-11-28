@@ -87,6 +87,11 @@ func _rock_target() -> Dictionary:
 		if (hit.normal as Vector3).y > .7: return {}
 		var p: Vector3 = hit.position
 		return {"point": p, "key": "%s:%d,%d" % [cave.id, roundi(p.x / CAVE_CELL), roundi(p.z / CAVE_CELL)], "cave": cave}
+	# The pale band in the Collapse pit's wall (scripts/pit_site.gd): ice to cut.
+	var pit := get_tree().get_first_node_in_group("pit_site")
+	if pit != null and pit.in_band(hit.position):
+		var b: Vector3 = hit.position
+		return {"point": b, "key": "pit_band:%d,%d" % [roundi(b.x / CAVE_CELL), roundi(b.z / CAVE_CELL)], "cave": {}, "band": true}
 	var at := Vector2(hit.position.x, hit.position.z)
 	var best: Array = []
 	var best_gap := INF
@@ -118,6 +123,7 @@ func prompt() -> String:
 	if not _outside_free(): return ""
 	var rock := _rock_target() if FIELD_KIT.holding_in(world, "hammer") else {}   # version 3: the hammer in hand (key 2)
 	if not rock.is_empty():
+		if rock.get("band", false): return "chipped" if MHSamples.chipped.has(str(rock.key)) else "cut"
 		# Chunk 3: rock you've been told is iron-rich breaks off straight away.
 		var told := MHSamples.rock_at(rock.point)
 		if (rock.cave as Dictionary).is_empty() and MHMaterials.told.has(told) and MHMaterials.iron_rich(told): return "ore"
@@ -125,7 +131,7 @@ func prompt() -> String:
 			var kind := MHSamples.rock_at(rock.point)
 			if MHMaterials.iron_rich(kind) and MHMaterials.known_rock(kind): return "ore"
 			return "chipped"
-		return "cut" if _ice_wall(rock) else "chip"
+		return "cut" if _ice_wall(rock) or rock.get("band", false) else "chip"
 	return "scoop" if FIELD_KIT.holding_in(world, "scoop") and _scoop_target() != Vector3.INF else ""
 
 func prompt_text() -> String:
@@ -196,7 +202,8 @@ func _take(mode: String) -> void:
 		if rock.is_empty(): return
 		var point: Vector3 = rock.point
 		var extra := _cave_extra(rock.cave)
-		if mode == "cut": extra.merge({"depth_m": 0.0, "purity": .9})
+		if mode == "cut" and rock.get("band", false): extra.merge({"unit": "pit_ice_band", "depth_m": 6.0, "purity": .45})
+		elif mode == "cut": extra.merge({"depth_m": 0.0, "purity": .9})
 		else: extra["rock"] = MHSamples.rock_at(point)
 		message = MHSamples.take("ice_core" if mode == "cut" else "rock", Vector2(point.x, point.z), _now(), extra)
 		if str(message.id) == "sample": MHSamples.chipped[str(rock.key)] = true

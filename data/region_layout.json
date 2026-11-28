@@ -702,8 +702,13 @@
    "kind": "pit",
    "label": "Collapse pit",
    "centre": [-1050.0, 1340.0],
-   "radius": 7.0,
-   "depth": 10.0
+   "radius": 13.0,
+   "radius_z": 10.0,
+   "depth": 12.0,
+   "sag": 1.2,
+   "ledge": {"depth": 6.0, "from_z": 4.5, "x": [-11.5, 5.0]},
+   "ramp": {"from_z": 3.0, "half_width": 4.0, "angle": 35.0},
+   "notes": "Pit prototype (docs/pit-prototype.md §5): a 26 x 20 m skylight, 12 m deep; the ledge 6 m down under the south wall; the rubble slope out to the north at 35 degrees; west lip solid, east lip overhangs (scripts/pit_site.gd); the tube is caves.natural pit_tube."
   },
   {
    "id": "sliver",
@@ -1199,6 +1204,18 @@
     "grade": -0.04,
     "scarp": "ice_scarp_1",
     "at": 0.3
+   },
+   {
+    "id": "pit_tube",
+    "name": "Pit tube",
+    "kind": "cave",
+    "approach": [-1057.0, 1336.0],
+    "heading": [-0.71, -0.71],
+    "length": 60.0,
+    "half_width": 0.8,
+    "height": 0.95,
+    "grade": 0.0,
+    "finds": []
    }
   ]
  },

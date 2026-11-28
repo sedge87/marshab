@@ -311,6 +311,10 @@ static func challenge_summary(saved: Dictionary, mode: String) -> String:
 
 ## Showcase mode (scripts/showcase.gd): a save presenting itself. Nothing is saved.
 static var showcase := false
+## A game started from the Pit prototype entry (docs/pit-prototype.md): a
+## small working base near the Collapse pit, the old chunk 2 pit fall off.
+## Saved with the game.
+static var pit_prototype := false
 ## Where the player chose to land (site x, z in metres), set on the menu's
 ## Land step; INF means "let the game pick" (quick start, loaded games).
 static var landing_target := Vector2.INF

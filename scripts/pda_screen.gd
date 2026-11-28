@@ -387,6 +387,11 @@ func _kit_page() -> Control:
 		page.add_child(MHStyle.body(", ".join(fitted).capitalize() if not fitted.is_empty() else "Nothing added.", 17, MHStyle.TEXT_MUTED))
 	var pod: Node = world.get("lifepod")
 	page.add_child(MHStyle.title("GAR-Y", 22))
+	var gary: Node = world.get("scout_rover")
+	if gary != null and is_instance_valid(gary) and gary.get("reserve") != null:
+		var spare := float(gary.reserve)
+		page.add_child(MHStyle.body("Work reserve %d%%: winching, towing and deep radar draw on it; sunlight refills it. He keeps %d%% to get you home." % [roundi(spare * 100.0), roundi(gary.RESCUE_SHARE * 100.0)], 17, MHStyle.WARN if spare < gary.RESCUE_SHARE + .2 else MHStyle.TEXT_MUTED))
+		page.add_child(MHStyle.body(str(gary.status_text()).capitalize(), 17, MHStyle.TEXT_MUTED))
 	var gary_kit: Array = []
 	if pod != null and (pod.prints as Dictionary).has("hitch"): gary_kit.append("Hitch bracket (rear): it can tow")
 	page.add_child(MHStyle.body("

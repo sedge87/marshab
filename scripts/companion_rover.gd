@@ -118,6 +118,21 @@ var _core_spot := Vector2.INF   # where it was drilled (step 5's sample record)
 ## Step 5: each of GAR-Y's named rocks as a sample's rock type (data/discoveries.json).
 const ROCK_TYPES := ["basalt", "hematite", "olivine", "gypsum", "vesicular", "conglomerate", "mudstone", "sulfur", "clay", "meteorite", "dusty", "perchlorate_crust"]
 var surveys_ordered := 0
+## The work reserve (pit-prototype §3): driving and following are free;
+## heavy jobs draw on it, and he always keeps a rescue share. Refills in
+## sunlight over a few game hours, quickly on his dock. Saved.
+const RESCUE_SHARE := .3
+const COSTS := {"winch": .2, "tow": .25, "deep_radar": .15}
+const SUN_REFILL_HOURS := 4.0   # empty to full in sunlight
+const DOCK_REFILL_HOURS := .75
+var reserve := 1.0
+var _reserve_hour := -1.0
+var _bar: Array = []            # the light bar's segments on his deck
+var _rope_next := {}           # a rope route his errand needs next (rope_routes.gd route_between)
+var _winching := false
+var observations := 0
+var tube_profiled := false     # he has run the Collapse pit tube (saved)          # "Look there" pins dropped (pit-prototype §2)
+var _held_pins: Array = []     # observation ids made out of link, told to you on relink
 var rescues := 0               # times it has dragged you home (saved)
 var rescuing := false          # scripts/gar_y_rescue.gd is moving it
 var _stay_point := Vector3.INF
@@ -164,6 +179,7 @@ var _roam_timer := 0.0
 # Outdoors (docs/pit-prototype.md §1): he keeps 3-6 m off your shoulder and
 # drives a planned path over the ground (scripts/gar_y_route.gd).
 const GAR_Y_ROUTE := preload("res://scripts/gar_y_route.gd")
+const GAR_Y_LOOK := preload("res://scripts/gar_y_look.gd")
 const ACCOMPANY := Vector2(3.0, 6.0)   # m from you he's happy to sit at
 const HULL_CLEAR := [Vector2.ZERO, Vector2(2.5, 0), Vector2(-2.5, 0), Vector2(0, 2.5), Vector2(0, -2.5), Vector2(1.8, 1.8), Vector2(-1.8, 1.8), Vector2(1.8, -1.8), Vector2(-1.8, -1.8)]   # his body plus the hull's skin
 const DASH := 2.1                       # times his sprint when well behind you outdoors
@@ -286,11 +302,12 @@ func _ready() -> void:
 	_lamp.rotation.x = deg_to_rad(-14.0)
 	(mount if mount != null else self).add_child(_lamp)
 	_apply_mood(0.0)
+	_build_bar()
 
 # ---------- each physics frame ----------
 
 func _physics_process(delta: float) -> void:
-	if target == null or rescuing:
+	if target == null or rescuing or _winching:
 		return
 	# Build mode uses an isometric construction camera; keep the rover out of it.
 	var building := bool(target.get_meta("build_mode_active", false))
@@ -334,6 +351,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 		if task_goal != Vector3.INF and not _busy and not waiting: _arrived()
+		elif not _rope_next.is_empty() and not _busy: _arrived()   # coming back by rope
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	else:
@@ -456,6 +474,9 @@ func _end_task(failed := false) -> void:
 	if not docked: _set_pose("stow")
 
 func _arrived() -> void:
+	if not _rope_next.is_empty() and Vector2(global_position.x - (_rope_next.start as Vector3).x, global_position.z - (_rope_next.start as Vector3).z).length() < 3.5:
+		_winch()
+		return
 	match task:
 		"survey": _survey_here()
 		"fetch": _pick_up()
@@ -465,11 +486,13 @@ func _arrived() -> void:
 		"look": _look_here()
 		"charge": _dock()
 		"goto":
-			staying = linked   # out of link he comes back instead (pit-prototype §1)
+			staying = linked and not task_data.get("come", false)   # out of link he comes back instead (pit-prototype §1)
 			_stay_point = global_position
 			_say("happy")
 			_end_task()
 		"core": _core_here()
+		"investigate": _investigate_here()
+		"tube": _profile_tube()
 		"core_deliver": _core_delivered()
 		"patrol": _patrol_next()
 
@@ -931,6 +954,156 @@ func _look_here() -> void:
 	_say("happy")
 	_end_task()
 
+# ---- the winch: along one of your rope routes ----
+
+## At the rope's end: clip on and winch along it (spending from the work
+## reserve), then carry on with the errand from the other end.
+func _winch() -> void:
+	var leg := _rope_next
+	_rope_next = {}
+	var ropes := get_tree().get_first_node_in_group("rope_routes")
+	if ropes == null: return
+	var why := spend("winch")
+	if not why.is_empty():
+		task_data["quiet"] = true
+		_toast("GAR-Y stopped at the rope", why, MHStyle.WARN)
+		_end_task(true)
+		staying = true
+		_stay_point = global_position
+		return
+	_busy = true
+	_winching = true
+	velocity = Vector3.ZERO
+	var path: PackedVector3Array = ropes.path_of(leg.route)
+	if not bool(leg.down): path.reverse()
+	_face(path[1])
+	_say("curious")
+	MHAudio.sfx_at("suit_clamp", self, -4.0)
+	await get_tree().create_timer(.6).timeout
+	var t := create_tween()
+	for i in range(1, path.size()):
+		t.tween_property(self, "global_position", path[i] + Vector3.UP * .3, maxf(.3, path[i - 1].distance_to(path[i]) / .6))
+	await t.finished
+	var off := path[path.size() - 1] + (path[path.size() - 1] - path[path.size() - 2]).normalized() * 1.2
+	off.y = MHSiteTerrain.height(off.x, off.z) + .3
+	var step := create_tween()
+	step.tween_property(self, "global_position", off, .6)
+	await step.finished
+	_winching = false
+	_busy = false
+	_path.clear()
+	_path_goal = Vector3.INF
+	_replan = 0.0
+	_stuck_timer = 0.0
+	_say("happy")
+
+# ---- the tube: in, a radar profile, and back ----
+
+const PROFILE_M := 60.0
+const TUBE_SPEED := 1.6
+
+func _profile_tube() -> void:
+	var pit := get_tree().get_first_node_in_group("pit_site")
+	var cave: Dictionary = pit.tube() if pit != null else {}
+	if cave.is_empty():
+		_end_task(true)
+		return
+	var why := spend("deep_radar")
+	if not why.is_empty():
+		task_data["quiet"] = true
+		_toast("GAR-Y didn't go in", why, MHStyle.WARN)
+		_end_task()
+		return
+	_busy = true
+	_winching = true   # a scripted drive: the tube's too tight to steer by physics
+	velocity = Vector3.ZERO
+	_say("curious")
+	var points: PackedVector3Array = cave.points
+	var trail: Array = [global_position]
+	var travelled := 0.0
+	for k in points.size():
+		var q := points[k] + Vector3.UP * .3
+		var d := (trail[trail.size() - 1] as Vector3).distance_to(q)
+		if d < .8: continue
+		if travelled + d > PROFILE_M: break
+		travelled += d
+		trail.append(q)
+	var t := create_tween()
+	for i in range(1, trail.size()):
+		var a: Vector3 = trail[i - 1]
+		var b: Vector3 = trail[i]
+		t.tween_callback(_face_now.bind(b))
+		t.tween_property(self, "global_position", b, a.distance_to(b) / TUBE_SPEED)
+	await t.finished
+	await get_tree().create_timer(1.5).timeout
+	var end: Vector3 = trail[trail.size() - 1]
+	var back := create_tween()
+	for i in range(trail.size() - 2, -1, -1):
+		var a2: Vector3 = trail[i + 1]
+		var b2: Vector3 = trail[i]
+		back.tween_callback(_face_now.bind(b2))
+		back.tween_property(self, "global_position", b2, a2.distance_to(b2) / TUBE_SPEED)
+	await back.finished
+	_winching = false
+	_busy = false
+	tube_profiled = true
+	_pin_tube(trail, travelled, end)
+	_say("happy")
+	_end_task()
+
+func _face_now(point: Vector3) -> void:
+	var to := point - global_position
+	if Vector2(to.x, to.z).length() > .05: rotation.y = atan2(-to.x, -to.z)
+
+## The profile on your map: the line he drove, and its far end hatched,
+## unresolved: it runs on.
+func _pin_tube(trail: Array, travelled: float, end: Vector3) -> void:
+	var known: Node = get_parent().get("known") if get_parent() != null else null
+	var heading := Vector2(end.x - (trail[0] as Vector3).x, end.z - (trail[0] as Vector3).z).normalized()
+	var way := "north-west" if heading.x < -.3 and heading.y < -.3 else ("north" if heading.y < -.5 else "on")
+	var facts := ["Radar profile, %d m in: a tube about 1 m high, running %s under the plain." % [roundi(travelled), way], "Still going where he turned back. The end is unresolved."]
+	if known != null:
+		var region: Array = []
+		for p in trail: region.append(Vector2((p as Vector3).x, (p as Vector3).z) + known.origin)
+		known.learn("tube_profile", "trace", region[region.size() - 1], "Tube runs on · unresolved", "gary", "gary")
+		known.things["tube_profile"]["points"] = region
+		known.things["tube_profile"]["facts"] = facts
+		if linked: known.tell("tube_profile", "you")
+		else: _held_pins.append("tube_profile")
+		known.changed.emit()
+	_toast("GAR-Y: tube profile", " ".join(facts), MHStyle.INFO)
+
+# ---- look there: an observation pin ----
+
+func _investigate_here() -> void:
+	_busy = true
+	var at: Vector3 = task_data.at
+	_face(at)
+	_say("curious")
+	await get_tree().create_timer(2.5).timeout
+	if task != "investigate": return
+	_pin_observation(at, GAR_Y_LOOK.observe(get_tree(), at, global_position))
+	_say("happy")
+	_end_task()
+
+## The pin on your map: what he saw, in his words (facts). Important ones
+## (an edge, an opening, a void) get a toast; the rest a quiet note.
+func _pin_observation(at: Vector3, seen: Dictionary) -> void:
+	observations += 1
+	var world := get_parent()
+	var known: Node = world.get("known") if world != null else null
+	if known != null:
+		var id := "obs_%d_%d" % [roundi(at.x), roundi(at.z)]
+		known.learn(id, "observation", Vector2(at.x, at.z) + known.origin, str(seen.label), "gary", "gary")
+		known.things[id]["facts"] = seen.facts
+		known.things[id]["name"] = str(seen.label)
+		if linked: known.tell(id, "you")
+		else: _held_pins.append(id)
+		known.changed.emit()
+	var text := " ".join(seen.facts)
+	if bool(seen.important): _toast("GAR-Y: " + str(seen.label), text, MHStyle.INFO)
+	elif linked: get_tree().call_group("explore_hud", "show_equipment_note", "GAR-Y", text)
+
 # ---- the plush ----
 
 func start_plush() -> bool:
@@ -1057,7 +1230,7 @@ func available_orders() -> Array:
 const SHOW_SHORT := 8.0          # "Show me" stops this far short of the find
 const SHOW_LEAD := 22.0          # and waits when you're further back than this
 const ORDER_LABELS := {"come": "Come here", "stay": "Stay here", "home": "Go home", "fetch": "Fetch", "patrol": "Patrol",
-	"survey": "Survey there", "core": "Core sample", "goto": "Go there", "find_ice": "Survey zone", "show": "Show me"}
+	"survey": "Survey there", "core": "Core sample", "goto": "Go there", "investigate": "Look there", "find_ice": "Survey zone", "show": "Show me"}
 
 ## Leads you somewhere at your pace, and waits there ("Show me"; home at
 ## dusk in the opening days, scripts/opening_days.gd).
@@ -1109,7 +1282,13 @@ func order(kind: String, point := Vector3.INF, item := "") -> String:
 	match kind:
 		"come":
 			staying = false
-			_escort_until = Time.get_ticks_msec() + ESCORT_MS
+			# On another level (down a rope, up on the rim): a trip, by rope if
+			# there is one (pit-prototype §4). Otherwise close behind you.
+			if not indoors and absf(target.global_position.y - global_position.y) > 3.0:
+				_start("goto", target.global_position, {"come": true})
+				_ordered = true
+			else:
+				_escort_until = Time.get_ticks_msec() + ESCORT_MS
 			_say("happy")
 		"stay":
 			if staying:
@@ -1168,6 +1347,25 @@ func order(kind: String, point := Vector3.INF, item := "") -> String:
 			_say("curious")
 			if MHChapterOne.on(): _toast("GAR-Y is surveying the zone", "It'll take %d radar readings in a grid across it, leaving a stake at each. They fill in on your map (Tab) as it goes." % (stops.size() + 1), MHStyle.INFO)
 			else: _toast("GAR-Y is off to find ice", "It'll check %d spots across the likely zone, flag any ice worth drilling, and report back." % (stops.size() + 1), MHStyle.INFO)
+		"investigate":
+			# Aim and tap G (pit-prototype §2): he goes somewhere safe to look
+			# from and pins what his sensors see.
+			if point == Vector3.INF: return "Aim at what you want GAR-Y to look at."
+			if indoors or habitat.is_inside(point): return "GAR-Y looks at things outside."
+			if Vector2(point.x - global_position.x, point.z - global_position.z).length() > 80.0: return "That's too far for GAR-Y to go and look (over 80 m)."
+			staying = false
+			# The tube's mouth: he goes in and profiles it (pit-prototype §5).
+			var pit := get_tree().get_first_node_in_group("pit_site")
+			if pit != null and str(pit.zone_at(Vector2(point.x, point.z), point.y)) == "tube":
+				var mouth: Vector3 = pit.tube_mouth()
+				var out := Vector3(pit.centre.x - mouth.x, 0, pit.centre.y - mouth.z).normalized()
+				_start("tube", mouth + out * 2.0, {"at": point})
+				_ordered = true
+				_say("curious")
+				return ""
+			_start("investigate", GAR_Y_LOOK.look_from(global_position, point), {"at": point})
+			_ordered = true
+			_say("curious")
 		"fetch":
 			if not indoors: return "GAR-Y fetches things inside the habitat."
 			var placement := _fetch_choice(item)
@@ -1329,13 +1527,14 @@ func interaction_prompt() -> Dictionary:
 	return {"label": "%s · %s" % [NAME, status_text()], "primary": "Ping", "info": "About"}
 
 func status_text() -> String:
-	if returning: return "out of link · coming back into touch"
-	if not linked: return "out of link · " + _status_here()
-	return _status_here()
+	var spare := (" · reserve %d%%" % roundi(reserve * 100.0)) if reserve < .995 and not docked else ""
+	if returning: return "out of link · coming back into touch" + spare
+	if not linked: return "out of link · " + _status_here() + spare
+	return _status_here() + spare
 
 func _status_here() -> String:
 	if not _trip.is_empty(): return "cycling the airlock"
-	if docked: return "charging %d%%" % clampi(roundi(100.0 * fmod(Time.get_ticks_msec() / 90000.0, 1.0)), 5, 99)
+	if docked: return "charging %d%%" % roundi(reserve * 100.0) if reserve < .995 else "docked, charged"
 	if napping: return "napping"
 	match task:
 		"survey": return ("finding ice: stop %d of %d" % [int(task_data.stops) - (task_data.hunt as Array).size(), int(task_data.stops)]) if task_data.has("hunt") else "surveying"
@@ -1345,6 +1544,8 @@ func _status_here() -> String:
 		"inspect": return "checking the %s" % str(task_data.get("what", "trouble"))
 		"look": return "looking at your new %s" % str(EquipmentCatalog.get_entry(str(task_data.get("id", ""))).get("label", "thing")).to_lower()
 		"goto": return "on its way"
+		"investigate": return "looking" if _busy else "going to look"
+		"tube": return "profiling the tube" if _busy else "heading for the tube"
 		"core": return "taking a core sample"
 		"core_deliver": return "taking a core sample to the lab"
 		"patrol": return "on patrol"
@@ -1441,6 +1642,8 @@ func export_state() -> Dictionary:
 	if _stay_point != Vector3.INF: out["stay_at"] = [_stay_point.x, _stay_point.y, _stay_point.z]
 	if _last_link != Vector3.INF: out["last_link"] = [_last_link.x, _last_link.y, _last_link.z]
 	if returning: out["returning"] = true
+	out["reserve"] = reserve
+	out["tube_profiled"] = tube_profiled
 	if task in RESUMABLE and task_goal != Vector3.INF and not task_data.get("show", false):
 		out["task"] = task
 		out["task_goal"] = [task_goal.x, task_goal.y, task_goal.z]
@@ -1470,6 +1673,9 @@ func restore_state(state: Dictionary) -> void:
 	_stay_point = _vec(state.get("stay_at"))
 	if staying and _stay_point == Vector3.INF: _stay_point = global_position
 	_last_link = _vec(state.get("last_link"))
+	reserve = clampf(float(state.get("reserve", 1.0)), 0.0, 1.0)
+	tube_profiled = bool(state.get("tube_profiled", false))
+	_show_reserve()
 	returning = bool(state.get("returning", false)) and _last_link != Vector3.INF
 	var kind := str(state.get("task", ""))
 	var goal := _vec(state.get("task_goal"))
@@ -1528,13 +1734,17 @@ func _animate(before: Vector3, delta: float) -> void:
 			var local := global_transform.affine_inverse() * target.global_position
 			pan = clampf(atan2(-local.x, -local.z), -1.2, 1.2) + sin(_scan_time * .5) * .08
 			tilt = deg_to_rad(10.0)
+		elif task == "investigate" and _busy and task_data.has("at"):
+			var local := global_transform.affine_inverse() * (task_data.at as Vector3)
+			pan = clampf(atan2(-local.x, -local.z), -1.4, 1.4)
+			tilt = clampf(atan2(local.y - MAST_HEIGHT, Vector2(local.x, local.z).length()), -.9, .5)
 		elif task == "survey" and _busy:
 			pan = sin(_scan_time * 1.4) * deg_to_rad(40.0)
 			tilt = deg_to_rad(-18.0)
 		_mast.rotation.y = lerp_angle(_mast.rotation.y, pan, minf(1.0, delta * 4.0))
 		_head.rotation.x = lerp_angle(_head.rotation.x, tilt, minf(1.0, delta * 4.0))
 	# The torch fades in only in the dark (and off when napping).
-	var want := 2.2 if (MHGame.sunlight_fraction < .3 and not napping and not _lit_room()) else 0.0
+	var want := 2.2 if (MHGame.sunlight_fraction < .3 and not napping and not _lit_room()) or (task == "investigate" and _busy) else 0.0
 	_lamp.light_energy = move_toward(_lamp.light_energy, want, delta * 3.0)
 	_lamp.visible = _lamp.light_energy > .01
 
@@ -1628,7 +1838,8 @@ func _steer_outdoors(dest: Vector3) -> Vector3:
 	var here := Vector2(global_position.x, global_position.z)
 	var to := Vector2(dest.x, dest.z)
 	var snagged := _snags.any(func(n): return Vector2((n[0] as Vector4).x, (n[0] as Vector4).z).distance_to(here) < 8.0 and int(n[1]) > Time.get_ticks_msec())
-	if _self_indoors() or (habitat != null and habitat.is_inside(dest)) or (here.distance_to(to) < 6.0 and not snagged):
+	var level := absf(MHSiteTerrain.height(to.x, to.y) - MHSiteTerrain.height(here.x, here.y)) < 2.5
+	if _self_indoors() or (habitat != null and habitat.is_inside(dest)) or (here.distance_to(to) < 6.0 and not snagged and level and _rope_next.is_empty()):
 		_path.clear()
 		_path_goal = Vector3.INF
 		_no_path = false
@@ -1639,7 +1850,7 @@ func _steer_outdoors(dest: Vector3) -> Vector3:
 		_plan_path(dest)
 	while _path.size() > 1 and here.distance_to(_path[0]) < 1.5: _path.remove_at(0)
 	# The last leg goes to where dest is now, not where it was when planned.
-	if _path.size() == 1 and not _path_partial: _path[0] = to
+	if _path.size() == 1 and not _path_partial and _rope_next.is_empty(): _path[0] = to
 	if _path.is_empty(): return dest   # no way found: try straight (the safety net watches)
 	for index in range(1, _path.size()): _ahead += _path[index - 1].distance_to(_path[index])
 	if _path_partial: _ahead += _path[_path.size() - 1].distance_to(to)
@@ -1660,6 +1871,19 @@ func _plan_path(dest: Vector3) -> void:
 	_path = GAR_Y_ROUTE.plan(from, to, _hull_blocks, rocks)
 	_no_path = _path.is_empty()
 	_path_partial = not _no_path and _path[_path.size() - 1].distance_to(to) > 1.0
+	# An errand to another level: by one of your rope routes, if there is one.
+	_rope_next = {}
+	if (_no_path or _path_partial) and ((not task.is_empty() and (_ordered or task_data.get("rescue", false))) or (task.is_empty() and returning)):
+		var ropes := get_tree().get_first_node_in_group("rope_routes")
+		var ground := Vector3(to.x, MHSiteTerrain.height(to.x, to.y), to.y)
+		var leg: Dictionary = ropes.route_between(global_position, ground) if ropes != null else {}
+		if not leg.is_empty():
+			_rope_next = leg
+			var start: Vector3 = leg.start
+			_path = GAR_Y_ROUTE.plan(from, Vector2(start.x, start.z), _hull_blocks, rocks)
+			if _path.is_empty() and from.distance_to(Vector2(start.x, start.z)) < 6.0: _path = PackedVector2Array([Vector2(start.x, start.z)])
+			_no_path = _path.is_empty()
+			_path_partial = false
 
 func _gap_to_you() -> float:
 	return Vector2(target.global_position.x - global_position.x, target.global_position.z - global_position.z).length()
@@ -1673,14 +1897,79 @@ func _hull_blocks(p: Vector2) -> bool:
 
 ## Checks the link every LINK_EVERY s. Coming back into it ends a return
 ## and hands over the reports he held.
+## Spends from the reserve for a heavy job. Empty when it went ahead;
+## otherwise why not (he keeps his rescue share).
+func spend(job: String) -> String:
+	var cost := float(COSTS.get(job, .1))
+	if reserve - cost < RESCUE_SHARE - .001:
+		_say("worried")
+		return "GAR-Y won't: he's keeping enough to get you home (reserve %d%%). Sunlight tops it up, or his dock." % roundi(reserve * 100.0)
+	reserve -= cost
+	_show_reserve()
+	return ""
+
+func can_spend(job: String) -> bool:
+	return reserve - float(COSTS.get(job, .1)) >= RESCUE_SHARE - .001
+
+func _refill() -> void:
+	var hour := MHGame.sol_hour
+	var passed := wrapf(hour - _reserve_hour, 0.0, 24.6) if _reserve_hour >= 0.0 else 0.0
+	_reserve_hour = hour
+	if passed <= 0.0 or passed > 20.0 or reserve >= 1.0: return
+	var rate := 0.0
+	if docked: rate = 1.0 / DOCK_REFILL_HOURS
+	elif not _self_indoors(): rate = MHGame.sunlight_fraction / SUN_REFILL_HOURS
+	if rate <= 0.0: return
+	reserve = minf(1.0, reserve + rate * passed)
+	_show_reserve()
+
+## Four small lights along his deck: how much reserve is left. The last one
+## is the rescue share, lit amber.
+func _build_bar() -> void:
+	var host: Node3D = _visual if _visual != null else self
+	for i in 4:
+		var light := MeshInstance3D.new()
+		light.name = "ReserveLight%d" % i
+		var box := BoxMesh.new()
+		box.size = Vector3(.07, .025, .035)
+		light.mesh = box
+		var material := StandardMaterial3D.new()
+		material.resource_name = "indicator"
+		material.emission_enabled = true
+		light.material_override = material
+		host.add_child(light)
+		light.position = Vector3(-.12 + i * .08, .5, .38)
+		_bar.append(light)
+	_show_reserve()
+
+func _show_reserve() -> void:
+	for i in _bar.size():
+		var material := (_bar[i] as MeshInstance3D).material_override as StandardMaterial3D
+		var lit := reserve > i * .25 + .02
+		var colour := Color("#E0A040") if i == 0 else Color("#8CC3CB")
+		material.albedo_color = colour.darkened(.2) if lit else Color("#2A2A2A")
+		material.emission = colour if lit else Color.BLACK
+		material.emission_energy_multiplier = 1.6 if lit else 0.0
+
 func _update_link(delta: float) -> void:
 	_link_timer -= delta
 	if _link_timer > 0.0: return
 	_link_timer = LINK_EVERY
+	_refill()
 	var was := linked
 	if force_link != null: linked = bool(force_link)
 	elif _self_indoors() or _player_indoors(): linked = true   # the habitat's own network
-	else: linked = line_of_sight(global_position + Vector3.UP * MAST_HEIGHT, target.global_position + Vector3.UP * SUIT_HEIGHT)
+	else:
+		var mast := global_position + Vector3.UP * MAST_HEIGHT
+		var suit := target.global_position + Vector3.UP * SUIT_HEIGHT
+		linked = line_of_sight(mast, suit)
+		# Or through the relay on one of your rope anchors (rope_routes.gd).
+		var ropes := get_tree().get_first_node_in_group("rope_routes") if not linked else null
+		if ropes != null:
+			for relay in ropes.relays():
+				if (relay as Vector3).distance_to(mast) < 120.0 and (relay as Vector3).distance_to(suit) < 120.0 and line_of_sight(mast, relay) and line_of_sight(relay, suit):
+					linked = true
+					break
 	if linked and not _self_indoors(): _last_link = global_position
 	if linked and not was:
 		returning = false
@@ -1688,6 +1977,10 @@ func _update_link(delta: float) -> void:
 		_held.clear()
 		if not held.is_empty(): _say("happy")
 		for report in held: _toast(str(report[0]), str(report[1]), report[2] as Color)
+		var known: Node = get_parent().get("known") if get_parent() != null else null
+		if known != null:
+			for id in _held_pins: known.tell(str(id), "you")
+		_held_pins.clear()
 
 ## Whether the ground leaves a clear line between two points (site metres),
 ## sampled every 2 m. Caves and pit floors are below the ground's surface,

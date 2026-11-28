@@ -671,7 +671,7 @@ func _draw_known() -> void:
 	var font := ThemeDB.fallback_font
 	for entry in known.known("you"):
 		var kind := str(entry.kind)
-		if not kind in ["pin", "find", "marker", "left"]: continue   # vehicles: drawn live below (_draw_markers)
+		if not kind in ["pin", "find", "marker", "left", "observation", "rope", "trace"]: continue   # vehicles: drawn live below (_draw_markers)
 		var at := _region_to_map(entry.at as Vector2)
 		if at.x < -30 or at.y < -30 or at.x > SIZE + 30 or at.y > SIZE + 30: continue
 		if kind == "left":
@@ -681,6 +681,32 @@ func _draw_known() -> void:
 			_markers.draw_rect(Rect2(at - Vector2(r + 1, r + 1), Vector2(r + 1, r + 1) * 2.0), Color(0, 0, 0, .8))
 			_markers.draw_rect(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), MHStyle.accent)
 			_markers.draw_string(font, at + Vector2(r + 5, 4), str(entry.name), HORIZONTAL_ALIGNMENT_LEFT, -1, _tx(12), MHStyle.accent)
+			continue
+		if kind == "trace":
+			# GAR-Y's radar profile up a tube: a dashed line, its end an open
+			# ring (unresolved: it runs on).
+			var line := PackedVector2Array()
+			for p in entry.get("points", []): line.append(_region_to_map(p as Vector2))
+			for i in line.size() - 1: _markers.draw_dashed_line(line[i], line[i + 1], Color("#8CC3CB"), 2.0, 4.0)
+			_markers.draw_arc(at, 5.0, 0, TAU, 16, Color("#8CC3CB"), 1.6, true)
+			_markers.draw_string(font, at + Vector2(8, 4), str(entry.name), HORIZONTAL_ALIGNMENT_LEFT, -1, _tx(11), Color("#8CC3CB"))
+			continue
+		if kind == "rope":
+			# Your rope routes (pit-prototype §4): a short hanging line in your
+			# colour from a bolt.
+			_markers.draw_line(at + Vector2(-5, -5), at + Vector2(5, -5), Color(0, 0, 0, .8), 3.0, true)
+			_markers.draw_line(at + Vector2(0, -5), at + Vector2(0, 6), Color(0, 0, 0, .8), 3.0, true)
+			_markers.draw_line(at + Vector2(-5, -5), at + Vector2(5, -5), MHStyle.accent, 1.6, true)
+			_markers.draw_line(at + Vector2(0, -5), at + Vector2(0, 6), MHStyle.accent, 1.6, true)
+			_markers.draw_string(font, at + Vector2(8, 4), str(entry.name), HORIZONTAL_ALIGNMENT_LEFT, -1, _tx(11), MHStyle.accent)
+			continue
+		if kind == "observation":
+			# GAR-Y's "Look there" pins (pit-prototype §2): a small ring in his
+			# teal, with what he saw.
+			_markers.draw_arc(at, 5.0, 0, TAU, 16, Color(0, 0, 0, .8), 3.0, true)
+			_markers.draw_arc(at, 5.0, 0, TAU, 16, Color("#8CC3CB"), 1.6, true)
+			_markers.draw_circle(at, 1.6, Color("#8CC3CB"))
+			_markers.draw_string(font, at + Vector2(8, 4), str(entry.name), HORIZONTAL_ALIGNMENT_LEFT, -1, _tx(11), Color("#8CC3CB"))
 			continue
 		if kind == "marker":
 			# The drone's route markers (A7): small teal triangles; B3 joins them to your trails.

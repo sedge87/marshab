@@ -54,7 +54,8 @@ func _process(delta: float) -> void:
 		if not _open and _held >= HOLD: _open_menu()
 	elif _held > 0.0:
 		if _open: _choose()
-		elif _held < HOLD and _can_use(): _player()._use_looked_at_interactable("interact_tertiary")
+		elif _held < HOLD and _can_use():
+			if not _player()._use_looked_at_interactable("interact_tertiary"): _tap_look()
 		_held = 0.0
 		_close_menu()
 
@@ -108,7 +109,7 @@ func _choose() -> void:
 
 ## Where you're looking: a ground point (survey, core sample) and the small
 ## item there, if any (fetch).
-func _aim_at() -> void:
+func _aim_at(sky_ahead := true) -> void:
 	_aim = Vector3.INF
 	_aim_item = ""
 	var camera := _player().get_node_or_null("Head/Camera3D") as Camera3D
@@ -118,6 +119,7 @@ func _aim_at() -> void:
 	query.exclude = [_player().get_rid()]
 	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
+		if not sky_ahead: return
 		# Looking at the sky or the horizon: about 12 m ahead of you.
 		var ahead := -camera.global_transform.basis.z
 		ahead.y = 0.0
@@ -130,6 +132,19 @@ func _aim_at() -> void:
 			_aim_item = str(node.get_meta("interior_placement_id"))
 			break
 		node = node.get_parent()
+
+## A tap of G aimed past arm's reach, outside: "Look there" (pit-prototype
+## §2). He goes, looks, and drops an observation pin on your map.
+func _tap_look() -> void:
+	var gary := rover()
+	if gary == null or gary._self_indoors() or gary._player_indoors(): return
+	_aim_at(false)
+	if _aim == Vector3.INF or _aim.distance_to(_player().global_position) < 3.0: return
+	var why: String = gary.order("investigate", _aim)
+	if why.is_empty(): MHAudio.sfx("ui_confirm", -6.0, 0.0)
+	else:
+		MHAudio.sfx("invalid", -4.0, 0.0)
+		get_tree().call_group("explore_hud", "show_equipment_note", "GAR-Y", why)
 
 func _label(kind: String) -> String:
 	var gary := rover()

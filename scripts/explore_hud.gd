@@ -716,6 +716,15 @@ func _update_prompt() -> void:
 			_prompt_keys.text = MHInput.glyph("use")
 			_prompt_verb.text = logger_said
 			_prompt_state.text = ""
+	# The pit prototype: the hammer on rock near an edge, or on the rope.
+	if not show:
+		var ropes := get_tree().get_first_node_in_group("rope_routes")
+		var rope_said: String = ropes.call("prompt_text") if ropes != null else ""
+		if not rope_said.is_empty():
+			show = true
+			_prompt_keys.text = "W · S" if rope_said.begins_with("Hold W") else ("" if rope_said.contains("No anchor") else MHInput.glyph("use"))
+			_prompt_verb.text = rope_said
+			_prompt_state.text = ""
 	# Step 5: a rock to chip, or the ground at your feet to scoop.
 	if not show:
 		var tools := get_tree().get_first_node_in_group("sample_tools")

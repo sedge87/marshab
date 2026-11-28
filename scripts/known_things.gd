@@ -340,7 +340,7 @@ func export_state() -> Dictionary:
 	var list: Array = []
 	for id in things:
 		var entry: Dictionary = things[id]
-		list.append({"id": id, "kind": entry.kind, "at": [entry.at.x, entry.at.y], "name": entry.name, "who": entry.who, "source": entry.source, "sol": entry.sol, "hour": entry.hour, "done": bool(entry.get("done", false))})
+		list.append({"id": id, "kind": entry.kind, "at": [entry.at.x, entry.at.y], "name": entry.name, "who": entry.who, "source": entry.source, "sol": entry.sol, "hour": entry.hour, "done": bool(entry.get("done", false)), "facts": entry.get("facts", []), "points": entry.get("points", [])})
 	return {"fog": Marshalls.raw_to_base64(_seen.compress(FileAccess.COMPRESSION_DEFLATE)), "things": list, "pins": _pin_count, "tracked": tracked}
 
 func load_state(state: Dictionary) -> void:
@@ -351,7 +351,7 @@ func load_state(state: Dictionary) -> void:
 		if raw.size() == GRID * GRID: _seen = raw
 	for entry in state.get("things", []):
 		var at: Array = entry.get("at", [0, 0])
-		things[str(entry.id)] = {"kind": str(entry.get("kind", "find")), "at": Vector2(float(at[0]), float(at[1])), "name": str(entry.get("name", "")), "who": Array(entry.get("who", ["you"])), "source": str(entry.get("source", "you")), "sol": float(entry.get("sol", 1)), "hour": float(entry.get("hour", 0)), "done": bool(entry.get("done", false))}
+		things[str(entry.id)] = {"kind": str(entry.get("kind", "find")), "at": Vector2(float(at[0]), float(at[1])), "name": str(entry.get("name", "")), "who": Array(entry.get("who", ["you"])), "source": str(entry.get("source", "you")), "sol": float(entry.get("sol", 1)), "hour": float(entry.get("hour", 0)), "done": bool(entry.get("done", false)), "facts": Array(entry.get("facts", [])), "points": Array(entry.get("points", []))}
 	_pin_count = int(state.get("pins", 0))
 	tracked = str(state.get("tracked", ""))
 	version += 1
