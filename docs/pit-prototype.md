@@ -96,3 +96,45 @@ It also has to beat the 28 Nov baseline (over an hour of walking to 5–10 minut
 **Code:**
 - Replaces the fake clock-based "charging N%" in `companion_rover.gd` `status_text` (l.~1164).
 - The dock and nap keep their look; docking at home tops the reserve up quickly.
+
+## 4. Rope routes (decided 28 Nov)
+
+**Will the rock hold? Tap it with the hammer.**
+- The field hammer rings on solid rock (anchor here) and thuds on loose rock (no), with sound, dust and a hand jolt.
+- Players learn to read rock by eye over time: dark layered outcrops ring, crumbly pale crust thuds.
+- The anchor preview shows only the **geometry**: within 1.5 m of the edge, and the rope reaches the next standing place.
+- Loose regolith and an undercut lip never take an anchor.
+
+**On the rope: hold to move.**
+- Scripted, with no rope physics or knots. Hold W/S to go down or up at a steady pace.
+- Stop anywhere to look at the wall; step off at a ledge or the foot.
+- A short clip-in animation the first time, about 1 s after that.
+- GAR-Y clips onto the same route and winches, drawing on his work reserve (§3).
+
+**A rigged route stays for good.**
+- It uses one line kit and stays on the map.
+- GAR-Y paths through it from then on (a link in his planner, §1).
+- Saved with the world. No pulling ropes back.
+- Every rope is a mark you left on Mars, and the network grows.
+
+**Line kit: one 40 m rope and 2 anchors.**
+- Printed at the Print Shop from iron and salvage (cost set in tuning).
+- 40 m covers any single drop in the game with slack:
+
+  | Drop | Height |
+  |---|---|
+  | Pit | 10 m |
+  | Dry channel banks | about 14 m |
+  | Lava tube pitches (`region.json` caves.lava_tube.deep) | 26 / 30 / 26 m |
+
+- **One anchor** holds you. **Two** make the route **rescue-rated**: GAR-Y can then bring an unconscious Pathfinder up it.
+- **Taller faces go in stages:** re-anchor at a ledge and start a new rope, as cavers do.
+  - Far mesa (58 m) is two kits via a mid ledge, or the walk round to the ramp.
+  - The deep cave is three kits, one per pitch. Going deep means planning and carrying kit, which is meant as a late expedition.
+- **Later upgrade:** a printed 80 m long line that cuts the stages.
+
+**Route states** (saved):
+1. identified;
+2. rigged (Pathfinder can use it);
+3. GAR-Y can use it (automatic when the drop and slope fit his winch);
+4. rescue-rated (two anchors).
