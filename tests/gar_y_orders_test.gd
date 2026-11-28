@@ -77,10 +77,17 @@ func _initialize() -> void:
 	# Go home without a dock: a reason.
 	_check(g.order("home").contains("Dock"), "Go home with no dock says to build one")
 
-	# The airlock rule: from inside, no survey outside.
+	# The airlock rule (21 Nov, docs/habitat-look.md): from inside, a survey
+	# outside is fine when there's an airlock GAR-Y can cycle by itself, and
+	# refused with a reason when there isn't one.
 	var outside := Vector3(4.0, 0, 18.0)
 	outside.y = b._terrain_height(outside)
-	_check(g.order("survey", outside).contains("airlock"), "it won't go through the airlock on its own")
+	_check(g.order("survey", outside).is_empty() and g.task == "survey", "with an airlock, it takes a survey outside (it cycles the lock itself)")
+	g._end_task()
+	var hatches: Array = world.get_tree().get_nodes_in_group("airlock_door")
+	for door in hatches: door.remove_from_group("airlock_door")
+	_check(g.order("survey", outside).contains("airlock") and g.task.is_empty(), "with no airlock it can use, it says why and stays in")
+	for door in hatches: door.add_to_group("airlock_door")
 
 	# Outside: survey and core sample.
 	g.global_position = Vector3(4.0, b._terrain_height(Vector3(4.0, 0, 14.0)) + .3, 14.0)
