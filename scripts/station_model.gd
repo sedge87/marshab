@@ -41,7 +41,7 @@ func _spectrometer() -> void:
 	_box("chamber_door_black_glass", Vector3(.3, .18, .01), Vector3(-.14, 1.12, -.315), "glass")
 	_cyl("lens_turret_steel", .07, .16, Vector3(.24, 1.5, .0), "metal")
 	_box("handle_orange", Vector3(.2, .03, .04), Vector3(-.14, 1.27, -.32), "orange")
-	_screen(Vector3(.26, .16), Vector3(.2, 1.15, -.305))
+	_screen(Vector2(.26, .16), Vector3(.2, 1.15, -.305))
 	_status(Vector3(.33, .82, -.34))
 
 func _washer() -> void:
@@ -53,7 +53,7 @@ func _washer() -> void:
 	_box("hopper_recess", Vector3(.34, .02, .28), Vector3(-.2, 1.54, 0), "graphite")
 	_cyl("sump_tank_steel", .14, .32, Vector3(.36, .66, .26), "metal")
 	_box("drain_hose_rubber", Vector3(.05, .05, .5), Vector3(.36, .5, -.1), "rubber")
-	_screen(Vector3(.2, .12), Vector3(-.3, .36, -.405))
+	_screen(Vector2(.2, .12), Vector3(-.3, .36, -.405))
 	_status(Vector3(.4, .44, -.41))
 
 func _smelter() -> void:
@@ -67,7 +67,7 @@ func _smelter() -> void:
 	_box("pour_tray_frame", Vector3(.6, .08, .6), Vector3(.55, .62, 0), "frame")
 	_box("mould_recess", Vector3(.46, .04, .2), Vector3(.55, .68, -.1), "graphite")
 	_box("control_white", Vector3(.5, .5, .3), Vector3(.55, 1.0, .25), "white")
-	_screen(Vector3(.22, .14), Vector3(.55, 1.08, .095))
+	_screen(Vector2(.22, .14), Vector3(.55, 1.08, .095))
 	_status(Vector3(.75, .9, .095))
 
 # ---------- helpers ----------

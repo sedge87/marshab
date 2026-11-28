@@ -517,6 +517,7 @@ static func tick(hours: float, builder: Object) -> Array:
 	# The lab's jobs run on power.
 	var last: Dictionary = sim.get("last")
 	var powered := MHGame.debug_free_power or float(last.get("generation_kw", 0.0)) > 0.0 or float(sim.get("battery_kwh")) > .5
+	if MHGame.pit_prototype: powered = true   # its base runs on the core's power module, which the old sim doesn't see (as chapter_one.gd's printers)
 	if powered and hours > 0.0:
 		var live := {}
 		for bench in benches(builder): live[str(bench.key)] = true
