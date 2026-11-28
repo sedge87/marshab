@@ -203,7 +203,7 @@ func plan(at: Vector3) -> Dictionary:
 # ---------- E: tap to test, hold to set ----------
 
 func prompt_text() -> String:
-	if not _on.is_empty(): return "Hold W to go down, S to go up"
+	if not _on.is_empty(): return "W: the way you're looking (up or down the rope) · S: back"
 	if _busy: return ""
 	var at := _aim()
 	if at == Vector3.INF: return ""
@@ -515,6 +515,14 @@ func clip_on(id: String, top: bool) -> bool:
 	if not can_clip(id): return false
 	var r := route(id)
 	var player := _player()
+	# Facing the wall, and your head turns only as far as a person's would
+	# (player.gd look_by, meta "strap_*" like the landing seat).
+	var inward := Vector3((r.bottom as Vector3).x - (r.top as Vector3).x, 0, (r.bottom as Vector3).z - (r.top as Vector3).z).normalized()
+	var face_wall := atan2(inward.x, inward.z)   # facing back toward the wall, whichever end
+	player.rotation.y = face_wall
+	player.set_meta("strap_yaw", face_wall)
+	player.set_meta("strap_reach", deg_to_rad(110.0))
+	player.set_meta("rope_look", true)
 	_busy = true
 	player.set_meta("on_rope", true)
 	if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO
@@ -543,7 +551,12 @@ func _at(s: float) -> Vector3:
 
 func _climb(delta: float) -> void:
 	var player := _player()
+	# W goes the way you're looking along the rope, S the other way (28 Nov
+	# playtest: W went down whatever you looked at).
 	var go := (1.0 if MHInput.held("move_forward") else 0.0) - (1.0 if MHInput.held("move_back") else 0.0)
+	var head := player.get_node_or_null("Head") as Node3D
+	var looking_up := head != null and head.rotation.x > deg_to_rad(-10.0)
+	if looking_up: go = -go   # along the rope, _s grows downward
 	if get_tree().paused: go = 0.0
 	_s = clampf(_s + go * CLIMB * delta, 0.0, _total)
 	player.global_position = off_face(_at(_s), .45, .95)
@@ -561,6 +574,7 @@ func _step_off(top: bool) -> void:
 	player.global_position = spot + Vector3.UP * 1.0
 	if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO
 	player.set_meta("on_rope", false)
+	player.set_meta("rope_look", false)
 	MHAudio.sfx_at("suit_clamp", player, -6.0, 1.2)
 
 # ---------- for GAR-Y ----------

@@ -722,7 +722,7 @@ func _update_prompt() -> void:
 		var rope_said: String = ropes.call("prompt_text") if ropes != null else ""
 		if not rope_said.is_empty():
 			show = true
-			_prompt_keys.text = "W · S" if rope_said.begins_with("Hold W") else ("" if rope_said.contains("No anchor") else MHInput.glyph("use"))
+			_prompt_keys.text = "W · S" if rope_said.begins_with("W:") else ("" if rope_said.contains("No anchor") else MHInput.glyph("use"))
 			_prompt_verb.text = rope_said
 			_prompt_state.text = ""
 	# Step 5: a rock to chip, or the ground at your feet to scoop.

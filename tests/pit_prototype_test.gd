@@ -150,6 +150,12 @@ func _initialize() -> void:
 	_check(not reach.leave_finds(p.global_position).is_empty() and MHSamples.case_items.is_empty(), "what you'd picked up stays where you fell")
 	_check(reach.pick_up(0) and MHSamples.case_items.size() == 1, "and you can pick it up again")
 
+	# ---------- falls ----------
+	var was_health: float = world.body.health
+	p._hard_fall(10.5)
+	_check(world.body.health < was_health - 20.0 and world.body.health > 0.0, "an 8-10 m drop hurts (health %d)" % roundi(world.body.health))
+	world.body.health = 100.0
+
 	# ---------- saved ----------
 	var state: Dictionary = world.current_state()
 	_check(state.pit_prototype and state.rope_routes.routes.size() == 1 and state.gary.has("reserve") and state.gary.tube_profiled, "the prototype flag, routes, reserve and the tube are saved")

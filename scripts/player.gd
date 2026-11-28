@@ -109,11 +109,11 @@ func look_by(amount: Vector2) -> void:
 	head.rotate_x(-amount.y * look)
 	head.rotation.x = clamp(head.rotation.x, deg_to_rad(-80.0), deg_to_rad(80.0))
 	# Strapped into the landing seat (scripts/wake_up.gd): the head turns, the body doesn't.
-	if bool(get_meta("strapped", false)):
+	if bool(get_meta("strapped", false)) or bool(get_meta("rope_look", false)):
 		var home := float(get_meta("strap_yaw", rotation.y))
 		var reach := float(get_meta("strap_reach", PI))
 		rotation.y = home + clampf(wrapf(rotation.y - home, -PI, PI), -reach, reach)
-		head.rotation.x = clamp(head.rotation.x, deg_to_rad(-45.0), deg_to_rad(35.0))
+		if bool(get_meta("strapped", false)): head.rotation.x = clamp(head.rotation.x, deg_to_rad(-45.0), deg_to_rad(35.0))
 
 func _process(delta: float) -> void:
 	# The right stick looks, wherever the mouse would (not while driving, in a
@@ -287,6 +287,26 @@ func _end_lope() -> void:
 	set_meta("loping", false)
 	lope_flow = 0
 
+## The pit prototype (28 Nov playtest: "why ropes, in this gravity?"): Mars
+## makes falls slow, not safe. Up to about 4.5 m is a floaty landing, up to
+## about 8 m trips you; past that, in a suit with a pack on, you're hurt, and
+## from about 15 m you're down (GAR-Y's rescue, if he can reach you).
+const HURT_LANDING := 9.5     # m/s at 5.5 m/s²: a drop of about 8 m
+const DOWN_LANDING := 13.0    # about 15 m
+func _hard_fall(speed: float) -> void:
+	var body: Node = get_parent().get("body") if get_parent() != null else null
+	if body == null: return
+	var hud: Node = get_parent().get("explore_hud")
+	if speed >= DOWN_LANDING:
+		body.health = 0.0
+		body._collapse()
+		return
+	var harm := 20.0 + (speed - HURT_LANDING) * 14.0
+	body.health = maxf(1.0, float(body.health) - harm)
+	if not bool(MHGame.setting("steady_horizon")): head.rotation.z = .16 if randf() < .5 else -.16
+	_stumble = STUMBLE_TIME * 2.0
+	if hud != null: hud.show_equipment_note("Hard landing", "That hurt: about a %d m drop. Health %d%%. Rope down anything this high." % [roundi(speed * speed / 11.0), roundi(float(body.health))])
+
 ## You lose your footing: slow for a moment, and the view lurches.
 func stumble() -> void:
 	if _stumble > 0.0: return
@@ -381,6 +401,7 @@ func _footsteps(speed: float, delta: float) -> void:
 		_land_quiet = .8
 		_stride = 0.0
 		if _fall_speed > HARD_LANDING: stumble()   # slow falls on Mars: it trips you, no more
+		if MHGame.pit_prototype and _fall_speed > HURT_LANDING: _hard_fall(_fall_speed)
 	_fall_speed = maxf(0.0, -velocity.y) if not grounded else 0.0
 	_was_grounded = grounded
 	if not grounded or bool(get_meta("build_mode_active", false)): return
