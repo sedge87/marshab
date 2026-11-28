@@ -7,7 +7,7 @@ about the sample, and each answer changes what you do next.
 
 **Agreed 29 Nov:**
 - all four instruments;
-- a bad run or a cracked sample gives a fuzzier read, never a fail;
+- no fail state and no limit on tries: if a read isn't good enough, run it again (29 Nov);
 - results change play, not only the Journal;
 - 30–60 seconds each.
 
@@ -23,8 +23,8 @@ about the sample, and each answer changes what you do next.
   - Good reads are worded plainly: "Ice, 92 % pure."
   - Weak ones hedge, with a range: "Probably ice, somewhere between 70 and 95 %."
   - Quality comes from how well you played, less any damage to the sample.
-- **Runs:** an intact block gives 3 runs, a cracked one 2. A rock chip or a scoop gives 2. A later run replaces an earlier one only if it's better.
-- **Cracked samples:** the read is noisier (dips blur, peaks smear, bands break). You can still get a decent result, just not a sharp one. This is where the care you took cutting by hand pays off.
+- **Tries:** as many as you like; a run never uses up the sample. The Lab keeps your best read, and you can stand up and come back any time.
+- **Cracked samples:** the read is noisier (dips blur, peaks smear, bands break). You can still get a decent result, just not a sharp one. A sharp read takes a steadier hand, but you can always try again. This is where the care you took cutting by hand pays off.
 - **Partial reads:** these stay as they are. One instrument's answer is a lead, and two that agree confirm a discovery.
 
 ## 2. The four instruments
