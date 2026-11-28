@@ -711,6 +711,17 @@
    "notes": "Pit prototype (docs/pit-prototype.md §5): a 26 x 20 m skylight, 12 m deep; the ledge 6 m down under the south wall; the rubble slope out to the north at 35 degrees; west lip solid, east lip overhangs (scripts/pit_site.gd); the tube is caves.natural pit_tube."
   },
   {
+   "id": "tube_skylight",
+   "kind": "pit",
+   "label": "Tube skylight",
+   "centre": [-1220.0, 1173.0],
+   "radius": 5.0,
+   "radius_z": 4.0,
+   "depth": 8.0,
+   "sag": 0.6,
+   "notes": "28 Nov playtest: where GAR-Y's tube profile leads, about 230 m along the pit tube's heading (north-west) and short of the home base: a small hole in the same tube's roof, 8 m down, with clean ice in its floor (scripts/pit_site.gd)."
+  },
+  {
    "id": "sliver",
    "kind": "sliver",
    "label": "Cracked sliver",

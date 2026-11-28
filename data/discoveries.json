@@ -154,7 +154,10 @@
 
     {"id": "ice_cemented_ground", "label": "Ice-cemented ground", "section": "geology", "kind": "ice_core", "unit": "pit_ice_band", "need": 1, "mark": "Proven ice · 9 m down",
      "text": "The pale band low in the Collapse pit's wall is ground held together by ice, about 9 m down: proven ice, a real store under the plain.",
-     "reply": "Ice-cemented ground at six metres, cored by hand. That's the kind of proof the crew's water plan needs."},
+     "reply": "Ice-cemented ground at nine metres, cut by hand. That's the kind of proof the crew's water plan needs."},
+    {"id": "clean_tube_ice", "label": "Clean ice in the tube", "section": "geology", "kind": "ice_core", "unit": "tube_ice", "need": 1, "mark": "Clean ice · tube skylight",
+     "text": "Glassy ice in the floor of the small skylight, where the lava tube runs on: nearly pure, not ice holding grit together. The tube has been a cold trap, keeping it from the sun.",
+     "reply": "Clean ice, in a tube that runs under the plain towards your base. That's water you could actually mine. Kai wants to know how far that tube goes."},
     {"id": "cave_ice", "stations": ["rock_saw", "spectrometer"], "label": "Ice in the caves", "section": "climate", "kind": "ice_core", "in_cave": true, "need": 2,
      "lead": "There may be ice that lasts underground",
      "text": "Ice in the shade of a cave, where the sun never reaches it. It may have been there for a very long time.",

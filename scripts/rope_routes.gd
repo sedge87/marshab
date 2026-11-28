@@ -149,7 +149,7 @@ func plan(at: Vector3) -> Dictionary:
 	var pit := _pit()
 	if pit == null: return out
 	var here := Vector2(at.x, at.z)
-	var inward: Vector2 = (pit.centre - here).normalized()
+	var inward: Vector2 = ((pit.hole_at(here).centre as Vector2) - here).normalized()
 	var h := MHSiteTerrain.height(here.x, here.y)
 	var back := here - inward * .6
 	if h - MHSiteTerrain.height(back.x, back.y) < -.45:

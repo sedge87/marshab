@@ -49,6 +49,11 @@ func _initialize() -> void:
 	_check(pit.zone_at(c) == "floor" and pit.rock_at(c + Vector2(-15.5, 0)) == "solid" and pit.rock_at(c + Vector2(15.5, 0)) == "loose", "floor; the west lip rings, the east lip thuds")
 	_check(pit.zone_at(c + Vector2(-3, 8)) == "ledge" and pit.zone_at(c + Vector2(0, -14)) == "slope", "the ledge to the south, the rubble slope to the north")
 	_check(pit.tube_mouth() != Vector3.INF and pit._slab != null, "the tube's mouth and the east overhang")
+	_check(not is_inf(pit.sky_centre.x) and pit.sky_depth() > 5.0, "the small skylight along the tube is cut (%.1f m deep)" % pit.sky_depth())
+	_check(c.distance_to(pit.sky_centre) > 150.0 and pit.rock_at(pit.sky_centre + Vector2(pit.sky_radius.x * 1.2, 0)) == "solid", "it's well off from the pit, and its lip rings")
+	var sky_anchor := _ground(pit.sky_centre + Vector2(pit.sky_radius.x * 1.25, 0))
+	_check(ropes.plan(sky_anchor).ok, "a rope can go down it (%s)" % str(ropes.plan(sky_anchor).why))
+	_check(pit.find_child("SkylightIce", false, false) != null, "with clean ice showing in its floor")
 	var band_spot: Vector3 = pit._wall_at(-3.0, pit.floor_y + 1.3)
 	_check(band_spot != Vector3.INF and pit.in_band(band_spot) and pit.band_depth() > 7.0, "the pale band is on the south wall, within reach of the floor (%.0f m down)" % pit.band_depth())
 
@@ -127,7 +132,9 @@ func _initialize() -> void:
 	_check(g.order("investigate", pit.tube_mouth()).is_empty() and g.task == "tube", "Look there at the mouth: the tube run")
 	await _wait_until(120.0, func(): return g.task.is_empty())
 	var trace: Dictionary = world.known.thing("tube_profile")
-	_check(g.tube_profiled and (trace.get("points", []) as Array).size() > 5 and str(trace.name).contains("unresolved"), "a tube profile on the map, its end unresolved")
+	_check(g.tube_profiled and (trace.get("points", []) as Array).size() > 5, "a tube profile on the map")
+	var lead: Dictionary = world.known.thing("tube_skylight")
+	_check(not lead.is_empty() and str(lead.kind) == "find" and "you" in (lead.who as Array), "and it points to where the tube opens: a lead on your map")
 	_check(absf(g.reserve - .65) < .001, "deep radar spent 15%")
 
 	# ---------- down ----------

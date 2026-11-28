@@ -94,9 +94,9 @@ func check() -> Dictionary:
 	var you := player.global_position
 	var from := you
 	var pit := get_tree().get_first_node_in_group("pit_site")
-	if pit != null and not is_inf(pit.centre.x) and you.y < float(pit.rim_y) - 2.5 and pit.e_at(Vector2(you.x, you.z)) < 1.7:
+	if pit != null and not is_inf(pit.centre.x) and pit.below_rim(you):
 		var rope := _rescue_rope(you)
-		if rope.is_empty(): return {"ok": false, "why": "You were below the pit's rim, and no rope there is rescue-rated (two anchors)."}
+		if rope.is_empty(): return {"ok": false, "why": "You were down in a hole, and no rope there is rescue-rated (two anchors)."}
 		from = rope.top as Vector3
 	if not _way_out(from): return {"ok": false, "why": "The ground round you was too steep for his sled (over 12° every way)."}
 	return {"ok": true, "why": ""}

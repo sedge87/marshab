@@ -32,6 +32,14 @@ var ledge_y := 0.0
 var ledge_x := Vector2(-11.5, 5.0)
 var ledge_from := 4.5
 var broken := false           # the overhang has gone (saved)
+# The small skylight further along the tube (data/region_layout.json
+# tube_skylight, 28 Nov playtest): where GAR-Y's tube profile leads. A hole in
+# the tube's roof, ringing rock all round its lip, with clean ice in its floor.
+const SKY_REGION := Vector2(-1220.0, 1173.0)
+var sky_centre := Vector2.INF
+var sky_radius := Vector2(5.0, 4.0)
+var sky_rim_y := 0.0
+var sky_floor_y := 0.0
 var _slab: Node3D
 var _warned := 0.0
 var _creak := 0.0
@@ -53,6 +61,13 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	for k in 8: rim_y += _rim_height(TAU * k / 8.0) / 8.0
 	floor_y = MHSiteTerrain.height(centre.x, centre.y)
 	ledge_y = MHSiteTerrain.height(centre.x - 2.0, centre.y + (ledge_from + radius.y) * .5)
+	sky_centre = SKY_REGION - Vector2(float(zone.centre[0]), float(zone.centre[1]))
+	sky_floor_y = MHSiteTerrain.height(sky_centre.x, sky_centre.y)
+	sky_rim_y = 0.0
+	for k in 8:
+		var q := sky_centre + Vector2(cos(TAU * k / 8.0) * sky_radius.x, sin(TAU * k / 8.0) * sky_radius.y) * 1.4
+		sky_rim_y += MHSiteTerrain.height(q.x, q.y) / 8.0
+	if sky_rim_y - sky_floor_y < 3.0: sky_centre = Vector2.INF   # not cut in this terrain (an older region)
 
 func export_state() -> Dictionary:
 	return {"broken": broken}
@@ -64,6 +79,9 @@ func _ready() -> void:
 	if not broken and MHGame.pit_prototype: _build_slab()
 	_build_band()
 	_build_skirt()
+	if not is_inf(sky_centre.x):
+		_build_sky_ice()
+		_build_skirt(sky_centre, sky_radius, "SkylightSkirt")
 
 func _read_layout() -> void:
 	var file := FileAccess.open("res://data/region_layout.json", FileAccess.READ)
@@ -71,6 +89,9 @@ func _read_layout() -> void:
 	var layout: Variant = JSON.parse_string(file.get_as_text())
 	if not (layout is Dictionary): return
 	for form in (layout as Dictionary).get("landforms", []):
+		if str(form.get("id", "")) == "tube_skylight":
+			sky_radius = Vector2(float(form.get("radius", 5.0)), float(form.get("radius_z", form.get("radius", 4.0))))
+			continue
 		if str(form.get("id", "")) != "collapse_pit": continue
 		radius = Vector2(float(form.get("radius", 13.0)), float(form.get("radius_z", form.get("radius", 10.0))))
 		var ledge: Dictionary = form.get("ledge", {})
@@ -84,6 +105,23 @@ func _read_layout() -> void:
 func e_at(p: Vector2) -> float:
 	var d := p - centre
 	return sqrt(pow(d.x / radius.x, 2.0) + pow(d.y / radius.y, 2.0))
+
+## The same for the skylight (1 at its rim).
+func sky_e(p: Vector2) -> float:
+	if is_inf(sky_centre.x): return INF
+	var d := p - sky_centre
+	return sqrt(pow(d.x / sky_radius.x, 2.0) + pow(d.y / sky_radius.y, 2.0))
+
+## Which hole a point belongs to: {centre, rim_y, e} for the skylight when
+## you're at it, else the Collapse pit's.
+func hole_at(p: Vector2) -> Dictionary:
+	if sky_e(p) < 2.0: return {"centre": sky_centre, "rim_y": sky_rim_y, "e": sky_e(p)}
+	return {"centre": centre, "rim_y": rim_y, "e": e_at(p)}
+
+## Whether you're down in either hole (below its rim, inside it).
+func below_rim(at: Vector3) -> bool:
+	var hole := hole_at(Vector2(at.x, at.z))
+	return not is_inf((hole.centre as Vector2).x) and at.y < float(hole.rim_y) - 2.5 and float(hole.e) < 1.7
 
 func _angle(p: Vector2) -> float:
 	var d := p - centre
@@ -107,6 +145,11 @@ func in_west(p: Vector2) -> bool:
 ## "slope", "floor", "tube" or "" (away from the pit).
 func zone_at(p: Vector2, y := NAN) -> String:
 	if is_inf(centre.x): return ""
+	if not is_inf(sky_centre.x):
+		var se := sky_e(p)
+		if se < 1.0: return "sky_floor"
+		if se < 1.5: return "sky_lip"
+		if se < 1.7: return "sky_rim"
 	var d := p - centre
 	var e := e_at(p)
 	var mouth := tube_mouth()
@@ -125,8 +168,8 @@ func zone_at(p: Vector2, y := NAN) -> String:
 ## (it thuds), "dust" (no rock to strike) or "" (away from the pit).
 func rock_at(p: Vector2, y := NAN) -> String:
 	match zone_at(p, y):
-		"west_lip", "ledge": return "solid"
-		"overhang", "east_lip", "rim", "slope", "floor", "tube": return "loose"
+		"west_lip", "ledge", "sky_lip": return "solid"
+		"overhang", "east_lip", "rim", "slope", "floor", "tube", "sky_floor", "sky_rim": return "loose"
 	return ""
 
 ## The tube's mouth (site metres, its floor), or INF.
@@ -147,6 +190,14 @@ func in_band(at: Vector3) -> bool:
 	var d := p - centre
 	return not is_inf(centre.x) and d.y > 2.0 and d.x > ledge_x.x and d.x < ledge_x.y and e_at(p) < 1.3 and at.y > floor_y + BAND.x - .4 and at.y < floor_y + BAND.y + .4
 
+## The clean ice in the skylight's floor (its north side, where the tube runs on).
+func in_sky_ice(at: Vector3) -> bool:
+	var p := Vector2(at.x, at.z)
+	return not is_inf(sky_centre.x) and sky_e(p) < 1.25 and (p - sky_centre).y < -sky_radius.y * .2 and at.y < sky_floor_y + 1.9
+
+func sky_depth() -> float:
+	return sky_rim_y - sky_floor_y
+
 ## How far below the rim the band is (the Lab's depth for its sample).
 func band_depth() -> float:
 	return rim_y - (floor_y + (BAND.x + BAND.y) * .5)
@@ -158,6 +209,8 @@ func observe(at: Vector3) -> Array:
 	match zone_at(p, at.y):
 		"overhang", "east_lip": return ["Rim overhangs about %.0f m." % ((1.0 - OVERHANG_IN) * radius.x), "Fine cracks along the edge. Grit trickling."]
 		"west_lip": return ["Bare layered rock to the edge."]
+		"sky_lip", "sky_rim": return ["A small hole in the plain, about %.0f m across." % (sky_radius.x * 2.0), "Thin roof rock at the edge, about %.0f m down to the floor." % sky_depth()]
+		"sky_floor": return ["Floor about %.0f m down. A bright, glassy layer low in its north side." % sky_depth(), "Radar: open void running on both ways under the floor's edge."]
 		"ledge": return ["Shelf, about %.0f m down. Rock floor." % (rim_y - ledge_y), "Pale band in the wall below it, just above the pit floor."]
 		"slope": return ["Loose rubble. Slope about 35°."]
 		"tube": return ["Opening at the floor. About 1 m high.", "Runs on north-west."]
@@ -332,8 +385,51 @@ func _wall_at(x: float, y: float) -> Vector3:
 		z += .05
 	return Vector3.INF
 
+## The clean ice: a glassy patch on the skylight's north wall, low down.
+func _build_sky_ice() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 12
+	var rows := 3
+	var grid: Array = []
+	for i in steps + 1:
+		var x := lerpf(-sky_radius.x * .7, sky_radius.x * .7, float(i) / steps)
+		var column: Array = []
+		for j in rows + 1:
+			var y := sky_floor_y + lerpf(.2, 1.6, float(j) / rows)
+			var z := -.5
+			var spot := Vector3.INF
+			while z > -sky_radius.y * 1.4:
+				var p := sky_centre + Vector2(x, z)
+				if MHSiteTerrain.height(p.x, p.y) >= y:
+					spot = Vector3(p.x, y, p.y + .06)
+					break
+				z -= .05
+			column.append(spot)
+		grid.append(column)
+	for i in steps:
+		for j in rows:
+			var a: Vector3 = grid[i][j]; var b: Vector3 = grid[i + 1][j]; var c: Vector3 = grid[i + 1][j + 1]; var d: Vector3 = grid[i][j + 1]
+			if a == Vector3.INF or b == Vector3.INF or c == Vector3.INF or d == Vector3.INF: continue
+			for tri in [[a, b, c], [a, c, d]]:
+				for v in tri: st.add_vertex(v)
+	st.generate_normals()
+	var view := MeshInstance3D.new()
+	view.name = "SkylightIce"
+	view.mesh = st.commit()
+	var material := StandardMaterial3D.new()
+	material.resource_name = "ice_clean"
+	material.albedo_color = Color("#DCE8EC")
+	material.roughness = .25
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	view.material_override = material
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
+
 ## A pale dust skirt round the rim, fading out over a few metres.
-func _build_skirt() -> void:
+func _build_skirt(at := Vector2.INF, size := Vector2.ZERO, node_name := "DustSkirt") -> void:
+	if is_inf(at.x): at = centre
+	if size == Vector2.ZERO: size = radius
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var steps := 48
@@ -344,7 +440,7 @@ func _build_skirt() -> void:
 		var a := TAU * i / steps
 		var row: Array = []
 		for k in rings.size():
-			var q := rim_point(a, rings[k])
+			var q: Vector2 = at + Vector2(cos(a) * size.x, sin(a) * size.y) * rings[k]
 			row.append(Vector3(q.x, MHSiteTerrain.height(q.x, q.y) + .04, q.y))
 		grid.append(row)
 	for i in steps:
@@ -352,11 +448,11 @@ func _build_skirt() -> void:
 			var corners := [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]
 			for tri in [[0, 2, 1], [0, 3, 2]]:
 				for c in tri:
-					var at: Array = corners[c]
-					st.set_color(Color(1, 1, 1, alpha[at[1]]))
-					st.add_vertex(grid[at[0]][at[1]])
+					var corner: Array = corners[c]
+					st.set_color(Color(1, 1, 1, alpha[corner[1]]))
+					st.add_vertex(grid[corner[0]][corner[1]])
 	var view := MeshInstance3D.new()
-	view.name = "DustSkirt"
+	view.name = node_name
 	view.mesh = st.commit()
 	var material := StandardMaterial3D.new()
 	material.resource_name = "dust_skirt"

@@ -1066,10 +1066,23 @@ func _pin_tube(trail: Array, travelled: float, end: Vector3) -> void:
 	var heading := Vector2(end.x - (trail[0] as Vector3).x, end.z - (trail[0] as Vector3).z).normalized()
 	var way := "north-west" if heading.x < -.3 and heading.y < -.3 else ("north" if heading.y < -.5 else "on")
 	var facts := ["Radar profile, %d m in: a tube about 1 m high, running %s under the plain." % [roundi(travelled), way], "Still going where he turned back. The end is unresolved."]
+	# 28 Nov playtest: the profile points somewhere. Along its line, about
+	# 230 m out, the radar shows the roof thin to nothing: a second hole.
+	var pit := get_tree().get_first_node_in_group("pit_site")
+	var sky: Vector2 = pit.sky_centre if pit != null else Vector2.INF
+	if not is_inf(sky.x):
+		var gone := Vector2(end.x, end.z).distance_to(sky)
+		facts = ["Radar profile, %d m in: a tube about 1 m high, running %s under the plain." % [roundi(travelled), way], "Along its line, about %d m further, the roof thins to nothing: an opening at the surface." % roundi(gone)]
 	if known != null:
 		var region: Array = []
 		for p in trail: region.append(Vector2((p as Vector3).x, (p as Vector3).z) + known.origin)
-		known.learn("tube_profile", "trace", region[region.size() - 1], "Tube runs on · unresolved", "gary", "gary")
+		if not is_inf(sky.x):
+			region.append(sky + known.origin)
+			known.learn("tube_skylight", "find", sky + known.origin, "Where the tube opens", "gary", "gary")
+			known.things["tube_skylight"]["facts"] = [facts[1]]
+			if linked: known.tell("tube_skylight", "you")
+			else: _held_pins.append("tube_skylight")
+		known.learn("tube_profile", "trace", region[region.size() - 1], "Tube runs on" if not is_inf(sky.x) else "Tube runs on · unresolved", "gary", "gary")
 		known.things["tube_profile"]["points"] = region
 		known.things["tube_profile"]["facts"] = facts
 		if linked: known.tell("tube_profile", "you")

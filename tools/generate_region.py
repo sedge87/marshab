@@ -1545,37 +1545,40 @@ def add_home_ground(h, x, z, masks, medium):
     # south wall, a rubble slope out to the north (about 35 degrees) and a sag
     # in the plain round it you can see from afar. The east lip's overhang and
     # the tube off the floor are meshes in the game (scripts/pit_site.gd).
-    px, pz, prad, pdepth = c["pit"]
-    shape = c["pit_shape"]
-    rz = shape.get("radius_z", prad)
-    w = window(px, pz, prad * 3.0)
-    dx = x[w] - px; dz = z[w] - pz
-    ring = (np.hypot(dx, dz) > prad * 1.25) & (np.hypot(dx, dz) < prad * 1.45)
-    rim = float(np.percentile(h[w][ring], 60))
-    e = np.sqrt((dx / prad) ** 2 + (dz / rz) ** 2) + 0.03 * medium[w]
-    sag = shape.get("sag", 1.2) * (1.0 - smoothstep(1.0, 1.9, e))
-    # Level plain round it (it sits where the land steps up, with a groove
-    # passing): the walls stand their full height all round.
-    level = 1.0 - smoothstep(prad * 1.7, prad * 2.7, np.hypot(dx, dz))
-    ground = h[w] * (1.0 - level) + (rim + 0.3 * medium[w]) * level - sag
-    inside = 1.0 - smoothstep(0.95, 1.0, e)                      # sheer: over about half a metre
-    floor = rim - pdepth + 0.35 * medium[w] + 0.6 * smoothstep(0.75, 0.95, e)   # rubble banked at the wall's foot
-    ledge = shape.get("ledge", {})
-    if ledge:
-        on = (dz > ledge["from_z"]) & (dx > ledge["x"][0]) & (dx < ledge["x"][1])
-        floor = np.where(on, rim - ledge["depth"] + 0.15 * medium[w], floor)
-    out = ground * (1.0 - inside) + floor * inside
-    ramp = shape.get("ramp", {})
-    if ramp:   # the rubble slope: a gully up from the floor through the north wall
-        slope = math.tan(math.radians(ramp["angle"]))
-        up = np.clip(-dz - ramp["from_z"], 0.0, None)            # metres north of the slope's foot
-        gully = rim - pdepth + up * slope + 0.25 * medium[w]
-        strip = 1.0 - smoothstep(ramp["half_width"], ramp["half_width"] + 0.8, np.abs(dx))
-        north = -dz > ramp["from_z"] - 1.0
-        out = np.where(north & (strip > 0.0), np.minimum(out, gully * strip + out * (1.0 - strip)), out)
-    h[w] = out
-    print(f"  collapse pit: rim {rim:.1f} m, floor {rim - pdepth:.1f} m")
+    # And the small skylight further along the same tube (28 Nov playtest:
+    # GAR-Y's tube profile points to it), cut the same way without the ledge or ramp.
+    for shape in [c["pit_shape"], landform("tube_skylight")]:
+        px, pz = shape["centre"]; prad = shape["radius"]; pdepth = shape["depth"]
+        rz = shape.get("radius_z", prad)
+        w = window(px, pz, prad * 3.0)
+        dx = x[w] - px; dz = z[w] - pz
+        ring = (np.hypot(dx, dz) > prad * 1.25) & (np.hypot(dx, dz) < prad * 1.45)
+        rim = float(np.percentile(h[w][ring], 60))
+        e = np.sqrt((dx / prad) ** 2 + (dz / rz) ** 2) + 0.03 * medium[w]
+        sag = shape.get("sag", 1.2) * (1.0 - smoothstep(1.0, 1.9, e))
+        # Level plain round it (it sits where the land steps up, with a groove
+        # passing): the walls stand their full height all round.
+        level = 1.0 - smoothstep(prad * 1.7, prad * 2.7, np.hypot(dx, dz))
+        ground = h[w] * (1.0 - level) + (rim + 0.3 * medium[w]) * level - sag
+        inside = 1.0 - smoothstep(0.95, 1.0, e)                      # sheer: over about half a metre
+        floor = rim - pdepth + 0.35 * medium[w] + 0.6 * smoothstep(0.75, 0.95, e)   # rubble banked at the wall's foot
+        ledge = shape.get("ledge", {})
+        if ledge:
+            on = (dz > ledge["from_z"]) & (dx > ledge["x"][0]) & (dx < ledge["x"][1])
+            floor = np.where(on, rim - ledge["depth"] + 0.15 * medium[w], floor)
+        out = ground * (1.0 - inside) + floor * inside
+        ramp = shape.get("ramp", {})
+        if ramp:   # the rubble slope: a gully up from the floor through the north wall
+            slope = math.tan(math.radians(ramp["angle"]))
+            up = np.clip(-dz - ramp["from_z"], 0.0, None)            # metres north of the slope's foot
+            gully = rim - pdepth + up * slope + 0.25 * medium[w]
+            strip = 1.0 - smoothstep(ramp["half_width"], ramp["half_width"] + 0.8, np.abs(dx))
+            north = -dz > ramp["from_z"] - 1.0
+            out = np.where(north & (strip > 0.0), np.minimum(out, gully * strip + out * (1.0 - strip)), out)
+        h[w] = out
+        print(f"  {shape['id']}: rim {rim:.1f} m, floor {rim - pdepth:.1f} m")
     clear = masks.setdefault("kit_clear", np.zeros_like(h))
+    px, pz, prad, pdepth = c["pit"]
     for qx, qz, qr in ((ox, oz, orad * 2.2), (px, pz, prad * 2.5)):
         w = window(qx, qz, qr)
         clear[w] = np.maximum(clear[w], (np.hypot(x[w] - qx, z[w] - qz) < qr).astype(np.float32))

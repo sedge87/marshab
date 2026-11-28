@@ -274,3 +274,25 @@ It also has to beat the 28 Nov baseline (over an hour of walking to 5–10 minut
 - If any check fails, the screen goes dark with the reason and the latest save loads. If they pass, the usual rescue runs with no suit leak, and your samples and rock stay where you fell as a bag marked on the map (E picks it up).
 - Settings → **Autosave at safe places** (off by default) saves when you come in from outside or fall asleep.
 - The wrist shows a small GAR-Y mark, teal when `check()` passes and dim when it doesn't.
+
+## 8. The tube skylight (28 Nov playtest)
+
+Playtest note: sending GAR-Y into the tube felt pointless, because nothing used his profile. Now it points somewhere.
+
+- **Where:** `data/region_layout.json`, landform `tube_skylight`, at region (-1220, 1173).
+  - About 230 m along the pit tube's heading (north-west), about 195 m short of the home base.
+  - A hole in the same tube's roof: about 10 × 8 m and 8 m deep.
+  - Cut by `tools/generate_region.py` with the pit's own recipe, without the ledge or ramp.
+- **How you find it:** when GAR-Y finishes the tube profile, the trace on your map runs on to the skylight. A lead, "Where the tube opens", goes on the map and the compass, with his radar fact: the roof thins to nothing.
+- **What's there** (`scripts/pit_site.gd`):
+  - a dust skirt round it, so you can see it coming;
+  - a lip of roof rock that rings all round, so anchors hold;
+  - glassy ice low in the floor's north side.
+- **The ice:** cutting it with the hammer gives unit `tube_ice` (purity 0.9). The Lab names it "Clean ice in the tube" (`data/discoveries.json` `clean_tube_ice`). Unlike the pit's band, which is grit held together by ice, this is ice you could mine.
+- **Rope and rescue:** both treat it like the pit. Ropes rig toward whichever hole you're at (`pit_site.hole_at`). Below either rim, a rescue needs a two-anchor rope (`below_rim`).
+- **The story:** the tube runs on past the skylight, under the home plain, about 65 m from the base. That is the thread the landing rehearsal's reveal (Phase 0 §9, option A) can pick up later.
+- **Also from this playtest:**
+  - the pit's ice band moved low on the south wall, reachable from the floor;
+  - the rope drapes down the wall;
+  - the line kit (key 6) sets anchors, and the hammer only tests rock;
+  - Look there is in the hold-G wheel.

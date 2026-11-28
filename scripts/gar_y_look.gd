@@ -58,8 +58,9 @@ static func observe(tree: SceneTree, point: Vector3, from: Vector3) -> Dictionar
 		if not zone.is_empty():
 			facts.append_array(pit.observe(Vector3(p.x, ground, p.y)))
 			label = {"overhang": "Overhang", "east_lip": "Cracked lip", "west_lip": "Bare rock lip", "ledge": "Shelf",
-				"slope": "Rubble slope", "floor": "Pit floor", "tube": "Opening", "rim": "Crumbly rim"}.get(zone, "")
-			important = zone in ["overhang", "east_lip", "tube", "ledge"]
+				"slope": "Rubble slope", "floor": "Pit floor", "tube": "Opening", "rim": "Crumbly rim",
+				"sky_lip": "Small skylight", "sky_rim": "Small skylight", "sky_floor": "Skylight floor"}.get(zone, "")
+			important = zone in ["overhang", "east_lip", "tube", "ledge", "sky_lip", "sky_floor"]
 	# A drop from where he stands.
 	var drop := here - ground
 	if drop > 2.0:
