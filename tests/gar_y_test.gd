@@ -53,6 +53,23 @@ func _initialize() -> void:
 	var saved: Dictionary = g.export_state()
 	_check((saved.flags as Array).size() == 1 and int(saved.ice_found) == 1, "flags and tallies are saved")
 
+	# 28 Nov step 0: the player's gravity, and where it is, staying and an order survive a load.
+	_check(is_equal_approx(g.GRAVITY, 5.5), "GAR-Y falls at the player's 5.5, not Earth's 9.8")
+	var here: Vector3 = g.global_position
+	g.staying = true; g._stay_point = here
+	g._start("goto", here + Vector3(5, 0, 0)); g._ordered = true
+	var placed: Dictionary = g.export_state()
+	g._end_task(); g.staying = false; g._stay_point = Vector3.INF
+	g.global_position = here + Vector3(12, 0, 0)
+	g.restore_state(placed)
+	_check(g.global_position.distance_to(here) < .2, "its position comes back on load")
+	_check(g.staying and g._stay_point.distance_to(here) < .01, "Stay comes back on load")
+	_check(g.task == "goto" and g._ordered and g.task_goal.distance_to(here + Vector3(5, 0, 0)) < .01, "a go-there order picks up again on load")
+	g._end_task(); g.staying = false; g._stay_point = Vector3.INF
+	var before_old: Vector3 = g.global_position
+	g.restore_state({"flags": placed.flags})
+	_check(g.global_position.distance_to(before_old) < .01 and g.task.is_empty(), "an older save without a position leaves it where it is")
+
 	# Indoors: a living room with a mug on the floor and the plush.
 	var cells := []
 	for x in range(20, 24):

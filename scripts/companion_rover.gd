@@ -66,6 +66,9 @@ const MAX_FLAGS := 12
 ## How far away a zone GAR-Y is sent to from the Tab map can be (m).
 const REMOTE_SURVEY_M := 300.0
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+## The same pull as the player (scripts/player.gd), not Godot's Earth default
+## (28 Nov step 0: it fell at 9.8 while you fell at 5.5).
+const GRAVITY: float = preload("res://scripts/player.gd").GRAVITY
 ## Chapter one: ice surveys stay on the build pad, where an extractor can go.
 const OFF_PAD := "That's outside the build site: GAR-Y surveys for ice where you can build."
 const ESCORT_MS := 90000
@@ -294,7 +297,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 		if task_goal != Vector3.INF and not _busy and not waiting: _arrived()
 	if not is_on_floor():
-		velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * delta
+		velocity.y -= GRAVITY * delta
 	else:
 		velocity.y = -.1
 	move_and_slide()
@@ -1367,8 +1370,27 @@ func _in_fitting(node: Node) -> bool:
 
 # ---------- saving ----------
 
+## Orders that pick up again after a load (28 Nov step 0). The others (fetch,
+## deliver, plush, patrol, charge) hold nodes or timers, and the brain restarts them.
+const RESUMABLE := ["goto", "survey"]
+
 func export_state() -> Dictionary:
-	return {"flags": flags.duplicate(), "ice_found": ice_found, "samples": samples, "has_core": has_core, "rocks": rocks.duplicate(), "ice_samples": ice_samples.duplicate(), "rescues": rescues}
+	var out := {"flags": flags.duplicate(), "ice_found": ice_found, "samples": samples, "has_core": has_core, "rocks": rocks.duplicate(), "ice_samples": ice_samples.duplicate(), "rescues": rescues}
+	# Where it is and what it's doing (28 Nov step 0: it used to respawn beside you).
+	if is_inside_tree() and not rescuing:
+		var p := global_position
+		out["at"] = [p.x, p.y, p.z]
+		out["yaw"] = rotation.y
+	out["staying"] = staying
+	if _stay_point != Vector3.INF: out["stay_at"] = [_stay_point.x, _stay_point.y, _stay_point.z]
+	if task in RESUMABLE and task_goal != Vector3.INF and not task_data.get("show", false):
+		out["task"] = task
+		out["task_goal"] = [task_goal.x, task_goal.y, task_goal.z]
+		out["ordered"] = _ordered
+	return out
+
+static func _vec(a) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2])) if a is Array and (a as Array).size() == 3 else Vector3.INF
 
 func restore_state(state: Dictionary) -> void:
 	flags = (state.get("flags", []) as Array).duplicate()
@@ -1380,6 +1402,20 @@ func restore_state(state: Dictionary) -> void:
 	rescues = int(state.get("rescues", 0))
 	_rebuild_rocks()
 	if not flags.is_empty(): _rebuild_flags()
+	# Older saves have none of these: it stays where the world put it.
+	var at := _vec(state.get("at"))
+	if at != Vector3.INF and is_inside_tree():
+		global_position = at + Vector3(0, .05, 0)
+		rotation.y = float(state.get("yaw", rotation.y))
+		velocity = Vector3.ZERO
+	staying = bool(state.get("staying", false))
+	_stay_point = _vec(state.get("stay_at"))
+	if staying and _stay_point == Vector3.INF: _stay_point = global_position
+	var kind := str(state.get("task", ""))
+	var goal := _vec(state.get("task_goal"))
+	if kind in RESUMABLE and goal != Vector3.INF:
+		_start(kind, goal)
+		_ordered = bool(state.get("ordered", false))
 
 # ---------- moods, voice, body ----------
 
