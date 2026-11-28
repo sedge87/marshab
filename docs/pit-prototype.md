@@ -57,6 +57,22 @@ It also has to beat the 28 Nov baseline (over an hour of walking to 5–10 minut
 - the 70 m block (l.322–326);
 - plus a new GAR-Y planner wrapper around `rover_route.gd`.
 
+**As built (28 Nov, not hand-played).** Following, pathfinding and the safety net are in. Line of sight and the out-of-link rule are not built yet.
+- **Planner:** `scripts/gar_y_route.gd`.
+  - A* on a 2 m grid, at most 256 m across. A further goal is planned part of the way and planned again as he goes.
+  - Over about 37° is a wall; steep ground costs more.
+  - Rocks of 0.3 m radius or more are walls, plus half his width.
+  - The habitat's rooms are walls, plus 2.5 m.
+  - A goal he can't reach (a cliff, the pit floor) takes him to the nearest point within 10 m; otherwise there is no route.
+  - Legs are pulled straight and can't clip a blocked corner.
+- **Following:** he sits still while he's 3–6 m off your shoulder and not in front of you. Otherwise he heads for a point behind your shoulder, on the side he's on. He plans again at most every 1.5 s, and the last leg tracks you live.
+- **Speed (new, not discussed before):** your lope is 7 m/s and his sprint was 3.65. Outdoors, when he's more than 6 m from you or more than 10 m from where he's going, he dashes at 2.1 × his sprint (about 7.7 m/s). At a full lope he holds about 9 m behind. Without the dash he could never keep up, and the old 70 m teleport was hiding that.
+- **Snags:** when he's stuck for 2 s on something the map doesn't know about, he marks the spot as an obstacle for 90 s and plans round it. An errand gives up after 3 snags.
+- **Safety net:** it replaces the 70 m teleport. It fires only when he is out of your sight (camera view, then a ray) and has got no closer for 20 s. If you're indoors, it also needs him more than 70 m away. It puts him back behind you and logs a warning with the details; `safety_net_uses` counts the times.
+- It doesn't count time while he's leading you and has stopped for you to catch up.
+- **Known case:** in the old chunk 2 mast pull, the dropped pad slabs are solid bodies that the heightmap doesn't know about. He can't get across them, and the net fires once. That set piece is being retired. Anywhere it stays, the planner needs those bodies.
+- **Test:** `tests/gar_y_follow_test.gd`. `gar_y_test`, `gar_y_nav_test`, `gar_y_orders_test`, `gary_snap_test`, `saves_test` and `opening_slice_test` all pass.
+
 ---
 
 ## 2. Commanding GAR-Y and what he tells you (decided 28 Nov)

@@ -161,6 +161,27 @@ var _apart := 0.0              # s it's been on the other side of the hull from 
 # ---- movement (as before) ----
 var _roam_goal := Vector3.INF
 var _roam_timer := 0.0
+# Outdoors (docs/pit-prototype.md §1): he keeps 3-6 m off your shoulder and
+# drives a planned path over the ground (scripts/gar_y_route.gd).
+const GAR_Y_ROUTE := preload("res://scripts/gar_y_route.gd")
+const ACCOMPANY := Vector2(3.0, 6.0)   # m from you he's happy to sit at
+const HULL_CLEAR := [Vector2.ZERO, Vector2(2.5, 0), Vector2(-2.5, 0), Vector2(0, 2.5), Vector2(0, -2.5), Vector2(1.8, 1.8), Vector2(-1.8, 1.8), Vector2(1.8, -1.8), Vector2(-1.8, -1.8)]   # his body plus the hull's skin
+const DASH := 2.1                       # times his sprint when well behind you outdoors
+const DASH_AFTER := 10.0                # m of way left before he dashes
+const LOST_AFTER := 20.0               # s without getting closer, out of your sight, before the safety net
+var _path := PackedVector2Array()      # waypoints (site x, z) to where he's heading outdoors
+var _path_goal := Vector3.INF
+var _path_partial := false             # the plan stops short (a far goal): plan on from its end
+var _replan := 0.0
+var _no_path := false
+var _ahead := 0.0                      # path left beyond the current waypoint (m), for his speed
+var _side := 1.0                       # which shoulder: 1 your right, -1 your left
+var _strikes := 0                      # stuck outdoors on this errand (re-planned each time)
+var _lost_timer := 0.0
+var _lost_best := INF
+var _snags: Array = []                 # [Vector4(x, 0, z, r), until msec]: where he got stuck on something the map doesn't know
+var _waiting_for_you := false          # leading you ("Show me") and stopped till you catch up
+var safety_net_uses := 0               # times the safety net put him back by you (a bug if it happens)
 var _stuck_timer := 0.0
 var _idle_time := 0.0
 var _scan_time := 0.0
@@ -278,6 +299,7 @@ func _physics_process(delta: float) -> void:
 	# "Show me": it leads, and waits when you fall behind.
 	var waiting: bool = task_data.get("show", false) and target.global_position.distance_to(global_position) > SHOW_LEAD and target.global_position.distance_to(task_goal) > global_position.distance_to(task_goal)
 	if waiting: desired = global_position
+	_waiting_for_you = waiting
 	var stop := _stop
 	var flat_delta := desired - global_position
 	flat_delta.y = 0.0
@@ -286,8 +308,11 @@ func _physics_process(delta: float) -> void:
 	if distance > stop:
 		_idle_time = 0.0
 		var direction := flat_delta.normalized()
-		var maximum := sprint_speed if distance > follow_distance * 2.4 else walk_speed
-		var speed := minf(maximum, (distance - stop) * 1.35 + (.4 if task_goal != Vector3.INF else 0.0))
+		var left := distance + _ahead
+		var maximum := sprint_speed if left > follow_distance * 2.4 else walk_speed
+		# Well behind you outdoors: a dash, so he keeps up with your lope (7 m/s).
+		if not _self_indoors() and (left > DASH_AFTER or (task.is_empty() and not staying and _gap_to_you() > ACCOMPANY.y)): maximum = sprint_speed * DASH
+		var speed := minf(maximum, (left - stop) * 1.35 + (.4 if task_goal != Vector3.INF else 0.0))
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), minf(delta * 7.0, 1.0))
@@ -308,9 +333,21 @@ func _physics_process(delta: float) -> void:
 		_stuck_timer = _stuck_timer + delta if progress < .01 else 0.0
 		if _stuck_timer > 2.0:
 			_stuck_timer = 0.0
+			# Outdoors he plans again first; an errand gives up after three tries.
+			var outdoors := not _self_indoors()
+			if outdoors:
+				# Remember the snag (something the planner can't see) for a while.
+				var ahead := Vector3(velocity.x, 0, velocity.z).normalized() if Vector2(velocity.x, velocity.z).length() > .05 else -global_transform.basis.z
+				var snag := global_position + ahead * 1.0
+				_snags.append([Vector4(snag.x, 0.0, snag.z, 1.0), Time.get_ticks_msec() + 90000])
+				_path.clear()
+				_path_goal = Vector3.INF
+				_replan = 0.0
 			# Blocked just short (by you, say): close enough to carry on.
 			if not task.is_empty() and distance < 1.3: _arrived()
-			elif not task.is_empty(): _end_task(true)
+			elif not task.is_empty():
+				_strikes += 1
+				if not outdoors or _strikes >= 3: _end_task(true)
 			else:
 				_roam_goal = Vector3.INF   # blocked: pick somewhere else
 				_route.clear()
@@ -320,13 +357,7 @@ func _physics_process(delta: float) -> void:
 	if _door_timer <= 0.0:
 		_door_timer = .2
 		_manage_doors()
-	# Lost far off outdoors (it never wanders that far by itself): back near you,
-	# or near the airlock if you're inside. Indoors it stays where it is.
-	if not _self_indoors() and global_position.distance_to(target.global_position) > 70.0:
-		if not task.is_empty(): _end_task(true)
-		global_position = _spawn_point()
-		velocity = Vector3.ZERO
-		napping = false
+	_check_lost(delta)
 
 # ---------- the brain ----------
 
@@ -391,6 +422,9 @@ func _start(kind: String, goal: Vector3, data := {}) -> void:
 	task_data = data
 	_task_age = 0.0
 	_stuck_timer = 0.0
+	_strikes = 0
+	_path.clear()
+	_path_goal = Vector3.INF
 	napping = false
 	docked = false
 
@@ -1549,12 +1583,109 @@ func _player_indoors() -> bool:
 ## Where to drive this frame. A point on the other side of the hull from
 ## GAR-Y sends it through the airlock.
 func _follow_point() -> Vector3:
+	_ahead = 0.0
 	if not _trip.is_empty(): return _trip_target()
 	if _let_self_out(): return _trip_target()
 	var point := _follow_point_here()
 	if habitat != null and not staying and habitat.is_inside(point) != _self_indoors() and (not _escorting() or global_position.distance_to(target.global_position) > 6.0):
 		if _start_trip(habitat.is_inside(point)): return _trip_target()
-	return point
+	return _steer_outdoors(point)
+
+## Outdoors, the next waypoint on a planned path to dest (re-planned when
+## dest moves on, at most every 1.5 s); dest itself when it's close or he's
+## indoors.
+func _steer_outdoors(dest: Vector3) -> Vector3:
+	var here := Vector2(global_position.x, global_position.z)
+	var to := Vector2(dest.x, dest.z)
+	var snagged := _snags.any(func(n): return Vector2((n[0] as Vector4).x, (n[0] as Vector4).z).distance_to(here) < 8.0 and int(n[1]) > Time.get_ticks_msec())
+	if _self_indoors() or (habitat != null and habitat.is_inside(dest)) or (here.distance_to(to) < 6.0 and not snagged):
+		_path.clear()
+		_path_goal = Vector3.INF
+		_no_path = false
+		return dest
+	_replan -= get_physics_process_delta_time()
+	var moved := _path_goal == Vector3.INF or Vector2(_path_goal.x, _path_goal.z).distance_to(to) > maxf(3.0, here.distance_to(to) * .2)
+	if _replan <= 0.0 and (moved or _path.is_empty() or (_path_partial and _path.size() == 1 and here.distance_to(_path[0]) < 3.0)):
+		_plan_path(dest)
+	while _path.size() > 1 and here.distance_to(_path[0]) < 1.5: _path.remove_at(0)
+	# The last leg goes to where dest is now, not where it was when planned.
+	if _path.size() == 1 and not _path_partial: _path[0] = to
+	if _path.is_empty(): return dest   # no way found: try straight (the safety net watches)
+	for index in range(1, _path.size()): _ahead += _path[index - 1].distance_to(_path[index])
+	if _path_partial: _ahead += _path[_path.size() - 1].distance_to(to)
+	if _path.size() > 1 or _path_partial: _stop = .6
+	return Vector3(_path[0].x, global_position.y, _path[0].y)
+
+func _plan_path(dest: Vector3) -> void:
+	_replan = 1.5
+	_path_goal = dest
+	var from := Vector2(global_position.x, global_position.z)
+	var to := Vector2(dest.x, dest.z)
+	var rocks: Array = []
+	var field := get_tree().get_first_node_in_group("region_rocks")
+	if field != null: rocks = field.rocks_in(Rect2(from, Vector2.ZERO).expand(to).grow(GAR_Y_ROUTE.MARGIN * 2.0))
+	var now := Time.get_ticks_msec()
+	_snags = _snags.filter(func(s): return int(s[1]) > now)
+	for snag in _snags: rocks.append(snag[0])
+	_path = GAR_Y_ROUTE.plan(from, to, _hull_blocks, rocks)
+	_no_path = _path.is_empty()
+	_path_partial = not _no_path and _path[_path.size() - 1].distance_to(to) > 1.0
+
+func _gap_to_you() -> float:
+	return Vector2(target.global_position.x - global_position.x, target.global_position.z - global_position.z).length()
+
+## The habitat's rooms, with room for his body, are walls to the planner.
+func _hull_blocks(p: Vector2) -> bool:
+	if habitat == null: return false
+	for offset in HULL_CLEAR:
+		if not habitat._zone_at_point(p + offset).is_empty(): return true
+	return false
+
+## The safety net (pit-prototype §1): out of your sight and no closer to
+## where he's going for LOST_AFTER s, he's put back on ground near you and
+## it's logged. Following should never need it; when it fires, that's a
+## pathfinding bug to fix, not a feature.
+func _check_lost(delta: float) -> void:
+	if _self_indoors() or napping or _busy or staying or _waiting_for_you or not _trip.is_empty():
+		_lost_timer = 0.0
+		_lost_best = INF
+		return
+	var aim: Vector3 = task_goal if task_goal != Vector3.INF else target.global_position
+	var gap := Vector2(aim.x - global_position.x, aim.z - global_position.z).length()
+	# You've gone in: he waits by the hull unless he's been left far behind.
+	var far_enough := 70.0 if (_player_indoors() and task_goal == Vector3.INF) else ACCOMPANY.y + 2.0
+	if gap < far_enough:
+		_lost_timer = 0.0
+		_lost_best = INF
+		return
+	if gap < _lost_best - 1.0:
+		_lost_best = gap
+		_lost_timer = 0.0
+		return
+	_lost_timer += delta
+	if _lost_timer < LOST_AFTER or _in_view(): return
+	safety_net_uses += 1
+	push_warning("GAR-Y safety net: no closer for %.0f s, %.0f m off (%s, path %s, at %s, aiming for %s, snags %d). Put back by the player." % [_lost_timer, gap, task if not task.is_empty() else "following", "none" if _no_path else str(_path.size()), global_position.snapped(Vector3.ONE * .1), aim.snapped(Vector3.ONE * .1), _snags.size()])
+	if not task.is_empty(): _end_task(true)
+	global_position = _spawn_point()
+	velocity = Vector3.ZERO
+	napping = false
+	_path.clear()
+	_path_goal = Vector3.INF
+	_lost_timer = 0.0
+	_lost_best = INF
+
+## Whether you can see him: in the camera's view and not behind the ground.
+func _in_view() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null: return false
+	var at := global_position + Vector3.UP * .4
+	if camera.global_position.distance_to(at) > 150.0 or not camera.is_position_in_frustum(at): return false
+	var query := PhysicsRayQueryParameters3D.create(camera.global_position, at)
+	var skip: Array[RID] = [get_rid()]
+	if target is CollisionObject3D: skip.append((target as CollisionObject3D).get_rid())
+	query.exclude = skip
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func _follow_point_here() -> Vector3:
 	if task_goal != Vector3.INF:
@@ -1602,7 +1733,7 @@ func _pick_room_spot(new_room: bool) -> Vector3:
 		if habitat.is_inside(spot): return spot
 	return global_position
 
-## Outdoors: roam near you if you're out here, or near where it is (by the
+## Outdoors: with you (see _accompany_point), or waiting where he is (by the
 ## airlock) if you've gone inside without it.
 func _outdoor_point() -> Vector3:
 	_route.clear()
@@ -1610,20 +1741,33 @@ func _outdoor_point() -> Vector3:
 	if _wants_in():
 		var door := _gary_airlock()
 		if door != null: return door.global_position - _outward(door) * 2.0
-	var anchor := target.global_position if not _player_indoors() else global_position
-	_roam_timer -= get_physics_process_delta_time()
-	if _roam_goal == Vector3.INF or _roam_timer <= 0.0 or habitat.is_inside(_roam_goal) or Vector2(_roam_goal.x - anchor.x, _roam_goal.z - anchor.z).length() > 14.0:
-		_roam_timer = randf_range(9.0, 20.0)
-		for attempt in 10:
-			var angle := randf() * TAU
-			var spot := anchor + Vector3(cos(angle), 0, sin(angle)) * randf_range(3.5, 9.0)
-			spot.y = global_position.y
-			if not habitat.is_inside(spot):
-				_roam_goal = spot
-				break
-	if _storm() and not _player_indoors():
+	if _player_indoors(): return global_position
+	if _storm():
 		return target.global_position + target.global_transform.basis.x * 2.0   # frets close by in a storm
-	return _roam_goal if _roam_goal != Vector3.INF else global_position
+	return _accompany_point()
+
+## Where he keeps to beside you (pit-prototype §1): sat still while he's
+## 3-6 m off and not in front of you; otherwise a spot behind your shoulder
+## on the side he's on.
+func _accompany_point() -> Vector3:
+	var you := target.global_position
+	var back := target.global_transform.basis.z
+	back.y = 0.0
+	back = back.normalized() if back.length() > .01 else Vector3.BACK
+	var right := Vector3(-back.z, 0.0, back.x)
+	var off := global_position - you
+	off.y = 0.0
+	var gap := off.length()
+	if absf(off.dot(right)) > 1.5: _side = signf(off.dot(right))
+	var in_front := gap > .01 and off.normalized().dot(-back) > .8
+	if gap >= ACCOMPANY.x and gap <= ACCOMPANY.y and not in_front: return global_position
+	for side in [_side, -_side]:
+		var spot: Vector3 = you + right * side * 3.2 + back * 2.4
+		spot.y = global_position.y
+		if habitat == null or not habitat.is_inside(spot):
+			_side = side
+			return spot
+	return you
 
 # ---------- routes through the habitat's doors ----------
 
