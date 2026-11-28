@@ -43,7 +43,14 @@ func setup(target_world: Node) -> Node:
 func add_rock(at: Vector2, size: float) -> void:
 	_rocks.append([at, size])
 
+const ICE_CUT := preload("res://scripts/ice_cut.gd")
+var ice_cut: Node      # cutting ice by hand (scripts/ice_cut.gd)
+var _cut_was_down := false
+
 func _ready() -> void:
+	ice_cut = ICE_CUT.new().setup(world)
+	add_child(ice_cut)
+	ice_cut.finished.connect(_cut_done)
 	add_to_group("sample_tools")
 	add_to_group("interaction_claims")
 	_ring = Control.new()
@@ -144,7 +151,7 @@ func prompt_text() -> String:
 		if look.get("band", false) and not MHSamples.chipped.has(str(look.key)): return ("Glassy ice" if look.get("clean", false) else "Pale band") + ": bring out the hammer (2) to cut a sample"
 	match prompt():
 		"chip": return "Hold to chip a rock sample"
-		"cut": return "Hold to cut an ice sample"
+		"cut": return "" if ice_cut != null and ice_cut.active else "Tap to start cutting an ice block"
 		"chipped": return "Already sampled"
 		"ore":
 			var rock := _rock_target()
@@ -163,7 +170,14 @@ func _process(delta: float) -> void:
 	_pips.queue_redraw()
 	var mode := prompt()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused
-	var holding := captured and MHInput.held("use") and mode in ["chip", "cut", "scoop", "ore"]
+	# Ice is cut by hand, stroke by stroke (scripts/ice_cut.gd): a tap of E starts it.
+	var cut_down := captured and MHInput.held("use")
+	if mode == "cut" and cut_down and not _cut_was_down and not ice_cut.active:
+		var rock := _rock_target()
+		if not rock.is_empty(): ice_cut.begin(rock)
+	_cut_was_down = cut_down
+	if ice_cut.active: mode = ""
+	var holding := captured and MHInput.held("use") and mode in ["chip", "scoop", "ore"]
 	_held = _held + delta if holding else 0.0
 	var need: float = {"chip": CHIP_SECONDS, "cut": CUT_SECONDS, "ore": MHMaterials.PULL_SECONDS}.get(mode, SCOOP_SECONDS)
 	_ring.visible = _held > .15
@@ -220,6 +234,21 @@ func _take(mode: String) -> void:
 		if at == Vector3.INF: return
 		message = MHSamples.take("regolith", Vector2(at.x, at.z), _now(), _cave_extra(MHCaves.cave_at(world.player.global_position)))
 	MHAudio.sfx("ui_click")
+	world.call("show_chapter_messages", [message])
+
+## The block's free (scripts/ice_cut.gd): into the case, intact or cracked.
+func _cut_done(rock: Dictionary, intact: bool) -> void:
+	if rock.is_empty(): return
+	var point: Vector3 = rock.point
+	var extra := _cave_extra(rock.cave)
+	if rock.get("clean", false): extra.merge({"unit": "tube_ice", "depth_m": snappedf(float(get_tree().get_first_node_in_group("pit_site").sky_depth()), 1.0), "purity": .9})
+	elif rock.get("band", false): extra.merge({"unit": "pit_ice_band", "depth_m": snappedf(float(get_tree().get_first_node_in_group("pit_site").band_depth()), 1.0), "purity": .45})
+	else: extra.merge({"depth_m": 0.0, "purity": .9})
+	extra["intact"] = intact
+	var message := MHSamples.take("ice_core", Vector2(point.x, point.z), _now(), extra)
+	if str(message.id) == "sample":
+		MHSamples.chipped[str(rock.key)] = true
+		if not intact: message.text = "Cracked in places: the Lab will read less from it. " + str(message.text)
 	world.call("show_chapter_messages", [message])
 
 ## A sample from inside a cave is labelled with the cave's own ground.

@@ -170,6 +170,15 @@ func _show() -> void:
 
 ## The hammer or scoop model (asset_packs/outpost_chunk1_v1): its origin is
 ## the grip, its head or pan out along -Z, held like the stand-ins were.
+## A hammer blow (scripts/ice_cut.gd): the tool in hand swings and comes back.
+func swing() -> void:
+	if _model == null or not is_instance_valid(_model): return
+	var rest := _model.rotation_degrees
+	var t := create_tween()
+	t.tween_property(_model, "rotation_degrees", rest + Vector3(35, 0, -10), .08).set_trans(Tween.TRANS_QUAD)
+	t.tween_property(_model, "rotation_degrees", rest + Vector3(-40, 0, 8), .07).set_trans(Tween.TRANS_QUAD)
+	t.tween_property(_model, "rotation_degrees", rest, .22).set_trans(Tween.TRANS_SINE)
+
 func _hand_tool(path: String) -> Node3D:
 	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else null
 	if scene == null: return null

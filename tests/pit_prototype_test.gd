@@ -182,12 +182,34 @@ func _initialize() -> void:
 			kit2.select(5)
 			_check(kit2.held == "line" and w2.rope_routes._rigging(), "and in hand, it rigs")
 		_check(w2.rope_routes.can_clip("none") == false, "no clipping on to a rope that isn't there")
+		await _cut_check(w2)
 	else:
 		print("(no data/pit_start.state: the start isn't checked; write it with MH_EXPORT_PIT_START=1 on the opening slice test)")
 
 	if failures == 0:
 		print("Pit prototype test passed: the pit's zones and rock, Look there pins from short of the edge, the reserve keeps its rescue share, a rope rigged on the west lip and ridden down, GAR-Y winching after you on Come here, the tube profile, who can reach you, what you dropped, saving, and the start.")
 	quit(1 if failures > 0 else 0)
+
+## Cutting ice by hand (scripts/ice_cut.gd): four clean strikes and a prise.
+func _cut_check(w: Node) -> void:
+	var tools: Node = w.get("sample_tools")
+	_check(tools != null and tools.get("ice_cut") != null, "the ice cut is there")
+	if tools == null or tools.get("ice_cut") == null: return
+	var cut: Node = tools.ice_cut
+	var pit = w.pit_site
+	MHSamples.case_items.clear()
+	var spot: Vector3 = pit._wall_at(-3.0, pit.floor_y + 1.3)
+	cut._rock = {"point": spot, "key": "pit_band:test", "cave": {}, "band": true}
+	cut._centre = spot; cut._normal = Vector3(0, 0, -1); cut._right = Vector3.RIGHT; cut._up = Vector3.UP
+	cut._cut.clear(); cut.active = true; cut._build()
+	for side in ["top", "right", "bottom", "left"]:
+		cut._beat = .8
+		cut._strike(side)
+	_check(cut._cut.size() == 4 and cut._cracks() == 0, "four clean strikes score the block")
+	cut._free()
+	await _wait(.3)
+	_check(MHSamples.case_items.size() == 1 and bool(MHSamples.case_items[0].get("intact", false)) and str(MHSamples.case_items[0].get("unit", "")) == "pit_ice_band", "prised out: an intact band sample in the case (%s)" % str(MHSamples.case_items))
+	MHSamples.case_items.clear()
 
 # Saves from this test go to a scratch folder, not your own.
 func MHSaves_dir() -> void:
