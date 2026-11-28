@@ -53,7 +53,7 @@ func _initialize() -> void:
 	_check(c.distance_to(pit.sky_centre) > 150.0 and pit.rock_at(pit.sky_centre + Vector2(pit.sky_radius.x * 1.2, 0)) == "solid", "it's well off from the pit, and its lip rings")
 	var sky_anchor := _ground(pit.sky_centre + Vector2(pit.sky_radius.x * 1.25, 0))
 	_check(ropes.plan(sky_anchor).ok, "a rope can go down it (%s)" % str(ropes.plan(sky_anchor).why))
-	_check(pit.find_child("SkylightIce", false, false) != null, "with clean ice showing in its floor")
+	_check(pit.get_node_or_null("RockWalls") != null and pit.get_node_or_null("SkylightWalls") != null, "rock faces on the pit and the skylight")
 	var band_spot: Vector3 = pit._wall_at(-3.0, pit.floor_y + 1.3)
 	_check(band_spot != Vector3.INF and pit.in_band(band_spot) and pit.band_depth() > 7.0, "the pale band is on the south wall, within reach of the floor (%.0f m down)" % pit.band_depth())
 

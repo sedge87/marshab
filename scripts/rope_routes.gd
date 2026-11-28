@@ -15,6 +15,7 @@ extends Node3D
 ## Site metres. Group "rope_routes".
 
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const PIT_WALLS := preload("res://scripts/pit_walls.gd")   # the ground with the pit's rock faces and lips in
 const MHPalette := preload("res://scripts/mh_palette.gd")
 const FIELD_KIT := preload("res://scripts/field_kit.gd")
 const ROPE_M := 40.0
@@ -27,6 +28,7 @@ const CLIP_FIRST := 1.8       # seconds clipping in, the first time
 const CLIP_AGAIN := .7
 const DRAPE_STEP := .5        # metres between ground samples under the rope
 const LIE := .08              # the rope sits this far proud of the ground
+const FACE := .5              # and this far off the ground on a wall: the rock face stands in front of it
 const PAIR_M := 2.5           # a second anchor this close to a route's joins it
 
 class RopeEnd extends StaticBody3D:
@@ -150,9 +152,9 @@ func plan(at: Vector3) -> Dictionary:
 	if pit == null: return out
 	var here := Vector2(at.x, at.z)
 	var inward: Vector2 = ((pit.hole_at(here).centre as Vector2) - here).normalized()
-	var h := MHSiteTerrain.height(here.x, here.y)
+	var h := PIT_WALLS.ground(here.x, here.y)
 	var back := here - inward * .6
-	if h - MHSiteTerrain.height(back.x, back.y) < -.45:
+	if h - PIT_WALLS.ground(back.x, back.y) < -.45:
 		out.why = "Too steep to stand and rig here"
 		return out
 	var edge := -1.0
@@ -160,7 +162,7 @@ func plan(at: Vector3) -> Dictionary:
 	while s < 4.0:
 		s += .25
 		var q := here + inward * s
-		var drop := h - MHSiteTerrain.height(q.x, q.y)
+		var drop := h - PIT_WALLS.ground(q.x, q.y)
 		if drop > .4 * s + .25:
 			edge = maxf(0.0, s - .25)
 			break
@@ -171,7 +173,7 @@ func plan(at: Vector3) -> Dictionary:
 		out.why = "Too far back from the edge (an anchor goes within %.1f m)" % EDGE_REACH
 		return out
 	var lip := here + inward * edge
-	var lip_y := MHSiteTerrain.height(lip.x, lip.y)
+	var lip_y := PIT_WALLS.ground(lip.x, lip.y)
 	# Down the wall to the first place you could stand.
 	var foot := lip
 	var last := lip_y
@@ -180,13 +182,13 @@ func plan(at: Vector3) -> Dictionary:
 	while s < 10.0:
 		s += .5
 		var q := lip + inward * s
-		var y := MHSiteTerrain.height(q.x, q.y)
+		var y := PIT_WALLS.ground(q.x, q.y)
 		if s > 1.0 and absf(y - last) < .25:
 			foot = q
 			found = true
 			break
 		last = y
-	var foot_y := MHSiteTerrain.height(foot.x, foot.y)
+	var foot_y := PIT_WALLS.ground(foot.x, foot.y)
 	var drop_m := lip_y - foot_y
 	if not found or drop_m < 2.0:
 		out.why = "No drop to rope down here"
@@ -391,7 +393,9 @@ func path_of(r: Dictionary) -> PackedVector3Array:
 	var s := DRAPE_STEP
 	while s < run:
 		var q := a + dir * s
-		profile.append(Vector2(s, MHSiteTerrain.height(q.x, q.y) + LIE))
+		var ground := PIT_WALLS.ground(q.x, q.y)
+		var steep := absf(PIT_WALLS.ground(q.x + dir.x * .5, q.y + dir.y * .5) - ground) > .6
+		profile.append(Vector2(s, ground + (FACE if steep else LIE)))   # off the rock face on a wall (scripts/pit_walls.gd)
 		s += DRAPE_STEP
 	profile.append(Vector2(run, bottom.y + LIE))
 	# Its upper convex hull (left to right): where a taut rope touches.
@@ -413,13 +417,13 @@ func path_of(r: Dictionary) -> PackedVector3Array:
 ## Where a body on the rope is: off the face along the ground's normal, and
 ## clear of the ground under its whole width.
 func off_face(p: Vector3, out: float, above: float, width := .4) -> Vector3:
-	var dx := MHSiteTerrain.height(p.x + 1.0, p.z) - MHSiteTerrain.height(p.x - 1.0, p.z)
-	var dz := MHSiteTerrain.height(p.x, p.z + 1.0) - MHSiteTerrain.height(p.x, p.z - 1.0)
+	var dx := PIT_WALLS.ground(p.x + 1.0, p.z) - PIT_WALLS.ground(p.x - 1.0, p.z)
+	var dz := PIT_WALLS.ground(p.x, p.z + 1.0) - PIT_WALLS.ground(p.x, p.z - 1.0)
 	var normal := Vector3(-dx * .5, 1.0, -dz * .5).normalized()
 	var at := p + normal * out + Vector3.UP * above
-	var ground := MHSiteTerrain.height(at.x, at.z)
+	var ground := PIT_WALLS.ground(at.x, at.z)
 	for side in [Vector2(width, 0), Vector2(-width, 0), Vector2(0, width), Vector2(0, -width)]:
-		ground = maxf(ground, MHSiteTerrain.height(at.x + side.x, at.z + side.y))
+		ground = maxf(ground, PIT_WALLS.ground(at.x + side.x, at.z + side.y))
 	at.y = maxf(at.y, ground + above)
 	return at
 
@@ -535,7 +539,7 @@ func clip_on(id: String, top: bool) -> bool:
 	if not clipped_before: _note("Clipped on", "Harness to the rope, the descender locked. Hold W to go down, S to go up. You step off at the ends.")
 	clipped_before = true
 	var t := create_tween()
-	t.tween_property(player, "global_position", off_face(_at(_s), .45, .95), seconds).set_trans(Tween.TRANS_SINE)
+	t.tween_property(player, "global_position", off_face(_at(_s), .6, .95), seconds).set_trans(Tween.TRANS_SINE)
 	await t.finished
 	_on = r
 	_busy = false
@@ -559,7 +563,7 @@ func _climb(delta: float) -> void:
 	if looking_up: go = -go   # along the rope, _s grows downward
 	if get_tree().paused: go = 0.0
 	_s = clampf(_s + go * CLIMB * delta, 0.0, _total)
-	player.global_position = off_face(_at(_s), .45, .95)
+	player.global_position = off_face(_at(_s), .6, .95)
 	if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO
 	if go > 0.0 and _s >= _total: _step_off(false)
 	elif go < 0.0 and _s <= 0.0: _step_off(true)
@@ -570,7 +574,7 @@ func _step_off(top: bool) -> void:
 	_on = {}
 	var inward := Vector3((r.bottom as Vector3).x - (r.top as Vector3).x, 0, (r.bottom as Vector3).z - (r.top as Vector3).z).normalized()
 	var spot: Vector3 = (r.top as Vector3) - inward * .9 if top else (r.bottom as Vector3) + inward * .9
-	spot.y = MHSiteTerrain.height(spot.x, spot.z)
+	spot.y = PIT_WALLS.ground(spot.x, spot.z)
 	player.global_position = spot + Vector3.UP * 1.0
 	if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO
 	player.set_meta("on_rope", false)
