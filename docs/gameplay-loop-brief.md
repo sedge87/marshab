@@ -1,5 +1,7 @@
 # Gameplay loop brief: live, work, survive
 
+> **28 Nov 2026: `docs/phase0-assessment-2026-11-28.md` sets the direction for the opening rebuild and wins where this doc disagrees.** That covers the opening and its fetch steps, the sol-2 hold (cut), the rehearsal cause, GAR-Y, the field kit and water.
+
 > **31 Oct: `docs/core-loop.md` now decides the core loop and wins where this doc disagrees** (for example: open-ended chapters instead of a tour, walkback shown but never punished, a general module first).
 
 *Draft for discussion, 31 Oct 2026 (updated the same day: GAR-Y's rescue, one region with four landing zones, Terrain3D), on the `implementing-gameplay-loop` branch. Nothing here is built yet. Survival mode only; Missions get revamped later, once this gameplay exists. A story comes later too, so this leaves hooks for one but doesn't write it.*

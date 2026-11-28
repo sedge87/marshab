@@ -1,5 +1,7 @@
 # GAR-Y: the companion rover
 
+> **28 Nov 2026: `docs/phase0-assessment-2026-11-28.md` sets the direction for the opening rebuild and wins where this doc disagrees.** That covers the opening and its fetch steps, the sol-2 hold (cut), the rehearsal cause, GAR-Y, the field kit and water.
+
 **GAR-Y — Geological Analysis Rover, Y-Class.** GAR-Y is a multipurpose rover designed for geological surveys, surface sample collection, terrain mapping and identifying potential water-ice deposits.
 
 ## What it does (22 Oct revamp)

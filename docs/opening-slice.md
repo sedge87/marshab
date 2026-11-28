@@ -1,5 +1,7 @@
 # The opening slice: touchdown to the landing rehearsal (22 Nov 2026)
 
+> **28 Nov 2026: `docs/phase0-assessment-2026-11-28.md` sets the direction for the opening rebuild and wins where this doc disagrees.** That covers the opening and its fetch steps, the sol-2 hold (cut), the rehearsal cause, GAR-Y, the field kit and water.
+
 *From the user's 22 Nov narrative brief. The plan was agreed the same day. This is canon for the opening. It replaces the story and chapter order in `docs/opening-days.md` and `docs/intro-rework.md`, and the parts of `docs/master-design.md` §2 and §7 about the fried beacon and the player-built pad. The reactive-radio rules in `docs/intro-rework.md` §3 still apply. Every number is a starting point for playtest, and nothing here is sacred.*
 
 ## 1. The goal and the test

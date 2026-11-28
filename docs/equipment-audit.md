@@ -1,5 +1,7 @@
 # Equipment audit: which rooms each item fits (22 Oct 2026)
 
+> **28 Nov 2026: `docs/phase0-assessment-2026-11-28.md` sets the direction for the opening rebuild and wins where this doc disagrees.** That covers the opening and its fetch steps, the sol-2 hold (cut), the rehearsal cause, GAR-Y, the field kit and water.
+
 There are 70 interior items. Each one falls into one of three kinds:
 - **Room-specific:** fits in one room type only.
 - **Shared:** fits in a few rooms where it makes sense.

@@ -1,5 +1,7 @@
 # Moment-to-moment gameplay: making every room and item feel alive
 
+> **28 Nov 2026: `docs/phase0-assessment-2026-11-28.md` sets the direction for the opening rebuild and wins where this doc disagrees.** That covers the opening and its fetch steps, the sol-2 hold (cut), the rehearsal cause, GAR-Y, the field kit and water.
+
 *Draft for discussion, 24 Oct 2026, written overnight. Nothing in this document is built; the rover is the one exception (see the morning summary).*
 
 This is the design pass that Batch F asked for ("a real interaction for every item, no exceptions"). It covers:

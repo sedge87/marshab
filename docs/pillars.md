@@ -1,5 +1,7 @@
 # Outpost One: Mars, the pillars (14 Nov 2026)
 
+> **28 Nov 2026: `docs/phase0-assessment-2026-11-28.md` sets the direction for the opening rebuild and wins where this doc disagrees.** That covers the opening and its fetch steps, the sol-2 hold (cut), the rehearsal cause, GAR-Y, the field kit and water.
+
 *Agreed with the user on 14 Nov 2026, after the stock-take (`docs/stock-take-2026-11-14.md`). This replaces the 8 Nov spine in `docs/master-design.md` §1. Where another doc disagrees about the pillars, this one wins. The details of each system (numbers, room list, plan list) are designed next, one area at a time.*
 
 ## Why a rethink
