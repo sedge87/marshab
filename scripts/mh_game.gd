@@ -871,6 +871,7 @@ static func defaults() -> Dictionary:
 	# The compass strip is always on screen; these choose what's marked on it.
 	d["compass_home"] = true     # the lander, airlocks and landmarks
 	d["compass_pins"] = true     # your own pins (scripts/known_things.gd)
+	d["compass_observations"] = true   # GAR-Y's Look there pins, while they last
 	d["compass_finds"] = true    # things you've found
 	d["compass_places"] = true   # named places you know, within about a kilometre
 	d["compass_distance"] = true # metres beside each mark

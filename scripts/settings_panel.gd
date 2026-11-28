@@ -219,7 +219,7 @@ const VOLUME_STEPS := ["Off", "25 %", "50 %", "75 %", "100 %"]
 const SUBTITLES := {"full": "Full", "compact": "Compact", "off": "Off"}
 const BODY_CUES := {"full": "Full", "soft": "Softer", "low": "Low"}
 const VIEW_BOUNCE := {"off": "Off", "low": "Low", "medium": "Medium", "full": "Full"}
-const COMPASS_MARKS := [["compass_home", "Lander and airlocks"], ["compass_pins", "Your pins"], ["compass_finds", "Things you've found"], ["compass_places", "Places you know"], ["compass_distance", "Distances"]]
+const COMPASS_MARKS := [["compass_home", "Lander and airlocks"], ["compass_pins", "Your pins"], ["compass_observations", "GAR-Y's looks"], ["compass_finds", "Things you've found"], ["compass_places", "Places you know"], ["compass_distance", "Distances"]]
 
 func _audio() -> Control:
 	var grid := MHStyle.hbox(48)

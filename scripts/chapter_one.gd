@@ -706,6 +706,10 @@ static func tick(hours: float, builder: Object) -> Array:
 	var crew := int(last.get("crew", 0))
 	var now := float(sim.get("hours_run"))
 	var powered := float(last.get("generation_kw", 0.0)) > 0.0 or float(sim.get("battery_kwh")) > .5
+	# The Pit prototype's base runs on the core's power module (the new
+	# survival core), which the old habitat sim doesn't see: its printer is
+	# always powered.
+	if MHGame.pit_prototype: powered = true
 	# The Print Shops' jobs.
 	if powered: out.append_array(_run_printers(hours, builder, sim))
 	# A5: the Workshop's smelters turn stored rock (or spare regolith) into metal.

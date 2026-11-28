@@ -192,6 +192,7 @@ var _path_partial := false             # the plan stops short (a far goal): plan
 var _replan := 0.0
 var _no_path := false
 var _ahead := 0.0                      # path left beyond the current waypoint (m), for his speed
+var _heading := Vector3.ZERO           # the way you last walked
 var _side := 1.0                       # which shoulder: 1 your right, -1 your left
 var _strikes := 0                      # stuck outdoors on this errand (re-planned each time)
 var _lost_timer := 0.0
@@ -2120,16 +2121,28 @@ func _outdoor_point() -> Vector3:
 ## on the side he's on.
 func _accompany_point() -> Vector3:
 	var you := target.global_position
-	var back := target.global_transform.basis.z
-	back.y = 0.0
-	back = back.normalized() if back.length() > .01 else Vector3.BACK
+	# "Behind" is from the way you're walking, not the way you're looking:
+	# turning to look at him mustn't send him scurrying out of view.
+	var moving := false
+	var v = target.get("velocity")
+	if v is Vector3:
+		var flat := Vector3((v as Vector3).x, 0.0, (v as Vector3).z)
+		if flat.length() > 1.0:
+			moving = true
+			_heading = flat.normalized()
+	if _heading == Vector3.ZERO:
+		_heading = -target.global_transform.basis.z
+		_heading.y = 0.0
+		_heading = _heading.normalized() if _heading.length() > .01 else Vector3.FORWARD
+	var back := -_heading
 	var right := Vector3(-back.z, 0.0, back.x)
 	var off := global_position - you
 	off.y = 0.0
 	var gap := off.length()
 	if absf(off.dot(right)) > 1.5: _side = signf(off.dot(right))
-	var in_front := gap > .01 and off.normalized().dot(-back) > .8
+	var in_front := moving and gap > .01 and off.normalized().dot(-back) > .8
 	if gap >= ACCOMPANY.x and gap <= ACCOMPANY.y and not in_front: return global_position
+	if not moving and gap >= 1.5 and gap <= ACCOMPANY.y: return global_position   # you're standing: he stays put
 	for side in [_side, -_side]:
 		var spot: Vector3 = you + right * side * 3.2 + back * 2.4
 		spot.y = global_position.y

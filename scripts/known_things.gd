@@ -311,10 +311,11 @@ func pin_near(at: Vector2, reach: float) -> String:
 
 # ---------- the compass ----------
 
-const COMPASS_KINDS := {"pin": 3000.0, "find": 1500.0, "place": 1200.0, "marker": 600.0, "left": 2000.0, "vehicle": INF}   # vehicle: yours, at any distance   # left: something you put down out there   # marker: the drone's route markers (A7)
+const COMPASS_KINDS := {"pin": 3000.0, "find": 1500.0, "place": 1200.0, "marker": 600.0, "left": 2000.0, "vehicle": INF, "observation": 250.0}   # vehicle: yours, at any distance   # left: something you put down out there   # marker: the drone's route markers (A7)
 
 ## Your pins, finds and nearby places for a compass: [{bearing, label, distance, colour}].
 func compass_markers(from_world: Vector3) -> Array:
+	prune_observations()
 	var out: Array = []
 	var here := Vector2(from_world.x, from_world.z) + origin
 	for id in things:
@@ -324,11 +325,32 @@ func compass_markers(from_world: Vector3) -> Array:
 		var distance := offset.length()
 		# The one you're tracking shows at any distance (24 Nov: it vanished past its kind's range).
 		if (distance > float(COMPASS_KINDS[str(entry.kind)]) and str(id) != tracked) or distance < 4.0: continue
-		var colour := MHStyle.accent if str(entry.kind) in ["pin", "left", "vehicle"] else (MHStyle.WARN if str(entry.kind) == "find" else (Color("#8CC3CB") if str(entry.kind) == "marker" else MHStyle.INK_100))
+		var colour := MHStyle.accent if str(entry.kind) in ["pin", "left", "vehicle"] else (MHStyle.WARN if str(entry.kind) == "find" else (Color("#8CC3CB") if str(entry.kind) in ["marker", "observation"] else MHStyle.INK_100))
 		out.append({"bearing": wrapf(rad_to_deg(atan2(offset.x, -offset.y)), 0.0, 360.0), "label": str(entry.name), "distance": distance, "colour": colour, "kind": str(entry.kind), "tracked": str(id) == tracked})
 	return out
 
 # ---------- saving ----------
+
+## GAR-Y's Look there pins are quick notes, not a record (28 Nov playtest):
+## each fades a sol after he made it, and only the last few stay. Tracking
+## one keeps it while it's tracked.
+const OBSERVATION_HOURS := 24.0
+const OBSERVATIONS_KEPT := 6
+func prune_observations() -> void:
+	var now := _now()
+	var live: Array = []
+	var gone: Array = []
+	for id in things:
+		var entry: Dictionary = things[id]
+		if str(entry.kind) != "observation" or str(id) == tracked: continue
+		var age := (now.x - float(entry.sol)) * 24.0 + (now.y - float(entry.hour))
+		if age > OBSERVATION_HOURS: gone.append(id)
+		else: live.append([age, id])
+	live.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+	for i in range(OBSERVATIONS_KEPT, live.size()): gone.append(live[i][1])
+	if gone.is_empty(): return
+	for id in gone: things.erase(id)
+	changed.emit()
 
 func _now() -> Vector2:
 	var hours := 0.0
