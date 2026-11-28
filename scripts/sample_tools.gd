@@ -390,7 +390,7 @@ func _at_bench(target: Node) -> void:
 		MHSamples.keep_reads(reads)
 		# A step is done once each of its games has a read (steps with none just are).
 		for s in here:
-			if LAB_READS.instruments(str(s), record).all(func(g): return reads.has(g) or (MHSamples.hand.reads as Dictionary).has(g)): (MHSamples.hand.done as Array).append(s)
+			if LAB_READS.instruments(str(s), record).all(func(g): return reads.has(g) or (MHSamples.hand.reads as Dictionary).has(g) or (record.get("reads", {}) as Dictionary).has(g)): (MHSamples.hand.done as Array).append(s)
 		if here.all(func(s): return (MHSamples.hand.done as Array).has(s)): _finish_bench()
 		else: world.call("show_chapter_messages", [{"id": "step", "title": "Reads kept", "text": "Some instruments still to go: sit down at the bench again (E).", "tone": "info"}]))
 	world.call("_open_live_view", view)

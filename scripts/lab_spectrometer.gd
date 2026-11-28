@@ -116,6 +116,12 @@ func step(delta: float) -> void:
 		_last_bin = bin
 	queue_redraw()
 
+## The detector's tone follows the wavelength; a quick sweep crackles.
+func tone() -> Dictionary:
+	if not running: return {"hz": 260.0, "amp": 0.0, "noise": 0.0}
+	var busy := clampf(speed / .6, 0.0, 1.0)
+	return {"hz": 260.0 + detector * 700.0, "amp": .02 + .1 * busy, "noise": .01 + .08 * busy}
+
 func measured(b: int) -> float:
 	return sums[b] / counts[b] if counts[b] > 0 else -1.0
 

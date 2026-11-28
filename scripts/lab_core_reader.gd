@@ -75,6 +75,11 @@ func _score() -> void:
 	var counted := marks.size()
 	end_try(q, {"bands": counted, "storms": storms, "spread": maxi(1, roundi((1.0 - clampf(q, 0.0, 1.0)) * bands.size() * .5))})
 
+## The lamp's hum, rising as it runs faster.
+func tone() -> Dictionary:
+	if not running: return {"hz": 110.0, "amp": 0.0, "noise": 0.0}
+	return {"hz": 110.0 + 260.0 * minf(speed, .5), "amp": .03 + .1 * clampf(speed / .3, 0.0, 1.0), "noise": .01}
+
 func summary(result: Dictionary) -> String:
 	if result.is_empty(): return ""
 	var cycles := float(result.bands) * .5

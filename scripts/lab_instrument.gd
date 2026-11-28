@@ -61,6 +61,7 @@ func end_try(quality: float, result: Dictionary) -> void:
 	if last_q > best_q:
 		best_q = last_q
 		best = result
+	MHAudio.sfx("ui_confirm" if last_q >= .55 else "suit_beep", -4.0)
 	tried.emit(last_q, result)
 	queue_redraw()
 
@@ -85,6 +86,11 @@ func step(_delta: float) -> void:
 func _paint() -> void:
 	pass
 
+## The instrument's running sound, for the station's synth
+## (scripts/lab_station_view.gd): {hz, amp, noise}. Silent unless overridden.
+func tone() -> Dictionary:
+	return {"hz": 120.0, "amp": 0.0, "noise": 0.0}
+
 ## One line under the result: what it means.
 func summary(_result: Dictionary) -> String:
 	return ""
@@ -103,7 +109,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, SIZE.y - 76, SIZE.x, 76), PANEL)
 	if running:
 		text(hint, Vector2(24, SIZE.y - 44), 17, TEXT)
-		if cracked: text("The block is cracked: expect a noisier read.", Vector2(24, SIZE.y - 18), 14, AMBER)
+		text(("The block is cracked: expect a noisier read.   " if cracked else "") + "Tab: skip this instrument   ·   Esc: step back", Vector2(24, SIZE.y - 18), 14, AMBER if cracked else MUTED)
 	else:
 		text("%s.  %s" % [certainty(last_q), summary(last)], Vector2(24, SIZE.y - 46), 17, GOOD if last_q >= .55 else AMBER)
 		text("R: try again   ·   Enter: keep the best read   ·   Esc: step back (keeps it)", Vector2(24, SIZE.y - 18), 15, MUTED)

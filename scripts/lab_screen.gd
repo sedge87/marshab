@@ -115,7 +115,7 @@ func _render() -> void:
 	_shown_jobs = str(MHSamples.jobs.keys()) + str(MHSamples.store.size())
 	for child in _list.get_children(): child.queue_free()
 	var waiting := MHSamples.waiting()
-	if waiting.filter(func(r): return int(r.id) == _selected).is_empty():
+	if waiting.filter(func(r): return int(r.id) == _selected).is_empty() and MHSamples.archive().filter(func(r): return int(r.id) == _selected).is_empty():
 		_selected = int(waiting[0].id) if not waiting.is_empty() else -1
 	_list.add_child(MHStyle.eyebrow("WAITING · %d" % waiting.size(), MHStyle.TEXT_MUTED, 12))
 	if waiting.is_empty():
@@ -141,8 +141,19 @@ func _render() -> void:
 		_list.add_child(MHStyle.eyebrow("ANALYSED · %d" % archive.size(), MHStyle.TEXT_MUTED, 12))
 		for record in archive.slice(maxi(0, archive.size() - 8)):
 			var names: Array = (record.findings as Array).map(func(id): return str(MHSamples.discovery(str(id)).get("label", id)))
-			var line := MHStyle.mono("%s · %s" % [MHSamples.sample_label(record).capitalize(), ", ".join(names) if not names.is_empty() else "nothing new"], 13, MHStyle.TEXT_SECONDARY)
-			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			# Analysed samples can be picked too: read again by hand for a sharper read.
+			var id := int(record.id)
+			var line := Button.new()
+			line.focus_mode = Control.FOCUS_NONE
+			line.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			line.clip_text = true
+			line.custom_minimum_size = Vector2(0, 34)
+			line.text = "  %s · %s" % [MHSamples.sample_label(record).capitalize(), ", ".join(names) if not names.is_empty() else "nothing new"]
+			var picked: bool = id == _selected
+			line.add_theme_stylebox_override("normal", MHStyle.box(MHStyle.tint(MHStyle.accent, .18) if picked else MHStyle.SURFACE_CONTROL, MHStyle.accent if picked else MHStyle.BORDER_SUBTLE, 6, 1, Vector4(10, 4, 10, 4)))
+			line.add_theme_stylebox_override("hover", MHStyle.box(MHStyle.SURFACE_CONTROL_HOVER, MHStyle.BORDER_STRONG, 6, 1, Vector4(10, 4, 10, 4)))
+			line.add_theme_font_size_override("font_size", 13)
+			line.pressed.connect(func() -> void: _selected = id; _render())
 			_list.add_child(line)
 	_render_detail()
 	_render_leads()
@@ -161,6 +172,21 @@ func _render_detail() -> void:
 		var note := MHStyle.body("A partial read: something's there that needs a %s. With one in this room it can go again." % " and a ".join(need), 15, MHStyle.TEXT_SECONDARY)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(note)
+	# Already analysed: what the instruments read, and reading it again by hand.
+	if bool(record.get("analysed", false)) and not MHSamples.is_partial(record):
+		var reads: Dictionary = record.get("reads", {})
+		for id in reads:
+			var r: Dictionary = reads[id]
+			var line := MHStyle.body("%s · %s" % [{"core": "Core reader", "micro": "Microscope", "spectrum": "Spectrometer", "oven": "Oven"}.get(id, id), MHSamples.LAB_READS.CORE.certainty(float(r.get("q", 0.0))).to_lower()], 15, MHStyle.TEXT_SECONDARY)
+			_detail.add_child(line)
+		var again := MHStyle.button("Read it again by hand (keeps whichever read is sharper)", "primary", "play", 48)
+		again.disabled = not MHSamples.hand.is_empty()
+		again.pressed.connect(func() -> void:
+			if MHSamples.start_hand(bench, _selected).is_empty():
+				MHAudio.sfx("ui_click")
+				_close())
+		_detail.add_child(again)
+		return
 	# A5: a new kind of find goes round the stations by hand the first time.
 	if MHSamples.needs_hands(record):
 		var why := MHStyle.body("A new kind of sample. Take it round the stations yourself this time: %s, then back here. After that the bench does it." % ", then ".join((MHSamples.KIND_STEPS.get(str(record.kind), []) as Array).map(func(s): return MHSamples.station_label(str(s)).to_lower())), 15, MHStyle.TEXT_SECONDARY)

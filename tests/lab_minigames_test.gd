@@ -112,6 +112,19 @@ func _initialize() -> void:
 	_check(words.contains("canyon"), "a storm band points to the canyon walls")
 	_check(not LAB_READS.pending_marks.is_empty(), "proven ice goes on the Map")
 	LAB_READS.pending_marks.clear()
+	# Read again by hand: a sharper read replaces the old one, a worse one doesn't.
+	_check(MHSamples.start_hand("b", int(record.id)).is_empty(), "an analysed sample can be read again by hand")
+	MHSamples.hand.done = ["rock_saw", "microscope_station", "spectrometer"]
+	MHSamples.keep_reads({"spectrum": {"q": .97, "ice": .91, "salty": false, "spread": .04, "shares": {"ice": .91, "dust": .09}}, "core": {"q": .3, "bands": 9, "spread": 4, "storms": 0}})
+	MHSamples.finish_hand(11.0)
+	_check(is_equal_approx(float(record.reads.spectrum.q), .97) and is_equal_approx(float(record.reads.core.q), .95), "the sharper read wins each time")
+	LAB_READS.pending_marks.clear()
+	# Each running instrument has a sound.
+	var hum: Control = await _game("oven", band)
+	hum.heating = true
+	for i in 20: hum.step(.05)
+	_check(float(hum.tone().amp) > .03, "the oven hums as it heats")
+	hum.queue_free()
 	# The bench on its own: rough reads, and the faint things missed.
 	var auto := band.duplicate(true)
 	MHSamples.store.append(auto)

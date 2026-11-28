@@ -126,8 +126,9 @@ shows the questions still open for each sample, for example "How pure? (spectrom
   - The spectrometer's purity read on ice says how many litres a sol an intake there would give, and puts "Ice, N% pure" on the Map as a find you know.
   - The oven's perchlorate means filtering the meltwater, or washing the soil.
   - A storm band from the core reader makes a lead for the layered sediments in the canyon walls.
-- **Not yet:**
-  - re-reading an already analysed sample by hand for a sharper read;
-  - placing the separate stations in the Pit base;
-  - sounds for each game.
+- **Added 29 Nov, later:**
+  - Analysed samples can be picked on the Lab screen and read again by hand; whichever read is sharper is kept. Tab skips an instrument.
+  - Each game has a running sound from a small synth at the station: the lamp's hum, the detector's tone following the wavelength, and the heater's hum with a gas hiss. There are also one-shots for marks, catches, misses, the polariser's clicks and the end of a try.
+  - The screen is drawn at 1.6× so its text stays crisp up close.
+- **Not yet:** placing the separate stations in the Pit base.
 - **Test:** `tests/lab_minigames_test.gd`. The look tools are `tools/lab_look.gd` (the four screens) and `tools/lab_station_look.gd` (sitting at the bench in the Pit base).

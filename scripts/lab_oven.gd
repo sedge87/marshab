@@ -52,6 +52,11 @@ func handle(event: InputEvent) -> bool:
 		return true
 	return false
 
+## The heater's hum rises with the ramp; gas coming off hisses.
+func tone() -> Dictionary:
+	if not running: return {"hz": 70.0, "amp": 0.0, "noise": 0.0}
+	return {"hz": 70.0 + rate * .6, "amp": .03 + .1 * rate / 140.0, "noise": clampf(signal_at(temperature) * .25, 0.0, .3)}
+
 func _capture() -> void:
 	# The peak you're on, if it's not been taken; smeared neighbours go as one.
 	var best_peak := {}
@@ -64,11 +69,11 @@ func _capture() -> void:
 	if best_peak.is_empty():
 		wrong += 1
 		_flash = "Nothing coming off here."
-		MHAudio.sfx("ui_back")
+		MHAudio.sfx("invalid")
 	else:
 		captured.append(str(best_peak.gas))
 		_flash = "Caught: %s" % LABELS.get(str(best_peak.gas), str(best_peak.gas))
-		MHAudio.sfx("ui_click")
+		MHAudio.sfx("ui_confirm", -6.0)
 		# A smeared neighbour is lost with it.
 		for peak in truth.get("peaks", []):
 			if captured.has(str(peak.gas)) or smeared.has(str(peak.gas)): continue

@@ -73,6 +73,7 @@ func handle(event: InputEvent) -> bool:
 		var b := (event as InputEventMouseButton).button_index
 		if b == MOUSE_BUTTON_WHEEL_UP or b == MOUSE_BUTTON_WHEEL_DOWN:
 			angle = fposmod(angle + (6.0 if b == MOUSE_BUTTON_WHEEL_UP else -6.0), 180.0)
+			MHAudio.sfx("rotate", -12.0, .08)   # the polariser's detent
 			queue_redraw()
 			return true
 	if event is InputEventKey and event.pressed and not event.echo:
