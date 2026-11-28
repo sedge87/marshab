@@ -174,3 +174,42 @@ It also has to beat the 28 Nov baseline (over an hour of walking to 5–10 minut
 - **Bowl, ledge floor and rubble slope:** the first real use of the B5 sculpt layer (`data/region_sculpt.landdelta`).
 - **East overhang, the ledge's roof and the tube mouth:** these can't be heightmap. They're mesh pieces over sunk terrain, the way `caves.gd` already handles caves.
 - **The 35° slope:** check `player.gd`'s climb stride and floor angle so you can scramble it. GAR-Y's own steep limit (§1) is set below it.
+
+## 6. Rescue (decided 28 Nov)
+
+**One rule for being down.**
+- Running out of suit air or collapsing at zero health both put you **down**, and both call GAR-Y.
+- This replaces `body.gd`'s "wake 4 h later where you fell", which ignored the air you'd need.
+
+**Can he reach you? He checks before he comes.**
+- His own planner (§1) works out a route from him to you and from you to the nearest safe place:
+  - **dragging a rescue sled:** ground up to about 12°;
+  - **steeper ground:** only by a **rescue-rated** route (two anchors, §4);
+  - he must be **in link**, or able to come back into it (§1), and **not mid-job**;
+  - his rescue share of the work reserve (§3) is always there for this.
+- **If he can reach you:** a short cutscene (he finds you, clips on the sled, drags you to the safe place). Game time passes by the real route length, and you wake in the safe place.
+- **If he can't:** the game **reloads the latest save**.
+
+**Saving.**
+- The 10-minute autosave timer stays, along with manual saves.
+- **New: a Settings toggle, "Autosave at safe places"** (user, 28 Nov). It saves when you come into safety: cycling in through an airlock, entering the lander or a sealed rover cab, and sleeping. **Off by default; to confirm in playtest.**
+- **Fix:** today the timer only runs once the base has been saved by hand (`mars_world.gd:432`). A new game now makes its first save at landing, so a failed rescue always has something to reload.
+
+**What a rescue costs** (user: equipment is never lost).
+- **Time:** hours pass, by route length.
+- **What you picked up on the trip stays where you fell,** marked on the map to go back for: samples, cores, ore and salvage.
+- **Equipment comes home with you:** tools, the line kit, the logger.
+- **No suit seal leak.** It was a chore, not a lesson, so `gar_y_rescue.gd`'s leak goes.
+
+**Knowing in advance: a GAR-Y mark on the wrist.**
+- A small GAR-Y mark beside the air ring on your wrist (`wrist_pad.gd`, the visual from `docs/wrist-screen-visual`):
+  - **lit:** he could reach you right now;
+  - **dim:** he couldn't, because he's out of link, away on a job, or you're past a rope that isn't rescue-rated.
+- Glance at it before a risky step. A failed rescue is always fair: you could have known.
+
+**Code touched:**
+- `suit.gd: pass_out`;
+- `body.gd`'s collapse;
+- `gar_y_rescue.gd` (keep the cutscene, add the reach check, change the costs);
+- `saves.gd` / `mars_world.gd` autosave;
+- `wrist_pad.gd`.
