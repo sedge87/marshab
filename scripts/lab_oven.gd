@@ -9,8 +9,8 @@ extends "res://scripts/lab_instrument.gd"
 ## - Bake: the oven runs on its own while a mass spectrometer watches three
 ##   gases: mass 18 (water), 32 (oxygen), 44 (carbon dioxide).
 ## - Read: run the cursor along the temperature and label each hump by its
-##   trace and temperature: ice water near 0 °C, water from clay and salts
-##   near 300 °C, oxygen from perchlorate 400–600 °C, CO2 from carbonate
+##   trace and temperature: ice water below 150 °C, water from clay and salts
+##   at 250–400 °C, oxygen from perchlorate 400–600 °C, CO2 from carbonate
 ##   700 °C and up, and a little CO2 with the oxygen: an organic burned by
 ##   the perchlorate (as SAM found).
 
@@ -227,11 +227,11 @@ func _paint() -> void:
 		text("Enter: start the bake", Vector2(x, 380), 16, CYAN)
 		return
 	text("OVEN  %d °C" % roundi(temperature) if phase == "bake" else "WHAT MADE IT", Vector2(x, 110), 18, TEXT)
-	var card := [["18", "near 0 °C", "1 water ice"], ["18", "~300 °C", "2 clay/salt water"], ["32", "400–600 °C", "3 perchlorate"], ["44", "700 °C +", "4 carbonate"], ["44", "with the 32", "5 burnt organic"]]
+	# Plain ranges, each on two lines (29 Nov playtest: "~300 °C" read as minus 300).
+	var card := [["18", "1  Water ice", "water trace, below 150 °C"], ["18", "2  Water from clay or salts", "water trace, 250–400 °C"], ["32", "3  Perchlorate", "oxygen trace, 400–600 °C"], ["44", "4  Carbonate", "CO2 trace, above 700 °C"], ["44", "5  Burnt organic", "CO2 trace, at the same heat as oxygen"]]
 	for k in card.size():
-		var y := 145.0 + k * 34.0
-		text(str(card[k][0]), Vector2(x, y), 15, colours[0 if card[k][0] == "18" else (1 if card[k][0] == "32" else 2)])
-		text(str(card[k][1]), Vector2(x + 30, y), 15, MUTED)
-		text(str(card[k][2]), Vector2(x + 135, y), 15, GOOD if labels.has(ORDER[k]) else TEXT)
-	text("Ramp: %s" % RAMPS[ramp].name, Vector2(x, 340), 15, MUTED)
-	text("Labelled: %d" % labels.size(), Vector2(x, 365), 15, TEXT)
+		var y := 145.0 + k * 46.0
+		text(str(card[k][1]), Vector2(x, y), 16, GOOD if labels.has(ORDER[k]) else TEXT)
+		text(str(card[k][2]), Vector2(x + 24, y + 19), 13, colours[0 if card[k][0] == "18" else (1 if card[k][0] == "32" else 2)])
+	text("Ramp: %s" % RAMPS[ramp].name, Vector2(x, 395), 15, MUTED)
+	text("Labelled: %d" % labels.size(), Vector2(x, 420), 15, TEXT)

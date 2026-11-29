@@ -29,6 +29,9 @@ var wobble := 0.0            # off the line, averaged over the cut
 var _wobble_n := 0
 var saw_cracks: Array = []   # where the blade wandered too far
 var _over := false
+var kerf: Array = []         # the cut so far: Vector2(along 0–1, off -1..1)
+var spin := 0.0              # the blade's turn, radians
+var bits: Array = []         # spray and grit off the blade: {p, v, life}
 # The count.
 var cursor := 0.0
 var marks: Array = []
@@ -56,6 +59,9 @@ func _begin() -> void:
 	_wobble_n = 0
 	saw_cracks = []
 	_over = false
+	kerf = [Vector2.ZERO]
+	spin = 0.0
+	bits = []
 	cursor = 0.0
 	marks = []
 	hint = "Hold D to saw · W/S or mouse: keep on the line"
@@ -112,6 +118,8 @@ func step(delta: float) -> void:
 func _saw(delta: float, moved: Vector2) -> void:
 	var pushing := Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
 	push = lerpf(push, (1.6 if Input.is_key_pressed(KEY_SHIFT) else 1.0) if pushing else 0.0, clampf(delta * 5.0, 0.0, 1.0))
+	spin += delta * (6.0 + 40.0 * push)   # it runs on, slower, while you ease off
+	_spray(delta)
 	if push < .02: return
 	blade = minf(blade + delta * .09 * push, 1.0)
 	# The blade drifts, a random walk that grows the faster you push.
@@ -122,6 +130,7 @@ func _saw(delta: float, moved: Vector2) -> void:
 	off = clampf(off + drift * delta * .9 * push + steer, -1.0, 1.0)
 	wobble += absf(off)
 	_wobble_n += 1
+	if kerf.is_empty() or blade - (kerf[kerf.size() - 1] as Vector2).x > .003: kerf.append(Vector2(blade, off))
 	var over := absf(off) > CRACK_AT
 	if over and not _over:
 		saw_cracks.append(blade)
@@ -133,6 +142,22 @@ func _saw(delta: float, moved: Vector2) -> void:
 		hint = "A/D or mouse: move the marker · Space: mark a dark band (again to take it off) · Enter: done"
 		MHAudio.sfx("ui_confirm", -6.0)
 		note("Cut. Now count the bands on the face", true)
+
+## The wet saw's coolant spray and rock grit, flung back off the blade where
+## it bites (29 Nov playtest: make it look like a real cut).
+func _spray(delta: float) -> void:
+	var length := RIGHT - LEFT
+	var half := (BOTTOM - TOP) * .5
+	var at := Vector2(LEFT + blade * length, TOP + half + off * half)
+	if push > .05:
+		for i in int(ceil(push * 3.0)):
+			var a := randf_range(PI * .95, PI * 1.35)   # back and up, off the leading teeth
+			bits.append({"p": at + Vector2(-4, -26), "v": Vector2.from_angle(a) * randf_range(120.0, 320.0) * push, "life": randf_range(.3, .7), "grit": randf() < .4})
+	for b in bits:
+		b.v += Vector2(0, 520.0) * delta
+		b.p += b.v * delta
+		b.life -= delta
+	bits = bits.filter(func(b): return float(b.life) > 0.0)
 
 ## How steady the cut was, 0–1.
 func steadiness() -> float:
@@ -186,22 +211,55 @@ func _paint() -> void:
 	var mid := TOP + half
 	if phase == "saw" and running:
 		text("Saw along the dashed line. Hold D to push; W/S or the mouse to steer.", Vector2(LEFT, 110), 16, MUTED)
-		# The core from the side, cut so far behind the blade.
-		draw_rect(Rect2(LEFT, TOP, length, BOTTOM - TOP), Color("#5d5148") if str(record.get("kind", "")) != "ice_core" else Color("#a9bcc4"))
-		draw_rect(Rect2(LEFT, mid - 2, blade * length, 4), Color("#1a1512"))
+		# The core from the side: a cylinder clamped at both ends, its layers
+		# faint through the rind; the kerf the blade has really cut behind it.
+		var ice := str(record.get("kind", "")) == "ice_core"
+		var body := Color("#a9bcc4") if ice else Color("#5d5148")
+		draw_rect(Rect2(LEFT, TOP, length, BOTTOM - TOP), body)
+		draw_rect(Rect2(LEFT, TOP, length, 12), body.lightened(.18))
+		draw_rect(Rect2(LEFT, BOTTOM - 16, length, 16), body.darkened(.22))
+		for band in truth.get("bands", []):
+			var w := maxf(2.0, float(band.w) * length)
+			draw_rect(Rect2(LEFT + float(band.x) * length - w * .5, TOP + 12, w, BOTTOM - TOP - 28), Color(body.darkened(.35), .18 + .2 * float(band.dark)))
+		draw_rect(Rect2(LEFT - 8, TOP, 8, BOTTOM - TOP), body.darkened(.3))   # the end, sawn square
+		for cx in [LEFT - 34.0, RIGHT + 2.0]:   # the clamps
+			draw_rect(Rect2(cx, TOP - 22, 32, BOTTOM - TOP + 44), Color("#3a464c"))
+			draw_rect(Rect2(cx + 6, TOP - 34, 20, 12), Color("#56636a"))
+			draw_rect(Rect2(cx + 6, BOTTOM + 22, 20, 12), Color("#56636a"))
 		var dash := LEFT
 		while dash < RIGHT:
-			draw_line(Vector2(dash, mid), Vector2(minf(dash + 14.0, RIGHT), mid), CYAN, 2.0)
+			draw_line(Vector2(dash, mid), Vector2(minf(dash + 14.0, RIGHT), mid), Color(CYAN, .7), 2.0)
 			dash += 26.0
+		var cut := PackedVector2Array()
+		for k in kerf: cut.append(Vector2(LEFT + (k as Vector2).x * length, mid + (k as Vector2).y * half))
+		cut.append(Vector2(LEFT + blade * length, mid + off * half))
+		if cut.size() > 1:
+			draw_polyline(cut, Color("#120e0c"), 5.0)
+			var lip := PackedVector2Array()
+			for p in cut: lip.append(p + Vector2(0, 3.5))
+			draw_polyline(lip, body.lightened(.35), 1.2)   # the fresh face catching the light
 		for c in saw_cracks:
-			var cx := LEFT + float(c) * length
-			draw_line(Vector2(cx - 8, TOP), Vector2(cx + 8, BOTTOM), Color(.05, .05, .06, .95), 2.5)
-		# The blade: a disc on the line, off it by `off`.
-		var bx := LEFT + blade * length
-		var by := mid + off * half
-		draw_circle(Vector2(bx, by), 30.0, Color("#9aa7ad"))
-		draw_arc(Vector2(bx, by), 30.0, 0.0, TAU, 32, Color("#56636a"), 3.0)
-		draw_circle(Vector2(bx, by), 6.0, Color("#2b3337"))
+			var cx2 := LEFT + float(c) * length
+			draw_polyline(PackedVector2Array([Vector2(cx2 - 2, TOP), Vector2(cx2 + 5, TOP + 30), Vector2(cx2 - 3, mid), Vector2(cx2 + 6, BOTTOM - 25), Vector2(cx2, BOTTOM)]), Color(.05, .05, .06, .95), 2.5)
+		# The blade: a toothed disc, spinning, half under its guard; it
+		# shivers when you push hard.
+		var shake := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 1.4 * push
+		var centre := Vector2(LEFT + blade * length, mid + off * half) + shake
+		var teeth := PackedVector2Array()
+		for t in 48:
+			var a := spin + TAU * t / 48.0
+			teeth.append(centre + Vector2.from_angle(a) * (44.0 if t % 2 == 0 else 39.0))
+		draw_colored_polygon(teeth, Color("#b8c3c8"))
+		draw_circle(centre, 34.0, Color("#9aa7ad"))
+		for s2 in 3:   # slots in the disc, to show it turning
+			var a2 := spin + TAU * s2 / 3.0
+			draw_line(centre + Vector2.from_angle(a2) * 12.0, centre + Vector2.from_angle(a2) * 28.0, Color("#6c787e"), 4.0)
+		draw_circle(centre, 8.0, Color("#2b3337"))
+		draw_arc(centre, 50.0, PI * 1.05, PI * 1.95, 24, Color("#d7a84a"), 9.0)   # the guard
+		for b in bits:
+			var colour := body.darkened(.2) if bool(b.grit) else Color(.75, .88, .95, .8)
+			colour.a *= clampf(float(b.life) * 2.0, 0.0, 1.0)
+			draw_circle(b.p, 2.2 if bool(b.grit) else 1.6, colour)
 		# The safe band round the line.
 		draw_line(Vector2(LEFT, mid - CRACK_AT * half), Vector2(RIGHT, mid - CRACK_AT * half), Color(AMBER, .35), 1.0)
 		draw_line(Vector2(LEFT, mid + CRACK_AT * half), Vector2(RIGHT, mid + CRACK_AT * half), Color(AMBER, .35), 1.0)
