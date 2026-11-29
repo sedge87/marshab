@@ -2518,7 +2518,7 @@ def save_heights(h):
 DUST, BEDROCK, SAND, FROST, CLAY, GRAVEL, STRATA, TALUS, ICE, LAVA, PALE_SAND = range(11)
 # Each area's own ground (docs/terrain/region-identity.md): the colour map can only tint the orange textures
 # above, so these five give the areas real colour. The control map swaps them in by area (write_control).
-BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST = range(11, 17)
+BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST, SPHERULE_LAG = range(11, 18)
 AREA_GROUND = {"basalt_sand": BASALT, "pale_layered": CREAM, "haematite": RED_SPHERULE, "sulfur": SULFUR_CRUST, "gypsum": GYPSUM_FLOOR}
 # Only these base grounds are replaced inside an area: cliffs, ice, frost, lava and rubble keep their own look.
 AREA_REPLACES = (DUST, SAND, PALE_SAND, CLAY, STRATA, GRAVEL)
@@ -2547,13 +2547,15 @@ MATERIALS = [
     # Pale layered sediment: cream, banded, finely cracked (the yardang fields).
     ("cream", (226, 208, 176), (196, 176, 146), 0.86, {"strata": (11, 0.14), "cracks": (70, 0.008, 0.2)}, (226, 208, 176)),
     # Rust-red soil strewn with small grey haematite spherules.
-    ("red_spherule", (150, 76, 58), (112, 56, 46), 0.9, {"pebbles": (2600, 1, 3), "pebble_colour": (92, 90, 98)}, (150, 76, 58)),
+    ("red_spherule", (150, 76, 58), (112, 56, 46), 0.9, {"pebbles": (1800, 2, 4), "pebble_colour": (84, 82, 92)}, (150, 76, 58)),
     # Yellow sulfur and salt crust, broken into plates.
     ("sulfur_crust", (184, 158, 104), (146, 120, 80), 0.78, {"cracks": (55, 0.011, 0.34), "crack_colour": (96, 78, 52)}, (184, 158, 104)),
     # White gypsum: bright, cracked, laced with darker veins.
     ("gypsum_floor", (236, 232, 222), (204, 198, 186), 0.7, {"cracks": (80, 0.009, 0.28), "crack_colour": (120, 104, 92)}, (236, 232, 222)),
     # The black sands under a thin pale-brown dust film: dust devils scribble dark tracks through it (sand_tracks).
     ("basalt_dust", (72, 60, 56), (48, 40, 40), 0.92, {"ripples": (15, 0.14), "pebbles": (300, 1, 3)}, (72, 60, 56)),
+    # A spherule lag: where the wind has blown the red soil away, a blue-grey floor packed with haematite spherules.
+    ("spherule_lag", (96, 76, 70), (66, 52, 50), 0.88, {"pebbles": (3800, 2, 4), "pebble_colour": (44, 42, 48), "cracks": (160, 0.006, 0.2), "crack_colour": (60, 44, 40)}, (96, 76, 70)),
 ]
 
 
@@ -2769,6 +2771,10 @@ def write_control(h, masks):
             w = area_weight(area, gx_, gz_, masks["large"]) * area.get("strength", 1.0)
             inside = (w + dither * 2.0 + 0.1 * masks["medium"] > 0.5) & np.isin(base, AREA_REPLACES + AREA_REPLACES_EXTRA.get(area.get("palette", ""), ()))   # a ragged, patchy edge
             base[inside] = ground
+        # The haematite hills: fields of grey spherule lag where the red soil has blown thin, on gentle ground.
+        lag = smoothstep(0.5, 1.0, spectral_noise(2.4, SEED + 270, k_low=0.01, k_high=0.04) + 0.15 * masks["large"])
+        ragged = 0.35 * masks["noise"] + 0.2 * masks["medium"]   # a ragged edge, fading into the soil in streaks
+        base[(base == RED_SPHERULE) & (lag + ragged > 0.55) & (slope < 0.5)] = SPHERULE_LAG
         sand_tracks = make_sand_tracks()   # a dust film over the black sands, stripped dark along the dust devils' tracks
         film = (base == BASALT) & (sand_tracks < 0.3) & (masks["medium"] > -0.15 + dither)
         base[film] = BASALT_DUST

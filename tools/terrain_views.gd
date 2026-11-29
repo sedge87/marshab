@@ -91,6 +91,8 @@ const VIEWS := {
 	"audit_sulfur_b": [2250.0, 300.0, 180.0, 0.0, 1.7],
 	"audit_gypsum_a": [2500.0, 2050.0, 0.0, 0.0, 1.7],
 	"audit_gypsum_b": [2500.0, 2050.0, 180.0, 0.0, 1.7],
+	"haematite_ground": [-2150.0, 1950.0, 90.0, -35.0, 1.7],
+	"haematite_far": [-2100.0, 1800.0, 200.0, 2.0, 4.0],
 	"audit_black_sands_air": [-650.0, -1640.0, 0.0, -88.0, 350.0],   # straight down, for the dust devil tracks
 }
 
