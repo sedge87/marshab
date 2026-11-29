@@ -83,6 +83,12 @@ func _input(event: InputEvent) -> void:
 	var game: Control = games[index]
 	if event.is_action_pressed("ui_cancel"):
 		_leave()
+	elif bool(game.get("briefing")) and event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		game.start_from_briefing()
+	elif bool(game.get("briefing")) and event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		game.start_from_briefing()
+	elif bool(game.get("briefing")) and not (event is InputEventKey and (event as InputEventKey).keycode == KEY_TAB):
+		return
 	elif event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_R and not game.running:
 		game.start_try()
 	elif event is InputEventKey and event.pressed and not event.echo and ((event as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER]) and not game.running:

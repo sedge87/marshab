@@ -30,6 +30,12 @@ var _last_bin := -1
 func _init() -> void:
 	kind = "spectrum"
 	title = "Spectrometer · reflectance"
+	goal = "What the sample is mostly made of (water ice, salty ice, clay, frost, basalt or dust), from how it reflects light. Each has its own dips in the curve."
+	how = ["Sweep: hold D (or move the mouse) to run the detector across the whole graph. Slow is clean; go back over a noisy stretch to smooth it. Aim for Swept over 85%.",
+		"Fit: pick a reference with 1–6, then hold W/S (or roll the wheel) to add or take away how much of it is in your mix.",
+		"Mix references until your blue line lies on the orange measured line. Match % shows how close you are.",
+		"Press Enter to keep your fit."]
+	good = "The whole range swept and a match over 75%: the read then names what's in the sample and how much."
 	hint = "Move the mouse (or D/A) to sweep · 1–6 pick a reference · wheel or W/S: how much · Enter: keep the fit"
 
 func _begin() -> void:

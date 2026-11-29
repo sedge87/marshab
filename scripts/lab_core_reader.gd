@@ -22,6 +22,13 @@ var _moved := 0.0
 func _init() -> void:
 	kind = "core"
 	title = "Core reader · light table"
+	goal = "How many climate cycles this ice or rock laid down. Every dark band is a dusty season; each pair of them is one cycle, and a thick band is a big dust storm."
+	how = ["Hold D (or move the mouse right) to run the lamp along the block, slowly. Only the patch under the lamp is lit.",
+		"Watch for dark stripes crossing the blue line. Faint ones only show while the lamp is moving slowly (the pace says \"steady\").",
+		"Press Space (or click) as each dark stripe sits on the blue line.",
+		"Thin black slanting lines are cracks, not bands: leave them.",
+		"The try ends when the lamp reaches the right-hand end."]
+	good = "Most of the bands marked, few marks on nothing. Afterwards, ticks under the block show where the bands really were."
 	hint = "Hold D to run the lamp slowly along the block (or move the mouse). Press Space when the blue line is on a dark stripe. Thin black slanted lines are cracks: skip them."
 
 func _begin() -> void:
@@ -35,8 +42,12 @@ func handle(event: InputEvent) -> bool:
 		_moved += (event as InputEventMouseMotion).relative.x / 3600.0
 		return true
 	if (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_SPACE) or (event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
+		var on_band := false
+		for band in truth.get("bands", []):
+			if absf(float(band.x) - lamp) < MATCH + float(band.w) * .5: on_band = true
 		marks.append(lamp)
 		MHAudio.sfx("ui_click")
+		note("On a band" if on_band else "No band there", on_band)
 		queue_redraw()
 		return true
 	return false
@@ -76,7 +87,7 @@ func _score() -> void:
 		if bool(bands[hit].storm): storms += 1
 	var q := float(hits) / maxf(1.0, bands.size()) - .12 * wrong
 	var counted := marks.size()
-	end_try(q, {"bands": counted, "storms": storms, "spread": maxi(1, roundi((1.0 - clampf(q, 0.0, 1.0)) * bands.size() * .5))})
+	end_try(q, {"hits": hits, "of": bands.size(), "wrong": wrong, "bands": counted, "storms": storms, "spread": maxi(1, roundi((1.0 - clampf(q, 0.0, 1.0)) * bands.size() * .5))})
 
 ## The lamp's hum, rising as it runs faster.
 func tone() -> Dictionary:
@@ -86,7 +97,7 @@ func tone() -> Dictionary:
 func summary(result: Dictionary) -> String:
 	if result.is_empty(): return ""
 	var cycles := float(result.bands) * .5
-	var line := "%d bands (give or take %d): about %d climate cycles." % [int(result.bands), int(result.spread), roundi(cycles)]
+	var line := "You caught %d of %d bands%s. Read: about %d climate cycles (give or take %d bands)." % [int(result.get("hits", 0)), int(result.get("of", 0)), (", %d mark%s on nothing" % [int(result.wrong), "" if int(result.wrong) == 1 else "s"]) if int(result.get("wrong", 0)) > 0 else "", roundi(cycles), int(result.spread)]
 	if int(result.storms) > 0: line += " A thick storm band."
 	return line
 

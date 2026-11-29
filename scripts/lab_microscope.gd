@@ -25,6 +25,12 @@ var named: Array = []        # [{grain, said}]
 func _init() -> void:
 	kind = "micro"
 	title = "Microscope · thin section"
+	goal = "What the rock is made of, grain by grain, and so where it came from (a lava flow, ash, or something laid down in water)."
+	how = ["Hold W or S to focus until the grains are sharp.",
+		"Turn the polariser with the mouse wheel (or hold Q/E) and watch the ringed grain as the light turns.",
+		"Name it with a number key: 1 olivine (bright colours that change as you turn), 2 plagioclase (stripes that swap light and dark), 3 pyroxene (dull browns and greens, dark at some angles), 4 volcanic glass (black at every angle), 5 clay (a dull haze that never changes).",
+		"Three grains a try; the ring moves on after each."]
+	good = "All three grains named right: the read then says plainly what the rock is."
 	hint = "W/S: focus · mouse wheel (or Q/E): turn the polariser · 1–5: name the ringed grain"
 
 func _begin() -> void:
@@ -79,8 +85,12 @@ func handle(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
 		if key >= KEY_1 and key <= KEY_5:
-			named.append({"grain": targets[named.size()], "said": MINERALS[key - KEY_1]})
+			var grain: int = targets[named.size()]
+			named.append({"grain": grain, "said": MINERALS[key - KEY_1]})
 			MHAudio.sfx("ui_click")
+			var truly := str(grains[grain].mineral)
+			if MINERALS[key - KEY_1] == truly: note("Right: %s" % truly, true)
+			else: note("Not %s: that was %s" % [MINERALS[key - KEY_1], truly], false)
 			if named.size() >= targets.size(): _score()
 			queue_redraw()
 			return true

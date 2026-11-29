@@ -24,6 +24,13 @@ var heating := false             # held from outside (tests); Space otherwise
 func _init() -> void:
 	kind = "oven"
 	title = "Bake-out oven · evolved gas"
+	goal = "What gases are locked in the sample: water ice, water held in clay and salts, oxygen from perchlorate salts, carbon dioxide from carbonates. Each comes off at its own temperature."
+	how = ["Hold Space to turn the heat up; let go and the temperature keeps climbing slowly.",
+		"Watch the trace: a gas coming off makes a hump (and a hiss).",
+		"Press C (or click) at the top of each hump to catch that gas.",
+		"Ease off near a hump: heat too fast and two gases smear into one and you lose one.",
+		"The try ends at the top of the scale."]
+	good = "Every hump caught once, none smeared, no catches on flat trace."
 	hint = "Hold Space to heat (let go to hold) · C (or click) as each gas comes off · slow near a peak"
 
 func _begin() -> void:
@@ -80,6 +87,7 @@ func _capture() -> void:
 			if absf(float(peak.t) - float(best_peak.t)) < _width(best_peak) * 1.1:
 				smeared.append(str(peak.gas))
 				_flash += " (smeared: something else came off with it)"
+	note(_flash, not best_peak.is_empty())
 	queue_redraw()
 
 func step(delta: float) -> void:
