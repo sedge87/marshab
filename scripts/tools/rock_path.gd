@@ -118,13 +118,17 @@ func regenerate() -> void:
 		draw.multimesh = mm
 		draw.material_override = material
 		draw.visibility_range_end = 450.0
+		draw.add_to_group(OriginalMarsEnvironment.SITE_ROCKS)
 		holder.add_child(draw)
+	# Off ground already built on (29 Nov playtest: rocks through the floor).
+	if is_inside_tree(): OriginalMarsEnvironment.trim_rock_nodes(get_tree().get_nodes_in_group(OriginalMarsEnvironment.SITE_ROCKS), OriginalMarsEnvironment._cleared)
 
 func _add_solid(holder: Node3D, model: String, xform: Transform3D, material: Material) -> void:
 	var mesh := _mesh(model)
 	if mesh == null: return
 	var body := StaticBody3D.new()
 	body.name = model
+	body.add_to_group(OriginalMarsEnvironment.SITE_ROCKS)
 	holder.add_child(body)
 	body.global_transform = xform
 	var draw := MeshInstance3D.new()

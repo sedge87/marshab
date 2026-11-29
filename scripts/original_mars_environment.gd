@@ -630,6 +630,38 @@ func _scatter_region_rocks(terrain: Terrain3D, area: Rect2) -> void:
 static var _rocks := {}
 ## The ground built over (site metres), kept for rocks not yet laid.
 static var _cleared: Array = []
+## Rocks drawn outside the region scatter (base boulders, pebbles, rock
+## paths): their MultiMeshes and solid rocks join this group so building
+## can take them away too.
+const SITE_ROCKS := "mh_site_rocks"
+
+## Takes the rocks in `nodes` off the ground in `rects` (site metres): a
+## MultiMesh's rocks there shrink to nothing, a solid rock is removed.
+static func trim_rock_nodes(nodes: Array, rects: Array) -> void:
+	if rects.is_empty(): return
+	var under := func(p: Vector3, radius: float) -> bool:
+		return rects.any(func(r): return (r as Rect2).grow(radius).has_point(Vector2(p.x, p.z)))
+	for node in nodes:
+		if not is_instance_valid(node) or not (node as Node).is_inside_tree() or (node as Node).is_queued_for_deletion(): continue
+		if node is MultiMeshInstance3D:
+			var mm: MultiMesh = (node as MultiMeshInstance3D).multimesh
+			if mm == null or mm.mesh == null: continue
+			var box := mm.mesh.get_aabb()
+			var reach := maxf(box.size.x, box.size.z) * .5
+			var at: Transform3D = (node as Node3D).global_transform
+			for k in mm.instance_count:
+				var local := mm.get_instance_transform(k)
+				var t := at * local
+				var scale := t.basis.get_scale().x
+				if scale < .001: continue
+				if under.call(t.origin, reach * scale): mm.set_instance_transform(k, Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), local.origin))
+		elif node is Node3D:
+			var body := node as Node3D
+			var radius := .5
+			for child in body.get_children():
+				if child is CollisionShape3D and (child as CollisionShape3D).shape is SphereShape3D:
+					radius = ((child as CollisionShape3D).shape as SphereShape3D).radius
+			if under.call(body.global_position, radius * body.global_transform.basis.get_scale().x): body.queue_free()
 
 static func _rock_cleared(x: float, z: float, radius: float) -> bool:
 	for r in _cleared:
@@ -643,6 +675,9 @@ static func clear_rocks_under(rects: Array) -> void:
 	var fresh: Array = rects.filter(func(r): return not _cleared.any(func(c): return (c as Rect2).encloses(r as Rect2)))
 	if fresh.is_empty(): return
 	_cleared.append_array(fresh)
+	# The site's other rocks: the base's boulders, pebbles and rock paths.
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null: trim_rock_nodes(tree.get_nodes_in_group(SITE_ROCKS), fresh)
 	if _rocks.is_empty() or not is_instance_valid(_rocks.terrain): return
 	var terrain: Terrain3D = _rocks.terrain
 	var by_mesh: Array = _rocks.by_mesh
@@ -772,8 +807,10 @@ func _build_decor() -> void:
 		instance.multimesh = multimesh
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		instance.material_override = _rock_material()
+		instance.add_to_group(SITE_ROCKS)
 		_site_root.add_child(instance)
 		_add_decor_colliders(mesh, transforms)
+	trim_rock_nodes(get_tree().get_nodes_in_group(SITE_ROCKS) if is_inside_tree() else [], _cleared)
 
 ## Boulders in the site's own ground colour, darker, with dust on top.
 ## Thousands of small stones (one batched draw, no collision or shadows).
@@ -797,7 +834,9 @@ func _build_pebbles() -> void:
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.visibility_range_end = 70.0
 	instance.material_override = _rock_material()
+	instance.add_to_group(SITE_ROCKS)
 	_site_root.add_child(instance)
+	trim_rock_nodes([instance], _cleared)
 
 ## The rocks' material: MHPalette's "ground_rock" role (shaders/ground_rock.gdshader),
 ## so the scattered rocks, the rock paths and any model's "ground_rock" material match.
@@ -835,6 +874,7 @@ func _add_decor_colliders(mesh: Mesh, transforms: Array) -> void:
 	for transform in transforms:
 		var body := StaticBody3D.new()
 		body.name = "DecorCollider"
+		body.add_to_group(SITE_ROCKS)
 		body.collision_layer = 1
 		body.collision_mask = 0
 		var collision := CollisionShape3D.new()
