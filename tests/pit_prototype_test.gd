@@ -49,14 +49,14 @@ func _initialize() -> void:
 
 	# ---------- the pit ----------
 	_check(pit.rim_y - pit.floor_y > 9.0, "the pit is about 12 m deep (%.1f)" % (pit.rim_y - pit.floor_y))
-	_check(pit.zone_at(c) == "floor" and pit.rock_at(at.call(Vector2(20, -19.6), Vector2(-15.5, 0))) == "solid" and pit.rock_at(at.call(Vector2(33, -18.4), Vector2(15.5, 0))) == "loose", "floor; the anchor lip rings, the overhang thuds")
+	_check(pit.zone_at(c) == "floor" and pit.rock_at(at.call(Vector2(20, -19.6), Vector2(-15.5, 0))) == "solid" and pit.rock_at(at.call(Vector2(33, -18.4), Vector2(15.5, 0))) == "loose", "floor; the anchor lip rings, the east rim thuds")
 	if full:
 		_check(pit.zone_at(at.call(Vector2(17.6, 6.45), Vector2.ZERO)) == "ramp" and pit.zone_at(at.call(Vector2(40.72, -2.65), Vector2.ZERO)) == "ramp" and pit.has_ramp, "a ramp you can walk (and he can drive) down (%s, %s)" % [pit.zone_at(at.call(Vector2(17.6, 6.45), Vector2.ZERO)), pit.zone_at(at.call(Vector2(40.72, -2.65), Vector2.ZERO))])
-		_check(pit.zone_at(at.call(Vector2(33, -16.6), Vector2.ZERO), pit.rim_y) == "overhang", "the crust over the scarp's east end")
+		_check(pit.zone_at(at.call(Vector2(33, -16.6), Vector2.ZERO), pit.rim_y) != "overhang" and pit._slab == null, "no crumbling lip: the edge holds (29 Nov)")
 		_check(pit.get_node_or_null("PitModel") != null, "the pit model is in")
 	else:
 		_check(pit.zone_at(c + Vector2(-3, 8)) == "ledge" and pit.zone_at(c + Vector2(0, -14)) == "slope", "the ledge to the south, the rubble slope to the north")
-	_check(pit.tube_mouth() != Vector3.INF and pit._slab != null, "the tube's mouth and the east overhang")
+	_check(pit.tube_mouth() != Vector3.INF and (pit._slab != null) == pit.CRUMBLING_LIP, "the tube's mouth, and the east overhang only if the crumbling lip is on")
 	_check(not is_inf(pit.sky_centre.x) and pit.sky_depth() > 5.0, "the small skylight along the tube is cut (%.1f m deep)" % pit.sky_depth())
 	_check(c.distance_to(pit.sky_centre) > 150.0 and pit.rock_at(pit.sky_centre + Vector2(pit.sky_radius.x * 1.2, 0)) == "solid", "it's well off from the pit, and its lip rings")
 	var sky_anchor := _ground(pit.sky_centre + Vector2(pit.sky_radius.x * 1.25, 0))

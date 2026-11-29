@@ -20,6 +20,9 @@ const PIT_WALLS := preload("res://scripts/pit_walls.gd")
 const REGION_CENTRE := Vector2(-1050.0, 1340.0)
 const SECTOR := .9            # radians either side of due east (and west) for the lips
 const OVERHANG_IN := .80      # the slab reaches in to here (of the pit's radius)
+# 29 Nov playtest: the crumbling lip is out; the edge holds. Set true to bring
+# back the crust over the east end that warns and gives way.
+const CRUMBLING_LIP := false
 const WARN_E := 1.22          # within this you feel it going
 const BREAK_E := .94          # on the slab this far in, it goes
 const BAND := Vector2(.6, 2.0)    # the ice band: metres above the pit floor, on the south wall (28 Nov playtest: over the ledge it was out of reach)
@@ -127,7 +130,7 @@ func _ready() -> void:
 	if is_inf(centre.x): return
 	if model_mode:
 		_build_model()
-		if not broken: _build_slab()
+		if not broken and CRUMBLING_LIP: _build_slab()
 		_build_band()
 		if not is_inf(sky_centre.x):
 			PIT_WALLS.clear()
@@ -139,7 +142,7 @@ func _ready() -> void:
 		return
 	# The overhang is the prototype's; the old opening keeps chunk 2's own
 	# pit-edge fall (scripts/pad_site.gd).
-	if not broken and MHGame.pit_prototype: _build_slab()
+	if not broken and MHGame.pit_prototype and CRUMBLING_LIP: _build_slab()
 	# Rock faces over the heightmap's slopes (scripts/pit_walls.gd), the pit
 	# prototype's only (the old opening keeps its own look).
 	# The ice band and the clean ice are painted into those faces.
@@ -240,7 +243,7 @@ func zone_at(p: Vector2, y := NAN) -> String:
 		if in_east(p) and e >= OVERHANG_IN and _slab != null and (is_nan(y) or y > rim_y - 1.5): return "overhang"
 		if d.y > ledge_from and d.x > ledge_x.x and d.x < ledge_x.y and (is_nan(y) or absf(y - ledge_y) < 1.5): return "ledge"
 		return "floor"
-	if e < 1.45 and in_east(p): return "east_lip"
+	if e < 1.45 and in_east(p) and CRUMBLING_LIP: return "east_lip"
 	if e < 1.45 and in_west(p): return "west_lip"
 	if e < 1.6: return "rim"
 	return ""

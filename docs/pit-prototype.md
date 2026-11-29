@@ -377,3 +377,5 @@ The user's call: the pit's switchback ramp stays open, so **the rope is optional
 - Ropes follow the model: `PIT_WALLS.ground` takes the model's surface where it stands (`PIT_WALLS.model_pit`). Anchors go at the scarp's edge, and the rope lies on its rock and is ridden down it.
 - The model's floor and ramp mix pale dust with cracked crust (as authored). Its pale dust and talus (skirt, banks, ramp) are tinted towards the plain in the game (`pit_site.M_TINT`).
 - The old generated pit (ledge, rubble fan, RockWalls) is still the fallback when the bake or placement is missing.
+
+**29 Nov playtest: the crumbling lip is out.** The user fell in when the lip gave way. `pit_site.CRUMBLING_LIP` is false, so the edge holds: there's no crust slab, no warning or give-way, and no "Cracked lip" or "Overhang" for GAR-Y. This applies to the full pit and the old one. Set it true to bring the lip back. Next: the gaps round the pit and matching it to the ground round it.
