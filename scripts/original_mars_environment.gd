@@ -748,6 +748,8 @@ func _rock_material() -> ShaderMaterial:
 		for area in MHSiteTerrain.RegionTerrain.meta().get("areas", []):
 			if str(area.get("palette", "")) == "basalt_sand":
 				material.set_shader_parameter("dark_area", Vector3(float(area.centre[0]) - float(zone.centre[0]), float(area.centre[1]) - float(zone.centre[1]), float(area.radius)))
+			elif str(area.get("palette", "")) == "gypsum":   # the gypsum chaos's rocks are pale
+				material.set_shader_parameter("pale_area", Vector3(float(area.centre[0]) - float(zone.centre[0]), float(area.centre[1]) - float(zone.centre[1]), float(area.radius)))
 	return material
 
 func _load_model_mesh(model_name: String) -> Mesh:
