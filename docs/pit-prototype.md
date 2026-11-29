@@ -330,3 +330,10 @@ The Pit prototype shows the loop as a checklist down the right of the screen (`s
 - **Keys:** H cycles the checklist full, folded (the next step only) and hidden.
 - **Saving:** ticks and view are saved with the game (`playtest_checklist`).
 - **Changing it:** edit the JSON to reword or reorder. A new step id also needs a line in `met()`.
+
+**29 Nov playtest fixes:**
+- **Falling in trapped you.** The generator cut the rubble slope with a minimum, so it could only dig down; it began at the foot of a 5 m wall. Inside the pit it's now a fan built up off the floor, 35° to the rim, with no rock face over it. `tests/pit_escape_test.gd` walks out. GAR-Y is kept off it (`companion_rover._hull_blocks`, zone "slope"), so he still needs the rope.
+- **The little tube's mouth was hidden** behind the rock faces. They now leave a gap there (`_tube_gaps("pit_tube", centre)`).
+- **Carried samples didn't count.** The checklist and the night quake only looked at samples unloaded at base; they now use `MHSamples.has_sample`, which counts carried ones too.
+- **Ice labels:** an ice core's label names its ice ("from the pit's pale band", "clean ice from the skylight").
+- **Checklist:** each step says why, as well as how.
