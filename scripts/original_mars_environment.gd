@@ -741,7 +741,14 @@ func _build_pebbles() -> void:
 ## The rocks' material: MHPalette's "ground_rock" role (shaders/ground_rock.gdshader),
 ## so the scattered rocks, the rock paths and any model's "ground_rock" material match.
 func _rock_material() -> ShaderMaterial:
-	return MHPalette.ground_rock_material(Color(str(MHSiteTerrain.settings().get("ground", "#A9603E"))))
+	var material := MHPalette.ground_rock_material(Color(str(MHSiteTerrain.settings().get("ground", "#A9603E"))))
+	# The black sands' rocks are dark basalt: tell the shared rock shader where that area is (world metres).
+	var zone: Dictionary = MHSiteTerrain.region_zone()
+	if not zone.is_empty():
+		for area in MHSiteTerrain.RegionTerrain.meta().get("areas", []):
+			if str(area.get("palette", "")) == "basalt_sand":
+				material.set_shader_parameter("dark_area", Vector3(float(area.centre[0]) - float(zone.centre[0]), float(area.centre[1]) - float(zone.centre[1]), float(area.radius)))
+	return material
 
 func _load_model_mesh(model_name: String) -> Mesh:
 	var scene_path := MODEL_DIRECTORY + model_name + ".glb"

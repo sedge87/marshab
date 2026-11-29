@@ -2518,7 +2518,7 @@ def save_heights(h):
 DUST, BEDROCK, SAND, FROST, CLAY, GRAVEL, STRATA, TALUS, ICE, LAVA, PALE_SAND = range(11)
 # Each area's own ground (docs/terrain/region-identity.md): the colour map can only tint the orange textures
 # above, so these five give the areas real colour. The control map swaps them in by area (write_control).
-BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR = range(11, 16)
+BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST = range(11, 17)
 AREA_GROUND = {"basalt_sand": BASALT, "pale_layered": CREAM, "haematite": RED_SPHERULE, "sulfur": SULFUR_CRUST, "gypsum": GYPSUM_FLOOR}
 # Only these base grounds are replaced inside an area: cliffs, ice, frost, lava and rubble keep their own look.
 AREA_REPLACES = (DUST, SAND, PALE_SAND, CLAY, STRATA, GRAVEL)
@@ -2552,6 +2552,8 @@ MATERIALS = [
     ("sulfur_crust", (184, 158, 104), (146, 120, 80), 0.78, {"cracks": (55, 0.011, 0.34), "crack_colour": (96, 78, 52)}, (184, 158, 104)),
     # White gypsum: bright, cracked, laced with darker veins.
     ("gypsum_floor", (236, 232, 222), (204, 198, 186), 0.7, {"cracks": (80, 0.009, 0.28), "crack_colour": (120, 104, 92)}, (236, 232, 222)),
+    # The black sands under a thin pale-brown dust film: dust devils scribble dark tracks through it (sand_tracks).
+    ("basalt_dust", (72, 60, 56), (48, 40, 40), 0.92, {"ripples": (15, 0.14), "pebbles": (300, 1, 3)}, (72, 60, 56)),
 ]
 
 
@@ -2695,6 +2697,24 @@ def small_crater_marks(h, masks):
     return fresh, streaks
 
 
+def make_sand_tracks():
+    """The black sands' own scribble: tight, looping dust devil tracks that strip the pale dust film off the
+    dark sand (1 on a track). Drawn from its own random stream, so it doesn't reshuffle any other mark."""
+    tracks = np.zeros((N, N), dtype=np.float32)
+    rng_s = np.random.default_rng(SEED + 241)
+    for area in AREAS:
+        if area.get("palette") != "basalt_sand":
+            continue
+        cx, cz = area["centre"]; reach = area["radius"] * 0.85
+        for _ in range(120):
+            ang = rng_s.uniform(0.0, math.tau); rad = reach * math.sqrt(rng_s.uniform(0.0, 1.0))
+            start = (cx + math.cos(ang) * rad, cz + math.sin(ang) * rad)
+            line = wander(start, rng_s.normal(math.atan2(DUNE_WIND[1], DUNE_WIND[0]), 1.1), rng_s.uniform(120.0, 380.0), rng_s, step=6.0, turn=0.6)
+            d, _, _ = polyline_field(line, 6.0, step=1)
+            tracks = np.maximum(tracks, (1.0 - smoothstep(0.7, 1.9, d)) * rng_s.uniform(0.7, 1.0))
+    return tracks
+
+
 def write_control(h, masks):
     """Terrain3D control map: per point a base texture chosen by the geology
     there, then by its shape (sand banks in hollows, talus at the foot of
@@ -2749,11 +2769,14 @@ def write_control(h, masks):
             w = area_weight(area, gx_, gz_, masks["large"]) * area.get("strength", 1.0)
             inside = (w + dither * 2.0 + 0.1 * masks["medium"] > 0.5) & np.isin(base, AREA_REPLACES + AREA_REPLACES_EXTRA.get(area.get("palette", ""), ()))   # a ragged, patchy edge
             base[inside] = ground
-    layered =(masks["mound"] > 0.5) | (masks["mesa_body"] > 0.5) | ((masks["canyon_u"] > -110.0) & (masks["canyon_u"] < 5.0)) | (masks["yardangs"] > 0.5) | (masks["chaos"] > 0.3)
+        sand_tracks = make_sand_tracks()   # a dust film over the black sands, stripped dark along the dust devils' tracks
+        film = (base == BASALT) & (sand_tracks < 0.3) & (masks["medium"] > -0.15 + dither)
+        base[film] = BASALT_DUST
+    layered = (masks["mound"] > 0.5) | (masks["mesa_body"] > 0.5) | ((masks["canyon_u"] > -110.0) & (masks["canyon_u"] < 5.0)) | (masks["yardangs"] > 0.5) | (masks["chaos"] > 0.3)
     overlay = np.where(layered, STRATA, BEDROCK).astype(np.uint32)
     crest = smoothstep(0.004, 0.02, -curvature) * 0.45   # rock through the dust on crests and rims
     blend = np.clip((smoothstep(0.45, 0.95, slope) + crest * (slope > 0.12)) * 255.0, 0, 255).astype(np.uint32)
-    soft = (base == SAND) | (base == FROST) | (base == ICE) | (base == PALE_SAND) | (base == BASALT)
+    soft = (base == SAND) | (base == FROST) | (base == ICE) | (base == PALE_SAND) | (base == BASALT) | (base == BASALT_DUST)
     blend[soft & (slope < 1.1)] = 0   # dunes and ice stay sand and frost unless it's a real scarp
     blend[base == overlay] = 0   # same rock both ways: Terrain3D's height blend of a texture with itself goes dark in patches (the mound)
     masks["_base"] = base.astype(np.int64)
@@ -3027,6 +3050,14 @@ def write_rocks(h, masks):
     density = np.maximum(density, 0.85 * clusters); size = np.maximum(size, 0.65 * clusters)
     density *= np.where(slope > 1.3, 0.25, 1.0)   # rocks don't sit on cliffs
     density *= 1.0 - smoothstep(0.2, 0.5, masks["dunes"])
+    for area in AREAS:   # the black sands: a sparse scatter of dark rocks, denser round knots and on the steeper dune flanks
+        if area.get("palette") != "basalt_sand":
+            continue
+        w = area_weight(area, x, z, masks["large"]) * area.get("strength", 1.0)
+        knots = smoothstep(0.9, 1.5, spectral_noise(2.6, SEED + 260, k_low=0.02, k_high=0.06))
+        flank = smoothstep(0.25, 0.6, slope) * (slope < 1.0)
+        density = np.maximum(density, w * (0.15 + 0.6 * knots + 0.3 * flank))
+        size = np.maximum(size, w * (0.35 + 0.4 * knots))
     density *= 1.0 - masks["cave_clear"]   # the ramp pit and the caves' notches are cleared
     density *= 1.0 - np.clip(masks["ripples"] + masks["sand_sheet"] + masks["kit_clear"] + masks["yardangs"] + masks["inverted"], 0.0, 1.0)
     density = np.maximum(density, 0.55 * masks["glacier"])

@@ -16,6 +16,11 @@ uniform vec3 dust_colour : source_color = vec3(0.72, 0.42, 0.27);
 uniform vec3 ground_colour : source_color = vec3(0.66, 0.38, 0.24);
 uniform float foot_height = 0.25;   // metres of banked dust at the foot, for a rock of 1 m
 uniform float frost_cover = 0.0;    // dawn frost (scripts/site_weather.gd)
+// The black sands: inside this disc (world x, z, radius; radius <= 0 is off) rocks are dark basalt, dusted
+// and banked in dark sand, not the region's orange (docs/terrain/region-identity.md).
+uniform vec3 dark_area = vec3(0.0, 0.0, -1.0);
+uniform vec3 dark_rock_colour : source_color = vec3(0.09, 0.08, 0.085);
+uniform vec3 dark_dust_colour : source_color = vec3(0.2, 0.17, 0.16);
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -45,17 +50,18 @@ float noise3(vec3 p) {
 
 void fragment() {
 	float mottle = noise3(world_pos * 1.4) * 0.6 + noise3(world_pos * 5.0) * 0.4;
-	vec3 colour = rock_colour * mix(0.75, 1.15, mottle);
+	float dark = dark_area.z > 0.0 ? 1.0 - smoothstep(dark_area.z * 0.6, dark_area.z * 0.95, distance(world_pos.xz, dark_area.xy)) : 0.0;
+	vec3 colour = mix(rock_colour, dark_rock_colour, dark) * mix(0.75, 1.15, mottle);
 	// Thin hard layers in the rock, level across every face.
 	colour *= mix(0.94, 1.04, smoothstep(0.3, 0.7, sin(world_pos.y * 9.0 + noise3(world_pos * 0.7) * 3.0) * 0.5 + 0.5));
 	// Small dark pits.
 	colour *= mix(1.0, 0.82, smoothstep(0.8, 0.88, noise3(world_pos * 9.0)));
 	// Dust settles on upward faces.
-	colour = mix(colour, dust_colour, smoothstep(0.55, 0.95, world_normal.y) * 0.55);
+	colour = mix(colour, mix(dust_colour, dark_dust_colour, dark), smoothstep(0.55, 0.95, world_normal.y) * 0.55);
 	// The foot: ground-coloured dust banked against it, ragged at its top edge.
 	float above = world_pos.y - base_y;
 	float foot = foot_height * max(rock_scale, 0.2) * (0.7 + 0.6 * noise3(world_pos * 3.0));
-	colour = mix(colour, ground_colour, (1.0 - smoothstep(foot * 0.4, foot, above)) * 0.85);
+	colour = mix(colour, mix(ground_colour, dark_dust_colour, dark), (1.0 - smoothstep(foot * 0.4, foot, above)) * 0.85);
 	// Frost on the shaded sides and tops at dawn.
 	colour = mix(colour, vec3(0.84, 0.88, 0.92), frost_cover * smoothstep(0.1, 0.6, world_normal.y - world_normal.x * 0.5) * 0.45);
 	ALBEDO = colour;
