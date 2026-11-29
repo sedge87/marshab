@@ -2518,11 +2518,11 @@ def save_heights(h):
 DUST, BEDROCK, SAND, FROST, CLAY, GRAVEL, STRATA, TALUS, ICE, LAVA, PALE_SAND = range(11)
 # Each area's own ground (docs/terrain/region-identity.md): the colour map can only tint the orange textures
 # above, so these five give the areas real colour. The control map swaps them in by area (write_control).
-BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST, SPHERULE_LAG, VEIN_ROCK, PALE_ROCK, PIT_ICE, ICE_BANDS = range(11, 22)
+BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST, SPHERULE_LAG, VEIN_ROCK, PALE_ROCK, PIT_ICE, ICE_BANDS, SULFUR_ROCK = range(11, 23)
 AREA_GROUND = {"basalt_sand": BASALT, "pale_layered": CREAM, "haematite": RED_SPHERULE, "sulfur": SULFUR_CRUST, "gypsum": GYPSUM_FLOOR, "ice_rubble": PIT_ICE}
 # Only these base grounds are replaced inside an area: cliffs, ice, frost, lava and rubble keep their own look.
 AREA_REPLACES = (DUST, SAND, PALE_SAND, CLAY, STRATA, GRAVEL)
-AREA_REPLACES_EXTRA = {"gypsum": (LAVA,), "ice_rubble": (ICE,)}   # the chaos blocks stand on young lava; the gypsum floor takes it too
+AREA_REPLACES_EXTRA = {"gypsum": (LAVA,), "ice_rubble": (ICE,), "sulfur": (TALUS,)}   # the chaos blocks stand on young lava; the gypsum floor takes it too
 MATERIALS = [
     # name, base colour, dark colour, roughness, features, colour on the region map
     ("dust", (178, 126, 96), (150, 102, 78), 0.93, {"ripples": (7, 0.05), "pebbles": (500, 2, 5)}, (196, 140, 104)),
@@ -2564,6 +2564,8 @@ MATERIALS = [
     ("pit_ice", (212, 206, 204), (170, 164, 166), 0.78, {"cracks": (48, 0.012, 0.3), "crack_colour": (120, 108, 104), "pits": (46, 9, 26)}, (212, 206, 204)),
     # Banded ice: the pale layered ice of the scarp faces, bluish white, in thin horizontal bands.
     ("ice_bands", (226, 232, 240), (166, 184, 206), 0.62, {"strata": (30, 0.1), "cracks": (24, 0.01, 0.2), "crack_colour": (120, 138, 160)}, (226, 232, 240)),
+    # The sulfur cracks' fissure walls: ochre layered rock netted with pale yellow-white salt veins.
+    ("sulfur_rock", (196, 170, 112), (146, 120, 84), 0.82, {"strata": (14, 0.14), "cracks": (50, 0.016, 0.34), "crack_colour": (246, 238, 196)}, (196, 170, 112)),
 ]
 
 
@@ -2787,6 +2789,7 @@ def write_control(h, masks):
     masks["_base_kind"] = base.astype(np.int64).copy()   # what the ground is, for traction (write_ground), before the areas recolour it
     vein_zone = np.zeros(base.shape, dtype=bool)   # the gypsum chaos: its block walls show veined rock
     pale_zone = np.zeros(base.shape, dtype=bool)   # the pale layers: ridge faces show fine, bright-veined layers
+    sulfur_zone = np.zeros(base.shape, dtype=bool)   # the sulfur cracks: the fissure walls show salt-veined ochre rock
     if AREAS:
         gx_, gz_ = grid()
         for area in AREAS:
@@ -2800,6 +2803,8 @@ def write_control(h, masks):
                 vein_zone |= (w + dither * 2.0 > 0.45)
             elif area.get("palette") == "pale_layered":
                 pale_zone |= (w + dither * 2.0 > 0.45)
+            elif area.get("palette") == "sulfur":
+                sulfur_zone |= (w + dither * 2.0 > 0.4)
         # The haematite hills: fields of grey spherule lag where the red soil has blown thin, on gentle ground.
         lag = smoothstep(0.5, 1.0, spectral_noise(2.4, SEED + 270, k_low=0.01, k_high=0.04) + 0.15 * masks["large"])
         ragged = 0.35 * masks["noise"] + 0.2 * masks["medium"]   # a ragged edge, fading into the soil in streaks
@@ -2810,6 +2815,7 @@ def write_control(h, masks):
     layered = (masks["mound"] > 0.5) | (masks["mesa_body"] > 0.5) | ((masks["canyon_u"] > -110.0) & (masks["canyon_u"] < 5.0)) | (masks["yardangs"] > 0.5) | (masks["chaos"] > 0.3)
     overlay = np.where(layered, STRATA, BEDROCK).astype(np.uint32)
     overlay[masks["ice_scarp"] > 0.2] = ICE_BANDS   # the scarp faces show banded ice
+    overlay[sulfur_zone] = SULFUR_ROCK
     overlay[pale_zone] = PALE_ROCK
     overlay[vein_zone] = VEIN_ROCK
     crest = smoothstep(0.004, 0.02, -curvature) * 0.45   # rock through the dust on crests and rims

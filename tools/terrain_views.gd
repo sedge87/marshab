@@ -98,6 +98,7 @@ const VIEWS := {
 	"pale_ground": [920.0, -600.0, 90.0, -20.0, 1.7],
 	"pale_ridge": [1000.0, -560.0, 270.0, 6.0, 2.0],
 	"ice_ground": [-1560.0, -1150.0, 0.0, -25.0, 1.7],
+	"sulfur_ground": [2300.0, 330.0, 0.0, -20.0, 1.7],
 	"audit_black_sands_air": [-650.0, -1640.0, 0.0, -88.0, 350.0],   # straight down, for the dust devil tracks
 }
 
