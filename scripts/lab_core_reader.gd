@@ -37,6 +37,7 @@ var _over := false
 var kerf: Array = []         # the cut so far: Vector2(along 0–1, off -1..1)
 var spin := 0.0              # the blade's turn, radians
 var bits: Array = []         # spray and grit off the blade: {p, v, life}
+var _steering := false       # steering the handle this frame (for its keycap)
 # The count.
 var cursor := 0.0
 var logged := {}             # band index -> "dust", "storm" or "ash"
@@ -139,6 +140,7 @@ func _band_at(x: float) -> int:
 
 func _log(kind_said: String) -> void:
 	var k := _band_at(cursor)
+	push_button(kind_said)
 	if k < 0:
 		var on_crack := _cracks().any(func(c): return absf(float(c) - cursor) < .01)
 		wrong += 1
@@ -152,6 +154,7 @@ func _log(kind_said: String) -> void:
 	queue_redraw()
 
 func _to_match() -> void:
+	push_button("lever")
 	phase = "match"
 	hint = "A/D or mouse: slide your log along the pit wall's · Enter: tie them here"
 	note("Now line your log up with the pit wall's", true)
@@ -184,6 +187,7 @@ func _saw(delta: float, moved: Vector2) -> void:
 	# The blade drifts, a random walk that grows the faster you push.
 	drift = clampf(drift + rng.randfn(0.0, 1.0) * delta * 2.2 * push, -1.2, 1.2)
 	var steer := moved.y / 260.0
+	_steering = absf(moved.y) > .5 or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_DOWN)
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): steer -= delta * 1.4
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): steer += delta * 1.4
 	off = clampf(off + drift * delta * .9 * push + steer, -1.0, 1.0)
@@ -308,6 +312,12 @@ func _paint() -> void:
 			draw_line(centre + Vector2.from_angle(a2) * 12.0, centre + Vector2.from_angle(a2) * 28.0, Color("#6c787e"), 4.0)
 		draw_circle(centre, 8.0, Color("#2b3337"))
 		draw_arc(centre, 50.0, PI * 1.05, PI * 1.95, 24, Color("#d7a84a"), 9.0)   # the guard
+		# The saw's handle up from the guard, its keys beside the grip.
+		var grip := centre + Vector2(0, -110)
+		draw_line(centre + Vector2(0, -50), grip, Color("#56636a"), 7.0)
+		draw_rect(Rect2(grip + Vector2(-26, -12), Vector2(52, 16)), Color("#3a464c"))
+		handle_tag(grip + Vector2(32, -16), "W/S · mouse", _steering)
+		if push > .05: draw_arc(centre, 54.0, PI * 1.05, PI * 1.95, 24, Color(GOOD, .55), 3.0)
 		for b in bits:
 			var colour := body.darkened(.2) if bool(b.grit) else Color(.75, .88, .95, .8)
 			colour.a *= clampf(float(b.life) * 2.0, 0.0, 1.0)
@@ -319,6 +329,7 @@ func _paint() -> void:
 		var held := absf(off) < CRACK_AT * .5
 		text("Blade: %s" % ("on the line" if held else ("drifting" if absf(off) < CRACK_AT else "too far: cracking")), Vector2(LEFT + 200, 430), 18, GOOD if held else AMBER)
 		text("Pace: %s" % ("gentle" if push < 1.2 else "fast: it wanders more"), Vector2(LEFT + 480, 430), 18, GOOD if push < 1.2 else AMBER)
+		motor(Vector2(LEFT + 20, 478), push > .05, "push the blade (hold)", "D")
 		return
 	if phase == "match" and running:
 		_paint_match()
@@ -368,11 +379,11 @@ func _paint_log() -> void:
 	draw_rect(Rect2(LEFT, y0, length, 26), Color("#13222a"))
 	for k in logged:
 		_log_symbol(str(logged[k]), LEFT + float(bands[k].x) * length, y0, 26.0)
-	var key_x := LEFT
-	for t in TYPES:
-		_log_symbol(t, key_x + 8, y0 + 46, 18.0)
-		text("%d  %s" % [TYPES.find(t) + 1, TYPE_NAMES[t]], Vector2(key_x + 22, y0 + 60), 15, TEXT)
-		key_x += 230.0
+	# The logging buttons on the table's edge, each with its symbol, and the done lever.
+	if running:
+		button_row(Vector2(LEFT, y0 + 44), TYPES, TYPES.map(func(t): return "      " + str(TYPE_NAMES[t])), ["1", "2", "3"], 220.0)
+		for i in TYPES.size(): _log_symbol(str(TYPES[i]), LEFT + i * 228.0 + 40, y0 + 52, 18.0)
+		lever(Vector2(RIGHT - 30, y0 + 40), "Enter", "log done")
 	if not running:
 		for k in bands.size():
 			var bx := LEFT + float(bands[k].x) * length
@@ -410,6 +421,7 @@ func _paint_lens(at: Vector2, lx: float) -> void:
 			if p.distance_to(at) < r - 6: draw_arc(p, grain.randf_range(2, 5), 0.0, TAU, 10, Color(1, 1, 1, .7), 1.0)
 	draw_arc(at, r, 0.0, TAU, 48, Color("#40545b"), 6.0)
 	text("HAND LENS", at + Vector2(r + 12, -r + 14), 13, MUTED)
+	handle_tag(at + Vector2(r + 12, -r + 46), "A/D · mouse", Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_D))
 	text("a layer: what is it?" if k >= 0 else "clean: no layer", at + Vector2(r + 12, -r + 34), 15, TEXT if k >= 0 else MUTED)
 
 ## A strip log's symbol for a layer type at x.
@@ -435,6 +447,8 @@ func _paint_match() -> void:
 	for l in wall: _log_symbol(str(l.type), LEFT + float(l.x) * length, yw, 34.0)
 	var yy := 230.0
 	text("YOUR CORE", Vector2(LEFT + slide * length, yy - 10), 13, CYAN)
+	handle_tag(Vector2(LEFT + slide * length + 90, yy - 26), "A/D · mouse", Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_D))
+	if running: lever(Vector2(RIGHT - 30, 440), "Enter", "tie them here")
 	draw_rect(Rect2(LEFT + slide * length, yy, WALL_SCALE * length, 34), Color("#1d3038"))
 	draw_rect(Rect2(LEFT + slide * length, yy, WALL_SCALE * length, 34), CYAN, false, 1.5)
 	for k in logged:

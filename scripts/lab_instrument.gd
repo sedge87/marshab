@@ -73,6 +73,9 @@ func _process(delta: float) -> void:
 	if _note_left > 0.0:
 		_note_left -= delta
 		if _note_left <= 0.0: queue_redraw()
+	if _pushed_left > 0.0:
+		_pushed_left -= delta
+		if _pushed_left <= 0.0: queue_redraw()
 
 func start_try() -> void:
 	tries += 1
@@ -200,6 +203,83 @@ func _wrapped(words: String, at: Vector2, font_size: int, colour: Color, width: 
 			line = next
 	if not line.is_empty(): text(line, Vector2(at.x, y), font_size, colour)
 	return y + font_size * 1.35
+
+# ---------- the instrument's own controls (29 Nov playtest) ----------
+# Each game draws its controls on the instrument (a handle, a knob, a switch,
+# a row of buttons, a done lever), each with its key on a keycap beside it,
+# lit while it's in use: what you're doing, how, and that you're doing it.
+# The keys stay whatever suits each instrument best.
+
+var _pushed := ""        # the button last pressed, shown pushed in for a moment
+var _pushed_left := 0.0
+
+## Shows a drawn button pushed in for a moment (call when its key is pressed).
+func push_button(id: String) -> void:
+	_pushed = id
+	_pushed_left = .22
+	queue_redraw()
+
+## A keycap: the key's name on a small light key. Returns its width.
+func keycap(words: String, at: Vector2, lit := false) -> float:
+	var w := maxf(22.0, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12.0)
+	draw_rect(Rect2(at.x, at.y + 2, w, 20), Color("#56636a"))
+	draw_rect(Rect2(at.x, at.y, w, 19), GOOD if lit else Color("#dfe7ea"))
+	draw_string(font, at + Vector2(6, 14), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#0b1317"))
+	return w
+
+## A labelled control's caption under it, with its key.
+func _caption(words: String, key: String, at: Vector2, lit: bool) -> void:
+	var w := keycap(key, at, lit)
+	text(words, at + Vector2(w + 6, 15), 13, TEXT if lit else MUTED)
+
+## A turning knob: `turn` 0–1 round its scale, lit while it's being turned.
+func knob(at: Vector2, turn: float, words: String, key: String, lit := false, r := 20.0) -> void:
+	draw_arc(at, r + 7.0, PI * .75, PI * 2.25, 24, Color("#2f6d75"), 2.0)
+	draw_circle(at, r, Color("#2c3438"))
+	draw_arc(at, r, 0.0, TAU, 28, GOOD if lit else Color("#56636a"), 2.5)
+	var a := PI * .75 + clampf(turn, 0.0, 1.0) * PI * 1.5
+	draw_line(at, at + Vector2.from_angle(a) * (r - 4.0), AMBER, 3.0)
+	_caption(words, key, at + Vector2(-r, r + 12.0), lit)
+
+## A two-way rocker switch: `on` picks the right-hand side.
+func rocker(at: Vector2, on: bool, left_words: String, right_words: String, key: String) -> void:
+	draw_rect(Rect2(at, Vector2(64, 30)), Color("#2c3438"))
+	draw_rect(Rect2(at + Vector2(4 if not on else 34, 4), Vector2(26, 22)), AMBER)
+	text(left_words, at + Vector2(0, 46), 12, TEXT if not on else MUTED)
+	text(right_words, at + Vector2(34, 46), 12, TEXT if on else MUTED)
+	keycap(key, at + Vector2(72, 5))
+
+## A motor's run button: a big lamp-lit button you hold.
+func motor(at: Vector2, running_now: bool, words: String, key: String) -> void:
+	draw_circle(at, 20.0, Color("#2c3438"))
+	draw_circle(at, 14.0, GOOD if running_now else Color("#3d4a50"))
+	if running_now: draw_arc(at, 24.0, 0.0, TAU, 28, Color(GOOD, .5), 3.0)
+	_caption(words, key, at + Vector2(-20, 32), running_now)
+
+## A row of labelled buttons, each with its number key on it; the one last
+## pressed shows pushed in. `ids` and `words` match; `lit` marks one as chosen.
+func button_row(at: Vector2, ids: Array, words: Array, keys: Array, w := 120.0, lit := -1) -> void:
+	for i in ids.size():
+		var down := _pushed == str(ids[i]) and _pushed_left > 0.0
+		var p := at + Vector2(i * (w + 8.0), 3.0 if down else 0.0)
+		if not down: draw_rect(Rect2(at + Vector2(i * (w + 8.0), 4), Vector2(w, 34)), Color("#1a2226"))
+		draw_rect(Rect2(p, Vector2(w, 34)), Color("#36454c") if i != lit else Color(CYAN, .35))
+		if down: draw_rect(Rect2(p, Vector2(w, 34)), GOOD, false, 2.0)
+		keycap(str(keys[i]), p + Vector2(6, 7), down)
+		draw_string(font, p + Vector2(34, 22), str(words[i]), HORIZONTAL_ALIGNMENT_LEFT, w - 38.0, 13, TEXT)
+
+## The done lever: up until you pull it (Enter).
+func lever(at: Vector2, key := "Enter", words := "done") -> void:
+	var pulled := _pushed == "lever" and _pushed_left > 0.0
+	draw_rect(Rect2(at + Vector2(-14, 30), Vector2(28, 14)), Color("#2c3438"))
+	var tip := at + (Vector2(18, 26) if pulled else Vector2(0, -6))
+	draw_line(at + Vector2(0, 32), tip, Color("#8aa1a8"), 5.0)
+	draw_circle(tip, 8.0, AMBER)
+	_caption(words, key, at + Vector2(-14, 52), pulled)
+
+## A tool held in the hand (the saw's handle, a lens): its key beside it.
+func handle_tag(at: Vector2, key: String, lit := false) -> void:
+	keycap(key, at, lit)
 
 func text(words: String, at: Vector2, font_size: int, colour: Color) -> void:
 	draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)

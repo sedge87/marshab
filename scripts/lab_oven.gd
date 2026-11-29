@@ -105,6 +105,12 @@ func handle(event: InputEvent) -> bool:
 		cursor = clampf(cursor + (event as InputEventMouseMotion).relative.x * (HIGH - LOW) / GRAPH.size.x, LOW, HIGH)
 		queue_redraw()
 		return true
+	if phase == "ramp" and event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		# The heat-rate knob turns with the wheel.
+		ramp = clampi(ramp + (1 if (event as InputEventMouseButton).button_index == MOUSE_BUTTON_WHEEL_UP else -1), 0, 2)
+		MHAudio.sfx("rotate", -12.0, .08)
+		queue_redraw()
+		return true
 	if not (event is InputEventKey and event.pressed and not event.echo): return false
 	var key := (event as InputEventKey).keycode
 	match phase:
@@ -112,15 +118,21 @@ func handle(event: InputEvent) -> bool:
 			if key >= KEY_1 and key <= KEY_3: ramp = key - KEY_1
 			elif key == KEY_W: ramp = maxi(ramp - 1, 0)
 			elif key == KEY_S: ramp = mini(ramp + 1, 2)
-			elif key in [KEY_ENTER, KEY_KP_ENTER]: start_bake()
+			elif key in [KEY_ENTER, KEY_KP_ENTER]:
+				push_button("lever")
+				start_bake()
 			else: return false
 			MHAudio.sfx("ui_click")
 		"bake":
 			if key == KEY_SPACE: _finish_bake()
 			else: return false
 		"read":
-			if key >= KEY_1 and key <= KEY_5: _label(ORDER[key - KEY_1])
-			elif key in [KEY_ENTER, KEY_KP_ENTER]: _score()
+			if key >= KEY_1 and key <= KEY_5:
+				push_button(ORDER[key - KEY_1])
+				_label(ORDER[key - KEY_1])
+			elif key in [KEY_ENTER, KEY_KP_ENTER]:
+				push_button("lever")
+				_score()
 			else: return false
 	queue_redraw()
 	return true
@@ -208,6 +220,7 @@ func _paint() -> void:
 	if phase == "read" and running:
 		draw_line(Vector2(_x(cursor), GRAPH.position.y), Vector2(_x(cursor), GRAPH.end.y), Color(1, 1, 1, .8), 2.0)
 		centred("%d °C" % roundi(cursor), Vector2(_x(cursor), GRAPH.position.y - 6), 14, TEXT)
+		handle_tag(Vector2(clampf(_x(cursor) + 34, GRAPH.position.x, GRAPH.end.x - 80), GRAPH.position.y - 24), "mouse · A/D", Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_D))
 	for gas in labels:
 		draw_line(Vector2(_x(float(labels[gas])), GRAPH.position.y), Vector2(_x(float(labels[gas])), GRAPH.end.y), Color(GOOD, .45), 1.0)
 		centred(str(ORDER.find(gas) + 1), Vector2(_x(float(labels[gas])), GRAPH.end.y - 8), 14, GOOD)
@@ -224,14 +237,19 @@ func _paint() -> void:
 			if k == ramp: draw_rect(Rect2(x - 10, y - 22, 275, 62), Color(CYAN, .12))
 			text("%d  %s · %d °C/min" % [k + 1, str(RAMPS[k].name).capitalize(), int(RAMPS[k].rate)], Vector2(x, y), 18, CYAN if k == ramp else TEXT)
 			_wrapped(says[k], Vector2(x + 24, y + 20), 13, MUTED, 240.0)
-		text("Enter: start the bake", Vector2(x, 380), 16, CYAN)
+		knob(Vector2(x + 20, 410), ramp / 2.0, "heating rate", "wheel · 1/2/3")
+		lever(Vector2(x + 190, 400), "Enter", "bake")
 		return
 	text("OVEN  %d °C" % roundi(temperature) if phase == "bake" else "WHAT MADE IT", Vector2(x, 110), 18, TEXT)
 	# Plain ranges, each on two lines (29 Nov playtest: "~300 °C" read as minus 300).
-	var card := [["18", "1  Water ice", "water trace, below 150 °C"], ["18", "2  Water from clay or salts", "water trace, 250–400 °C"], ["32", "3  Perchlorate", "oxygen trace, 400–600 °C"], ["44", "4  Carbonate", "CO2 trace, above 700 °C"], ["44", "5  Burnt organic", "CO2 trace, at the same heat as oxygen"]]
+	var card := [["18", "Water ice", "water trace, below 150 °C"], ["18", "Water from clay or salts", "water trace, 250–400 °C"], ["32", "Perchlorate", "oxygen trace, 400–600 °C"], ["44", "Carbonate", "CO2 trace, above 700 °C"], ["44", "Burnt organic", "CO2 trace, at the same heat as oxygen"]]
 	for k in card.size():
 		var y := 145.0 + k * 46.0
-		text(str(card[k][1]), Vector2(x, y), 16, GOOD if labels.has(ORDER[k]) else TEXT)
+		var down: bool = _pushed == str(ORDER[k]) and _pushed_left > 0.0
+		keycap(str(k + 1), Vector2(x - 4, y - 15), down)
+		text(str(card[k][1]), Vector2(x + 26, y), 16, GOOD if labels.has(ORDER[k]) else TEXT)
 		text(str(card[k][2]), Vector2(x + 24, y + 19), 13, colours[0 if card[k][0] == "18" else (1 if card[k][0] == "32" else 2)])
 	text("Ramp: %s" % RAMPS[ramp].name, Vector2(x, 395), 15, MUTED)
 	text("Labelled: %d" % labels.size(), Vector2(x, 420), 15, TEXT)
+	if phase == "bake" and running: motor(Vector2(x + 150, 400), true, "skip", "Space")
+	if phase == "read" and running: lever(Vector2(x + 190, 400), "Enter", "done")

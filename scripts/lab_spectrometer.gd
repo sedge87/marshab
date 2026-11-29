@@ -31,6 +31,7 @@ var amounts := {}
 var chosen := 0
 var _moved := 0.0
 var _last_bin := -1
+var _turned_left := 0.0      # the amount knob shows lit a moment after a turn
 
 func _init() -> void:
 	kind = "spectrum"
@@ -103,14 +104,16 @@ func handle(event: InputEvent) -> bool:
 		var b := (event as InputEventMouseButton).button_index
 		if b == MOUSE_BUTTON_WHEEL_UP or b == MOUSE_BUTTON_WHEEL_DOWN:
 			_nudge(.04 if b == MOUSE_BUTTON_WHEEL_UP else -.04)
+			_turned_left = .3
 			return true
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
 		if key >= KEY_1 and key <= KEY_6:
 			chosen = key - KEY_1
-			queue_redraw()
+			push_button(str(chosen))
 			return true
 		if key == KEY_ENTER or key == KEY_KP_ENTER:
+			push_button("lever")
 			_score()
 			return true
 	return false
@@ -122,6 +125,8 @@ func _nudge(by: float) -> void:
 
 func step(delta: float) -> void:
 	if not running: return
+	_turned_left = maxf(0.0, _turned_left - delta)
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_S): _turned_left = .1
 	var move := _moved
 	_moved = 0.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): move += delta * .25
@@ -210,6 +215,10 @@ func _paint() -> void:
 	# The detector.
 	var dx := GRAPH.position.x + detector * GRAPH.size.x
 	draw_line(Vector2(dx, GRAPH.position.y - 6), Vector2(dx, GRAPH.end.y + 6), Color(1, 1, 1, .5), 1.0)
+	# The detector head you sweep, its keys beside it.
+	var sweeping := absf(speed) > .01
+	draw_rect(Rect2(dx - 10, GRAPH.position.y - 16, 20, 12), GOOD if sweeping else Color("#8aa1a8"))
+	handle_tag(Vector2(clampf(dx + 14, GRAPH.position.x, GRAPH.end.x - 80), GRAPH.position.y - 22), "mouse · A/D", sweeping)
 	text("measured", Vector2(GRAPH.position.x, 80), 14, AMBER)
 	text("your mix", Vector2(GRAPH.position.x + 90, 80), 14, CYAN)
 	# The references and how much of each.
@@ -219,7 +228,14 @@ func _paint() -> void:
 		var id := str(refs[k])
 		var y := 130.0 + k * 58.0
 		if k == chosen: draw_rect(Rect2(x - 10, y - 6, 290, 52), Color("#1c3038"))
-		text("%d  %s" % [k + 1, NAMES[id]], Vector2(x, y + 16), 17, CYAN if k == chosen else TEXT)
+		var down := _pushed == str(k) and _pushed_left > 0.0
+		keycap(str(k + 1), Vector2(x - 4, y), down)
+		text(NAMES[id], Vector2(x + 26, y + 16), 17, CYAN if k == chosen else TEXT)
+		if k == chosen:   # the chosen reference's amount knob, on its row
+			var kc := Vector2(x + 278, y + 14)
+			draw_circle(kc, 11.0, Color("#2c3438"))
+			draw_arc(kc, 11.0, 0.0, TAU, 20, GOOD if _turned_left > 0.0 else Color("#56636a"), 2.0)
+			draw_line(kc, kc + Vector2.from_angle(PI * .75 + float(amounts[id]) * PI * 1.5) * 9.0, AMBER, 2.5)
 		# A small picture of its curve.
 		var spark := PackedVector2Array()
 		for s in 24:
@@ -228,6 +244,8 @@ func _paint() -> void:
 		draw_polyline(spark, MUTED, 1.0)
 		draw_rect(Rect2(x, y + 26, 150, 8), Color("#22343b"))
 		draw_rect(Rect2(x, y + 26, 150 * float(amounts[id]), 8), CYAN if k == chosen else CYAN_DIM)
+	text("amount: wheel · W/S", Vector2(x + 150, 100), 13, MUTED)
+	if running: lever(Vector2(760, 468), "Enter", "keep the fit")
 	var fit_now := misfit()
 	var covered := float(fit_now.covered)
 	text("Swept: %d%%" % roundi(covered * 100.0), Vector2(GRAPH.position.x, GRAPH.end.y + 50), 16, GOOD if covered > .85 else TEXT)

@@ -43,6 +43,7 @@ var lap := 0.0                # the grinding lap's turn
 var slurry: Array = []        # {p, v, life}
 var _moved := 0.0
 var _grinding := 0.0
+var _turned_left := 0.0       # the stage knob shows lit a moment after a wheel turn
 
 func _init() -> void:
 	kind = "micro"
@@ -110,6 +111,7 @@ func handle(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := (event as InputEventKey).keycode
 		if phase == "grind" and key in [KEY_ENTER, KEY_KP_ENTER]:
+			push_button("lever")
 			_to_count()
 			return true
 		if phase == "count" and key == KEY_L:
@@ -124,6 +126,7 @@ func handle(event: InputEvent) -> bool:
 		var b := (event as InputEventMouseButton).button_index
 		if b == MOUSE_BUTTON_WHEEL_UP or b == MOUSE_BUTTON_WHEEL_DOWN:
 			angle = fposmod(angle + (6.0 if b == MOUSE_BUTTON_WHEEL_UP else -6.0), 180.0)
+			_turned_left = .3
 			MHAudio.sfx("rotate", -12.0, .08)   # the stage's detent
 			queue_redraw()
 			return true
@@ -148,6 +151,7 @@ func _name(said: String) -> void:
 	var g: Dictionary = grains[grain]
 	var truly := "hole" if _plucked(g) else str(g.mineral)
 	named.append({"grain": grain, "said": said, "truly": truly})
+	push_button(said)
 	MHAudio.sfx("ui_click")
 	if said == truly: note("Right: %s" % NAMES[truly].to_lower(), true)
 	else: note("Not %s: that was %s" % [NAMES[said].to_lower(), NAMES[truly].to_lower()], false)
@@ -174,6 +178,7 @@ func step(delta: float) -> void:
 			s.life -= delta
 		slurry = slurry.filter(func(s): return float(s.life) > 0.0)
 	else:
+		_turned_left = maxf(0.0, _turned_left - delta)
 		if Input.is_key_pressed(KEY_E): angle = fposmod(angle + delta * 50.0, 180.0)
 		if Input.is_key_pressed(KEY_Q): angle = fposmod(angle - delta * 50.0, 180.0)
 	queue_redraw()
@@ -295,14 +300,27 @@ func _paint() -> void:
 	for k in MINERALS.size():
 		var y := 192.0 + k * 52.0
 		var m: String = MINERALS[k]
-		text("%d %s" % [k + 1, NAMES[m]], Vector2(x, y), 16, TEXT)
+		_id_button(str(k + 1), m, NAMES[m], Vector2(x, y))
 		_wrapped(str(CLUES[m][0]), Vector2(x + 150, y), 13, TEXT if not crossed else MUTED, 140.0)
 		_wrapped(str(CLUES[m][1]), Vector2(x + 300, y), 13, TEXT if crossed else MUTED, 135.0)
-	text("6 Hole: plucked out, a bright gap", Vector2(x, 192.0 + 5 * 52.0), 14, MUTED)
+	_id_button("6", "hole", "Hole", Vector2(x, 192.0 + 5 * 52.0))
+	text("plucked out: a bright gap", Vector2(x + 150, 192.0 + 5 * 52.0), 13, MUTED)
+	# The microscope's own controls: the light switch and the stage knob.
+	rocker(Vector2(24, 104), crossed, "plain", "crossed", "L · right-click")
+	knob(Vector2(40, 470), angle / 180.0, "stage", "wheel · Q/E", Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_E) or _turned_left > 0.0)
 	var tally := {}
 	for n in named: tally[str(n.said)] = int(tally.get(str(n.said), 0)) + 1
 	var line := "  ".join(tally.keys().map(func(k): return "%s %d" % [NAMES[k].split(" ")[0], int(tally[k])]))
 	text("Count: " + (line if not line.is_empty() else "none yet"), Vector2(x, 500), 15, TEXT)
+
+## A naming button on the card: its key, the name; pushed in when pressed.
+func _id_button(key: String, id: String, words: String, at: Vector2) -> void:
+	var down := _pushed == id and _pushed_left > 0.0
+	var p := at + Vector2(-6, -19 + (2 if down else 0))
+	draw_rect(Rect2(p, Vector2(144, 28)), Color("#36454c"))
+	if down: draw_rect(Rect2(p, Vector2(144, 28)), GOOD, false, 2.0)
+	keycap(key, p + Vector2(4, 4), down)
+	text(words, p + Vector2(32, 19), 15, TEXT)
 
 ## The grind: the slide on the spinning lap from the side, thinning, with
 ## slurry flying; a peek down the microscope beside it.
@@ -335,6 +353,8 @@ func _paint_grind() -> void:
 	text("Glass slide", Vector2(glass.end.x + 8, glass.position.y + 18), 14, MUTED)
 	text("Spinning lap", Vector2(lap_c.x + 140, lap_c.y + 60), 14, MUTED)
 	text("Hold Space or circle the mouse to grind" if _grinding < .1 else "Grinding…", Vector2(60, 140), 16, CYAN if _grinding < .1 else GOOD)
+	motor(Vector2(84, 196), _grinding > .1, "grind (hold) · or circle the mouse", "Space")
+	if running: lever(Vector2(560, 420), "Enter", "slide's done")
 	# A peek down the microscope, crossed polars: judge the thickness by colour.
 	var peek := Vector2(800, 230)
 	var r := 105.0
