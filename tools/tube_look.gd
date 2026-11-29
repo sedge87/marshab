@@ -21,6 +21,7 @@ func _initialize() -> void:
 	world._intro_stage = "done"
 	world.day_night.time_scale = 0.0
 	world.day_night.set_hour(12.5)
+	await _shot("checklist_start")   # where you start, with the playtest checklist (§10)
 	var tube := {}
 	for cave in MHCaves.caves(): if str(cave.id) == "skylight_tube": tube = cave
 	if tube.is_empty():

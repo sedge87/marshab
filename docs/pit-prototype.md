@@ -320,3 +320,13 @@ The skylight's floor opens into the lava tube it fell through. This is the proto
   - **Nothing through the rubble:** neither the pull nor the warmth is felt through a shut gate (`MHCaves._walled_off`).
   - **Thoughts:** `tube_open` and `tube_deep` ("Something down there"), settled when you walk out.
 - **Tests and looks:** `tests/tube_test.gd`. Screenshots from `tools/tube_look.gd`: the mouth, 30 m in, the vein, the choke, the opened choke, the thick vein and the warm floor.
+
+## 10. Playtest checklist (29 Nov)
+
+The Pit prototype shows the loop as a checklist down the right of the screen (`scripts/playtest_checklist.gd`, steps in `data/pit_checklist.json`). It is a playtest aid, only in the Pit prototype.
+
+- **The steps:** pit → GAR-Y looks at the edge → rope → down → pit ice → GAR-Y into the little tube → the skylight → skylight ice → into the tube → the vein → the choke → Lab read → a discovery → a night out → past the choke.
+- **Ticking:** each step ticks itself from the game's own state, in any order. The first unticked step shows how to do it, with its keys.
+- **Keys:** H cycles the checklist full, folded (the next step only) and hidden.
+- **Saving:** ticks and view are saved with the game (`playtest_checklist`).
+- **Changing it:** edit the JSON to reword or reorder. A new step id also needs a line in `met()`.

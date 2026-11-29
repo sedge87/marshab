@@ -112,6 +112,9 @@ var _walkers_state := {}
 var _field_state := {}
 var pit_site: Node3D  # scripts/pit_site.gd: the Collapse pit's overhang, ice band and what the hammer and GAR-Y find there
 var _pit_state := {}
+const PLAYTEST_CHECKLIST := preload("res://scripts/playtest_checklist.gd")
+var playtest_checklist: CanvasLayer   # scripts/playtest_checklist.gd: the Pit prototype's steps (H)
+var _checklist_state := {}
 var rope_routes: Node3D  # scripts/rope_routes.gd: anchors, ropes and your line kit
 var _ropes_state := {}
 var rescue_reach: Node3D  # scripts/rescue_reach.gd: can GAR-Y reach you, and what you dropped
@@ -334,6 +337,10 @@ func _ready() -> void:
 		pit_site = PIT_SITE.new()
 		pit_site.setup(self, _pit_state)
 		add_child(pit_site)
+		if MHGame.pit_prototype:
+			playtest_checklist = PLAYTEST_CHECKLIST.new()
+			playtest_checklist.setup(self, _checklist_state)
+			add_child(playtest_checklist)
 	rope_routes = ROPE_ROUTES.new()
 	rope_routes.setup(self, _ropes_state)
 	add_child(rope_routes)
@@ -1512,6 +1519,7 @@ func current_state() -> Dictionary:
 		"storm_drop": storm_drop.export_state() if storm_drop != null else {},
 		"drop_field": drop_field.export_state() if drop_field != null else {},
 		"pit_site": pit_site.export_state() if pit_site != null else _pit_state,
+		"playtest_checklist": playtest_checklist.export_state() if playtest_checklist != null else _checklist_state,
 		"rope_routes": rope_routes.export_state() if rope_routes != null else _ropes_state,
 		"rescue_reach": rescue_reach.export_state() if rescue_reach != null else _reach_state,
 		"first_step": first_step.export_state() if first_step != null else {},
@@ -1638,6 +1646,7 @@ func _restore_pending_habitat() -> void:
 	_drop_state = state.get("storm_drop", {}) as Dictionary
 	_field_state = state.get("drop_field", {}) as Dictionary
 	_pit_state = state.get("pit_site", {}) as Dictionary
+	_checklist_state = state.get("playtest_checklist", {}) as Dictionary
 	_ropes_state = state.get("rope_routes", {}) as Dictionary
 	_reach_state = state.get("rescue_reach", {}) as Dictionary
 	MHGame.pit_prototype = bool(state.get("pit_prototype", false))

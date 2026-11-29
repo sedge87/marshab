@@ -119,6 +119,15 @@ func _initialize() -> void:
 	_check(not suit.cold() and suit.power_rate() < 1.1, "the heater eases off on the warm floor")
 	_check(notes.is_open("tube_deep"), "the warm floor raises a thought")
 	_check(MHSamples.rock_at(vein2) == "magnetic_vein", "the second vein chips")
+	# The playtest checklist ticks itself (docs/pit-prototype.md §10).
+	var list = world.playtest_checklist
+	_check(list != null, "the Pit prototype shows the playtest checklist")
+	if list != null:
+		await _wait(.8)
+		print("checklist done: ", list.done)
+		for id in ["tube_in", "vein", "choke", "quake", "deep"]: _check(list.done.has(id), "checklist ticks " + id)
+		_check(not list.done.has("lab"), "but not the Lab before a read")
+		_check(list.export_state().done == list.done, "the checklist saves its ticks")
 	# Saved and loaded: the choke stays open.
 	var state: Dictionary = pit.export_state()
 	MHCaves.open_gates = []
