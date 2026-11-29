@@ -22,6 +22,19 @@ func _initialize() -> void:
 	world.day_night.time_scale = 0.0
 	world.day_night.set_hour(12.5)
 	await _shot("checklist_start")   # where you start, with the playtest checklist (§10)
+	# The pit: its little tube's mouth (GAR-Y's way) and the rubble slope out.
+	var pit = world.pit_site
+	var pt := {}
+	for cave in MHCaves.caves(): if str(cave.id) == "pit_tube": pt = cave
+	if not pt.is_empty():
+		var m: Vector3 = (pt.points as PackedVector3Array)[0]
+		var away: Vector2 = (Vector2(m.x, m.z) - pit.centre).normalized()
+		_stand(Vector2(m.x, m.z) - away * 6.0, pit.floor_y, m + Vector3.UP * .5)
+		await create_timer(1.0).timeout
+		await _shot("pit_tube_mouth")
+	_stand(pit.centre + Vector2(0, 4.0), pit.floor_y, Vector3(pit.centre.x, pit.rim_y, pit.centre.y - 20.0))
+	await create_timer(1.0).timeout
+	await _shot("pit_slope_out")
 	var tube := {}
 	for cave in MHCaves.caves(): if str(cave.id) == "skylight_tube": tube = cave
 	if tube.is_empty():

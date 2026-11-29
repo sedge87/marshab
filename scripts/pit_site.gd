@@ -80,13 +80,15 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 
 ## Where the skylight tube (MHCaves "skylight_tube") leaves the skylight: the
 ## skylight's walls stay open there, round its portal.
-func _tube_gaps() -> Array:
+## (29 Nov playtest: the pit's own little tube too, its mouth hidden behind the faces.)
+func _tube_gaps(cave_id := "skylight_tube", around := Vector2.INF) -> Array:
+	if is_inf(around.x): around = sky_centre
 	for cave in MHCaves.caves():
-		if str(cave.id) != "skylight_tube": continue
+		if str(cave.id) != cave_id: continue
 		var points: PackedVector3Array = cave.points
 		var mouth := Vector2(points[0].x, points[0].z)
-		var a := atan2(mouth.y - sky_centre.y, mouth.x - sky_centre.x)
-		var half := atan2(float(cave.half[0]) + .6, maxf(mouth.distance_to(sky_centre), 1.0))
+		var a := atan2(mouth.y - around.y, mouth.x - around.x)
+		var half := atan2(float(cave.half[0]) + .9, maxf(mouth.distance_to(around), 1.0))
 		return [[a, half]]
 	return []
 
@@ -105,7 +107,7 @@ func _ready() -> void:
 		PIT_WALLS.clear()
 		var lx := ledge_x
 		var band := {"y": Vector2(floor_y + BAND.x, floor_y + BAND.y), "test": func(o: Vector2) -> bool: return o.y > 2.0 and o.x > lx.x and o.x < lx.y, "colour": Color("#e4dccd")}
-		add_child(PIT_WALLS.build(centre, radius, rim_y, floor_y, 7, 96, [band]))
+		add_child(PIT_WALLS.build(centre, radius, rim_y, floor_y, 7, 96, [band], _tube_gaps("pit_tube", centre)))
 		if not is_inf(sky_centre.x):
 			var ry := sky_radius.y
 			var clean := {"y": Vector2(sky_floor_y + .2, sky_floor_y + 1.7), "test": func(o: Vector2) -> bool: return o.y < -ry * .2, "colour": Color("#dce8ec")}
@@ -299,7 +301,7 @@ func _caves_node() -> Node:
 ## ground shakes, and the choke slumps open. It wakes you if you're asleep;
 ## you find it open in the morning.
 func quake_armed() -> bool:
-	return _choke_told and not quake_done and MHSamples.store.any(func(r): return str(r.get("rock", "")) == "magnetic_vein")
+	return _choke_told and not quake_done and MHSamples.has_sample("rock", "magnetic_vein")
 
 func night_quake() -> void:
 	quake_done = true
@@ -343,7 +345,7 @@ func _watch_tube(delta: float) -> void:
 	if pull > .3 and not notes.is_settled("tube_compass"):
 		if not notes.is_open("tube_compass"): notes.think("tube_compass")
 		if pull > .8: notes.think("tube_compass", "vein")
-	if notes.is_open("tube_compass") and MHSamples.store.any(func(r): return str(r.get("rock", "")) == "magnetic_vein"):
+	if notes.is_open("tube_compass") and MHSamples.has_sample("rock", "magnetic_vein"):
 		notes.answer("tube_compass")
 	if not _choke_told:
 		for gate in cave.get("gates", []):

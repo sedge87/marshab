@@ -62,7 +62,12 @@
     "talus",
     "ice",
     "lava",
-    "pale_sand"
+    "pale_sand",
+    "basalt",
+    "cream",
+    "red_spherule",
+    "sulfur_crust",
+    "gypsum_floor"
   ],
   "features": [
     {

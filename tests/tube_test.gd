@@ -123,7 +123,11 @@ func _initialize() -> void:
 	var list = world.playtest_checklist
 	_check(list != null, "the Pit prototype shows the playtest checklist")
 	if list != null:
+		# A core still in your case counts (29 Nov playtest: only unloaded ones did).
+		MHSamples.case_items.append({"id": 991, "kind": "ice_core", "unit": "pit_ice_band", "depth_m": 10.0, "sol": 1, "hours": 13.0, "analysed": false, "findings": []})
+		_check(MHSamples.sample_label(MHSamples.case_items[-1]).contains("pale band"), "the bag says which ice it is")
 		await _wait(.8)
+		_check(list.done.has("pit_ice"), "checklist ticks a carried ice core")
 		print("checklist done: ", list.done)
 		for id in ["tube_in", "vein", "choke", "quake", "deep"]: _check(list.done.has(id), "checklist ticks " + id)
 		_check(not list.done.has("lab"), "but not the Lab before a read")

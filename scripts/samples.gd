@@ -217,10 +217,20 @@ static func _record(kind: String, point: Vector2, hours: float, extra: Dictionar
 	next_id += 1
 	return record
 
+## Whether you have a sample with field == value, carried or at base (29 Nov
+## playtest: the checklist and the night quake only looked at base).
+static func has_sample(field: String, value: String) -> bool:
+	for record in case_items + store:
+		if str(record.get(field, "")) == value: return true
+	return false
+
 static func sample_label(record: Dictionary) -> String:
 	match str(record.kind):
 		"rock": return rock_label(str(record.get("rock", "basalt"))) if bool(record.get("analysed", false)) else "rock chip"
-		"ice_core": return "ice core, %.1f m" % float(record.get("depth_m", 0.0))
+		"ice_core":
+			# Say which ice it is, so you know you cut the right thing (29 Nov playtest).
+			var source: String = {"pit_ice_band": "from the pit's pale band", "tube_ice": "clean ice from the skylight"}.get(str(record.get("unit", "")), "")
+			return "ice core%s, %.1f m" % [(" " + source) if not source.is_empty() else "", float(record.get("depth_m", 0.0))]
 	return "regolith"
 
 ## "Case: 2 regolith, 1 rock · 3 free"

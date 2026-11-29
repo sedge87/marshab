@@ -66,7 +66,13 @@ func _initialize() -> void:
 		_check(rim - floor_y > 6.0, "the pit is a real hole here (%.1f m)" % (rim - floor_y))
 		_check(not across.is_empty(), "a way past the pit")
 		_check(not _touches(pit + Vector2(-20, 0), across, func(p: Vector2) -> bool: return MHSiteTerrain.height(p.x, p.y) < floor_y + 5.0), "round it, never down into it (floor %.1f, rim %.1f)" % [floor_y, rim])
-		var into := ROUTE.plan(pit + Vector2(-20, 0), pit + Vector2(2, 0), nothing)
+		# The rubble slope out to the north (35°, under his 37° limit) is closed to
+		# him in the game by companion_rover._hull_blocks (pit_site zone "slope"):
+		# loose rubble, your way out, not his. The same strip here.
+		var no_slope := func(q: Vector2) -> bool:
+			var d := q - pit
+			return absf(d.x) < 4.8 and d.y < -3.0 and d.y > -24.0
+		var into := ROUTE.plan(pit + Vector2(-20, 0), pit + Vector2(2, 0), no_slope)
 		_check(into.is_empty() or MHSiteTerrain.height(into[into.size() - 1].x, into[into.size() - 1].y) > floor_y + 5.0, "sent to the pit floor, he stops at the edge or says no")
 	MHGame.site_id = "plains"
 

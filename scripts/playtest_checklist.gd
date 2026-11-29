@@ -79,7 +79,7 @@ func met(id: String) -> bool:
 	if player == null or pit == null: return false
 	var here := Vector2(player.global_position.x, player.global_position.z)
 	var has_sample := func(field: String, value: String) -> bool:
-		return MHSamples.store.any(func(r): return str(r.get(field, "")) == value)
+		return MHSamples.has_sample(field, value)   # carried or at base
 	var thought := func(t: String) -> bool:
 		return notes != null and (notes.is_open(t) or notes.is_settled(t))
 	match id:
@@ -125,7 +125,10 @@ func _refresh() -> void:
 		var line := _wrapped(("✓  " if ticked else ("▸  " if is_next else "·  ")) + str(step.text), 14 if is_next else 13,
 			MHStyle.TEXT_MUTED if ticked else (MHStyle.TEXT_PRIMARY if is_next else MHStyle.TEXT_SECONDARY))
 		_list.add_child(line)
-		if is_next: _list.add_child(_wrapped(str(step.hint), 12, MHStyle.CELL_LINE, 316.0, 22))
+		if is_next:
+			# Why it matters, then how (29 Nov playtest: "nothing really telling me why I should").
+			if step.has("why"): _list.add_child(_wrapped(str(step.why), 12, MHStyle.TEXT_SECONDARY, 316.0, 22))
+			_list.add_child(_wrapped(str(step.hint), 12, MHStyle.CELL_LINE, 316.0, 22))
 
 func _wrapped(text: String, size: int, colour: Color, width := 330.0, indent := 0) -> Control:
 	var label := Label.new()

@@ -1928,6 +1928,10 @@ func _gap_to_you() -> float:
 
 ## The habitat's rooms, with room for his body, are walls to the planner.
 func _hull_blocks(p: Vector2) -> bool:
+	# The Collapse pit's rubble slope (docs/pit-prototype.md §5): loose, too
+	# steep for his wheels, so he needs the rope (it's your way out, not his).
+	var pit := get_tree().get_first_node_in_group("pit_site") if is_inside_tree() else null
+	if pit != null and (pit.centre as Vector2).distance_to(p) < 40.0 and pit.zone_at(p) == "slope": return true
 	if habitat == null: return false
 	for offset in HULL_CLEAR:
 		if not habitat._zone_at_point(p + offset).is_empty(): return true
