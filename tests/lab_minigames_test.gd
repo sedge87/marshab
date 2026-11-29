@@ -97,12 +97,18 @@ func _initialize() -> void:
 	var oven: Control = await _game("oven", band)
 	var gases: Array = oven.truth.peaks.map(func(p): return str(p.gas))
 	_check(gases.has("perchlorate"), "the pit's band holds perchlorate")
-	while oven.running:
-		oven.heating = oven.rate < 15.0
-		oven.step(.05)
-		for p in oven.truth.peaks:
-			if absf(oven.temperature - float(p.t)) < 3.0 and not oven.captured.has(str(p.gas)): oven.handle(_key(KEY_C))
-	_check(oven.best_q > .9, "a slow bake catches every gas (%.2f)" % oven.best_q)
+	# Oven (29 Nov rework): pick a ramp, bake, then read the traces.
+	_check(oven.phase == "ramp", "it starts with the heating rate")
+	oven.handle(_key(KEY_2))
+	oven.handle(_key(KEY_ENTER))
+	oven.handle(_key(KEY_SPACE))
+	_check(oven.phase == "read", "Space skips the bake to the reading")
+	for p in oven.truth.peaks:
+		oven.cursor = float(oven.shown(p).t)
+		oven.handle(_key(KEY_1 + oven.ORDER.find(str(p.gas))))
+	oven.handle(_key(KEY_ENTER))
+	_check(oven.best_q > .9, "every hump labelled right is a sharp read (%.2f)" % oven.best_q)
+	_check(str(oven.best.ramp) == "medium", "the read keeps its ramp")
 	oven.queue_free()
 	_check(not LAB_READS.truth(tube).peaks.any(func(p): return str(p.gas) == "perchlorate"), "the tube ice is clean of perchlorate")
 
@@ -127,7 +133,7 @@ func _initialize() -> void:
 	LAB_READS.pending_marks.clear()
 	# Each running instrument has a sound.
 	var hum: Control = await _game("oven", band)
-	hum.heating = true
+	hum.start_bake()
 	for i in 20: hum.step(.05)
 	_check(float(hum.tone().amp) > .03, "the oven hums as it heats")
 	hum.queue_free()

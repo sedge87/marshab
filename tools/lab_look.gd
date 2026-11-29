@@ -30,11 +30,10 @@ func _initialize() -> void:
 		g.amounts["dust"] = .5
 		g.chosen = 1)
 	await _shot("oven", band, func(g):
-		g.heating = true
-		for i in 160:
-			g.heating = g.rate < 25.0
-			g.step(.05)
-		g.captured.append("water"))
+		g.start_bake()
+		g._finish_bake()
+		g.cursor = float(g.shown(g.truth.peaks[0]).t)
+		g.labels[str(g.truth.peaks[0].gas)] = g.cursor)
 	quit()
 
 func _shot(id: String, record: Dictionary, play: Callable) -> void:
