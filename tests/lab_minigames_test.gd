@@ -24,7 +24,8 @@ func _key(code: Key) -> InputEventKey:
 func _game(id: String, record: Dictionary) -> Control:
 	var game: Control = LAB_READS.make_game(id, record)
 	root.add_child(game)
-	await process_frame   # its _ready starts the first try
+	await process_frame
+	game.start_from_briefing()   # past its how-to card
 	return game
 
 func _initialize() -> void:
@@ -41,23 +42,20 @@ func _initialize() -> void:
 	_check(MHSamples.KIND_STEPS.ice_core == ["rock_saw", "spectrometer", "bake_oven"], "ice goes saw, spectrometer, oven")
 	_check(LAB_READS.instruments("microscope_station", soil) == ["micro"], "soil goes under the microscope")
 
-	# Core reader: slow and careful vs racing through.
+	# Rock saw (29 Nov rework): a cut, then marking every band on the face.
 	var core: Control = await _game("core", tube)
+	_check(core.phase == "saw", "it starts with the saw")
+	core.phase = "count"   # the cut itself is hand work
 	for b in core.truth.bands:
-		while core.lamp < float(b.x):
-			core._moved = .004
-			core.step(.05)
+		core.cursor = float(b.x)
 		core.handle(_key(KEY_SPACE))
-	while core.running:
-		core._moved = .004
-		core.step(.05)
-	_check(core.best_q > .9, "a careful lamp reads every band (%.2f)" % core.best_q)
+	core.handle(_key(KEY_ENTER))
+	_check(core.best_q > .9, "a careful count reads every band (%.2f)" % core.best_q)
 	_check(int(core.best.storms) == 2, "and finds the tube ice's two storm bands")
 	core.start_try()
-	_check(core.tries == 2 and core.running, "try again as often as you like")
-	while core.running:
-		core._moved = .05
-		core.step(.05)
+	_check(core.tries == 2 and core.running and core.phase == "saw", "try again as often as you like")
+	core.phase = "count"
+	core.handle(_key(KEY_ENTER))
 	_check(core.last_q < .2 and core.best_q > .9, "a rushed try reads little, and the best read stays")
 	core.queue_free()
 

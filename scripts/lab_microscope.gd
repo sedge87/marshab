@@ -29,6 +29,7 @@ func _init() -> void:
 	how = ["Hold W or S to focus until the grains are sharp.",
 		"Turn the polariser with the mouse wheel (or hold Q/E) and watch the ringed grain as the light turns.",
 		"Name it with a number key: 1 olivine (bright colours that change as you turn), 2 plagioclase (stripes that swap light and dark), 3 pyroxene (dull browns and greens, dark at some angles), 4 volcanic glass (black at every angle), 5 clay (a dull haze that never changes).",
+		"Easiest: turn the polariser and find the swatch on the right that behaves like the ringed grain.",
 		"Three grains a try; the ring moves on after each."]
 	good = "All three grains named right: the read then says plainly what the rock is."
 	hint = "W/S: focus · mouse wheel (or Q/E): turn the polariser · 1–5: name the ringed grain"
@@ -168,13 +169,35 @@ func _paint() -> void:
 	var x := 600.0
 	text("POLARISER  %3d°" % roundi(angle), Vector2(x, 110), 18, TEXT)
 	text("FOCUS  %s" % ("sharp" if blur < .15 else ("soft" if blur < .5 else "blurred")), Vector2(x, 140), 18, GOOD if blur < .15 else AMBER)
-	text("Name the ringed grain:", Vector2(x, 190), 17, MUTED)
+	text("Name the ringed grain: which one acts like it as you turn?", Vector2(x, 190), 15, MUTED)
 	var tips := ["colours shift as you turn", "stripes swap light and dark", "dull, dark at some angles", "black at every angle", "dull haze, never changes"]
 	for k in MINERALS.size():
 		text("%d  %s" % [k + 1, NAMES[MINERALS[k]]], Vector2(x, 225 + k * 52), 19, TEXT)
 		text(tips[k], Vector2(x + 28, 247 + k * 52), 14, MUTED)
+		_swatch(MINERALS[k], Vector2(x + 330, 232 + k * 52), k)
 	for k in named.size():
 		var g: Dictionary = grains[int(named[k].grain)]
 		var ok: bool = not running and str(named[k].said) == str(g.mineral)
 		var colour := TEXT if running else (GOOD if ok else AMBER)
 		text("Grain %d: %s" % [k + 1, NAMES[str(named[k].said)]] + ("" if running or ok else "  (was %s)" % NAMES[str(g.mineral)].to_lower()), Vector2(x, 488 + 22 * k), 15, colour)
+
+## A live sample of each mineral beside its name (29 Nov playtest: the words
+## alone didn't help): it changes with the polariser just as that mineral
+## does, so naming a grain is finding the swatch that behaves the same.
+func _swatch(mineral: String, at: Vector2, k: int) -> void:
+	var g := {"mineral": mineral, "ext": 20.0 + k * 17.0, "hue": .15 + k * .17, "turn": .6, "r": 16.0, "at": at}
+	var poly := PackedVector2Array()
+	for i in 6: poly.append(at + Vector2.from_angle(TAU * i / 6.0 + .3) * 17.0 * (1.0 if i % 2 == 0 else .82))
+	draw_colored_polygon(poly, _colour(g, angle))
+	if mineral == "plagioclase":
+		var other := absf(cos(deg_to_rad(2.0 * (angle - float(g.ext)))))
+		var stripe := Color(.1, .1, .1).lerp(Color(.85, .87, .9), other)
+		var dir := Vector2.from_angle(.6)
+		for j in range(-3, 4, 2):
+			var mid: Vector2 = at + dir.orthogonal() * j * 3.2
+			draw_line(mid - dir * 11.0, mid + dir * 11.0, stripe, 2.8)
+	elif mineral == "clay":
+		var speck := RandomNumberGenerator.new()
+		speck.seed = 77
+		for j in 10: draw_circle(at + Vector2(speck.randf_range(-1, 1), speck.randf_range(-1, 1)) * 9.0, 1.2, Color(.55, .45, .33, .8))
+	draw_polyline(poly + PackedVector2Array([poly[0]]), Color(0, 0, 0, .6), 1.2)
