@@ -59,12 +59,17 @@ func _initialize() -> void:
 	_check(core.last_q < .2 and core.best_q > .9, "a rushed try reads little, and the best read stays")
 	core.queue_free()
 
-	# Microscope: naming the ringed grains right.
+	# Microscope (29 Nov rework): grind the slide to 0.03 mm, then point-count.
 	var micro: Control = await _game("micro", basalt)
+	_check(micro.phase == "grind" and micro.thickness > 60.0, "the slide starts thick")
+	micro.thickness = micro.RIGHT_UM
+	micro.handle(_key(KEY_ENTER))
+	_check(micro.phase == "count", "Enter ends the grind and starts the count")
 	while micro.running:
 		var g: Dictionary = micro.grains[micro.targets[micro.named.size()]]
-		micro.handle(_key(KEY_1 + micro.MINERALS.find(str(g.mineral))))
-	_check(is_equal_approx(micro.best_q, 1.0), "three grains named right is a sharp read")
+		micro.handle(_key(KEY_6 if micro._plucked(g) else KEY_1 + micro.MINERALS.find(str(g.mineral))))
+	_check(is_equal_approx(micro.best_q, 1.0), "a well-ground slide counted right is a sharp read")
+	_check(not micro.best.modes.is_empty(), "the count gives the rock's make-up")
 	_check(str(micro.best.origin).contains("lava"), "basalt reads as a lava flow")
 	micro.queue_free()
 

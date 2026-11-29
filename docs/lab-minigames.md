@@ -170,3 +170,12 @@ The user asked whether four stations were needed. They chose separate stations, 
 - placing a sample's spot on the Map from the log;
 - hand-play tuning;
 - moving the four station models closer to the concept, once they've been seen in the game.
+
+## 7. Is it what geologists really do? (29 Nov review)
+
+The user asked for each game to follow real practice.
+
+- **Rock saw (cut, then count): real.** Ice and sediment cores are cut lengthwise and the cut face is read on a light table. Visual stratigraphy, counting layers by eye, is how ice-core people date a core. Dust-storm bands work the same way as volcanic ash layers in Earth cores. A possible later addition is ECM, the electrical conductivity method: you drag two electrodes down the cut face and the current spikes at acid layers. It isn't needed now.
+- **Microscope (grind, then point count): real, as rebuilt today.** A thin section is ground to 0.03 mm, and geologists judge that by the interference colours (quartz or plagioclase come down to first-order grey-white), not with a gauge. Grinding too far plucks grains out. Point counting is the real method for a rock's make-up: a stepping stage, naming the mineral under the crosshair at each stop. It gives a modal analysis in percentages. Naming by behaviour as the stage turns (extinction, twinning, isotropic glass staying black) is how minerals are told apart.
+- **Spectrometer: real, leave it.** It is reflectance spectroscopy with linear unmixing against a reference library, the way CRISM and lab ASD spectra are read. References now depend on the sample.
+- **Oven: half real.** Evolved gas analysis (Phoenix TEGA, Curiosity SAM) heats a sample on a set ramp, and a mass spectrometer watches each gas's own trace: mass 18 for water, 32 for oxygen, 44 for CO2. The real work is *reading* those traces afterwards: which gas, at what temperature, and so which mineral it came from. Tapping a key on each hump as it passes isn't something anyone does. TEGA's ovens were also single-use, one bake per oven.
