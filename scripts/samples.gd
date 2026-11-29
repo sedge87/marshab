@@ -109,6 +109,59 @@ static func data() -> Dictionary:
 static func discoveries() -> Array:
 	return data().get("discoveries", [])
 
+## How much is known about a sample (29 Nov playtest): one entry per
+## instrument it goes through, with its best read so far (q -1: not yet).
+const READ_NAMES := {"core": "Saw", "micro": "Microscope", "spectrum": "Spectrum", "oven": "Oven"}
+const READ_NEXT := {"core": "cut it and log its layers", "micro": "grind a thin section and count its grains", "spectrum": "read its spectrum", "oven": "bake it out to see what gases it holds"}
+static func knowledge(record: Dictionary) -> Array:
+	var out: Array = []
+	var reads: Dictionary = record.get("reads", {})
+	for station in KIND_STEPS.get(str(record.get("kind", "")), []):
+		for id in LAB_READS.instruments(str(station), record):
+			out.append({"id": id, "name": READ_NAMES.get(id, id), "q": float((reads.get(id, {}) as Dictionary).get("q", -1.0))})
+	return out
+
+## The knowledge as bar segments: "Saw · sharp", filled to the read.
+static func knowledge_segments(record: Dictionary) -> Array:
+	return knowledge(record).map(func(k):
+		var q := float(k.q)
+		var word := "not yet" if q < 0.0 else LAB_READS.CORE.certainty(q).to_lower().trim_suffix(" read")
+		return {"label": "%s · %s" % [k.name, word], "fill": q, "colour": _read_colour(q)})
+
+static func _read_colour(q: float) -> Color:
+	return Color("#7fd68a") if q >= .55 else Color("#f0a04b")
+
+## What would tell you most about a sample next, in a line.
+static func next_line(record: Dictionary) -> String:
+	var known := knowledge(record)
+	for k in known:
+		if float(k.q) < 0.0: return "Next: %s" % READ_NEXT.get(str(k.id), "read it")
+	var weakest: Array = known.filter(func(k): return float(k.q) < .8)
+	if weakest.is_empty(): return "Read sharp on every instrument"
+	weakest.sort_custom(func(a, b): return float(a.q) < float(b.q))
+	return "Next: a sharper %s read would firm it up" % str(weakest[0].name).to_lower()
+
+## How close a discovery is to proven: {have, need, proven, lead, line}.
+static func proof(id: String) -> Dictionary:
+	var entry := discovery(id)
+	var need := maxi(1, int(entry.get("need", 1)))
+	var proven := found.has(id)
+	var have := need if proven else (evidence.get(id, []) as Array).size()
+	var line := ""
+	if proven: line = "Proven" if need == 1 else "Proven by %d samples from different spots" % need
+	elif str(entry.get("kind", "")) == "reading": line = "Readings so far: %s" % " and ".join((readings.get(id, {}) as Dictionary).keys())
+	elif need - have == 1: line = "%d of %d spots read · one more matching sample, at least %d m from the others" % [have, need, roundi(SPREAD_M)]
+	else: line = "%d of %d spots read · %d more matching samples, each at least %d m from the others" % [have, need, need - have, roundi(SPREAD_M)]
+	return {"have": have, "need": need, "proven": proven, "lead": leads.has(id), "line": line}
+
+## The proof as bar pips.
+static func proof_segments(id: String) -> Array:
+	var p := proof(id)
+	var colour := Color("#7fd68a") if bool(p.proven) else Color("#f0a04b")
+	var out: Array = []
+	for i in int(p.need): out.append({"fill": 1.0 if i < int(p.have) else -1.0, "colour": colour})
+	return out
+
 static func discovery(id: String) -> Dictionary:
 	for entry in discoveries():
 		if str(entry.id) == id: return entry

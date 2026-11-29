@@ -157,14 +157,16 @@ static func _discovery_card(entry: Dictionary) -> Control:
 		words.add_child(MHStyle.label(hint, 15, MHStyle.TEXT_MUTED, 500))
 		return card
 	if lead:
-		var have := (MHSamples.evidence.get(id, []) as Array).size()
 		words.add_child(MHStyle.eyebrow("LEAD", MHStyle.accent, 11))
 		words.add_child(_wrap(str(entry.get("lead", entry.label)), 15, MHStyle.TEXT_PRIMARY))
 		if str(entry.get("kind", "")) != "reading":
-			words.add_child(MHStyle.mono("%d of %d samples from different spots" % [have, int(entry.get("need", 1))], 12, MHStyle.TEXT_MUTED))
+			words.add_child(preload("res://scripts/know_bar.gd").make(MHSamples.proof_segments(id), false, 6.0))
+		var line := _wrap(str(MHSamples.proof(id).line), 12, MHStyle.TEXT_MUTED)
+		words.add_child(line)
 		return card
 	var record: Dictionary = MHSamples.found[id]
 	words.add_child(MHStyle.label(str(entry.label), 16, MHStyle.TEXT_PRIMARY, 600))
+	words.add_child(preload("res://scripts/know_bar.gd").make(MHSamples.proof_segments(id), false, 6.0))   # proven: all green
 	words.add_child(_wrap(str(entry.get("text", "")), 13))
 	var sample := MHSamples.sample(int(record.get("sample", -1)))
 	words.add_child(MHStyle.mono(MHSamples.where_line(sample) if not sample.is_empty() else "Sol %d" % int(record.get("sol", 1)), 12, MHStyle.TEXT_MUTED))

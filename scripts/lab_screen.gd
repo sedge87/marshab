@@ -9,6 +9,8 @@ extends Control
 
 signal closed
 
+const KNOW_BAR := preload("res://scripts/know_bar.gd")
+
 var world: Node
 var bench := ""        # the Science Workbench's placement id
 var _selected := -1
@@ -167,6 +169,9 @@ func _render_detail() -> void:
 	_detail.add_child(MHStyle.title(MHSamples.sample_label(record).capitalize(), 26))
 	_detail.add_child(MHStyle.mono(MHSamples.where_line(record), 14, MHStyle.TEXT_SECONDARY))
 	if record.has("name"): _detail.add_child(MHStyle.body("GAR-Y calls it %s." % str(record.name), 15, MHStyle.TEXT_SECONDARY))
+	# How much is known about it, instrument by instrument, and what next (29 Nov).
+	_detail.add_child(KNOW_BAR.make(MHSamples.knowledge_segments(record)))
+	_detail.add_child(MHStyle.mono(MHSamples.next_line(record), 14, MHStyle.accent))
 	if MHSamples.is_partial(record):
 		var need: Array = (record.partial as Array).map(func(s): return MHSamples.station_label(str(s)).to_lower())
 		var note := MHStyle.body("A partial read: something's there that needs a %s. With one in this room it can go again." % " and a ".join(need), 15, MHStyle.TEXT_SECONDARY)
@@ -174,11 +179,6 @@ func _render_detail() -> void:
 		_detail.add_child(note)
 	# Already analysed: what the instruments read, and reading it again by hand.
 	if bool(record.get("analysed", false)) and not MHSamples.is_partial(record):
-		var reads: Dictionary = record.get("reads", {})
-		for id in reads:
-			var r: Dictionary = reads[id]
-			var line := MHStyle.body("%s · %s" % [{"core": "Core reader", "micro": "Microscope", "spectrum": "Spectrometer", "oven": "Oven"}.get(id, id), MHSamples.LAB_READS.CORE.certainty(float(r.get("q", 0.0))).to_lower()], 15, MHStyle.TEXT_SECONDARY)
-			_detail.add_child(line)
 		var again := MHStyle.button("Read it again by hand (keeps whichever read is sharper)", "primary", "play", 48)
 		again.disabled = not MHSamples.hand.is_empty()
 		again.pressed.connect(func() -> void:
@@ -248,10 +248,12 @@ func _render_leads() -> void:
 	_leads.add_child(MHStyle.eyebrow("LEADS", MHStyle.accent, 12))
 	for id in MHSamples.leads:
 		var entry := MHSamples.discovery(str(id))
-		var have := (MHSamples.evidence.get(id, []) as Array).size()
-		var text := "%s · %d of %d samples from different spots" % [str(entry.get("lead", entry.get("label", id))), have, int(entry.get("need", 1))]
-		if str(entry.get("kind", "")) == "reading": text = "%s · readings: %s" % [str(entry.get("lead", entry.label)), " and ".join((MHSamples.readings.get(id, {}) as Dictionary).keys())]
-		var line := MHStyle.body(text, 14, MHStyle.TEXT_PRIMARY)
+		var proof := MHSamples.proof(str(id))
+		var name := MHStyle.body(str(entry.get("lead", entry.get("label", id))), 15, MHStyle.TEXT_PRIMARY)
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_leads.add_child(name)
+		if str(entry.get("kind", "")) != "reading": _leads.add_child(KNOW_BAR.make(MHSamples.proof_segments(str(id)), false, 6.0))
+		var line := MHStyle.body(str(proof.line), 13, MHStyle.TEXT_SECONDARY)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_leads.add_child(line)
 

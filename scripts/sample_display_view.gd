@@ -117,6 +117,10 @@ func _fill_card() -> void:
 		_line("%d of %d" % [index + 1, entries.size()], 13, MHStyle.TEXT_MUTED)
 		_line(DISPLAY.title(record), 22, MHStyle.TEXT_PRIMARY)
 		_line(DISPLAY.taken(record), 14, MHStyle.TEXT_SECONDARY)
+		var known := preload("res://scripts/know_bar.gd").make(MHSamples.knowledge_segments(record))
+		known.custom_minimum_size.x = 400
+		_words.add_child(known)
+		_line(MHSamples.next_line(record), 14, MHStyle.accent)
 		var proved := DISPLAY.discovery_line(str(entry.discovery))
 		if not proved.is_empty(): _line(proved, 16, MHStyle.SAFETY_ORANGE)
 		for line in DISPLAY.read_lines(record): _line(line, 15, MHStyle.TEXT_PRIMARY)
