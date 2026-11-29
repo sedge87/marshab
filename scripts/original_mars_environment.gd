@@ -88,6 +88,12 @@ func build(palette := "") -> void:
 	_build_terrain()
 	_build_boundary()
 
+## A new game starts with its own ground built over (rocks under buildings).
+func _exit_tree() -> void:
+	if preview: return
+	_rocks = {}
+	_cleared = []
+
 func _ready() -> void:
 	_build_decor()
 	_build_pebbles()
@@ -605,6 +611,7 @@ func _scatter_region_rocks(terrain: Terrain3D, area: Rect2) -> void:
 			low = minf(low, ground)
 			high = maxf(high, ground)
 		if high - low > 2.2 * foot: continue   # steeper than about 48 degrees
+		if _rock_cleared(x, z, radius): continue   # built over already
 		y = low
 		(by_mesh[mesh_index] as Array[Transform3D]).append(Transform3D(basis, Vector3(x, y - .15 * size, z)))
 		if radius > .3: solid.append(Vector4(x, y - .15 * size + (reach[mesh_index] as Vector2).y * size, z, radius))
@@ -614,6 +621,60 @@ func _scatter_region_rocks(terrain: Terrain3D, area: Rect2) -> void:
 	var collision := preload("res://scripts/region_rock_collision.gd").new()
 	collision.setup(solid)
 	_site_root.add_child.call_deferred(collision)   # the landscape is still being set up
+	_rocks = {"terrain": terrain, "by_mesh": by_mesh, "reach": reach, "collision": collision}
+
+# ---------- rocks under buildings (29 Nov playtest) ----------
+
+## The region rocks as scattered, so building can take them away:
+## {terrain, by_mesh, reach, collision}. Empty until they're laid.
+static var _rocks := {}
+## The ground built over (site metres), kept for rocks not yet laid.
+static var _cleared: Array = []
+
+static func _rock_cleared(x: float, z: float, radius: float) -> bool:
+	for r in _cleared:
+		if (r as Rect2).grow(radius).has_point(Vector2(x, z)): return true
+	return false
+
+## Takes the scattered rocks off ground that's now built on (the builder
+## calls this with every piece's footprint after each change). Only new
+## areas do any work; the rocks there are re-laid region by region.
+static func clear_rocks_under(rects: Array) -> void:
+	var fresh: Array = rects.filter(func(r): return not _cleared.any(func(c): return (c as Rect2).encloses(r as Rect2)))
+	if fresh.is_empty(): return
+	_cleared.append_array(fresh)
+	if _rocks.is_empty() or not is_instance_valid(_rocks.terrain): return
+	var terrain: Terrain3D = _rocks.terrain
+	var by_mesh: Array = _rocks.by_mesh
+	var reach: Array = _rocks.reach
+	# The Terrain3D regions the new areas touch.
+	var locs := {}
+	for r: Rect2 in fresh:
+		for corner in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]:
+			locs[terrain.data.get_region_location(Vector3(corner.x, 0, corner.y))] = true
+	var by_region := terrain.instancer.has_method("clear_by_location")
+	for index in by_mesh.size():
+		var size_reach: float = (reach[index] as Vector2).x
+		var before: Array[Transform3D] = by_mesh[index]
+		var kept: Array[Transform3D] = []
+		var dropped := false
+		for t in before:
+			var radius := t.basis.get_scale().x * size_reach
+			if fresh.any(func(r): return (r as Rect2).grow(radius).has_point(Vector2(t.origin.x, t.origin.z))): dropped = true
+			else: kept.append(t)
+		if not dropped: continue
+		by_mesh[index] = kept
+		if by_region:
+			var redo: Array[Transform3D] = []
+			for loc in locs:
+				terrain.instancer.clear_by_location(loc, index)
+			for t in kept:
+				if locs.has(terrain.data.get_region_location(t.origin)): redo.append(t)
+			terrain.instancer.add_transforms(index, redo)
+		else:
+			terrain.instancer.clear_by_mesh(index)
+			terrain.instancer.add_transforms(index, kept)
+	if is_instance_valid(_rocks.collision): _rocks.collision.remove_in(fresh)
 
 func _region_texture(texture_name: String, path: String, uv_scale: float) -> Terrain3DTextureAsset:
 	var asset := Terrain3DTextureAsset.new()

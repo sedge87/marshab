@@ -37,6 +37,12 @@ func setup(rocks: Array) -> void:
 		_shapes.append(shape)
 
 ## Every rock in an area (for planning the rover's way home).
+## Drops the rocks inside these areas (built over: 29 Nov playtest).
+func remove_in(rects: Array) -> void:
+	for key in _grid:
+		_grid[key] = (_grid[key] as Array).filter(func(rock): return not rects.any(func(r): return (r as Rect2).grow(float(rock.w)).has_point(Vector2(rock.x, rock.z))))
+	_timer = 0.0   # refresh the pool on the next tick
+
 func rocks_in(area: Rect2) -> Array:
 	var found: Array = []
 	for gx in range(floori(area.position.x / CELL), floori(area.end.x / CELL) + 1):

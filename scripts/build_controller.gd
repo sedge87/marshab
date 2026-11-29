@@ -3080,6 +3080,7 @@ func _rebuild() -> void:
 	MHSiteTerrain.trench_areas = TRENCHES.areas(trenches)   # before anything reads the ground
 	_merge_touching_same_type_rooms()
 	BASES.settle(self)   # every piece gets its base and its floor (A4)
+	if not display_only: OriginalMarsEnvironment.clear_rocks_under(_rock_free_areas())   # no rocks through the floor (29 Nov)
 	if not display_only:
 		MHChapterOne.settle_regolith(self)   # 23 Nov: the site plan takes its regolith
 		MHStores.storage_cells = MHStores.count_cells(zones)   # Storage cells raise every store's cap
@@ -6573,6 +6574,25 @@ func cargo_by_category() -> Dictionary:
 
 func used_cargo() -> int: return _used_cargo()
 func total_cargo() -> int: return _total_cargo()
+
+## Every built piece's footprint (site metres, a little over its walls),
+## for taking the scattered rocks off them (29 Nov playtest).
+func _rock_free_areas() -> Array:
+	var out: Array = []
+	for zone in zones:
+		var cells: Array = zone.get("cells", [])
+		for cell in cells:
+			out.append(Rect2(Vector2(cell.x, cell.y) * CELL - Vector2.ONE * (CELL * .5 + .4), Vector2.ONE * (CELL + .8)))
+		if not cells.is_empty(): continue
+		if zone.has("at"):
+			out.append(Rect2((zone.at as Vector2) - Vector2.ONE * 3.0, Vector2.ONE * 6.0))
+			continue
+		var outline := zone_outline(zone)
+		if outline.is_empty(): continue
+		var box := Rect2(outline[0], Vector2.ZERO)
+		for p in outline: box = box.expand(p)
+		out.append(box.grow(.4))
+	return out
 
 func zone_outline(zone: Dictionary) -> PackedVector2Array:
 	# Future room tools may store an explicit outline. Use it exactly as saved;
