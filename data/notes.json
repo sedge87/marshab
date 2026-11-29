@@ -301,6 +301,26 @@
         "start": "The edge is crumbling under my boots. Not one step closer."
       },
       "journal": ""
+    },
+    "tube_dark": {
+      "stages": {
+        "start": "Dark past the skylight, and cold as night down here. Lamp on. The heater's working hard: I shouldn't stay long.",
+        "deep": "No link this far in. GAR-Y can't hear me, and nobody knows exactly where I am."
+      },
+      "journal": "Walked the skylight tube in the dark, past where the link reaches."
+    },
+    "tube_compass": {
+      "stages": {
+        "start": "The compass won't settle down here. It swings and swings. Something in the rock?",
+        "vein": "That dark glassy streak in the wall. The compass goes mad beside it, and the wall's warmer here; my glove says so. I should take a piece back."
+      },
+      "journal": "Chipped the dark vein that turns the compass. It's warm. Rock shouldn't be warm."
+    },
+    "tube_choke": {
+      "stages": {
+        "start": "The roof's come down ahead. Cold air moving through the gaps in the rubble: the tube goes on past this. Not today."
+      },
+      "journal": "The skylight tube ends at fallen roof, but air comes through. It goes on, under the plain towards home."
     }
   }
 }

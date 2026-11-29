@@ -202,6 +202,7 @@ var _snags: Array = []                 # [Vector4(x, 0, z, r), until msec]: wher
 # mast and your suit. Out of link he finishes his errand, drives back to
 # where he last had a link and reports then; nothing is said by script.
 const LINK_EVERY := .5                 # s between checks
+const CAVE_LINK_M := 32.0              # underground, a link carries about this far down the passage
 const MAST_HEIGHT := 1.0               # his mast above his origin (m)
 const SUIT_HEIGHT := .6                # your helmet above yours (m)
 var linked := true
@@ -2000,11 +2001,18 @@ func _update_link(delta: float) -> void:
 		var mast := global_position + Vector3.UP * MAST_HEIGHT
 		var suit := target.global_position + Vector3.UP * SUIT_HEIGHT
 		linked = line_of_sight(mast, suit)
+		# In a cave the rock over you blocks the sky: only down the passage itself,
+		# or from a relay at the opening a little way in (docs/pit-prototype.md §9).
+		# Near a mouth or under a skylight the sky still counts; deeper, never.
+		var cave := MHCaves.cave_at(suit)
+		if not cave.is_empty() and (not linked or MHCaves.darkness(suit) > .3):
+			linked = str(MHCaves.cave_at(mast).get("id", "")) == str(cave.id) and mast.distance_to(suit) < CAVE_LINK_M
 		# Or through the relay on one of your rope anchors (rope_routes.gd).
 		var ropes := get_tree().get_first_node_in_group("rope_routes") if not linked else null
 		if ropes != null:
 			for relay in ropes.relays():
-				if (relay as Vector3).distance_to(mast) < 120.0 and (relay as Vector3).distance_to(suit) < 120.0 and line_of_sight(mast, relay) and line_of_sight(relay, suit):
+				var reaches: bool = (relay as Vector3).distance_to(suit) < CAVE_LINK_M if not cave.is_empty() else ((relay as Vector3).distance_to(suit) < 120.0 and line_of_sight(relay, suit))
+				if (relay as Vector3).distance_to(mast) < 120.0 and reaches and line_of_sight(mast, relay):
 					linked = true
 					break
 	if linked and not _self_indoors(): _last_link = global_position

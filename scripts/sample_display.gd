@@ -13,7 +13,7 @@ const PER_SHELF := 4
 const ROCK_COLOURS := {
 	"basalt": "#4D423F", "dusty": "#7A5444", "vesicular": "#5A4B47", "olivine": "#5E6B3A", "hematite": "#5A3A33",
 	"clay": "#9C6B4E", "mudstone": "#7D5D48", "sandstone": "#B07E58", "conglomerate": "#8A6A55", "gypsum": "#E6DFD0",
-	"sulfur": "#D8C24A", "perchlorate_crust": "#E9E3D3", "meteorite": "#6B6B70", "mineral_crust": "#C9B79A",
+	"sulfur": "#D8C24A", "perchlorate_crust": "#E9E3D3", "meteorite": "#6B6B70", "mineral_crust": "#C9B79A", "magnetic_vein": "#2A2628",
 }
 
 var shown: Array = []      # [{record, discovery, shelf, slot}], as laid out now

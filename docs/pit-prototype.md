@@ -296,3 +296,16 @@ Playtest note: sending GAR-Y into the tube felt pointless, because nothing used 
   - the rope drapes down the wall;
   - the line kit (key 6) sets anchors, and the hammer only tests rock;
   - Look there is in the hold-G wheel.
+
+## 9. Into the tube (decided and built 29 Nov; not hand-played)
+
+The skylight's floor opens into the lava tube it fell through. This is the prototype's first walk into the unknown: the payoff for the rope, and a first taste of the deep game.
+
+- **Shape:** `skylight_tube` in `data/region_layout.json`. You rope down the skylight, and a mouth in the south-east wall (`mouth_at` 4.5 m) opens into a tube about 6 m wide and 5 m high. It runs about 150 m toward home, falling gently, and ends at a rubble **choke** (`tube_choke`, a gate that opens on a marsquake later, with fallen roof heaped in front that goes with it). Cold air comes through the gaps: you can see it goes on, but you can't get through yet. Toward the pit the tube is too low for you (GAR-Y only, as before).
+- **Dark:** past about 12 m from the light it is fully dark (`MHCaves.darkness`), so the lamp is needed.
+- **Cold:** underground it is night-cold whatever the hour. `suit.underground()` drives the heater up to its night draw, `cold()` is true, and the wrist says "CAVE COLD". The battery sets how far you go.
+- **No link:** deep in, GAR-Y can't hear you. He only reaches you down the same passage within 32 m (`CAVE_LINK_M`), or through a rope-anchor relay within 32 m of you and in sight of his mast. Near the mouth or under the skylight the sky still counts. The radio and slate were already cut off in caves.
+- **The vein:** about 125 m in, a dark, glassy seam wanders along the right-hand wall for about 12 m (`magnetic_vein`, a find in `region.json`, drawn by `caves.gd _add_vein`). From about 45 m off the compass strip starts to swing and won't settle (`MHCaves.magnetism` → `explore_hud`). Chip the wall there and you get a `magnetic_vein` rock. The Lab reads glass, pyroxene and plagioclase: "glassy lava thick with magnetite, and still faintly warm: nothing in it explains the warmth". It proves the **warm_magnetic_vein** discovery. Tamsin's reply won't guess yet. This is the first quiet thread toward the buried heart, and it is not named.
+- **Thoughts:** `tube_dark` (and its "deep" stage, past the link), `tube_compass` (with the "vein" stage once you're beside it; answered once you've chipped it) and `tube_choke`. Walking back out into the light settles the dark and the choke into Journal lines. The choke also shows a "Suit: ground" note.
+- **Skylight walls:** the rock faces leave a gap where the mouth is (`pit_walls.build` gaps, `pit_site._tube_gaps`). The generator cuts no walk-in notch for a cave with `mouth_at` (the hole is the way in), and the cave carries the skylight (`"rubble": false`) so the ground laid over it stays out of the hole.
+- **Tests and looks:** `tests/tube_test.gd`; screenshots from `tools/tube_look.gd` (mouth, 30 m in, the vein, the choke).

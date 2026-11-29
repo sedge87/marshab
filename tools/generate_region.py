@@ -2305,16 +2305,21 @@ def add_natural_cave(h, x, z, masks, c, index):
     start = np.array(c["approach"], dtype=float)
     f0 = sample(h, *start)
     reach = 0.0
+    # A cave opening straight off a pit's wall (the skylight tube) gives its mouth's
+    # distance: the search below would also count the hole beside it.
+    if "mouth_at" in c: reach = 150.0 + float(c["mouth_at"])
     while reach < 150.0:
         q = start + a * reach
         if min(sample(h, *(q + side * o)) for o in np.arange(-hw - 1.5, hw + 1.6, 1.5)) >= f0 + ht + 2.0:
             break
         reach += 1.0
+    if reach > 150.0: reach -= 150.0
     mouth = start + a * reach
     win, u, v = local_frame(x, z, mouth, a, reach + 40.0)
     cut = f0 + np.maximum(-u - reach, 0.0) * 0.5 + np.maximum(v - (hw + 2.5), 0.0) * 1.4
-    h[win] = np.minimum(h[win], np.where(u <= 0.0, cut, np.inf))
-    masks["cave_clear"][win] = np.maximum(masks["cave_clear"][win], ((u <= 0.0) & (u > -reach - 4.0) & (v < hw + 4.0)).astype(float))
+    if "mouth_at" not in c:   # off a skylight's wall there's no walk-in notch: the hole is the way in
+        h[win] = np.minimum(h[win], np.where(u <= 0.0, cut, np.inf))
+        masks["cave_clear"][win] = np.maximum(masks["cave_clear"][win], ((u <= 0.0) & (u > -reach - 4.0) & (v < hw + 4.0)).astype(float))
     s = np.arange(0.0, c["length"] + 0.01, CAVE_STEP)
     p = mouth[None, :] + a[None, :] * s[:, None] + side[None, :] * (1.6 * np.sin(s / 9.0 + index * 2.0) * smoothstep(0.0, 12.0, s))[:, None]
     floor = f0 + c["grade"] * s
@@ -2322,10 +2327,24 @@ def add_natural_cave(h, x, z, masks, c, index):
     low, _ = ground_across(h, p, n, hw + 1.5)
     cover = low - floor - ht
     print(f"  {c['id']}: notch {reach:.0f} m, floor {f0:.1f} m, cover past the mouth at least {float(cover[3:].min()):.1f} m")
+    # A choke: fallen roof across the passage, shut until something opens it (the skylight tube's
+    # end, 29 Nov: a marsquake later). Built like the lava tube's gates.
+    gates = []
+    if "choke" in c:
+        k = min(int(c["choke"]["at"] / CAVE_STEP), len(p) - 2)
+        _, normals = line_frames(p)
+        gates.append({"id": c["choke"]["id"], "opens": c["choke"]["opens"], "point": k, "thick": 4.0,
+                      "points": [[round(float(v[0]), 2), round(float(v[1]), 2)] for v in (p[k] + normals[k] * (-1.35 + 2.7 * i / 12) * hw for i in range(13))]})
+    # A cave that opens off a skylight's floor (the skylight tube) keeps the ground laid
+    # over it out of the hole, and has no rubble mound of its own there.
+    skylights = [{"position": [round(float(start[0]), 2), round(float(start[1]), 2)], "radius": c["skylight"]["radius"],
+                  "floor": round(float(f0), 2), "rubble_side": 0.0, "rubble": False}] if "skylight" in c else []
+    # Finds may be given by distance along ("at", metres) instead of a point index.
+    finds = [dict({k_: v_ for k_, v_ in f.items() if k_ != "at"}, point=min(int(f["at"] / CAVE_STEP), len(p) - 1)) if "at" in f else f for f in c.get("finds", [])]
     return {"id": c["id"], "name": c["name"], "kind": c["kind"], "half_width": hw, "height": ht, "seed": SEED + 310 + index,
             "points": [[round(float(q[0]), 2), round(float(q[1]), 2), round(float(f), 2)] for q, f in zip(p, floor)],
-            "mouth": [round(float(mouth[0]), 2), round(float(mouth[1]), 2)], "skylights": [],
-            "finds": c["finds"] if "finds" in c else ([{"id": "layered_sediments", "point": len(p) // 3}, {"id": "mineral_crust", "point": len(p) - 3}]
+            "mouth": [round(float(mouth[0]), 2), round(float(mouth[1]), 2)], "skylights": skylights, "gates": gates,
+            "finds": finds if "finds" in c else ([{"id": "layered_sediments", "point": len(p) // 3}, {"id": "mineral_crust", "point": len(p) - 3}]
                       if c["kind"] == "cave" else [{"id": "cave_ice", "point": len(p) - 2}])}
 
 

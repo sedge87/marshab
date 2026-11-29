@@ -98,7 +98,7 @@ static func caves() -> Array:
 			var normal := _normal(cave, int(at.k))
 			cave.skylights.append({"centre": centre, "radius": radius,
 				"mound": centre + normal * float(sky.rubble_side) * float(data.half_width) * .38,
-				"mound_radius": radius * 1.15, "mound_height": radius * .42})
+				"mound_radius": radius * 1.15 if bool(sky.get("rubble", true)) else .01, "mound_height": radius * .42 if bool(sky.get("rubble", true)) else 0.0})
 		# Breakdown: blocks fallen from the roof here and there, off to one side
 		# (in the tube, leaving the rover a lane).
 		var rng := RandomNumberGenerator.new()
@@ -159,6 +159,20 @@ static func darkness(position: Vector3) -> float:
 	for sky in cave.skylights:
 		dark = minf(dark, smoothstep(float(sky.radius) - 1.0, float(sky.radius) + 10.0, p.distance_to(sky.centre)))
 	return dark
+
+## How hard a magnetic find pulls the compass here, 0 to 1: the warm vein in
+## the skylight tube (region.json caves[].finds "magnetic_vein"; docs/pit-prototype.md §9),
+## felt from about 45 m off, strongest within a few metres.
+static func magnetism(position: Vector3) -> float:
+	var cave := cave_at(position)
+	if cave.is_empty(): return 0.0
+	var points: PackedVector3Array = cave.points
+	var most := 0.0
+	for find in cave.finds:
+		if str(find.id) != "magnetic_vein": continue
+		var at := points[clampi(int(find.point), 0, points.size() - 1)]
+		most = maxf(most, 1.0 - smoothstep(4.0, 45.0, Vector2(at.x, at.z).distance_to(Vector2(position.x, position.z))))
+	return most
 
 ## Where along a cave's centreline a point is: k (index, fractional), along
 ## (metres from the mouth; negative in front of it, past the end beyond the
@@ -253,6 +267,7 @@ func build(terrain: Terrain3D, environment: Node) -> void:
 		_add_mesh(_walls(cave, cave.walls), material)
 		for gate in cave.gates:
 			if not open_gates.has(gate.id): _add_gate(cave, gate, material)
+		_add_vein(cave)
 		_add_mesh(_portal(cave, terrain), material)
 		_add_mesh(_lid(cave, terrain, sunk), ground, false)
 		_add_rubble(cave, environment)
@@ -342,6 +357,59 @@ func _ring(cave: Dictionary, k: int) -> PackedVector3Array:
 		p = Vector2(centre.x, centre.z) + normal * lateral
 		ring.append(Vector3(p.x, centre.y + up, p.y))
 	return ring
+
+## The warm magnetic vein (docs/pit-prototype.md §9): a dark, glassy band in
+## the right-hand wall at each "magnetic_vein" find, about 14 m long, widest
+## in the middle, from near the floor to head height. Drawn just proud of the
+## rock; hammer hits go through it to the wall (MHSamples.rock_at names it).
+const VEIN_COLOUR := Color("#1E1A1C")
+
+func _add_vein(cave: Dictionary) -> void:
+	var points: PackedVector3Array = cave.points
+	for find in cave.finds:
+		if str(find.id) != "magnetic_vein": continue
+		var k0 := clampi(int(find.point), 4, points.size() - 5)
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rows: Array = []
+		var steps := 24
+		var rings := {}
+		for i in steps + 1:
+			# Along the wall from k0-3 to k0+3, a band that wanders up and down
+			# between knee and shoulder height, thickest in the middle.
+			var f := float(k0 - 3) + 6.0 * float(i) / steps
+			var k := floori(f)
+			for kk in [k, k + 1]: if not rings.has(kk): rings[kk] = _ring(cave, kk)
+			var t := f - float(k)
+			var width := sin(PI * float(i) / steps)
+			var mid := FLOOR_POINTS + 1.5 + .35 * sin(f * 1.3) + .15 * sin(f * 3.7 + 1.0)
+			var half_band := .05 + .22 * width
+			var row := PackedVector3Array()
+			for side in [-1.0, -.4, .4, 1.0]:
+				var at: float = mid + float(side) * half_band
+				var v := _ring_point(rings[k], at).lerp(_ring_point(rings[k + 1], at), t)
+				var centre := points[k].lerp(points[k + 1], t)
+				row.append(v + Vector3(centre.x - v.x, 0.0, centre.z - v.z).normalized() * .035)
+			rows.append(row)
+		for r in rows.size() - 1:
+			for j in (rows[r] as PackedVector3Array).size() - 1:
+				_quad(surface, rows[r][j], rows[r + 1][j], rows[r + 1][j + 1], rows[r][j + 1])
+		surface.generate_normals()
+		var mesh := MeshInstance3D.new()
+		mesh.name = "MagneticVein"
+		mesh.mesh = surface.commit()
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = VEIN_COLOUR
+		glass.metallic = .45
+		glass.roughness = .16
+		glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mesh.material_override = glass
+		add_child(mesh)
+
+## A point part-way between two of a ring's vertices (index fractional).
+static func _ring_point(ring: PackedVector3Array, at: float) -> Vector3:
+	var j := clampi(floori(at), 0, ring.size() - 2)
+	return ring[j].lerp(ring[j + 1], clampf(at - float(j), 0.0, 1.0))
 
 ## The roof's height over a point beside the centreline at point k, from
 ## that cross-section (for the skylights' collars).
@@ -491,6 +559,7 @@ func open_gate(id: String) -> void:
 	if not open_gates.has(id): open_gates.append(id)
 	var body := get_node_or_null("Gate_" + id)
 	if body != null: body.queue_free()
+	for child in get_children(): if child.name.begins_with("GateRubble_%s_" % id): child.queue_free()
 
 ## The ground's height before it's sunk (from the terrain when there is one).
 func _ground(p: Vector2) -> float:
@@ -642,6 +711,23 @@ func _add_rubble(cave: Dictionary, environment: Node) -> void:
 			var p: Vector2 = heap.mound + Vector2.from_angle(rng.randf() * TAU) * float(heap.mound_radius) * sqrt(rng.randf()) * 1.05
 			var size := rng.randf_range(.4, 1.6) * scale * (1.6 if rng.randf() < .12 else 1.0)
 			placed[rng.randi() % meshes.size()].append(_rock_at(cave, p, size, rng))
+	# Fallen roof heaped against each shut gate (the skylight tube's choke); it
+	# goes with the gate when a quake opens it (open_gate).
+	var gate_rocks := {}
+	for gate in cave.gates:
+		if open_gates.has(gate.id): continue
+		var line: PackedVector2Array = gate.points
+		var across := line[line.size() - 1] - line[0]
+		var back := Vector2(-across.y, across.x).normalized()
+		var at := _locate(cave, line[line.size() / 2])
+		if _locate(cave, line[line.size() / 2] + back).along > float(at.along): back = -back
+		var rocks: Array = []
+		for i in meshes.size(): rocks.append([])
+		for i in 40:
+			var p := line[line.size() / 2] + across * rng.randf_range(-.5, .5) + back * pow(rng.randf(), 1.6) * 3.5
+			var size := rng.randf_range(.35, 1.3) * (1.5 if rng.randf() < .2 else 1.0)
+			rocks[rng.randi() % meshes.size()].append(_rock_at(cave, p, size, rng))
+		gate_rocks[gate.id] = rocks
 	# Loose blocks over the floor, thicker against the walls.
 	for k in range(1, points.size() - 1):
 		for i in 3:
@@ -662,6 +748,19 @@ func _add_rubble(cave: Dictionary, environment: Node) -> void:
 		instance.multimesh = multimesh
 		instance.material_override = material
 		add_child(instance)
+	for id in gate_rocks:
+		for i in meshes.size():
+			if (gate_rocks[id][i] as Array).is_empty(): continue
+			var multimesh := MultiMesh.new()
+			multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			multimesh.mesh = meshes[i]
+			multimesh.instance_count = (gate_rocks[id][i] as Array).size()
+			for j in multimesh.instance_count: multimesh.set_instance_transform(j, gate_rocks[id][i][j])
+			var instance := MultiMeshInstance3D.new()
+			instance.name = "GateRubble_%s_%d" % [id, i]
+			instance.multimesh = multimesh
+			instance.material_override = material
+			add_child(instance)
 
 func _rock_at(cave: Dictionary, p: Vector2, size: float, rng: RandomNumberGenerator) -> Transform3D:
 	var basis := Basis.from_euler(Vector3(rng.randf_range(-.5, .5), rng.randf() * TAU, rng.randf_range(-.5, .5))).scaled(Vector3(1.0, rng.randf_range(.55, 1.0), 1.0) * size)

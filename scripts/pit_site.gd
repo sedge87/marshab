@@ -70,6 +70,18 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 		sky_rim_y += MHSiteTerrain.height(q.x, q.y) / 8.0
 	if sky_rim_y - sky_floor_y < 3.0: sky_centre = Vector2.INF   # not cut in this terrain (an older region)
 
+## Where the skylight tube (MHCaves "skylight_tube") leaves the skylight: the
+## skylight's walls stay open there, round its portal.
+func _tube_gaps() -> Array:
+	for cave in MHCaves.caves():
+		if str(cave.id) != "skylight_tube": continue
+		var points: PackedVector3Array = cave.points
+		var mouth := Vector2(points[0].x, points[0].z)
+		var a := atan2(mouth.y - sky_centre.y, mouth.x - sky_centre.x)
+		var half := atan2(float(cave.half[0]) + .6, maxf(mouth.distance_to(sky_centre), 1.0))
+		return [[a, half]]
+	return []
+
 func export_state() -> Dictionary:
 	return {"broken": broken}
 
@@ -89,7 +101,7 @@ func _ready() -> void:
 		if not is_inf(sky_centre.x):
 			var ry := sky_radius.y
 			var clean := {"y": Vector2(sky_floor_y + .2, sky_floor_y + 1.7), "test": func(o: Vector2) -> bool: return o.y < -ry * .2, "colour": Color("#dce8ec")}
-			var sky_walls := PIT_WALLS.build(sky_centre, sky_radius, sky_rim_y, sky_floor_y, 11, 56, [clean])
+			var sky_walls := PIT_WALLS.build(sky_centre, sky_radius, sky_rim_y, sky_floor_y, 11, 56, [clean], _tube_gaps())
 			sky_walls.name = "SkylightWalls"
 			add_child(sky_walls)
 	else:
@@ -236,6 +248,7 @@ func observe(at: Vector3) -> Array:
 # ---------- the overhang ----------
 
 func _process(delta: float) -> void:
+	_watch_tube(delta)
 	if is_inf(centre.x) or broken or _sliding or world == null or _slab == null: return
 	var player: Node3D = world.get("player")
 	if player == null or bool(player.get_meta("driving", false)) or bool(player.get_meta("riding", false)): return
@@ -257,6 +270,53 @@ func _process(delta: float) -> void:
 		MHAudio.sfx_at("land", player, -12.0, randf_range(.4, .55))
 		_grit(player)
 	if e <= BREAK_E: _give_way(player)
+
+# ---------- the skylight tube (docs/pit-prototype.md §9) ----------
+
+const CHOKE_NEAR := 9.0
+var _tube_wait := 0.0
+var _choke_told := false
+var _tube_deep := false
+
+## Twice a second while you're in the skylight tube: the dark, the swinging
+## compass, the warm vein and the choke each raise a thought; walking back
+## out into the light settles what you saw.
+func _watch_tube(delta: float) -> void:
+	_tube_wait -= delta
+	if _tube_wait > 0.0 or world == null: return
+	_tube_wait = .5
+	var player: Node3D = world.get("player")
+	var notes: Node = world.get("notes")
+	if player == null or notes == null: return
+	var at := player.global_position
+	var cave := MHCaves.cave_at(at)
+	if str(cave.get("id", "")) != "skylight_tube":
+		if _tube_deep and cave.is_empty():
+			_tube_deep = false
+			if notes.is_open("tube_dark"): notes.answer("tube_dark")
+			if _choke_told and notes.is_open("tube_choke"): notes.answer("tube_choke")
+		return
+	var dark := MHCaves.darkness(at)
+	if dark > .6 and not notes.is_settled("tube_dark"):
+		if not notes.is_open("tube_dark"): notes.think("tube_dark")
+		if dark > .95 and MHCaves._locate(cave, Vector2(at.x, at.z)).along > 40.0:
+			notes.think("tube_dark", "deep")
+			_tube_deep = true
+	var pull := MHCaves.magnetism(at)
+	if pull > .3 and not notes.is_settled("tube_compass"):
+		if not notes.is_open("tube_compass"): notes.think("tube_compass")
+		if pull > .8: notes.think("tube_compass", "vein")
+	if notes.is_open("tube_compass") and MHSamples.store.any(func(r): return str(r.get("rock", "")) == "magnetic_vein"):
+		notes.answer("tube_compass")
+	if not _choke_told:
+		for gate in cave.get("gates", []):
+			if MHCaves.open_gates.has(gate.id): continue
+			var line: PackedVector2Array = gate.points
+			if line[line.size() / 2].distance_to(Vector2(at.x, at.z)) < CHOKE_NEAR:
+				_choke_told = true
+				_tube_deep = true
+				_say("Cold air is moving through the gaps in the rubble. The tube goes on past this.")
+				if not notes.is_settled("tube_choke"): notes.think("tube_choke")
 
 func _say(text: String) -> void:
 	var hud: Node = world.get("explore_hud")

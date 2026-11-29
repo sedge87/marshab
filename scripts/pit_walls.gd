@@ -59,7 +59,9 @@ static func ground(x: float, z: float) -> float:
 ## The faces, lips and talus, as one node to add under the pit.
 ## `tints`: [{"y": Vector2(from, to), "test": Callable(offset from centre) -> bool, "colour": Color}],
 ## layers painted into the face (the pit's ice band, the skylight's clean ice).
-static func build(centre: Vector2, radius: Vector2, rim_y: float, floor_y: float, seed_value: int, steps := 96, tints: Array = []) -> Node3D:
+## gaps: [[angle, half-width]] (radians, as atan2(z, x)) left open, e.g. where a
+## tube runs off the floor (the skylight tube, docs/pit-prototype.md §9).
+static func build(centre: Vector2, radius: Vector2, rim_y: float, floor_y: float, seed_value: int, steps := 96, tints: Array = [], gaps: Array = []) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var root := Node3D.new()
@@ -79,6 +81,9 @@ static func build(centre: Vector2, radius: Vector2, rim_y: float, floor_y: float
 		var a := TAU * i / steps
 		var dir := Vector2(cos(a) * radius.x, sin(a) * radius.y)
 		units.append(dir.normalized())
+		if gaps.any(func(g): return absf(wrapf(atan2(dir.y, dir.x) - float(g[0]), -PI, PI)) < float(g[1])):
+			cols.append([])
+			continue
 		# Not the mounds on the floor (the tube's mouth, fallen roof): walls only.
 		var found := _cliffs(centre, dir.normalized())
 		for seg in found: seg.rr = _profile(centre, dir.normalized(), seg)

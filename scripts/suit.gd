@@ -465,10 +465,18 @@ func load_factor() -> float:
 ## goes (dusk, shade, night), up to the night's rate.
 func power_rate() -> float:
 	var sun := MHGame.sunlight_fraction
-	return lerpf(night_power(), 1.0, smoothstep(0.0, COLD_SUN, sun))
+	var rate := lerpf(night_power(), 1.0, smoothstep(0.0, COLD_SUN, sun))
+	# Underground it's night-cold whatever the hour: the heater works as hard
+	# as at night, more the further in (docs/pit-prototype.md §9).
+	return maxf(rate, lerpf(1.0, night_power(), underground()))
 
 func cold() -> bool:
-	return MHGame.sunlight_fraction < COLD_SUN
+	return MHGame.sunlight_fraction < COLD_SUN or underground() > .5
+
+## How far into a cave you are, 0 to 1 (MHCaves.darkness: past about 12 m from the light).
+func underground() -> float:
+	var player: Node3D = world.player if world != null else null
+	return MHCaves.darkness(player.global_position) if player != null else 0.0
 
 ## What's making the air or the battery go faster right now, for the wrist
 ## pad: short words, most important first.
@@ -482,6 +490,7 @@ func drains() -> Dictionary:
 	if load_factor() > 1.05 or (world.get("carry") != null and not (world.carry.carrying as Dictionary).is_empty()): air.append("LOAD")
 	var power_why: Array = []
 	if MHGame.sunlight_fraction < .1: power_why.append("NIGHT HEATER")
+	elif underground() > .5: power_why.append("CAVE COLD")
 	elif cold(): power_why.append("COLD")
 	return {"air": air, "power": power_why}
 

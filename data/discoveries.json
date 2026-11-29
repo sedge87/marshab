@@ -23,7 +23,8 @@
     "meteorite": {"label": "Iron meteorite", "colour": "#6A6A6E"},
     "fresh_basalt": {"label": "Unweathered basalt", "colour": "#2E2C2C"},
     "mineral_crust": {"label": "Mineral crust", "colour": "#D7D2C2"},
-    "layered_sediments": {"label": "Layered sediments", "colour": "#A27C5E"}
+    "layered_sediments": {"label": "Layered sediments", "colour": "#A27C5E"},
+    "magnetic_vein": {"label": "Dark glassy vein", "colour": "#2A2628"}
   },
   "unit_rocks": {
     "_about": "Rock types by the geology unit a rock sits on (region.json geology, MHSiteTerrain.geology_unit), or by the cave it's in (lava_tube, cave, ice_cave). A sample within find_reach of a cave's find spot is that find's rock instead.",
@@ -158,6 +159,9 @@
     {"id": "clean_tube_ice", "label": "Clean ice in the tube", "section": "geology", "kind": "ice_core", "unit": "tube_ice", "need": 1, "mark": "Clean ice · tube skylight",
      "text": "Glassy ice in the floor of the small skylight, where the lava tube runs on: nearly pure, not ice holding grit together. The tube has been a cold trap, keeping it from the sun.",
      "reply": "Clean ice, in a tube that runs under the plain towards your base. That's water you could actually mine. Kai wants to know how far that tube goes."},
+    {"id": "warm_magnetic_vein", "label": "A warm, magnetic vein", "section": "geology", "kind": "rock", "rock": "magnetic_vein", "need": 1, "mark": "Warm rock · skylight tube",
+     "text": "A dark, glassy vein in the skylight tube's wall, about 125 m in. It pulls the compass round, and it reads a few degrees warmer than the rock beside it. Strongly magnetic, and warm. Rock this far down shouldn't be warm, and nothing here explains it.",
+     "reply": "Tamsin has read your numbers three times. Warm rock under the plain, and a compass that won't settle. She won't guess yet. She asks you to note anywhere else the compass goes wrong."},
     {"id": "cave_ice", "stations": ["rock_saw", "spectrometer"], "label": "Ice in the caves", "section": "climate", "kind": "ice_core", "in_cave": true, "need": 2,
      "lead": "There may be ice that lasts underground",
      "text": "Ice in the shade of a cave, where the sun never reaches it. It may have been there for a very long time.",

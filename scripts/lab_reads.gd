@@ -73,6 +73,7 @@ static func truth(record: Dictionary) -> Dictionary:
 		"vesicular": out.minerals = {"glass": .45, "plagioclase": .3, "pyroxene": .25}; out.origin = "the frothy top of a lava flow, cooled fast"
 		"olivine": out.minerals = {"olivine": .6, "pyroxene": .2, "plagioclase": .2}; out.origin = "lava from deep down, rich in olivine"
 		"clay", "mudstone": out.minerals = {"clay": .65, "plagioclase": .2, "pyroxene": .15}; out.origin = "rock altered by water, long ago"
+		"magnetic_vein": out.minerals = {"glass": .5, "pyroxene": .3, "plagioclase": .2}; out.origin = "glassy lava thick with magnetite, and still faintly warm: nothing in it explains the warmth"
 		"regolith": out.minerals = {"plagioclase": .3, "pyroxene": .3, "glass": .2, "olivine": .1, "clay": .1}; out.origin = "broken-down basalt and ash, with a little clay from old water"
 		_: out.minerals = {"plagioclase": .35, "pyroxene": .35, "glass": .15, "olivine": .15}; out.origin = "volcanic rock, weathered"
 	# The spectrum's mix.

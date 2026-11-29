@@ -404,7 +404,11 @@ func _telemetry_metric(caption: String, value: String, colour: Color) -> Label:
 
 func _process(delta: float) -> void:
 	if player == null or not visible: return
-	_compass.heading = wrapf(rad_to_deg(-player.rotation.y), 0.0, 360.0)
+	# Near a strongly magnetic rock the needle wanders and won't settle (MHCaves.magnetism).
+	var pull := MHCaves.magnetism(player.global_position)
+	var t := Time.get_ticks_msec() / 1000.0
+	var swing := pull * (40.0 * sin(t * .7) + 25.0 * sin(t * 2.3 + 1.0) + 90.0 * pull * sin(t * .23))
+	_compass.heading = wrapf(rad_to_deg(-player.rotation.y) + swing, 0.0, 360.0)
 	_compass.markers = compass_markers()
 	var suit: Node = get_tree().get_first_node_in_group("suit")
 	_compass.sealed = suit != null and suit.has_method("wearing") and bool(suit.wearing())
