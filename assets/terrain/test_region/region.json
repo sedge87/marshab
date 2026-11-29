@@ -67,7 +67,14 @@
     "cream",
     "red_spherule",
     "sulfur_crust",
-    "gypsum_floor"
+    "gypsum_floor",
+    "basalt_dust",
+    "spherule_lag",
+    "vein_rock",
+    "pale_rock",
+    "pit_ice",
+    "ice_bands",
+    "sulfur_rock"
   ],
   "features": [
     {
