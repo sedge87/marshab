@@ -1574,7 +1574,12 @@ def add_home_ground(h, x, z, masks, medium):
             gully = rim - pdepth + up * slope + 0.25 * medium[w]
             strip = 1.0 - smoothstep(ramp["half_width"], ramp["half_width"] + 0.8, np.abs(dx))
             north = -dz > ramp["from_z"] - 1.0
-            out = np.where(north & (strip > 0.0), np.minimum(out, gully * strip + out * (1.0 - strip)), out)
+            # Inside the pit it's a fan of fallen rubble built up off the floor; past the
+            # wall it's cut down into the plain. (29 Nov playtest: a minimum only, it could
+            # never rise off the floor, so the slope began at the foot of a 5 m wall and
+            # a fall into the pit had no way out on foot.)
+            fan = np.where(inside > 0.5, np.maximum(out, gully), np.minimum(out, gully))
+            out = np.where(north & (strip > 0.0), fan * strip + out * (1.0 - strip), out)
         h[w] = out
         print(f"  {shape['id']}: rim {rim:.1f} m, floor {rim - pdepth:.1f} m")
     clear = masks.setdefault("kit_clear", np.zeros_like(h))
@@ -2511,12 +2516,19 @@ def save_heights(h):
 # ---------- ground textures ----------
 # Terrain3D texture slots (the control map refers to these numbers).
 DUST, BEDROCK, SAND, FROST, CLAY, GRAVEL, STRATA, TALUS, ICE, LAVA, PALE_SAND = range(11)
+# Each area's own ground (docs/terrain/region-identity.md): the colour map can only tint the orange textures
+# above, so these five give the areas real colour. The control map swaps them in by area (write_control).
+BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR = range(11, 16)
+AREA_GROUND = {"basalt_sand": BASALT, "pale_layered": CREAM, "haematite": RED_SPHERULE, "sulfur": SULFUR_CRUST, "gypsum": GYPSUM_FLOOR}
+# Only these base grounds are replaced inside an area: cliffs, ice, frost, lava and rubble keep their own look.
+AREA_REPLACES = (DUST, SAND, PALE_SAND, CLAY, STRATA, GRAVEL)
+AREA_REPLACES_EXTRA = {"gypsum": (LAVA,)}   # the chaos blocks stand on young lava; the gypsum floor takes it too
 MATERIALS = [
     # name, base colour, dark colour, roughness, features, colour on the region map
     ("dust", (178, 126, 96), (150, 102, 78), 0.93, {"ripples": (7, 0.05), "pebbles": (500, 2, 5)}, (196, 140, 104)),
     ("bedrock", (156, 112, 88), (118, 84, 68), 0.82, {"strata": (6, 0.2), "cracks": (55, 0.012, 0.35)}, (150, 106, 84)),
     ("sand", (110, 84, 74), (82, 63, 58), 0.9, {"ripples": (13, 0.2)}, (104, 80, 70)),
-    ("frost", (226, 210, 200), (190, 164, 150), 0.55, {"cracks": (34, 0.02, 0.5), "crack_colour": (150, 104, 82)}, (228, 216, 206)),
+    ("frost", (236, 238, 242), (200, 206, 216), 0.55, {"cracks": (34, 0.02, 0.5), "crack_colour": (150, 130, 120)}, (228, 230, 236)),
     ("clay", (198, 152, 118), (172, 126, 96), 0.88, {"cracks": (130, 0.007, 0.28)}, (214, 168, 128)),
     ("gravel", (152, 108, 86), (116, 82, 68), 0.9, {"pebbles": (2600, 3, 13)}, (166, 120, 96)),
     # Pale layered sediment, like Mount Sharp's: the mound, mesa sides, canyon walls.
@@ -2524,11 +2536,22 @@ MATERIALS = [
     # Angular broken rock fallen from cliffs.
     ("talus", (140, 100, 82), (104, 74, 62), 0.88, {"cracks": (420, 0.006, 0.35), "blocks": 0.35, "pebbles": (500, 2, 6)}, (132, 96, 80)),
     # Ice-rich ground: pale, fine, cracked.
-    ("ice", (196, 166, 146), (170, 140, 122), 0.8, {"cracks": (60, 0.01, 0.3), "ripples": (5, 0.03)}, (190, 160, 138)),
+    ("ice", (206, 190, 182), (172, 158, 154), 0.8, {"cracks": (60, 0.01, 0.3), "ripples": (5, 0.03)}, (200, 186, 178)),
     # Young lava: dark, ropy, cracked into slabs, only thinly dusted.
     ("lava", (104, 78, 68), (70, 54, 50), 0.78, {"cracks": (90, 0.008, 0.4), "blocks": 0.22, "ripples": (9, 0.07)}, (112, 84, 72)),
     # The ripple belts' sand: pale, coarse-grained, in small ripples on the big ones.
     ("pale_sand", (204, 164, 130), (176, 136, 106), 0.92, {"ripples": (17, 0.16), "pebbles": (900, 1, 3)}, (212, 174, 140)),
+    # The areas' own grounds (docs/terrain/region-identity.md).
+    # Black basalt sand: near black, fine ripples, a little paler grit in the troughs.
+    ("basalt", (52, 48, 50), (30, 28, 31), 0.88, {"ripples": (15, 0.18), "pebbles": (500, 1, 3)}, (52, 48, 50)),
+    # Pale layered sediment: cream, banded, finely cracked (the yardang fields).
+    ("cream", (226, 208, 176), (196, 176, 146), 0.86, {"strata": (11, 0.14), "cracks": (70, 0.008, 0.2)}, (226, 208, 176)),
+    # Rust-red soil strewn with small grey haematite spherules.
+    ("red_spherule", (150, 76, 58), (112, 56, 46), 0.9, {"pebbles": (2600, 1, 3), "pebble_colour": (92, 90, 98)}, (150, 76, 58)),
+    # Yellow sulfur and salt crust, broken into plates.
+    ("sulfur_crust", (184, 158, 104), (146, 120, 80), 0.78, {"cracks": (55, 0.011, 0.34), "crack_colour": (96, 78, 52)}, (184, 158, 104)),
+    # White gypsum: bright, cracked, laced with darker veins.
+    ("gypsum_floor", (236, 232, 222), (204, 198, 186), 0.7, {"cracks": (80, 0.009, 0.28), "crack_colour": (120, 104, 92)}, (236, 232, 222)),
 ]
 
 
@@ -2589,6 +2612,7 @@ def material_texture(name, base, dark, rough, features, seed, n=1024):
             height += lift[nearest] * smoothstep(0.0, width * 2.5, edge)
             tint += shade_k[nearest]
         tint -= 0.25 * crack
+    pebble_mask = np.zeros((n, n))
     if "pebbles" in features:
         count, rmin, rmax = features["pebbles"]
         for _ in range(count):
@@ -2605,11 +2629,15 @@ def material_texture(name, base, dark, rough, features, seed, n=1024):
             block = np.ix_(ys, xs)
             height[block] = np.maximum(height[block], 0.55 + lift * bump * (bump > 0))
             tint[block] += shade * (bump > 0) * 0.8
+            pebble_mask[block] = np.maximum(pebble_mask[block], (bump > 0.2).astype(float))
     height = np.clip((height - height.min()) / (height.max() - height.min()), 0, 1)
     shade = 0.84 + 0.26 * (height - 0.5) + 0.04 * grain + tint
     base = np.array(base) / 255.0; dark = np.array(dark) / 255.0
     mix = np.clip(0.5 + 0.35 * coarse, 0, 1)[..., None]
     rgb = (base * (1 - mix) + dark * mix) * shade[..., None]
+    if "pebble_colour" in features:   # pebbles of another colour (the haematite spherules)
+        m = (0.85 * pebble_mask)[..., None]
+        rgb = rgb * (1 - m) + np.array(features["pebble_colour"]) / 255.0 * shade[..., None] * m
     if crack is not None and "crack_colour" in features:
         c = crack[..., None]
         rgb = rgb * (1 - c) + np.array(features["crack_colour"]) / 255.0 * c
@@ -2711,11 +2739,21 @@ def write_control(h, masks):
     base[(masks["fissure"] > 0.5)] = TALUS      # rubble on the fissure floors
     base[masks["river_floor"] > 0.5] = GRAVEL   # rounded river pebbles
     base[masks["delta"] > 0.5] = CLAY           # fine layered sediment
-    layered = (masks["mound"] > 0.5) | (masks["mesa_body"] > 0.5) | ((masks["canyon_u"] > -110.0) & (masks["canyon_u"] < 5.0)) | (masks["yardangs"] > 0.5) | (masks["chaos"] > 0.3)
+    masks["_base_kind"] = base.astype(np.int64).copy()   # what the ground is, for traction (write_ground), before the areas recolour it
+    if AREAS:
+        gx_, gz_ = grid()
+        for area in AREAS:
+            ground = AREA_GROUND.get(area.get("palette", ""))
+            if ground is None:
+                continue
+            w = area_weight(area, gx_, gz_, masks["large"]) * area.get("strength", 1.0)
+            inside = (w + dither * 2.0 + 0.1 * masks["medium"] > 0.5) & np.isin(base, AREA_REPLACES + AREA_REPLACES_EXTRA.get(area.get("palette", ""), ()))   # a ragged, patchy edge
+            base[inside] = ground
+    layered =(masks["mound"] > 0.5) | (masks["mesa_body"] > 0.5) | ((masks["canyon_u"] > -110.0) & (masks["canyon_u"] < 5.0)) | (masks["yardangs"] > 0.5) | (masks["chaos"] > 0.3)
     overlay = np.where(layered, STRATA, BEDROCK).astype(np.uint32)
     crest = smoothstep(0.004, 0.02, -curvature) * 0.45   # rock through the dust on crests and rims
     blend = np.clip((smoothstep(0.45, 0.95, slope) + crest * (slope > 0.12)) * 255.0, 0, 255).astype(np.uint32)
-    soft = (base == SAND) | (base == FROST) | (base == ICE) | (base == PALE_SAND)
+    soft = (base == SAND) | (base == FROST) | (base == ICE) | (base == PALE_SAND) | (base == BASALT)
     blend[soft & (slope < 1.1)] = 0   # dunes and ice stay sand and frost unless it's a real scarp
     blend[base == overlay] = 0   # same rock both ways: Terrain3D's height blend of a texture with itself goes dark in patches (the mound)
     masks["_base"] = base.astype(np.int64)
@@ -2843,12 +2881,13 @@ def add_surface_marks(masks, h=None):
 
 # The ground palettes an area can have (T4, §14): `mul` darkens or tints, `add` lightens towards white.
 AREA_PALETTES = {
-    "basalt_sand": {"mul": [0.66, 0.64, 0.65], "add": [0.0, 0.0, 0.0]},      # black basaltic sand
-    "pale_layered": {"mul": [1.0, 0.99, 0.96], "add": [0.10, 0.09, 0.06]},   # pale layered sediments
+    # The five areas with their own ground texture (AREA_GROUND) only need a light tint on top.
+    "basalt_sand": {"mul": [0.96, 0.96, 1.0], "add": [0.0, 0.0, 0.0]},       # black basaltic sand
+    "pale_layered": {"mul": [1.0, 1.0, 1.0], "add": [0.0, 0.0, 0.0]},        # pale layered sediments
     "ice_rubble": {"mul": [0.9, 0.93, 0.97], "add": [0.05, 0.06, 0.08]},     # grey, cold, ice-rich rubble
-    "haematite": {"mul": [0.84, 0.74, 0.8], "add": [0.0, 0.0, 0.0]},         # purple-grey haematite
-    "sulfur": {"mul": [1.0, 0.98, 0.78], "add": [0.06, 0.05, 0.0]},          # yellow sulfur-stained ground
-    "gypsum": {"mul": [1.0, 0.98, 0.95], "add": [0.03, 0.03, 0.03], "veins": 0.35},   # white gypsum veins
+    "haematite": {"mul": [1.0, 1.0, 1.0], "add": [0.0, 0.0, 0.0]},           # rust-red soil, grey spherules
+    "sulfur": {"mul": [1.0, 1.0, 0.95], "add": [0.0, 0.0, 0.0]},             # yellow sulfur crust
+    "gypsum": {"mul": [1.0, 1.0, 1.0], "add": [0.0, 0.0, 0.0]},              # white gypsum floor
 }
 AREAS = [dict(a, centre=_xz(a["centre"])) for a in LAYOUT.get("areas", [])]
 
@@ -3038,8 +3077,8 @@ def write_ground(h, masks):
     sinkholes: nothing on the surface shows them, radar does), blue how
     near the surface ice lies (for frost, fresh ice in new craters, and
     GAR-Y's radar)."""
-    base = masks["_base"]
-    kind_of = {DUST: 0, BEDROCK: 1, SAND: 2, FROST: 7, CLAY: 8, GRAVEL: 4, STRATA: 1, TALUS: 5, ICE: 6, LAVA: 9, PALE_SAND: 3}
+    base = masks.get("_base_kind", masks["_base"])   # traction follows the ground, not the area's recolour
+    kind_of ={DUST: 0, BEDROCK: 1, SAND: 2, FROST: 7, CLAY: 8, GRAVEL: 4, STRATA: 1, TALUS: 5, ICE: 6, LAVA: 9, PALE_SAND: 3}
     kind = np.zeros(h.shape, dtype=np.uint8)
     for texture, k in kind_of.items():
         kind[base == texture] = k
