@@ -81,13 +81,36 @@ static func truth(record: Dictionary) -> Dictionary:
 		"ice_core":
 			var salt := .2 if unit == "pit_ice_band" else (0.0 if unit == "tube_ice" else .05)
 			out.mix = {"ice": purity * (1.0 - salt), "salty_ice": purity * salt, "dust": 1.0 - purity}
-		"regolith": out.mix = {"dust": .65, "basalt": .25, "clay": .1}
+		"regolith": out.mix = {"dust": .55, "basalt": .2, "hematite": .1, "clay": .1, "perchlorate": .05}
 		_:
 			match rock:
 				"clay", "mudstone": out.mix = {"clay": .55, "basalt": .2, "dust": .25}
-				"hematite": out.mix = {"dust": .6, "basalt": .4}
-				"gypsum", "sulfur", "perchlorate_crust": out.mix = {"clay": .3, "dust": .5, "basalt": .2}
-				_: out.mix = {"basalt": .7, "dust": .3}
+				"hematite": out.mix = {"hematite": .5, "dust": .3, "basalt": .2}
+				"gypsum": out.mix = {"gypsum": .6, "dust": .3, "clay": .1}
+				"sulfur": out.mix = {"sulfur": .55, "gypsum": .2, "dust": .25}
+				"perchlorate_crust": out.mix = {"perchlorate": .5, "dust": .35, "clay": .15}
+				"mineral_crust": out.mix = {"gypsum": .4, "perchlorate": .3, "dust": .3}
+				"olivine": out.mix = {"olivine": .5, "basalt": .3, "dust": .2}
+				"magnetic_vein": out.mix = {"magnetite": .5, "basalt": .3, "pyroxene": .2}
+				"meteorite": out.mix = {"magnetite": .4, "olivine": .3, "pyroxene": .3}
+				"fresh_basalt": out.mix = {"basalt": .5, "pyroxene": .3, "olivine": .2}
+				"dusty": out.mix = {"dust": .5, "basalt": .35, "pyroxene": .15}
+				"sandstone", "conglomerate", "breccia", "layered_sediments": out.mix = {"basalt": .4, "dust": .35, "hematite": .15, "clay": .1}
+				_: out.mix = {"basalt": .55, "pyroxene": .25, "dust": .2}
+	# The spectrometer's six references (29 Nov playtest: the same six every
+	# time): what's in it, then plausible others for its kind, shuffled.
+	var decoys: Array = {"ice_core": ["co2_frost", "clay", "perchlorate", "gypsum", "basalt", "carbonate"],
+		"regolith": ["olivine", "pyroxene", "gypsum", "ice", "sulfur", "carbonate", "magnetite"]}.get(kind,
+		["olivine", "pyroxene", "hematite", "gypsum", "sulfur", "perchlorate", "carbonate", "clay", "magnetite", "dust", "basalt"])
+	var refs: Array = (out.mix as Dictionary).keys()
+	refs.sort_custom(func(a, b): return float(out.mix[a]) > float(out.mix[b]))
+	refs = refs.slice(0, 5)
+	var others: Array = decoys.filter(func(d): return not refs.has(d))
+	while refs.size() < 6 and not others.is_empty(): refs.append(others.pop_at(rng.randi() % others.size()))
+	for i in range(refs.size() - 1, 0, -1):
+		var j := rng.randi() % (i + 1)
+		var t = refs[i]; refs[i] = refs[j]; refs[j] = t
+	out.refs = refs
 	# The oven's gases.
 	var peaks: Array = []
 	if kind == "ice_core":

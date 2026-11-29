@@ -11,8 +11,13 @@ extends "res://scripts/lab_instrument.gd"
 ## 1.9 and 2.2, CO2 frost in narrow pairs, basalt dark with a broad dip
 ## near 1 µm, dust red and flat.
 
-const COMPONENTS := ["ice", "salty_ice", "clay", "co2_frost", "basalt", "dust"]
-const NAMES := {"ice": "Water ice", "salty_ice": "Salty ice", "clay": "Clay", "co2_frost": "CO2 frost", "basalt": "Basalt", "dust": "Red dust"}
+const COMPONENTS := ["ice", "salty_ice", "clay", "co2_frost", "basalt", "dust"]   # when a sample names none
+const NAMES := {"ice": "Water ice", "salty_ice": "Salty ice", "clay": "Clay", "co2_frost": "CO2 frost", "basalt": "Basalt", "dust": "Red dust",
+	"hematite": "Hematite", "olivine": "Olivine", "pyroxene": "Pyroxene", "gypsum": "Gypsum", "perchlorate": "Perchlorate salt",
+	"carbonate": "Carbonate", "sulfur": "Sulfur", "magnetite": "Magnetite"}
+# 29 Nov playtest: the same six every time. Each sample now brings its own
+# six (lab_reads.gd truth "refs"): what's really in it and plausible others.
+var refs: Array = COMPONENTS
 const FROM := .4
 const TO := 2.6
 const BINS := 110
@@ -30,7 +35,7 @@ var _last_bin := -1
 func _init() -> void:
 	kind = "spectrum"
 	title = "Spectrometer · reflectance"
-	goal = "What the sample is mostly made of (water ice, salty ice, clay, frost, basalt or dust), from how it reflects light. Each has its own dips in the curve."
+	goal = "What the sample is made of, from how it reflects light. Every mineral and ice has its own dips in the curve; the six references on the right are the likely ones for this sample, and not all of them are in it."
 	how = ["Sweep: hold D (or move the mouse) to run the detector across the whole graph. Slow is clean; go back over a noisy stretch to smooth it. Aim for Swept over 85%.",
 		"Fit: pick a reference with 1–6, then hold W/S (or roll the wheel) to add or take away how much of it is in your mix.",
 		"Mix references until your blue line lies on the orange measured line. Match % shows how close you are.",
@@ -45,8 +50,9 @@ func _begin() -> void:
 	counts.resize(BINS)
 	sums.fill(0.0)
 	counts.fill(0)
+	refs = truth.get("refs", COMPONENTS)
 	amounts = {}
-	for c in COMPONENTS: amounts[c] = 0.0
+	for c in refs: amounts[c] = 0.0
 	chosen = 0
 	_last_bin = -1
 
@@ -65,6 +71,19 @@ static func reference(id: String, l: float) -> float:
 		"co2_frost": return .9 - _dip(l, 1.435, .015, .45) - _dip(l, 2.07, .02, .5) - _dip(l, 2.28, .015, .35) - _dip(l, 1.58, .012, .2)
 		"basalt": return .12 + .04 * smoothstep(.4, .7, l) - _dip(l, 1.0, .2, .05) + .02 * smoothstep(1.4, 2.6, l)
 		"dust": return .1 + .22 * smoothstep(.45, .75, l) + .01 * l
+		# Simplified real shapes: hematite's steep red edge and dip near 0.86;
+		# olivine's broad dip near 1.05; pyroxene's pair near 0.95 and 2.0;
+		# gypsum's water triplet at 1.45–1.54 with 1.75, 1.94 and 2.22; hydrated
+		# perchlorate at 1.43, 1.92 and 2.14; carbonate at 2.33 and 2.52;
+		# sulfur bright from yellow on; magnetite dark and flat.
+		"hematite": return .08 + .28 * smoothstep(.5, .75, l) - _dip(l, .86, .08, .08)
+		"olivine": return .3 - _dip(l, 1.05, .22, .18) + .05 * smoothstep(1.4, 2.6, l)
+		"pyroxene": return .25 - _dip(l, .95, .09, .1) - _dip(l, 2.0, .25, .1)
+		"gypsum": return .85 - _dip(l, 1.45, .025, .2) - _dip(l, 1.49, .02, .15) - _dip(l, 1.54, .02, .12) - _dip(l, 1.75, .02, .12) - _dip(l, 1.94, .04, .35) - _dip(l, 2.22, .03, .12)
+		"perchlorate": return .7 - _dip(l, 1.43, .03, .15) - _dip(l, 1.92, .05, .35) - _dip(l, 2.14, .03, .12)
+		"carbonate": return .6 - _dip(l, 2.33, .04, .3) - _dip(l, 2.52, .04, .3)
+		"sulfur": return .15 + .65 * smoothstep(.42, .52, l) - .02 * l
+		"magnetite": return .06 + .01 * l
 	return 0.0
 
 static func mix(shares: Dictionary, l: float) -> float:
@@ -97,7 +116,7 @@ func handle(event: InputEvent) -> bool:
 	return false
 
 func _nudge(by: float) -> void:
-	var id := str(COMPONENTS[chosen])
+	var id := str(refs[chosen])
 	amounts[id] = clampf(float(amounts[id]) + by, 0.0, 1.0)
 	queue_redraw()
 
@@ -196,8 +215,8 @@ func _paint() -> void:
 	# The references and how much of each.
 	var x := 700.0
 	text("REFERENCES", Vector2(x, 100), 16, MUTED)
-	for k in COMPONENTS.size():
-		var id := str(COMPONENTS[k])
+	for k in refs.size():
+		var id := str(refs[k])
 		var y := 130.0 + k * 58.0
 		if k == chosen: draw_rect(Rect2(x - 10, y - 6, 290, 52), Color("#1c3038"))
 		text("%d  %s" % [k + 1, NAMES[id]], Vector2(x, y + 16), 17, CYAN if k == chosen else TEXT)
