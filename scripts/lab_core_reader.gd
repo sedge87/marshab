@@ -22,7 +22,7 @@ var _moved := 0.0
 func _init() -> void:
 	kind = "core"
 	title = "Core reader · light table"
-	hint = "Move the mouse (or hold D) to run the lamp along the block. Space at each dark band."
+	hint = "Hold D to run the lamp slowly along the block (or move the mouse). Press Space when the blue line is on a dark stripe. Thin black slanted lines are cracks: skip them."
 
 func _begin() -> void:
 	lamp = 0.0
@@ -32,7 +32,7 @@ func _begin() -> void:
 func handle(event: InputEvent) -> bool:
 	if not running: return false
 	if event is InputEventMouseMotion:
-		_moved += (event as InputEventMouseMotion).relative.x / 1400.0
+		_moved += (event as InputEventMouseMotion).relative.x / 3600.0
 		return true
 	if (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_SPACE) or (event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
 		marks.append(lamp)
@@ -47,6 +47,9 @@ func step(delta: float) -> void:
 	_moved = 0.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): move += delta * (.32 if Input.is_key_pressed(KEY_SHIFT) else .1)
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): move -= delta * .1
+	# 29 Nov playtest: the mouse ran the lamp too fast to see anything at a
+	# big screen. Without Shift it never outruns a steady pace.
+	if not Input.is_key_pressed(KEY_SHIFT): move = clampf(move, -delta * .09, delta * .09)
 	lamp = clampf(lamp + move, 0.0, 1.0)
 	speed = lerpf(speed, absf(move) / maxf(delta, .001), clampf(delta * 6.0, 0.0, 1.0))
 	if lamp >= 1.0: _score()

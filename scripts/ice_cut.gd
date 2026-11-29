@@ -193,6 +193,10 @@ func _build() -> void:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		# 29 Nov playtest: on the pale band the outline vanished. Always drawn
+		# over the face, dark and thicker.
+		mat.no_depth_test = true
+		mat.render_priority = 2
 		line.material_override = mat
 		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_root.add_child(line)
@@ -204,8 +208,8 @@ func _build() -> void:
 	_block.mesh = box
 	var ice := StandardMaterial3D.new()
 	ice.resource_name = "ice_clean"
-	ice.albedo_color = Color("#DCE8EC")
-	ice.roughness = .3
+	ice.albedo_color = Color("#9FC4D6")   # glassier and bluer than the dusty band round it
+	ice.roughness = .2
 	_block.material_override = ice
 	_root.add_child(_block)
 	_block.global_transform = Transform3D(Basis(_right, _up, _normal), _centre - _normal * .03)
@@ -237,11 +241,11 @@ func _show_lines() -> void:
 		var ends := _ends(side)
 		var a: Vector3 = ends[0] + _normal * .012
 		var b: Vector3 = ends[1] + _normal * .012
-		var colour := Color(1, 1, 1, .35)
-		var width := .006
-		if _cut.get(side, "") == "clean": colour = Color(.15, .2, .22, .95); width = .009
-		elif _cut.get(side, "") == "cracked": colour = Color(.35, .18, .12, .95); width = .009
-		elif side == _aimed: colour = Color(MHStyle.accent, .95); width = .01
+		var colour := Color(.12, .1, .09, .8)   # to cut: a dark scribed line
+		var width := .012
+		if _cut.get(side, "") == "clean": colour = Color(.1, .35, .45, 1.0); width = .016
+		elif _cut.get(side, "") == "cracked": colour = Color(.55, .2, .1, 1.0); width = .016
+		elif side == _aimed: colour = Color(MHStyle.accent, 1.0); width = .02
 		line.mesh = _strip(a, b, width)
 		(line.material_override as StandardMaterial3D).albedo_color = colour
 

@@ -1651,6 +1651,22 @@ def cut_model_pit(h, x, z, masks, medium, shape):
     under = np.where(skirt, np.nan, under)
     h[w] = np.where(skirt, np.maximum(ground, rim + float(m.get("over_skirt", 0.08))), np.where(np.isnan(hm), ground, np.minimum(ground, under)))
     masks["pit_model_under"] = (w, under)   # pressed down again at the end: later passes (routes, despiking) lift it
+    # 29 Nov playtest: on a 2 m grid the pressed ground still sloped up into
+    # slits at the rim and poked through the banks. So it isn't drawn there:
+    # every pressed point is a Terrain3D hole (no ground, no ground collision;
+    # the model is both), where the model covers all 2 m round it, so the
+    # holed squares never open on nothing. The heights stay pressed for the
+    # game's ground queries.
+    k = int(round(2.0 / step))
+    padc = np.pad(np.isnan(top), k, constant_values=True)
+    open_near = np.zeros(top.shape, dtype=bool)
+    for dj in range(-k, k + 1):
+        for di in range(-k, k + 1):
+            open_near |= padc[k + dj:k + dj + top.shape[0], k + di:k + di + top.shape[1]]
+    covered = np.zeros(lx.shape, dtype=bool)
+    covered[inside] = ~open_near[j[inside], i[inside]]
+    hole = ~np.isnan(under) & covered
+    masks["pit_model_hole"] = (w, hole)
     masks["pit_model"] = {"bake": m["bake"], "model": bake["model"], "origin": [round(ox, 3), round(rim, 3), round(oz, 3)], "yaw": m["yaw"]}
     print(f"  {shape['id']}: model pit, rim {rim:.1f} m, floor {rim - 12.0:.1f} m")
 
@@ -2902,6 +2918,10 @@ def write_control(h, masks):
     blend[base == overlay] = 0   # same rock both ways: Terrain3D's height blend of a texture with itself goes dark in patches (the mound)
     masks["_base"] = base.astype(np.int64)
     control = (base << np.uint32(27)) | (overlay << np.uint32(22)) | (blend << np.uint32(14))
+    if "pit_model_hole" in masks:   # Terrain3D's hole bit (control >> 2 & 1): the model pit's ground isn't drawn
+        w, hole = masks["pit_model_hole"]
+        control[w] = np.where(hole, control[w] | np.uint32(4), control[w])
+        print(f"  model pit: {int(hole.sum())} ground points holed, {int((~np.isnan(masks['pit_model_under'][1]) & ~hole).sum())} pressed but left drawn (model doesn't cover round them)")
     data = gzip.compress(control.astype("<u4").tobytes(), compresslevel=9)
     write_file(os.path.join(OUT, "control.u32.gz"), lambda path: open(path, "wb").write(data))
 

@@ -562,11 +562,7 @@ func _build_band() -> void:
 	var view := MeshInstance3D.new()
 	view.name = "IceBand"
 	view.mesh = st.commit()
-	var material := StandardMaterial3D.new()
-	material.resource_name = "ice_band"
-	material.albedo_color = Color("#E4DCCD")
-	material.roughness = .7
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var material := _ice_band_material()
 	view.material_override = material
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(view)
@@ -767,7 +763,9 @@ func _build_model() -> void:
 	add_child(model)
 	PIT_WALLS.model_pit = self
 	_tint_model(model)
+	_skin_from_ground.call_deferred(model, 0)
 	_cut_mouth(model)
+	_clear_lane(model)
 	for body in model.find_children("*", "CollisionObject3D", true, false):
 		(body as CollisionObject3D).collision_layer = 1
 		(body as CollisionObject3D).collision_mask = 0
@@ -887,11 +885,7 @@ func _build_model_band() -> void:
 	var view := MeshInstance3D.new()
 	view.name = "IceBand"
 	view.mesh = st.commit()
-	var material := StandardMaterial3D.new()
-	material.resource_name = "ice_band"
-	material.albedo_color = Color("#E4DCCD")
-	material.roughness = .7
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var material := _ice_band_material()
 	view.material_override = material
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(view)
@@ -933,3 +927,107 @@ static func _tinted(material: BaseMaterial3D, tint: Color) -> BaseMaterial3D:
 	var copy := material.duplicate() as BaseMaterial3D
 	copy.albedo_color = material.albedo_color * tint
 	return copy
+
+## Better than a tint (29 Nov playtest: the pit still didn't match the dirt
+## round it): the model's dust and talus take the plain's own ground, the same
+## texture, scale and colour-map tint Terrain3D draws just outside the rim,
+## laid on in world space so its grain runs on across the join. Waits for the
+## region's ground to be imported; the tint stays if it never is.
+func _skin_from_ground(model: Node3D, tries: int) -> void:
+	if not is_instance_valid(model): return
+	var found := get_tree().root.find_children("*", "Terrain3D", true, false)
+	var terrain: Terrain3D = found[0] if not found.is_empty() else null
+	var ready := terrain != null and terrain.data != null and terrain.assets != null and not is_nan(terrain.data.get_height(Vector3(_m_origin.x, 0, _m_origin.z)))
+	if not ready:
+		if tries < 40: get_tree().create_timer(.25).timeout.connect(_skin_from_ground.bind(model, tries + 1))
+		return
+	# The ground on a ring just outside the rim: its commonest texture, its average tint.
+	var counts := {}
+	var tint := Color(0, 0, 0)
+	var n := 0
+	for k in 16:
+		var a := TAU * k / 16.0
+		var m := M_MIDDLE + Vector2(cos(a) * (M_RADIUS.x + 7.0), sin(a) * (M_RADIUS.y + 7.0))
+		var q := to_site(m)
+		var at := Vector3(q.x, 0, q.y)
+		var id := terrain.data.get_control_base_id(at)
+		counts[id] = int(counts.get(id, 0)) + 1
+		tint += terrain.data.get_color(at)
+		n += 1
+	var best := -1
+	for id in counts:
+		if best < 0 or int(counts[id]) > int(counts[best]): best = id
+	var asset: Terrain3DTextureAsset = terrain.assets.get_texture_asset(best)
+	if asset == null or asset.albedo_texture == null: return
+	tint = tint / float(n)
+	var skin := StandardMaterial3D.new()
+	skin.resource_name = "pit_ground_" + asset.name
+	skin.albedo_texture = asset.albedo_texture
+	skin.albedo_color = Color(tint.r, tint.g, tint.b) * asset.albedo_color
+	if asset.normal_texture != null:
+		skin.normal_enabled = true
+		skin.normal_texture = asset.normal_texture
+	skin.roughness = .95
+	skin.uv1_triplanar = true
+	skin.uv1_world_triplanar = true
+	skin.uv1_scale = Vector3.ONE * asset.uv_scale
+	for mesh in model.find_children("*", "MeshInstance3D", true, false):
+		var instance := mesh as MeshInstance3D
+		if instance.mesh == null: continue
+		for s in instance.mesh.get_surface_count():
+			var material := instance.mesh.surface_get_material(s)
+			if material == null: continue
+			for key: String in M_TINT:
+				if material.resource_name.ends_with(key): instance.set_surface_override_material(s, skin)
+	print("pit model: dust and talus skinned with the plain's %s (tint %s)" % [asset.name, tint])
+
+## The pale band's look. 29 Nov playtest: a flat pale colour read as a white
+## sheet with no shape, and the ice cut's outline vanished on it. Dusty
+## ice-cemented ground's texture and normals, in world space, a little warmer.
+static func _ice_band_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.resource_name = "ice_band"
+	var folder := "res://assets/terrain/test_region/ground_pit_ice_"
+	if ResourceLoader.exists(folder + "albedo_height.png"):
+		material.albedo_texture = load(folder + "albedo_height.png")
+		material.normal_enabled = true
+		material.normal_texture = load(folder + "normal_roughness.png")
+		material.normal_scale = 1.4
+		material.uv1_triplanar = true
+		material.uv1_world_triplanar = true
+		material.uv1_scale = Vector3.ONE * .55
+		material.albedo_color = Color("#D8CDBE")
+	else:
+		material.albedo_color = Color("#C9BCAA")
+	material.roughness = .6
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
+
+## GAR-Y's lane to the tube (29 Nov playtest: he tipped on the model's spall
+## rubble in front of the mouth): the loose rocks' collision comes out of a
+## strip 6 m out from the mouth towards the floor's middle, 3.4 m wide. They
+## still show; he rolls over them. The floor's own collision stays.
+func _clear_lane(model: Node3D) -> void:
+	var mouth := tube_mouth()
+	if mouth == Vector3.INF: return
+	var a := Vector2(mouth.x, mouth.z)
+	var b := a + (centre - a).normalized() * 6.0
+	for h in model.find_children("*", "CollisionShape3D", true, false):
+		var holder := h as CollisionShape3D
+		if not (holder.shape is ConcavePolygonShape3D): continue
+		var body := holder.get_parent()
+		if body == null or not str(body.name).contains("proxy"): continue
+		var xform := holder.global_transform
+		var faces := (holder.shape as ConcavePolygonShape3D).get_faces()
+		var kept := PackedVector3Array()
+		var dropped := 0
+		for t in range(0, faces.size(), 3):
+			var c := xform * ((faces[t] + faces[t + 1] + faces[t + 2]) / 3.0)
+			var p := Vector2(c.x, c.z)
+			var ab := b - a
+			var k := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+			if p.distance_to(a + ab * k) < 1.7 and c.y < floor_y + 1.6:
+				dropped += 1
+				continue
+			kept.append(faces[t]); kept.append(faces[t + 1]); kept.append(faces[t + 2])
+		if dropped > 0: (holder.shape as ConcavePolygonShape3D).set_faces(kept)

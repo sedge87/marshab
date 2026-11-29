@@ -184,7 +184,8 @@ func _render_detail() -> void:
 		again.pressed.connect(func() -> void:
 			if MHSamples.start_hand(bench, _selected).is_empty():
 				MHAudio.sfx("ui_click")
-				_close())
+				_close()
+				_tell_in_hand())
 		_detail.add_child(again)
 		return
 	# A5: a new kind of find goes round the stations by hand the first time.
@@ -197,7 +198,8 @@ func _render_detail() -> void:
 		by_hand.pressed.connect(func() -> void:
 			if MHSamples.start_hand(bench, _selected).is_empty():
 				MHAudio.sfx("ui_click")
-				_close())
+				_close()
+				_tell_in_hand())
 		_detail.add_child(by_hand)
 		return
 	# By hand at the instruments is always the sharper read (docs/lab-minigames.md).
@@ -206,7 +208,8 @@ func _render_detail() -> void:
 	sharper.pressed.connect(func() -> void:
 		if MHSamples.start_hand(bench, _selected).is_empty():
 			MHAudio.sfx("ui_click")
-			_close())
+			_close()
+			_tell_in_hand())
 	_detail.add_child(sharper)
 	var hours := MHSamples.analysis_hours(str(record.kind), _microscope())
 	_detail.add_child(MHStyle.mono("Or let the bench run it: %s game hours, a rougher read" % ("%.1f" % hours if hours < 10.0 else str(roundi(hours))), 14, MHStyle.TEXT_MUTED))
@@ -251,3 +254,12 @@ func _render_leads() -> void:
 		var line := MHStyle.body(text, 14, MHStyle.TEXT_PRIMARY)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_leads.add_child(line)
+
+## Taking a sample in hand (29 Nov playtest: it wasn't clear what came next).
+func _tell_in_hand() -> void:
+	var placed: Array = MHSamples.placed_stations(world.builder, bench)
+	var steps: Array = MHSamples.hand_steps().filter(func(st): return placed.has(st))
+	var text := "Press E at the workbench to run its instruments."
+	if not steps.is_empty():
+		text = "Take it round the stations, pressing E at each: %s. Then back to the workbench to put it together." % ", then ".join(steps.map(func(st): return MHSamples.station_label(str(st)).to_lower()))
+	world.call("show_chapter_messages", [{"id": "step", "title": "Sample in hand", "text": text, "tone": "info"}])

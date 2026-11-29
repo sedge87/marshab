@@ -290,7 +290,9 @@ func claim_label(target: Node) -> String:
 	if id == "sample_display_case": return "Look at the samples"
 	# A5: a sample being done by hand, station by station, then the workbench.
 	if not MHSamples.hand.is_empty():
-		if id == "science_workbench": return "Put the analysis together"
+		if id == "science_workbench":
+			var waiting := _stations_waiting()
+			return "Next: the %s" % MHSamples.station_label(str(waiting[0])).to_lower() if not waiting.is_empty() else "Put the analysis together"
 		if id in MHSamples.CHAIN: return MHSamples.step_action(id)
 	if id == "science_workbench": return "Open the lab"
 	# A5: the Workshop's smelter and the Greenhouse's washer, by hand the first time.
@@ -380,6 +382,13 @@ func _at_bench(target: Node) -> void:
 	var have: Array = MHSamples.bench_stations(world.builder, bench)
 	var placed: Array = MHSamples.placed_stations(world.builder, bench)
 	var record := MHSamples.hand_record()
+	# 29 Nov playtest: with every station standing in the room, E here put the
+	# analysis together at once and the instruments were never used. The
+	# stations come first.
+	var waiting := _stations_waiting()
+	if not waiting.is_empty():
+		world.call("show_chapter_messages", [{"id": "step", "title": "%s first" % MHSamples.station_label(str(waiting[0])), "text": "Take the sample to the %s and press E there. %s Then back here to put it together." % [MHSamples.station_label(str(waiting[0])).to_lower(), ("After that: %s." % ", ".join(waiting.slice(1).map(func(s): return MHSamples.station_label(str(s)).to_lower()))) if waiting.size() > 1 else ""], "tone": "info"}])
+		return
 	var here: Array = MHSamples.hand_steps().filter(func(s): return have.has(s) and not placed.has(s) and not (MHSamples.hand.done as Array).has(s))
 	var games: Array = []
 	for s in here:
@@ -401,6 +410,11 @@ func _at_bench(target: Node) -> void:
 		if here.all(func(s): return (MHSamples.hand.done as Array).has(s)): _finish_bench()
 		else: world.call("show_chapter_messages", [{"id": "step", "title": "Reads kept", "text": "Some instruments still to go: sit down at the bench again (E).", "tone": "info"}]))
 	world.call("_open_live_view", view)
+
+## The standing stations the sample in hand still has to visit, in order.
+func _stations_waiting() -> Array:
+	var placed: Array = MHSamples.placed_stations(world.builder, str(MHSamples.hand.get("bench", "")))
+	return MHSamples.hand_steps().filter(func(s): return placed.has(s) and not (MHSamples.hand.done as Array).has(s))
 
 func _finish_bench() -> void:
 	world.call("show_chapter_messages", MHSamples.finish_hand(_now()))

@@ -666,6 +666,9 @@ func _update_chip() -> void:
 
 func _update_prompt() -> void:
 	var target := _looked_at_interactable()
+	# Not over a screen you're sitting at (29 Nov playtest: the Rock Saw's
+	# "E Cut the sample" sat over the core reader).
+	if player != null and bool(player.get_meta("ui_freeze", false)): target = null
 	var show := target != null
 	_crosshair.interact = show
 	if show:
