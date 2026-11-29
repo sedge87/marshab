@@ -78,6 +78,19 @@ const VIEWS := {
 	"canyon_inside": [-1200.0, -2282.0, 180.0, 0.0, 0.0, "cave"],
 	"ice_cave": [-1571.3, -1297.0, 167.0, 2.0, 1.7],
 	"ice_inside": [-1564.4, -1268.0, 167.0, -5.0, 0.0, "cave"],
+	# Region audit (docs/terrain/region-audit-2026-11-29.md): each area's centre, two headings.
+	"audit_black_sands_a": [-650.0, -1640.0, 0.0, 0.0, 1.7],
+	"audit_black_sands_b": [-650.0, -1640.0, 180.0, 0.0, 1.7],
+	"audit_ice_country_a": [-1650.0, -1100.0, 0.0, 0.0, 1.7],
+	"audit_ice_country_b": [-1650.0, -1100.0, 180.0, 0.0, 1.7],
+	"audit_pale_layers_a": [920.0, -600.0, 0.0, 0.0, 1.7],
+	"audit_pale_layers_b": [920.0, -600.0, 180.0, 0.0, 1.7],
+	"audit_haematite_a": [-2150.0, 1750.0, 0.0, 0.0, 1.7],
+	"audit_haematite_b": [-2150.0, 1750.0, 180.0, 0.0, 1.7],
+	"audit_sulfur_a": [2250.0, 300.0, 0.0, 0.0, 1.7],
+	"audit_sulfur_b": [2250.0, 300.0, 180.0, 0.0, 1.7],
+	"audit_gypsum_a": [2500.0, 2050.0, 0.0, 0.0, 1.7],
+	"audit_gypsum_b": [2500.0, 2050.0, 180.0, 0.0, 1.7],
 }
 
 func _initialize() -> void:
