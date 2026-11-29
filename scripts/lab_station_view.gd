@@ -2,8 +2,8 @@ extends Control
 
 ## Sitting at a Lab station (docs/lab-minigames.md §1): the camera moves in
 ## to the instrument and its screen shows the game (scripts/lab_*.gd), drawn
-## in a SubViewport onto a panel at the station. Some stations run two in
-## turn (the spectrometer bench: the spectrum, then the oven). R tries
+## in a SubViewport onto a panel at the station. A workbench standing in
+## for stations not yet built runs several in turn. R tries
 ## again, Enter keeps the best read and goes on, Esc steps back and keeps
 ## whatever reads you've got. Opened through mars_world's live view, so the
 ## player is frozen while you sit.

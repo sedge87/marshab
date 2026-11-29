@@ -7,6 +7,7 @@ extends SceneTree
 # intake's litres, perchlorate, a lead, a mark on the Map).
 # Run with: godot --headless --path . --script res://tests/lab_minigames_test.gd
 const LAB_READS := preload("res://scripts/lab_reads.gd")
+const DISPLAY := preload("res://scripts/sample_display.gd")
 var failures := 0
 
 func _check(ok: bool, what: String) -> void:
@@ -35,7 +36,9 @@ func _initialize() -> void:
 	# Which games each station runs.
 	_check(LAB_READS.instruments("rock_saw", tube) == ["core"], "the saw's light table reads ice")
 	_check(LAB_READS.instruments("rock_saw", basalt).is_empty(), "plain basalt has no layers to read")
-	_check(LAB_READS.instruments("spectrometer", tube) == ["spectrum", "oven"], "ice gets the spectrum and the oven")
+	_check(LAB_READS.instruments("spectrometer", tube) == ["spectrum"] and LAB_READS.instruments("bake_oven", tube) == ["oven"], "ice gets the spectrum, then the oven at its own station")
+	_check(LAB_READS.instruments("bake_oven", basalt).is_empty(), "a plain rock has nothing to bake out")
+	_check(MHSamples.KIND_STEPS.ice_core == ["rock_saw", "spectrometer", "bake_oven"], "ice goes saw, spectrometer, oven")
 	_check(LAB_READS.instruments("microscope_station", soil) == ["micro"], "soil goes under the microscope")
 
 	# Core reader: slow and careful vs racing through.
@@ -132,5 +135,13 @@ func _initialize() -> void:
 	_check(float(auto.reads.spectrum.q) < .5 and float(auto.reads.oven.q) < .5, "a bench's own reads are rough")
 	_check(" ".join(bench_said.map(func(m): return str(m.get("text", "")))).contains("Perchlorate"), "but it still flags the perchlorate")
 	LAB_READS.pending_marks.clear()
-	if failures == 0: print("Lab minigames test passed: the four games read sharp when played well and rough when rushed, tries are unlimited, a cracked block is noisier, the benches' own reads are rough, and a hand run gives an intake's water, drinkability, a canyon lead and a Map mark.")
+	# The display case: analysed samples on its shelves, discoveries on top.
+	var shown: Array = DISPLAY.layout()
+	_check(shown.size() == MHSamples.store.filter(func(r): return bool(r.get("analysed", false))).size(), "every analysed sample stands in the case")
+	MHSamples.found["clean_tube_ice"] = {"hours": 11.0, "sol": 1, "sample": int(record.id), "replied": false}
+	var top: Array = DISPLAY.layout().filter(func(e): return int(e.shelf) == DISPLAY.SHELVES.size() - 1)
+	_check(top.any(func(e): return int(e.record.id) == int(record.id)), "the sample that proved a discovery goes on the top shelf (%s, found %s)" % [str(top.map(func(e): return int(e.record.id))), str(MHSamples.found.keys())])
+	_check(DISPLAY.read_lines(record).size() >= 2 and str(DISPLAY.read_lines(record)[0]).contains("sharp read"), "its card lists each read and how sure it is")
+	MHSamples.found.erase("clean_tube_ice")
+	if failures == 0: print("Lab minigames test passed: the four games read sharp when played well and rough when rushed, tries are unlimited, a cracked block is noisier, the benches' own reads are rough, a hand run gives an intake's water, drinkability, a canyon lead and a Map mark, the oven is its own station, and the display case shows analysed samples with discoveries on top.")
 	quit(1 if failures > 0 else 0)

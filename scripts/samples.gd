@@ -31,14 +31,15 @@ const KIND_LABELS := {"regolith": "regolith", "rock": "rock", "ice_core": "ice c
 ## Each discovery needs the stations it lists ("stations" in discoveries.json,
 ## else STATION_NEEDS by kind); with fewer you get a partial read, and the
 ## first one short of a station brings Tupou's plan for it.
-const CHAIN := ["rock_saw", "microscope_station", "spectrometer"]
-const STATION_NEEDS := {"rock": ["rock_saw", "microscope_station"], "regolith": ["microscope_station"], "ice_core": ["rock_saw", "microscope_station"]}
+const CHAIN := ["rock_saw", "microscope_station", "spectrometer", "bake_oven"]
+const STATION_NEEDS := {"rock": ["rock_saw", "microscope_station"], "regolith": ["microscope_station"], "ice_core": ["rock_saw", "spectrometer"]}
 ## The steps a sample of each kind goes through by hand.
-const KIND_STEPS := {"rock": ["rock_saw", "microscope_station", "spectrometer"], "regolith": ["microscope_station", "spectrometer"], "ice_core": ["rock_saw", "microscope_station", "spectrometer"]}
+const KIND_STEPS := {"rock": ["rock_saw", "microscope_station", "spectrometer"], "regolith": ["microscope_station", "spectrometer", "bake_oven"], "ice_core": ["rock_saw", "spectrometer", "bake_oven"]}
 const STEP_WORDS := {
 	"rock_saw": {"prompt": "Cut the sample", "title": "Cut open", "text": "The saw takes the weathered skin off: a clean, fresh face."},
 	"microscope_station": {"prompt": "Look at the grains", "title": "Under the microscope", "text": "The grains up close: their shape, their size, what's holding them together."},
 	"spectrometer": {"prompt": "Read the spectrum", "title": "The spectrum", "text": "The peaks come up one by one. Each mineral has its own."},
+	"bake_oven": {"prompt": "Bake it out", "title": "Baked out", "text": "Heated slowly, each thing in it gives off its gas at its own temperature."},
 }
 
 static var case_items: Array = []        # samples carried: records (see _record)
@@ -305,9 +306,9 @@ static func benches(builder: Object) -> Array:
 			var id := str(other.get("id", ""))
 			if id in CHAIN and _same_room(builder, room, Vector2i(other.get("zone_cell", Vector2i.ZERO))): here[id] = true
 		var placed_here: Array = CHAIN.filter(func(s): return here.has(s))
-		# The Pit prototype's Lab is one workbench with the instruments built in
-		# (docs/lab-minigames.md): you sit at it for all four.
-		var stations: Array = CHAIN.duplicate() if MHGame.pit_prototype else placed_here
+		# A Pit prototype Lab with no stations standing yet falls back to the
+		# instruments built into the bench (docs/lab-minigames.md).
+		var stations: Array = CHAIN.duplicate() if MHGame.pit_prototype and placed_here.is_empty() else placed_here
 		out.append({"key": str(item.placement_id), "microscope": stations.has("microscope_station"), "stations": stations, "placed": placed_here})
 	return out
 
@@ -398,7 +399,7 @@ static func step_order(station: String, have: Array) -> Array:
 	for earlier in hand_steps():
 		if earlier == station: break
 		if have.has(earlier) and not (hand.done as Array).has(earlier):
-			return [{"id": "step", "title": "%s first" % station_label(earlier), "text": "The chain runs saw, then microscope, then spectrometer.", "tone": "warn"}]
+			return [{"id": "step", "title": "%s first" % station_label(earlier), "text": "The chain runs saw, microscope, spectrometer, then the oven.", "tone": "warn"}]
 	return []
 
 ## Reads kept at a station's games, onto the sample in hand (sharper wins).

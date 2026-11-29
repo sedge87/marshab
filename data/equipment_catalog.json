@@ -371,30 +371,31 @@
       "id": "microscope_station",
       "label": "Microscope Station",
       "group": "science",
-      "status": "future",
+      "status": "catalogue",
       "icon": "flask-conical",
-      "height": 1.2,
-      "description": "Close-analysis bench with image monitor.",
-      "role": "Future biology/geology bonus",
-      "primary_action": "Read microscope",
-      "asset_scene": "res://assets/equipment/mars_science_geology_ice_martian_hailmary_v1/microscope_station.tscn",
+      "height": 1.56,
+      "description": "A thin-section microscope: light through a slice of rock thin enough to see through, between turning polarisers.",
+      "role": "Lab chain, step 2: names the grains in a thin section",
+      "primary_action": "Look at the grains",
+      "asset_scene": "res://assets/equipment/outpost_lab_stations_v1/microscope_station.tscn",
       "cargo_cost": 90,
       "valid_zones": [
-        "science",
-        "medical"
+        "science"
       ],
       "footprint": [
         1,
         1
       ],
       "placement": "floor",
-      "effects": {},
+      "effects": {
+        "power_draw": 1
+      },
       "size_m": [
-        1.3,
-        1.809,
-        0.78
+        0.94,
+        1.56,
+        0.72
       ],
-      "pack": "mars_science_geology_ice_martian_hailmary_v1",
+      "pack": "outpost_lab_stations_v1",
       "system_note": "Up close, the shape and texture of tiny grains tell a story: wind-polished, water-cemented or fresh from a volcano. Studying grains helps explain how Mars's rocks formed and changed.",
       "system_links": [
         "Research",
@@ -5409,8 +5410,8 @@
       "label": "Rock Saw",
       "group": "science",
       "icon": "hammer",
-      "height": 1.2,
-      "role": "Lab chain, step 1: cuts a sample to show a fresh face",
+      "height": 1.44,
+      "role": "Lab chain, step 1: cuts a sample open; its light table reads a core",
       "primary_action": "Cut a sample",
       "cargo_cost": 70,
       "valid_zones": [
@@ -5424,11 +5425,11 @@
         "power_draw": 1
       },
       "size_m": [
-        1.04,
-        1.2,
-        0.76
+        1.44,
+        1.44,
+        0.72
       ],
-      "description": "A guarded diamond saw that cuts a sample open.",
+      "description": "A guarded diamond saw under a clear hood, with a light table beside it for reading a cut core.",
       "system_note": "A diamond saw cuts a rock open so its fresh inside shows, free of the dust and weathering on the outside. Rover teams on Earth cut every sample before looking closer.",
       "system_links": [
         "Research",
@@ -5436,15 +5437,15 @@
       ],
       "status": "catalogue",
       "placement": "floor",
-      "pack": "outpost_stations_a5",
-      "asset_scene": "res://assets/equipment/outpost_stations_a5/rock_saw.tscn"
+      "pack": "outpost_lab_stations_v1",
+      "asset_scene": "res://assets/equipment/outpost_lab_stations_v1/rock_saw.tscn"
     },
     {
       "id": "spectrometer",
       "label": "Spectrometer",
       "group": "science",
       "icon": "flask-conical",
-      "height": 1.6,
+      "height": 1.37,
       "role": "Lab chain, step 3: reads what a sample is made of",
       "primary_action": "Read the spectrum",
       "cargo_cost": 90,
@@ -5459,9 +5460,9 @@
         "power_draw": 2
       },
       "size_m": [
-        0.86,
-        1.6,
-        0.66
+        1.04,
+        1.37,
+        0.72
       ],
       "description": "Reads the minerals and salts in a sample from the light it gives back.",
       "system_note": "Every mineral reflects and absorbs light in its own pattern. A spectrometer reads that pattern to name salts, clays and sulfur that look alike to the eye, as the rovers' instruments do on Mars.",
@@ -5472,8 +5473,76 @@
       ],
       "status": "catalogue",
       "placement": "floor",
-      "pack": "outpost_stations_a5",
-      "asset_scene": "res://assets/equipment/outpost_stations_a5/spectrometer.tscn"
+      "pack": "outpost_lab_stations_v1",
+      "asset_scene": "res://assets/equipment/outpost_lab_stations_v1/spectrometer.tscn"
+    },
+    {
+      "id": "bake_oven",
+      "label": "Bake-Out Oven",
+      "group": "science",
+      "icon": "flame",
+      "height": 1.35,
+      "role": "Lab chain, step 4: bakes a pinch of ice or soil and catches the gases that come off",
+      "primary_action": "Bake it out",
+      "cargo_cost": 80,
+      "valid_zones": [
+        "science"
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "effects": {
+        "power_draw": 3
+      },
+      "size_m": [
+        1.04,
+        1.35,
+        0.72
+      ],
+      "description": "A small furnace that heats a pinch of sample slowly and reads the gases as they come off.",
+      "system_note": "Heat a pinch of soil slowly and each thing in it lets go at its own temperature: water first, then water bound in minerals, then salts and carbonates. Phoenix found perchlorate in Martian soil this way in 2008.",
+      "system_links": [
+        "Research",
+        "Water",
+        "Power"
+      ],
+      "status": "catalogue",
+      "placement": "floor",
+      "pack": "outpost_lab_stations_v1",
+      "asset_scene": "res://assets/equipment/outpost_lab_stations_v1/bake_oven.tscn"
+    },
+    {
+      "id": "sample_display_case",
+      "label": "Sample Display Case",
+      "group": "science",
+      "icon": "gem",
+      "height": 2.01,
+      "role": "Shows every analysed sample; the ones that proved a discovery on the top shelf",
+      "primary_action": "Look at the samples",
+      "cargo_cost": 40,
+      "valid_zones": [
+        "science"
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "effects": {},
+      "size_m": [
+        1.24,
+        2.01,
+        0.52
+      ],
+      "description": "A lit, glass-fronted case: each analysed sample on its own little plinth, discoveries on the top shelf.",
+      "system_note": "Labs keep reference samples on show: something to point at when you explain what you found, and a record of where the base has been.",
+      "system_links": [
+        "Research"
+      ],
+      "status": "cosmetic",
+      "placement": "floor",
+      "pack": "outpost_lab_stations_v1",
+      "asset_scene": "res://assets/equipment/outpost_lab_stations_v1/sample_display_case.tscn"
     },
     {
       "id": "regolith_washer",

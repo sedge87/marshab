@@ -287,6 +287,7 @@ func claim_label(target: Node) -> String:
 	if not MHSamples.on() or target == null: return ""
 	var id: String = _equipment(target)[0]
 	if id in ["science_workbench", "sample_storage_cabinet"] and not MHSamples.case_items.is_empty(): return "Unload the sample case (%d)" % MHSamples.case_items.size()
+	if id == "sample_display_case": return "Look at the samples"
 	# A5: a sample being done by hand, station by station, then the workbench.
 	if not MHSamples.hand.is_empty():
 		if id == "science_workbench": return "Put the analysis together"
@@ -306,6 +307,11 @@ func claim(target: Node, method_name: String) -> bool:
 		if id == "science_workbench": _at_bench(target)
 		else: _at_station(id, target)
 		return true
+	if id == "sample_display_case":
+		var holder := _station_node(target)
+		var shelves: Node3D = holder.find_child("Shelves", true, false) as Node3D if holder != null else null
+		if shelves != null: world.call("_open_live_view", SAMPLE_DISPLAY_VIEW.new().setup(world, shelves))
+		return true
 	if id == "smelter":
 		world.call("show_chapter_messages", [MHMaterials.smelt_by_hand()].filter(func(m): return not m.is_empty()))
 		return true
@@ -323,6 +329,7 @@ func claim(target: Node, method_name: String) -> bool:
 
 const LAB_READS := preload("res://scripts/lab_reads.gd")
 const LAB_VIEW := preload("res://scripts/lab_station_view.gd")
+const SAMPLE_DISPLAY_VIEW := preload("res://scripts/sample_display_view.gd")
 
 ## E at a chain station with a sample in hand: sit at its instrument games,
 ## then the step's done with whatever reads you kept.

@@ -69,7 +69,7 @@ about the sample, and each answer changes what you do next.
 - **The read:** what the sample is and how pure. For example, water ice has dips at 1.5 and 2.0 µm and salty ice shifts them.
 - **Payoff:** ice purity sets the water you'd get from an intake there, and whether it needs filtering. The pit band (about 45 %) is worth it but slow. The tube ice (about 90 %) is the good source.
 
-### Bake-out oven (on the spectrometer bench)
+### Bake-out oven (its own station)
 
 *For ice and regolith.*
 
@@ -130,5 +130,43 @@ shows the questions still open for each sample, for example "How pure? (spectrom
   - Analysed samples can be picked on the Lab screen and read again by hand; whichever read is sharper is kept. Tab skips an instrument.
   - Each game has a running sound from a small synth at the station: the lamp's hum, the detector's tone following the wavelength, and the heater's hum with a gas hiss. There are also one-shots for marks, catches, misses, the polariser's clicks and the end of a try.
   - The screen is drawn at 1.6× so its text stays crisp up close.
-- **Not yet:** placing the separate stations in the Pit base.
-- **Test:** `tests/lab_minigames_test.gd`. The look tools are `tools/lab_look.gd` (the four screens) and `tools/lab_station_look.gd` (sitting at the bench in the Pit base).
+- **Test:** `tests/lab_minigames_test.gd`. The look tools are `tools/lab_look.gd` (the four screens) and `tools/lab_station_look.gd` (the Pit Lab with its stations, the saw's light table and the display case).
+
+## 6. Four stations, a display case and a samples log (29 Nov)
+
+The user asked whether four stations were needed. They chose separate stations, because one bench with every tool on it would take away the freedom to lay out the Lab. That also matches real sample labs. At NASA JSC (Apollo samples, meteorites, and the planned Mars Sample Return facility), samples are logged and split in gloveboxes, cut and thin-sectioned, then taken to separate instruments: microscopes, spectrometers and evolved-gas ovens. Each instrument has its own bench or room.
+
+**The four stations.** Each is separately placeable and plays one game. The look follows the user's concept picture (`docs/reference/lab-stations-concept.jpg`): a shared cabinet with cream panels, a slate worktop and orange trim and feet.
+
+| Station | Model | Game |
+|---|---|---|
+| Rock saw (`rock_saw`) | Diamond blade under an orange guard, inside a clear hood, plus a vice, coolant hose and stop button. A small light table sits beside it. | Core reader, on the light table |
+| Microscope (`microscope_station`) | Thin-section microscope with an orange polariser ring; slide box; flat drawers | Thin-section microscope |
+| Spectrometer (`spectrometer`) | Sample chamber with lit optics, and a screen on an arm | Spectrometer |
+| Bake-out oven (`bake_oven`, new) | Small furnace with a glowing port behind an orange clamp ring, a gas line to an analyser, and a screen | Oven |
+
+- **Routes:**
+  - ice: saw → spectrometer → oven;
+  - rock: saw → microscope → spectrometer;
+  - regolith: microscope → spectrometer → oven.
+
+  (`MHSamples.KIND_STEPS`, `lab_reads.instruments`.) Games per sample stay at 2–3, as the user chose.
+- **The oven:** it has its own plan from Tupou (`data/plans.json`), which arrives with the spectrometer's.
+- **Workbench fallback:** a Pit Lab with no stations placed still falls back to the instruments built into the workbench.
+- **Models:** `asset_packs/outpost_lab_stations_v1` (`source/build_lab_stations.py`, HQ kit, baked). `LAB_FAST=1` skips the bake for quick previews.
+- **Pit start:** the four stations and the case stand along the Lab's walls in the Pit start (`tools/pit_lab_stations.gd`, which rewrites `data/pit_start.state`).
+
+**The display case** (`sample_display_case`, `scripts/sample_display.gd`):
+- A glass-fronted case with three lit shelves of four plinths.
+- Every analysed sample stands on a plinth as a small model: an ice core with dust bands, a rock in its own colour, or a vial of soil. Samples that proved a discovery go on the top shelf, which has the orange rail.
+- Press E at the case to open a close look (`scripts/sample_display_view.gd`). The camera moves to each sample in turn (A/D) and a card shows:
+  - what the sample is, and where and when it was taken;
+  - each instrument's best read, with how sure it is;
+  - the discovery it proved, if any.
+
+**The samples log:** the slate's Comms app has a **Samples** tab listing every sample brought in, newest first, with the same words as the case. Samples not yet analysed say "Not read yet".
+
+**Not yet:**
+- placing a sample's spot on the Map from the log;
+- hand-play tuning;
+- moving the four station models closer to the concept, once they've been seen in the game.

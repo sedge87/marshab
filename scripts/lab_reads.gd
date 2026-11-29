@@ -30,7 +30,8 @@ static func instruments(station: String, record: Dictionary) -> Array:
 	match station:
 		"rock_saw": return ["core"] if kind == "ice_core" or layered(record) else []
 		"microscope_station": return ["micro"] if kind in ["rock", "regolith"] else []
-		"spectrometer": return ["spectrum", "oven"] if kind in ["ice_core", "regolith"] else ["spectrum"]
+		"spectrometer": return ["spectrum"]
+		"bake_oven": return ["oven"] if kind in ["ice_core", "regolith"] else []
 	return []
 
 static func make_game(id: String, record: Dictionary) -> Control:

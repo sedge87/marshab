@@ -216,7 +216,7 @@ static func load_state(state: Dictionary, has_section: bool) -> void:
 	MHMaterials.load_state(state.get("materials", {}))
 	MHGreenhouse.load_state(state.get("greenhouse", {}))
 	if not state.has("materials"):
-		for id in ["microscope_station", "spectrometer"]: known[id] = "sent"
+		for id in ["microscope_station", "spectrometer", "bake_oven"]: known[id] = "sent"
 
 # ---------- the crates ----------
 

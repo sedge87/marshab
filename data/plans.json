@@ -36,6 +36,8 @@
     "rock_saw": {"feedstock_kg": 40, "metal_kg": 15, "hours": 3},
     "microscope_station": {"note": "Look at it properly, please.", "source": "sent", "after": "partial:microscope_station", "owner": "Tupou", "feedstock_kg": 50, "metal_kg": 10, "salvage_kg": 15, "hours": 4},
     "spectrometer": {"note": "Now we can see what it is made of.", "source": "sent", "after": "partial:spectrometer", "owner": "Tupou", "feedstock_kg": 50, "metal_kg": 10, "salvage_kg": 30, "hours": 6},
+    "bake_oven": {"note": "Bake a pinch slowly and catch what comes off. That's how Phoenix found the perchlorate.", "source": "sent", "after": "partial:spectrometer", "owner": "Tupou", "feedstock_kg": 45, "metal_kg": 12, "salvage_kg": 20, "hours": 5},
+    "sample_display_case": {"feedstock_kg": 30, "metal_kg": 5, "hours": 2},
     "regolith_washer": {"note": "Wash it well and it will grow.", "source": "discovered", "after": "food", "owner": "Tupou", "feedstock_kg": 60, "metal_kg": 15, "salvage_kg": 5, "hours": 4},
     "smelter": {"note": "There is iron in that rock. Let us get it out.", "source": "sent", "after": "discovery:hematite", "after_any": ["discovery:hematite", "discovery:meteorite", "discovery:iron_dust"], "owner": "Achterberg", "feedstock_kg": 150, "salvage_kg": 20, "hours": 8}
   }

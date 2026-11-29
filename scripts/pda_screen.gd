@@ -156,7 +156,7 @@ func tabs(page: String) -> Array:
 			var cargo: bool = world != null and world.get("storm_drop") != null
 			var kit: bool = world != null and world.get("field_kit") != null and int(world.get("opening_version")) >= 3
 			return [["base", "Base", "gauge"]] + ([["cargo", "Cargo", "package"]] if cargo else []) + ([["kit", "Kit", "wrench"]] if kit else [])
-		"radio": return [["messages", "Messages", "satellite"], ["discoveries", "Discoveries", "sparkles"], ["log", "Log", "clock"]]
+		"radio": return [["messages", "Messages", "satellite"], ["discoveries", "Discoveries", "sparkles"], ["samples", "Samples", "flask-conical"], ["log", "Log", "clock"]]
 	return []
 
 ## A page's header: its tabs on the left, what it's for on the right.
@@ -196,6 +196,8 @@ func _rebuild() -> void:
 			if tab == "log":
 				body = _log_page()
 				MHNotices.seen("log")
+			elif tab == "samples":
+				body = _samples_page()
 			else:
 				_comms_tab = "discoveries" if tab == "discoveries" else "messages"
 				body = _comms_page()
@@ -290,7 +292,7 @@ func _process(delta: float) -> void:
 	if app == "camera": _camera_words()
 	var stale := false
 	match app:
-		"radio": stale = (MHNotices.history.size() != _shown_log) if tab == "log" else (_comms_signature() != _shown_comms)
+		"radio": stale = (MHNotices.history.size() != _shown_log) if tab == "log" else ((_samples_signature() != _shown_samples) if tab == "samples" else (_comms_signature() != _shown_comms))
 		"map": stale = tab == "site" and _site_signature() != _shown_site
 		"base": stale = (_cargo_signature() != _shown_cargo) if tab == "cargo" else (_base_signature() != _shown_base)
 		"today": stale = (_notes_signature() != _shown_notes) if world.get("tutorial") == null else (_goals_signature() != _shown_goals)
@@ -722,7 +724,7 @@ func _feedstock_block(sim: RefCounted) -> Control:
 
 ## Each room's chain at the shown base, A5: "Lab: Rock Saw ✓ → Microscope ·".
 const ROOM_CHAINS := [
-	["science", "Lab", ["rock_saw", "microscope_station", "spectrometer"]],
+	["science", "Lab", ["rock_saw", "microscope_station", "spectrometer", "bake_oven"]],
 	["engineering", "Workshop", ["smelter", "fabricator", "tool_bench"]],
 	["hydroponics", "Greenhouse", ["regolith_washer", "greenhouse_planter", "harvest_cart"]],
 ]
@@ -1149,6 +1151,51 @@ func _site_signature() -> String:
 	return str(_site_facts())
 
 ## Changes when the Comms page would look different.
+## Samples: every sample brought in, newest first: what it is, where and
+## when it was taken, its best reads, and the discovery it proved. The Lab's
+## display case (scripts/sample_display.gd) shows the analysed ones.
+const SAMPLE_DISPLAY := preload("res://scripts/sample_display.gd")
+var _shown_samples := ""
+
+func _samples_signature() -> String:
+	return "%d|%d|%d" % [MHSamples.store.size(), MHSamples.store.filter(func(r): return bool(r.get("analysed", false))).size(), MHSamples.found.size()]
+
+func _samples_page() -> Control:
+	_shown_samples = _samples_signature()
+	var page := MHStyle.vbox(12)
+	var analysed: int = MHSamples.store.filter(func(r): return bool(r.get("analysed", false))).size()
+	page.add_child(MHStyle.eyebrow("SAMPLES · %d IN THE LAB · %d ANALYSED" % [MHSamples.store.size(), analysed], MHStyle.accent, 13))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	var list := MHStyle.vbox(10)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	if MHSamples.store.is_empty():
+		list.add_child(MHStyle.body("Nothing in the Lab yet. Chip a rock, scoop some soil or cut an ice core, and unload the case at the Lab.", 17, MHStyle.TEXT_MUTED))
+		return page
+	var proved := SAMPLE_DISPLAY.proved()
+	var records: Array = MHSamples.store.duplicate()
+	records.reverse()
+	for record in records:
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", MHStyle.box(MHStyle.INK_900, MHStyle.BORDER_SUBTLE, MHStyle.RADIUS_MD, 1, Vector4(16, 12, 16, 12)))
+		var column := MHStyle.vbox(4)
+		column.add_child(MHStyle.label(SAMPLE_DISPLAY.title(record), 19, MHStyle.TEXT_PRIMARY, 700))
+		column.add_child(MHStyle.body(SAMPLE_DISPLAY.taken(record), 14, MHStyle.TEXT_SECONDARY))
+		var found := SAMPLE_DISPLAY.discovery_line(str(proved.get(int(record.id), "")))
+		if not found.is_empty(): column.add_child(MHStyle.label(found, 15, MHStyle.accent, 700))
+		var lines: Array = SAMPLE_DISPLAY.read_lines(record)
+		if lines.is_empty(): column.add_child(MHStyle.body("Not read yet.", 15, MHStyle.TEXT_MUTED))
+		for line in lines:
+			var words := MHStyle.body(str(line), 15)
+			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			column.add_child(words)
+		card.add_child(column)
+		list.add_child(card)
+	return page
+
 func _comms_signature() -> String:
 	var link: Node = get_tree().get_first_node_in_group("mission_control_link") if is_inside_tree() else null
 	var texts: Node = get_tree().get_first_node_in_group("orbiter_texts") if is_inside_tree() else null
