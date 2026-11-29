@@ -26,6 +26,27 @@ const MARGIN := 3.5           # ground sunk this far past a cave's walls (more t
                               # the alcoves, so the ground's slope back up never shows through)
 
 static var _caves: Array = []
+
+## Modelled tubes over the generated ones (docs/pit-art-handoff, 29 Nov), the
+## Pit prototype's only: each GLB is placed at its cave's first point with no
+## rotation (made from the same points, so floors match to the centimetre).
+## "lining": only the look; the generated tunnel keeps the collision (GAR-Y's
+## scout reach, which only he drives). "shell": the model's own collision
+## replaces the tunnel's, its landmark slabs are made solid, its open far end
+## is capped, and the vein is laid onto its wall. `slack`: how far past the
+## generated walls and roof the model reaches (cave_at counts it as inside).
+## "rubble": false leaves out the generated breakdown rocks (the scout reach's
+## are as tall as its roof, and GAR-Y drives through them). MH_CAVE_ART=0
+## builds the old generated tunnels instead.
+const ART := {
+	"pit_tube": {"scene": "res://assets/models/caves/pit_tube_scout_reach.glb", "mode": "lining", "slack": .5, "rubble": false},
+	"skylight_tube": {"scene": "res://assets/models/caves/skylight_lava_tube.glb", "mode": "shell", "slack": 2.6},
+}
+
+static func art_for(cave: Dictionary) -> Dictionary:
+	if not MHGame.pit_prototype or OS.get_environment("MH_CAVE_ART") == "0": return {}
+	var art: Dictionary = ART.get(str(cave.get("id", "")), {})
+	return art if not art.is_empty() and ResourceLoader.exists(str(art.scene)) else {}
 ## Gates that have opened (ids from region.json's caves[].gates): a rockfall
 ## plug a marsquake has shaken loose, a mouth a storm has dug out. The story
 ## sets this (and calls open_gate on the built caves); a gate not listed here
@@ -143,9 +164,10 @@ static func cave_at(position: Vector3) -> Dictionary:
 		var at := _locate(cave, p)
 		if at.along < -.5 or at.along > float(cave.length) + .5: continue
 		var k := clampi(int(at.k), 0, (cave.half as PackedFloat32Array).size() - 1)
-		if absf(at.lateral) > float(cave.half[k]) + .4: continue
+		var slack := float(art_for(cave).get("slack", 0.0))
+		if absf(at.lateral) > float(cave.half[k]) + .4 + slack: continue
 		var floor_y := _floor(cave, p, at)
-		if position.y < floor_y - 2.5 or position.y > floor_y + float(cave.height[k]) + .5: continue
+		if position.y < floor_y - 2.5 or position.y > floor_y + float(cave.height[k]) + .5 + slack: continue
 		return cave
 	return {}
 
@@ -244,6 +266,8 @@ static func _floor(cave: Dictionary, p: Vector2, at: Dictionary) -> float:
 	var points: PackedVector3Array = cave.points
 	var k := clampf(float(at.k), 0.0, points.size() - 1.001)
 	var y := lerpf(points[int(k)].y, points[int(k) + 1].y, k - int(k))
+	# A modelled tube's floor runs level across through its centreline.
+	if not art_for(cave).is_empty(): return y
 	return y + _relief(cave, p, float(at.lateral) / maxf(float(cave.half[int(k)]), .1))
 
 ## The floor's shape over its centreline height at p (side: -1 at the left
@@ -296,14 +320,19 @@ func build(terrain: Terrain3D, environment: Node) -> void:
 		var material := rock.duplicate() as ShaderMaterial
 		material.set_shader_parameter("strata", 1.0 if cave.kind == "cave" else 0.0)
 		material.set_shader_parameter("ice", 1.0 if cave.kind == "ice_cave" else 0.0)
-		_add_mesh(_tunnel(cave), material)
+		var art := art_for(cave)
+		var model: Node3D = null
+		if art.is_empty(): _add_mesh(_tunnel(cave), material)
+		else:
+			if art.mode == "lining": _add_faces(_tunnel(cave))
+			model = _add_art(cave, art, material)
 		_add_mesh(_walls(cave, cave.walls), material)
 		for gate in cave.gates:
-			if not open_gates.has(gate.id): _add_gate(cave, gate, material)
-		_add_vein(cave)
-		_add_mesh(_portal(cave, terrain), material)
+			if not open_gates.has(gate.id): _add_gate(cave, _widened(gate, float(art.get("slack", 0.0))), material)
+		_add_vein(cave, model if art.get("mode", "") == "shell" else null)
+		if art.get("portal", true): _add_mesh(_portal(cave, terrain), material)
 		_add_mesh(_lid(cave, terrain, sunk), ground, false)
-		_add_rubble(cave, environment)
+		if art.get("rubble", true): _add_rubble(cave, environment)
 	if sunk.is_empty(): return
 	# A little into each vertex's cell: exactly on it, Terrain3D can round to the next one.
 	for point in sunk: terrain.data.set_height(point, float(sunk[point]))
@@ -319,6 +348,179 @@ func build(terrain: Terrain3D, environment: Node) -> void:
 	holder.shape = shape
 	body.add_child(holder)
 	add_child(body)
+
+## A surface's faces into the shared collision, drawn by nothing (a modelled
+## lining draws the tunnel instead).
+func _add_faces(surface: SurfaceTool) -> void:
+	if surface == null: return
+	surface.index()
+	var mesh := surface.commit()
+	if mesh.get_surface_count() > 0: _faces.append_array(mesh.get_faces())
+
+## A modelled tube (ART) at the cave's first point. In "shell" mode its
+## -colonly meshes are the collision (both sides, so nothing slips through a
+## seam), its small landmark meshes (slabs, ribs, the choke's shoulders) get
+## hulls of their own, and its open far end gets a rock cap.
+func _add_art(cave: Dictionary, art: Dictionary, material: Material) -> Node3D:
+	var model := (load(str(art.scene)) as PackedScene).instantiate() as Node3D
+	model.name = "CaveArt_" + str(cave.id)
+	model.position = (cave.points as PackedVector3Array)[0]
+	add_child(model)
+	var shell := str(art.mode) == "shell"
+	_tuck_under_ground(model)
+	for body in model.find_children("*", "CollisionObject3D", true, false):
+		if not shell:
+			body.queue_free()
+			continue
+		(body as CollisionObject3D).collision_layer = 1
+		(body as CollisionObject3D).collision_mask = 0
+		for holder in body.find_children("*", "CollisionShape3D", true, false):
+			var shape := (holder as CollisionShape3D).shape
+			if shape is ConcavePolygonShape3D: (shape as ConcavePolygonShape3D).backface_collision = true
+	if shell:
+		for m in model.find_children("*", "MeshInstance3D", true, false):
+			var mesh := m as MeshInstance3D
+			var size := mesh.get_aabb().size
+			if maxf(size.x, maxf(size.y, size.z)) > 8.0 or mesh.mesh == null: continue
+			var body := StaticBody3D.new()
+			body.collision_layer = 1
+			body.collision_mask = 0
+			var holder := CollisionShape3D.new()
+			holder.shape = mesh.mesh.create_convex_shape(true, true)
+			body.add_child(holder)
+			mesh.add_child(body)
+		_add_end_cap(cave, model, material)
+	return model
+
+## A model was made without the land over it: where its walls rise past the
+## ground (the skylight's throat stood up through the plain, 29 Nov), they're
+## pressed down to just under it, meshes and collision alike.
+const TUCK := .3
+
+func _tuck_under_ground(model: Node3D) -> void:
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		var instance := m as MeshInstance3D
+		if instance.mesh == null: continue
+		var xform := _to_here(instance)
+		var tucked := ArrayMesh.new()
+		var changed := false
+		for s in instance.mesh.get_surface_count():
+			var arrays := instance.mesh.surface_get_arrays(s)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for i in vertices.size():
+				var v := xform * vertices[i]
+				var limit := _ground(Vector2(v.x, v.z)) - TUCK
+				if v.y > limit:
+					vertices[i] = xform.affine_inverse() * Vector3(v.x, limit, v.z)
+					changed = true
+			arrays[Mesh.ARRAY_VERTEX] = vertices
+			tucked.add_surface_from_arrays(instance.mesh.surface_get_primitive_type(s), arrays)
+			tucked.surface_set_material(s, instance.mesh.surface_get_material(s))
+		if changed: instance.mesh = tucked
+	for h in model.find_children("*", "CollisionShape3D", true, false):
+		var holder := h as CollisionShape3D
+		if not (holder.shape is ConcavePolygonShape3D): continue
+		var xform := _to_here(holder)
+		var faces := (holder.shape as ConcavePolygonShape3D).get_faces()
+		for i in faces.size():
+			var v := xform * faces[i]
+			var limit := _ground(Vector2(v.x, v.z)) - TUCK
+			if v.y > limit: faces[i] = xform.affine_inverse() * Vector3(v.x, limit, v.z)
+		(holder.shape as ConcavePolygonShape3D).set_faces(faces)
+
+## A node's transform in this node's space.
+func _to_here(node: Node) -> Transform3D:
+	var xform := Transform3D.IDENTITY
+	while node != null and node != self:
+		if node is Node3D: xform = (node as Node3D).transform * xform
+		node = node.get_parent()
+	return xform
+
+## The shell's far end is open (where the generated tunnel would go on): a
+## rough rock wall across it, just inside, with collision.
+func _add_end_cap(cave: Dictionary, model: Node3D, material: Material) -> void:
+	var points: PackedVector3Array = cave.points
+	var faces := _faces_near(_model_faces(model), points[points.size() - 1], 14.0)
+	# Back from the last point until the model has a floor under the centreline.
+	var at := float(points.size() - 1)
+	while at > points.size() - 6:
+		var k := floori(at)
+		var p := points[k].lerp(points[mini(k + 1, points.size() - 1)], at - k)
+		if _cast(faces, p + Vector3.UP * 1.0, Vector3.DOWN, 3.0) != INF: break
+		at -= .1
+	at -= .4
+	var k0 := floori(at)
+	var centre := points[k0].lerp(points[mini(k0 + 1, points.size() - 1)], at - k0)
+	var normal := _normal(cave, k0)
+	var side := Vector3(normal.x, 0, normal.y)
+	var forward := Vector3(normal.y, 0, -normal.x)   # into the cave
+	var noise: FastNoiseLite = cave.noise
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_color(Color(1, 0, 0))
+	var cols := 16
+	var rows := 10
+	var grid: Array = []
+	for r in rows + 1:
+		var row: Array[Vector3] = []
+		for c in cols + 1:
+			var lateral := lerpf(-8.0, 8.0, float(c) / cols)
+			var up := lerpf(-1.0, 8.5, float(r) / rows)
+			var push := 1.2 * noise.get_noise_2d(lateral * 1.3 + 77.0, up * 1.3) - .6 * smoothstep(0.0, 2.0, up) * (1.0 - smoothstep(2.0, 5.0, up))
+			row.append(centre + side * lateral + Vector3.UP * up - forward * push)
+		grid.append(row)
+	for r in rows:
+		for c in cols:
+			_quad(surface, grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c])
+	_add_mesh(surface, material)
+
+## A model's visible walls in this node's space (the rock you see, for laying
+## things on it).
+func _model_faces(model: Node3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		var instance := m as MeshInstance3D
+		if instance.mesh == null: continue
+		var size := instance.get_aabb().size
+		if maxf(size.x, maxf(size.y, size.z)) <= 8.0: continue   # the walls, not the slabs and boulders on them
+		var xform := _to_here(instance)
+		for v in instance.mesh.get_faces(): out.append(xform * v)
+	return out
+
+## The faces with a corner within r of a point.
+static func _faces_near(faces: PackedVector3Array, at: Vector3, r: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var r2 := r * r
+	for i in range(0, faces.size(), 3):
+		if faces[i].distance_squared_to(at) < r2 or faces[i + 1].distance_squared_to(at) < r2 or faces[i + 2].distance_squared_to(at) < r2:
+			out.append(faces[i]); out.append(faces[i + 1]); out.append(faces[i + 2])
+	return out
+
+## Distance along a ray to the first of these faces (INF if none within reach).
+static func _cast(faces: PackedVector3Array, from: Vector3, dir: Vector3, reach: float) -> float:
+	var best := INF
+	var box := AABB(from, Vector3.ZERO).expand(from + dir * reach).grow(.01)
+	for i in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		if not box.intersects(AABB(a, Vector3.ZERO).expand(b).expand(c)): continue
+		var hit: Variant = Geometry3D.ray_intersects_triangle(from, dir, a, b, c)
+		if hit != null: best = minf(best, from.distance_to(hit as Vector3))
+	return best if best <= reach else INF
+
+## A gate's line lengthened at both ends (a modelled tube is wider than the
+## generated one: the plug still has to fill it).
+static func _widened(gate: Dictionary, by: float) -> Dictionary:
+	if by <= 0.0: return gate
+	var line: PackedVector2Array = (gate.points as PackedVector2Array).duplicate()
+	if line.size() < 2: return gate
+	var out := gate.duplicate()
+	line[0] += (line[0] - line[1]).normalized() * by
+	line[line.size() - 1] += (line[line.size() - 1] - line[line.size() - 2]).normalized() * by
+	out.points = line
+	out["rise"] = by * .6
+	return out
 
 func _add_mesh(surface: SurfaceTool, material: Material, shadows := true) -> void:
 	if surface == null: return
@@ -397,12 +599,15 @@ func _ring(cave: Dictionary, k: int) -> PackedVector3Array:
 ## rock; hammer hits go through it to the wall (MHSamples.rock_at names it).
 const VEIN_COLOUR := Color("#1E1A1C")
 
-func _add_vein(cave: Dictionary) -> void:
+func _add_vein(cave: Dictionary, model: Node3D = null) -> void:
 	var points: PackedVector3Array = cave.points
+	# On a modelled shell, each vertex is pushed out from the centreline onto the model's wall.
+	var faces := _model_faces(model) if model != null else PackedVector3Array()
 	for find in cave.finds:
 		if str(find.id) != "magnetic_vein": continue
 		var thick := 1.4 if cave.finds.find(find) > 0 else 1.0   # past the choke: a thicker seam
 		var k0 := clampi(int(find.point), 4, points.size() - 5)
+		var near := _faces_near(faces, points[k0], 16.0)
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var rows: Array = []
@@ -423,7 +628,12 @@ func _add_vein(cave: Dictionary) -> void:
 				var at: float = mid + float(side) * half_band
 				var v := _ring_point(rings[k], at).lerp(_ring_point(rings[k + 1], at), t)
 				var centre := points[k].lerp(points[k + 1], t)
-				row.append(v + Vector3(centre.x - v.x, 0.0, centre.z - v.z).normalized() * .035)
+				var inward := Vector3(centre.x - v.x, 0.0, centre.z - v.z).normalized()
+				if not faces.is_empty():
+					var from := Vector3(centre.x, v.y, centre.z)
+					var hit := _cast(near, from, -inward, 12.0)
+					if hit != INF: v = from - inward * hit
+				row.append(v + inward * (.07 if not faces.is_empty() else .035))
 			rows.append(row)
 		for r in rows.size() - 1:
 			for j in (rows[r] as PackedVector3Array).size() - 1:
@@ -535,7 +745,7 @@ func _walls(cave: Dictionary, walls: Array) -> SurfaceTool:
 			var k := clampi(roundi(float(at.k)), 0, points.size() - 1)
 			var colour := _tint(cave, k)
 			var bottom := _floor(cave, line[i], at) - 1.6
-			var top := points[k].y + float(cave.height[k]) + LID_GAP - .25
+			var top := points[k].y + float(cave.height[k]) + LID_GAP - .25 + float(wall.get("rise", 0.0))
 			var ends := minf(1.0, minf(i, line.size() - 1 - i) / 3.0)
 			var thick := float(wall.thick) * (.35 + .65 * ends) * (1.0 + .3 * noise.get_noise_1d(i * 5.0 + line[0].x))
 			for side in 2:

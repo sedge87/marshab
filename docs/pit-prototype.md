@@ -337,3 +337,14 @@ The Pit prototype shows the loop as a checklist down the right of the screen (`s
 - **Carried samples didn't count.** The checklist and the night quake only looked at samples unloaded at base; they now use `MHSamples.has_sample`, which counts carried ones too.
 - **Ice labels:** an ice core's label names its ice ("from the pit's pale band", "clean ice from the skylight").
 - **Checklist:** each step says why, as well as how.
+
+## 11. Modelled tubes (29 Nov, from the ChatGPT art handoff; not hand-played)
+
+The handoff (docs/pit-art-handoff/, sources in source_blender/caves/) gave three models. Two are in; the full pit is parked.
+
+- **Skylight tube** (`assets/models/caves/skylight_lava_tube.glb`): replaces the generated tunnel's look *and* collision. It sits at the cave's first point with no rotation; its floor matches the generated route to the centimetre (tools/cave_art_fit.gd). It is wider and taller than the old tunnel in places (walls up to 5.6 m off the centreline, roof up to 6.1 m), so `MHCaves.cave_at` allows 2.6 m of slack and the choke's plug is lengthened to fill it. The landmark slabs got collision hulls. The open far end has a rough rock cap. The warm vein is laid onto the model's wall. Any part of a model that rose above the ground is pressed to 0.3 m under it.
+- **GAR-Y's scout reach** (`pit_tube_scout_reach.glb`): look only. The generated tunnel keeps the collision, and GAR-Y's profile drive is unchanged (60 m, the skylight found from his profile as before). The generated rocks are left out of it.
+- **Kept:** the generated portals, the ground laid over the caves, the gate and quake, the finds and the saves.
+- **Off switch:** `MH_CAVE_ART=0` builds the old tunnels. It applies to the Pit prototype only; the main game is untouched.
+- **Parked: the full collapse pit** (`volcanic_collapse_pit.glb`, 46 x 34 m against today's 26 x 20 m). Swapping it means moving the terrain hole, rope anchors, slab, ledge, ice band and escape slope together. The GAR-Y-to-skylight layout (237 m, a physical passage to the skylight) is not in the repo yet.
+- **Screenshots:** `godot --path . --script res://tools/cave_art_look.gd -- <dir>` (set `MH_CAVE_ART=0` to compare).
