@@ -357,7 +357,7 @@ The user's call: the pit's switchback ramp stays open, so **the rope is optional
 - The model (`assets/models/caves/volcanic_collapse_pit.glb`, 46 x 34 m, 12 m deep) is placed by `data/region_layout.json` collapse_pit `model`: origin, a 45° turn and its middle. GAR-Y's tube mouth stays where it was.
 - `tools/pit_model_bake.gd` reads the model's surface from above into `data/collapse_pit_model.json` (0.5 m grid, plus its markers). Rerun it if the model changes.
 - `tools/generate_region.py` `cut_model_pit` presses the ground 0.2 m under the model (lowest point within 1.5 m, so the 2 m grid stays under it). It levels the plain round it to the rim and writes the placement into region.json `home_ground.pit_model`.
-- Where the model is only its flat skirt, or its bank's top within 30 cm of the rim, the ground runs 8 cm over it. The skirt had stood proud of the plain with a shadow under its edge. It now lies flush, but its pale colour still shows as an apron round the pit. Hiding the skirt was tried and was worse: it bared the bank's edge over the ground.
+- Where the model is only its flat skirt, or its bank's top within 30 cm of the rim, the ground runs 8 cm over it. The skirt had stood proud of the plain with a shadow under its edge. It now lies flush and is tinted to the plain (see Known). Hiding the skirt was tried and was worse: it bared the bank's edge over the ground.
 
 **In the game** (`scripts/pit_site.gd`, `model_mode`; Pit prototype only)
 - The model is the pit's look and collision.
@@ -375,5 +375,5 @@ The user's call: the pit's switchback ramp stays open, so **the rope is optional
 
 **Known**
 - A rope at the pit lies on the pressed ground, so it can sit inside the model near the scarp's edge. That's fine while the pit rope is optional.
-- The model's floor and ramp mix pale dust with cracked crust (as authored). Its pale dust, skirt and banks are lighter than the plain; the next art pass should tint them to the ground.
+- The model's floor and ramp mix pale dust with cracked crust (as authored). Its pale dust and talus (skirt, banks, ramp) are tinted towards the plain in the game (`pit_site.M_TINT`).
 - The old generated pit (ledge, rubble fan, RockWalls) is still the fallback when the bake or placement is missing.

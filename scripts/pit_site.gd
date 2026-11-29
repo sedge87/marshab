@@ -762,6 +762,7 @@ func _build_model() -> void:
 	model.position = _m_origin
 	model.rotation.y = _m_yaw
 	add_child(model)
+	_tint_model(model)
 	_cut_mouth(model)
 	for body in model.find_children("*", "CollisionObject3D", true, false):
 		(body as CollisionObject3D).collision_layer = 1
@@ -907,3 +908,24 @@ func _scarp_at(x: float, y: float) -> Vector3:
 func band_spot() -> Vector3:
 	if model_mode: return _scarp_at((M_BAND_X.x + M_BAND_X.y) * .5, floor_y + (BAND.x + BAND.y) * .5)
 	return _wall_at(-3.0, floor_y + 1.3)
+
+## The model's dust and talus came pale beside the plain's ground, a light ring
+## round the pit (29 Nov): they're tinted towards it. Rock is left as authored.
+const M_TINT := {"Regolith": Color(0.84, 0.69, 0.60), "Talus": Color(0.84, 0.70, 0.62)}
+func _tint_model(model: Node3D) -> void:
+	var done := {}
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		var instance := m as MeshInstance3D
+		if instance.mesh == null: continue
+		for s in instance.mesh.get_surface_count():
+			var material := instance.get_active_material(s) as BaseMaterial3D
+			if material == null: continue
+			for key: String in M_TINT:
+				if not material.resource_name.ends_with(key): continue
+				if not done.has(material): done[material] = _tinted(material, M_TINT[key])
+				instance.set_surface_override_material(s, done[material])
+
+static func _tinted(material: BaseMaterial3D, tint: Color) -> BaseMaterial3D:
+	var copy := material.duplicate() as BaseMaterial3D
+	copy.albedo_color = material.albedo_color * tint
+	return copy
