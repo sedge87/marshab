@@ -42,21 +42,24 @@ func _initialize() -> void:
 	_check(MHSamples.KIND_STEPS.ice_core == ["rock_saw", "spectrometer", "bake_oven"], "ice goes saw, spectrometer, oven")
 	_check(LAB_READS.instruments("microscope_station", soil) == ["micro"], "soil goes under the microscope")
 
-	# Rock saw (29 Nov rework): a cut, then marking every band on the face.
+	# Rock saw (29 Nov rework): a cut, logging each layer, then matching the pit wall.
 	var core: Control = await _game("core", tube)
 	_check(core.phase == "saw", "it starts with the saw")
-	core.phase = "count"   # the cut itself is hand work
-	for b in core.truth.bands:
-		core.cursor = float(b.x)
-		core.handle(_key(KEY_SPACE))
+	core.phase = "log"   # the cut itself is hand work
+	for i in core.truth.bands.size():
+		core.cursor = float(core.truth.bands[i].x)
+		core.handle(_key(KEY_1 + core.TYPES.find(str(core.types[i]))))
 	core.handle(_key(KEY_ENTER))
-	_check(core.best_q > .9, "a careful count reads every band (%.2f)" % core.best_q)
-	_check(int(core.best.storms) == 2, "and finds the tube ice's two storm bands")
+	_check(core.phase == "match", "Enter ends the log and starts the match")
+	core.slide = core.wall_at
+	core.handle(_key(KEY_ENTER))
+	_check(core.best_q > .9, "a careful log, tied to the wall, is a sharp read (%.2f)" % core.best_q)
+	_check(int(core.best.storms) == 2 and bool(core.best.tied), "it finds the tube ice's two storm layers and ties to the wall")
 	core.start_try()
 	_check(core.tries == 2 and core.running and core.phase == "saw", "try again as often as you like")
-	core.phase = "count"
+	core.phase = "match"
 	core.handle(_key(KEY_ENTER))
-	_check(core.last_q < .2 and core.best_q > .9, "a rushed try reads little, and the best read stays")
+	_check(core.last_q < .4 and core.best_q > .9, "a rushed try reads little, and the best read stays")
 	core.queue_free()
 
 	# Microscope (29 Nov rework): grind the slide to 0.03 mm, then point-count.

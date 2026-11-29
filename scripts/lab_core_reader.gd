@@ -6,11 +6,16 @@ extends "res://scripts/lab_instrument.gd"
 ## - Saw: push the blade along the core (hold D) and keep it on the cut line
 ##   (W/S or the mouse). The blade drifts, more the faster you push; wander
 ##   far off the line and the block cracks there.
-## - Count: the polished face shows every band at once. Move the marker (A/D
-##   or the mouse) and press Space on each dark band; Space on a mark takes it
-##   off. Enter when you're done.
-## Each pair of dark bands is one climate cycle; a thick band is a big dust
-## storm. Cracks are sharp black slanting lines, not bands.
+## - Log, then match (29 Nov playtest: counting lines felt pointless). As
+##   geologists log a core on a light table: run a hand lens along the lit
+##   face and log each dark layer by type (1 dust band, 2 storm layer, 3 ash
+##   or grit layer); under the lens a storm layer fines from coarse to fine
+##   and an ash layer is black glassy shards, though both look alike by eye.
+##   The logs build a coded strip log. Then, as ice-core teams tie cores
+##   together by their marker layers, slide your log along the pit wall's
+##   (logged by GAR-Y) until the storm and ash layers line up: that dates it.
+## Each pair of dust bands is one climate cycle. Cracks are sharp black
+## slanting lines, not layers.
 
 const LEFT := 70.0
 const RIGHT := 930.0
@@ -19,7 +24,7 @@ const BOTTOM := 370.0
 const MATCH := .014          # how close a mark must be to a band
 const CRACK_AT := .55        # how far off the line (of the block's half-height) cracks it
 
-var phase := "saw"           # "saw", then "count"
+var phase := "saw"           # "saw", then "log", then "match"
 # The saw.
 var blade := 0.0             # how far along, 0–1
 var off := 0.0               # how far off the line, -1..1 of the block's half-height
@@ -34,18 +39,26 @@ var spin := 0.0              # the blade's turn, radians
 var bits: Array = []         # spray and grit off the blade: {p, v, life}
 # The count.
 var cursor := 0.0
-var marks: Array = []
+var logged := {}             # band index -> "dust", "storm" or "ash"
+var types: Array = []        # each band's true type
+var wrong := 0               # logs on clean ice or cracks
+var slide := 0.0             # the match: where your log sits on the wall's (wall 0–1)
+var wall: Array = []         # the pit wall's log: [{x, type}]
+var wall_at := 0.0           # where this core truly sits on the wall
+const WALL_SCALE := .55      # the core is a short stretch of the wall's record
+const TYPES := ["dust", "storm", "ash"]
+const TYPE_NAMES := {"dust": "dust band", "storm": "storm layer", "ash": "ash or grit layer"}
+var marks: Array = []        # the logged layers' x positions (for older callers)
 var _moved := Vector2.ZERO
 
 func _init() -> void:
 	kind = "core"
-	title = "Rock saw · cut and count"
-	goal = "How many climate cycles this ice or rock laid down. Every dark band is a dusty season; each pair of them is one cycle, and a thick band is a big dust storm."
-	how = ["Saw: hold D to push the blade along the core. It drifts up and down: keep it on the dashed line with W/S (or the mouse). Push gently: the faster you go, the more it wanders.",
-		"If the blade strays far off the line the block cracks there. Cracks show as black slanting lines and make the face harder to read.",
-		"Count: the cut face shows every band. Move the marker with A/D (or the mouse) and press Space on each dark band. Space on a mark takes it off again.",
-		"Faint bands are easy to miss: look along the whole face. Thin black slanting lines are cracks, not bands.",
-		"Press Enter when you've marked them all."]
+	title = "Rock saw · cut, log and match"
+	goal = "How old this ice or rock is, and what it went through. Geologists cut a core, log every layer on a light table, then line it up with a core they already know by its marker layers: big dust storms and ash falls."
+	how = ["Saw: hold D to push the blade along the core. Keep it on the dashed line with W/S (or the mouse). Push gently: the faster you go, the more it wanders, and straying far off the line cracks the block.",
+		"Log: move the hand lens along the lit face with A/D (or the mouse). On each dark layer, look in the lens and log what it is: 1 dust band (fine, even brown), 2 storm layer (thick, coarse grains fining to dust), 3 ash or grit layer (black glassy shards). Log it again to change it.",
+		"Storm and ash layers look alike by eye: the lens tells them apart. Black slanting lines are cracks, not layers. Enter when the log is done.",
+		"Match: your strip log slides along the pit wall's, which GAR-Y logged. Move it with A/D (or the mouse) until your storm and ash layers sit on the wall's. Enter to tie them: that dates your core."]
 	good = "A steady cut and every band marked, with no marks on nothing. Afterwards, ticks under the face show where the bands really were."
 	hint = "Hold D to saw · W/S or mouse: keep on the line"
 
@@ -64,6 +77,10 @@ func _begin() -> void:
 	bits = []
 	cursor = 0.0
 	marks = []
+	logged = {}
+	wrong = 0
+	_make_types()
+	_make_wall()
 	hint = "Hold D to saw · W/S or mouse: keep on the line"
 
 func handle(event: InputEvent) -> bool:
@@ -71,43 +88,85 @@ func handle(event: InputEvent) -> bool:
 	if event is InputEventMouseMotion:
 		_moved += (event as InputEventMouseMotion).relative
 		return true
-	if phase != "count": return false
+	if phase == "saw": return false
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
-	if (key and (event as InputEventKey).keycode == KEY_SPACE) or (event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
-		_mark()
-		return true
-	if key and (event as InputEventKey).keycode in [KEY_ENTER, KEY_KP_ENTER]:
+	if not key: return false
+	var code := (event as InputEventKey).keycode
+	if phase == "log":
+		if code >= KEY_1 and code <= KEY_3:
+			_log(TYPES[code - KEY_1])
+			return true
+		if code in [KEY_ENTER, KEY_KP_ENTER]:
+			_to_match()
+			return true
+	elif phase == "match" and code in [KEY_ENTER, KEY_KP_ENTER]:
 		_score()
 		return true
 	return false
 
-func _mark() -> void:
-	# Space on a mark takes it off.
-	for i in marks.size():
-		if absf(float(marks[i]) - cursor) < .008:
-			marks.remove_at(i)
-			MHAudio.sfx("ui_click")
-			note("Mark taken off", true)
-			queue_redraw()
-			return
-	var on_band := false
-	for band in truth.get("bands", []):
-		if absf(float(band.x) - cursor) < MATCH + float(band.w) * .5: on_band = true
-	var on_crack := false
-	for c in _cracks():
-		if absf(float(c) - cursor) < .01: on_crack = true
-	marks.append(cursor)
+## Each band's true type: storms from the sample; one other band is an ash
+## or grit fall (a marker layer); the rest are dust.
+func _make_types() -> void:
+	var bands: Array = truth.get("bands", [])
+	types = bands.map(func(b): return "storm" if bool(b.storm) else "dust")
+	var pick := RandomNumberGenerator.new()
+	pick.seed = hash("ash:%d" % int(record.get("id", 0)))
+	var free: Array = range(1, maxi(1, bands.size() - 1)).filter(func(k): return types[k] == "dust")
+	if not free.is_empty(): types[free[pick.randi() % free.size()]] = "ash"
+
+## The pit wall's log: this core's layers somewhere along it, more layers
+## either side, and one more storm among them (one marker alone isn't enough).
+func _make_wall() -> void:
+	var pick := RandomNumberGenerator.new()
+	pick.seed = hash("wall:%d" % int(record.get("id", 0)))
+	wall_at = pick.randf_range(.08, 1.0 - WALL_SCALE - .08)
+	wall = []
+	var bands: Array = truth.get("bands", [])
+	for k in bands.size(): wall.append({"x": wall_at + float(bands[k].x) * WALL_SCALE, "type": types[k]})
+	var x := .01
+	while x < .99:
+		if x < wall_at - .01 or x > wall_at + WALL_SCALE + .01: wall.append({"x": x, "type": "dust"})
+		x += pick.randf_range(.035, .06)
+	var outside := wall_at * .5 if wall_at > .2 else wall_at + WALL_SCALE + (1.0 - wall_at - WALL_SCALE) * .5
+	wall.append({"x": outside, "type": "storm"})
+	slide = 0.0 if wall_at > .2 else 1.0 - WALL_SCALE
+
+func _band_at(x: float) -> int:
+	var bands: Array = truth.get("bands", [])
+	for k in bands.size():
+		if absf(float(bands[k].x) - x) < MATCH + float(bands[k].w) * .5: return k
+	return -1
+
+func _log(kind_said: String) -> void:
+	var k := _band_at(cursor)
+	if k < 0:
+		var on_crack := _cracks().any(func(c): return absf(float(c) - cursor) < .01)
+		wrong += 1
+		note("That's a crack, not a layer" if on_crack else "Clean ice here: no layer", false)
+		MHAudio.sfx("invalid", -8.0)
+		return
+	logged[k] = kind_said
 	MHAudio.sfx("ui_click")
-	if on_band: note("On a band", true)
-	elif on_crack: note("That's a crack, not a band", false)
-	else: note("No band there", false)
+	if kind_said == types[k]: note("Logged: %s" % TYPE_NAMES[kind_said], true)
+	else: note("Look again: that isn't a %s" % TYPE_NAMES[kind_said], false)
 	queue_redraw()
+
+func _to_match() -> void:
+	phase = "match"
+	hint = "A/D or mouse: slide your log along the pit wall's · Enter: tie them here"
+	note("Now line your log up with the pit wall's", true)
+	MHAudio.sfx("ui_confirm", -6.0)
 
 func step(delta: float) -> void:
 	if not running: return
 	var moved := _moved
 	_moved = Vector2.ZERO
 	if phase == "saw": _saw(delta, moved)
+	elif phase == "match":
+		var shift := moved.x / 3000.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): shift += delta * .12
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): shift -= delta * .12
+		slide = clampf(slide + shift, 0.0, 1.0 - WALL_SCALE)
 	else:
 		var move := moved.x / 3000.0
 		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): move += delta * .18
@@ -138,10 +197,10 @@ func _saw(delta: float, moved: Vector2) -> void:
 		note("It cracked: steady the blade", false)
 	_over = over
 	if blade >= 1.0:
-		phase = "count"
-		hint = "A/D or mouse: move the marker · Space: mark a dark band (again to take it off) · Enter: done"
+		phase = "log"
+		hint = "A/D or mouse: move the lens · 1 dust band · 2 storm layer · 3 ash/grit layer · Enter: done logging"
 		MHAudio.sfx("ui_confirm", -6.0)
-		note("Cut. Now count the bands on the face", true)
+		note("Cut. Now log the layers on the face", true)
 
 ## The wet saw's coolant spray and rock grit, flung back off the blade where
 ## it bites (29 Nov playtest: make it look like a real cut).
@@ -171,27 +230,19 @@ func _cracks() -> Array:
 
 func _score() -> void:
 	var bands: Array = truth.get("bands", [])
-	var used := {}
-	var hits := 0
+	var right := 0
 	var storms := 0
-	var wrong := 0
-	for m in marks:
-		var hit := -1
-		for i in bands.size():
-			if used.has(i): continue
-			if absf(float(bands[i].x) - float(m)) < MATCH + float(bands[i].w) * .5:
-				hit = i
-				break
-		if hit < 0:
-			wrong += 1
-			continue
-		used[hit] = true
-		hits += 1
-		if bool(bands[hit].storm): storms += 1
-	var count_q := float(hits) / maxf(1.0, bands.size()) - .12 * wrong
+	for k in logged:
+		if logged[k] == types[k]: right += 1
+		if logged[k] == "storm" and types[k] == "storm": storms += 1
+	var log_q := float(right) / maxf(1.0, bands.size()) - .1 * wrong
+	var off_by := absf(slide - wall_at)
+	var tied := off_by < .02
+	var match_q := clampf(1.0 - off_by / .06, 0.0, 1.0)
 	var cut := steadiness()
-	var q := count_q * (.7 + .3 * cut) - .04 * saw_cracks.size()
-	end_try(q, {"hits": hits, "of": bands.size(), "wrong": wrong, "bands": marks.size(), "storms": storms, "cut": cut, "spread": maxi(1, roundi((1.0 - clampf(q, 0.0, 1.0)) * bands.size() * .5))})
+	var q := (log_q * .65 + match_q * .35) * (.7 + .3 * cut) - .04 * saw_cracks.size()
+	marks = logged.keys().map(func(k): return float(bands[k].x))
+	end_try(q, {"hits": right, "of": bands.size(), "wrong": wrong, "bands": logged.size(), "storms": storms, "cut": cut, "tied": tied, "spread": maxi(1, roundi((1.0 - clampf(q, 0.0, 1.0)) * bands.size() * (.3 if tied else .6)))})
 
 ## The saw's whine, rising as you push.
 func tone() -> Dictionary:
@@ -201,8 +252,9 @@ func tone() -> Dictionary:
 func summary(result: Dictionary) -> String:
 	if result.is_empty(): return ""
 	var cut := float(result.get("cut", 1.0))
-	var line := "Cut %s. You caught %d of %d bands%s: about %d climate cycles (give or take %d bands)." % ["clean" if cut > .75 else ("a bit wobbly" if cut > .45 else "rough"), int(result.get("hits", 0)), int(result.get("of", 0)), (", %d mark%s on nothing" % [int(result.wrong), "" if int(result.wrong) == 1 else "s"]) if int(result.get("wrong", 0)) > 0 else "", roundi(float(result.bands) * .5), int(result.spread)]
-	if int(result.storms) > 0: line += " A thick storm band."
+	var line := "Cut %s. %d of %d layers logged right%s: about %d climate cycles." % ["clean" if cut > .75 else ("a bit wobbly" if cut > .45 else "rough"), int(result.get("hits", 0)), int(result.get("of", 0)), (", %d log%s on clean ice or cracks" % [int(result.wrong), "" if int(result.wrong) == 1 else "s"]) if int(result.get("wrong", 0)) > 0 else "", roundi(float(result.bands) * .5)]
+	line += " Tied to the pit wall by its marker layers: the date is firm." if bool(result.get("tied", false)) else " It didn't tie to the pit wall, so the date is rough."
+	if int(result.storms) > 0: line += " A storm layer."
 	return line
 
 func _paint() -> void:
@@ -268,27 +320,125 @@ func _paint() -> void:
 		text("Blade: %s" % ("on the line" if held else ("drifting" if absf(off) < CRACK_AT else "too far: cracking")), Vector2(LEFT + 200, 430), 18, GOOD if held else AMBER)
 		text("Pace: %s" % ("gentle" if push < 1.2 else "fast: it wanders more"), Vector2(LEFT + 480, 430), 18, GOOD if push < 1.2 else AMBER)
 		return
-	text("The cut face. Each pair of dark bands is one climate cycle; mark every one.", Vector2(LEFT, 110), 16, MUTED)
-	draw_rect(Rect2(LEFT, TOP, length, BOTTOM - TOP), Color("#c9d8dc"))
-	for band in truth.get("bands", []):
-		var dark := float(band.dark)
-		var w := maxf(2.0, float(band.w) * length)
-		var colour := Color("#6b5a4c").darkened(dark * .3)
-		colour.a = .25 + .75 * dark
-		draw_rect(Rect2(LEFT + float(band.x) * length - w * .5, TOP, w, BOTTOM - TOP), colour)
+	if phase == "match" and running:
+		_paint_match()
+		return
+	_paint_log()
+
+## A layer by eye on the lit face: dust brown and see-through; storm and ash
+## both dark (the lens tells them apart).
+func _layer_colour(t: String, dark: float) -> Color:
+	match t:
+		"storm": return Color("#4a3b31")
+		"ash": return Color("#3d3a3a")
+	var c := Color("#7a6250").darkened(dark * .25)
+	c.a = .3 + .65 * dark
+	return c
+
+## The light table: the cut face lit from behind, bubbles in the ice, the
+## layers; the hand lens above showing the grains under it; the strip log
+## below.
+func _paint_log() -> void:
+	var length := RIGHT - LEFT
+	var bands: Array = truth.get("bands", [])
+	var ice := str(record.get("kind", "")) == "ice_core"
+	var face := Color("#dfe9ec") if ice else Color("#cdbfb2")
+	draw_rect(Rect2(LEFT - 14, TOP - 14, length + 28, BOTTOM - TOP + 28), Color("#f6f3e8"))   # the light table's glow
+	draw_rect(Rect2(LEFT, TOP, length, BOTTOM - TOP), face)
+	var speck := RandomNumberGenerator.new()
+	speck.seed = int(record.get("id", 0)) * 13 + 5
+	for k in 160:
+		var p := Vector2(LEFT + speck.randf() * length, TOP + speck.randf() * (BOTTOM - TOP))
+		if ice: draw_arc(p, speck.randf_range(1.0, 2.6), 0.0, TAU, 8, Color(1, 1, 1, .55), 1.0)   # bubbles
+		else: draw_circle(p, speck.randf_range(.6, 1.4), Color(face.darkened(.25), .5))
+	for k in bands.size():
+		var b: Dictionary = bands[k]
+		var w := maxf(3.0, float(b.w) * length * (1.6 if types[k] == "ash" else 1.0))
+		draw_rect(Rect2(LEFT + float(b.x) * length - w * .5, TOP, w, BOTTOM - TOP), _layer_colour(str(types[k]), float(b.dark)))
 	for c in _cracks():
-		var x := float(c)
-		draw_line(Vector2(LEFT + x * length - 6, TOP), Vector2(LEFT + x * length + 6, BOTTOM), Color(0.05, .05, .06, .9), 2.0)
+		var cx := LEFT + float(c) * length
+		draw_polyline(PackedVector2Array([Vector2(cx - 2, TOP), Vector2(cx + 5, TOP + 40), Vector2(cx - 3, BOTTOM - 40), Vector2(cx + 4, BOTTOM)]), Color(.05, .05, .06, .9), 2.0)
+	var lx := LEFT + cursor * length
 	if running:
-		var lx := LEFT + cursor * length
-		draw_line(Vector2(lx, TOP - 30), Vector2(lx, BOTTOM + 30), CYAN, 2.0)
-	for m in marks:
-		var mx := LEFT + float(m) * length
-		draw_line(Vector2(mx, TOP - 18), Vector2(mx, TOP - 4), AMBER, 3.0)
+		draw_rect(Rect2(lx - 14, TOP - 4, 28, BOTTOM - TOP + 8), CYAN, false, 2.0)
+		_paint_lens(Vector2(clampf(lx, LEFT + 80, RIGHT - 160), 165), lx)
+	# The strip log: what you've logged, in the usual codes.
+	var y0 := BOTTOM + 34.0
+	text("YOUR LOG", Vector2(LEFT, y0 - 8), 13, MUTED)
+	draw_rect(Rect2(LEFT, y0, length, 26), Color("#13222a"))
+	for k in logged:
+		_log_symbol(str(logged[k]), LEFT + float(bands[k].x) * length, y0, 26.0)
+	var key_x := LEFT
+	for t in TYPES:
+		_log_symbol(t, key_x + 8, y0 + 46, 18.0)
+		text("%d  %s" % [TYPES.find(t) + 1, TYPE_NAMES[t]], Vector2(key_x + 22, y0 + 60), 15, TEXT)
+		key_x += 230.0
 	if not running:
-		# After a try: where the bands really were.
-		for band in truth.get("bands", []):
-			var bx := LEFT + float(band.x) * length
-			draw_line(Vector2(bx, BOTTOM + 6), Vector2(bx, BOTTOM + (22 if bool(band.storm) else 14)), CYAN_DIM, 2.0)
-	text("Marks: %d" % marks.size(), Vector2(LEFT, 430), 18, TEXT)
-	text("Enter when you've marked them all", Vector2(LEFT + 200, 430), 18, MUTED)
+		for k in bands.size():
+			var bx := LEFT + float(bands[k].x) * length
+			draw_line(Vector2(bx, y0 + 27), Vector2(bx, y0 + 33), CYAN_DIM, 2.0)
+
+## The hand lens: about eight times closer, the grains of whatever's under it.
+func _paint_lens(at: Vector2, lx: float) -> void:
+	var r := 62.0
+	draw_line(Vector2(lx, TOP - 4), at + Vector2(0, r), Color(CYAN, .5), 1.5)
+	var ice := str(record.get("kind", "")) == "ice_core"
+	draw_circle(at, r, Color("#e8eef0") if ice else Color("#d6c8bb"))
+	var k := _band_at(cursor)
+	var grain := RandomNumberGenerator.new()
+	grain.seed = 1000 + k
+	if k >= 0:
+		var b: Dictionary = (truth.get("bands", []) as Array)[k]
+		var off_px := (float(b.x) - cursor) * (RIGHT - LEFT) * 8.0
+		var half_w := clampf(float(b.w) * (RIGHT - LEFT) * 8.0 * (1.6 if types[k] == "ash" else 1.0), 26.0, 70.0) * .5
+		for n in 140:
+			var p := at + Vector2(off_px + grain.randf_range(-half_w, half_w), grain.randf_range(-r, r))
+			if p.distance_to(at) > r - 3: continue
+			match str(types[k]):
+				"dust": draw_circle(p, 1.3, Color(.48, .36, .27, .75))
+				"storm":
+					# Coarse grains at its base (left, the older side) fining to dust.
+					var t := (p.x - (at.x + off_px - half_w)) / (half_w * 2.0)
+					draw_circle(p, lerpf(3.6, 1.0, clampf(t, 0.0, 1.0)), Color(.36, .27, .2, .85))
+				"ash":
+					var a := grain.randf() * TAU
+					var size := grain.randf_range(3.0, 6.0)
+					draw_colored_polygon(PackedVector2Array([p + Vector2.from_angle(a) * size, p + Vector2.from_angle(a + 2.3) * size * .6, p + Vector2.from_angle(a + 4.1) * size * .8]), Color(.08, .08, .09, .9))
+	else:
+		for n in 18:
+			var p := at + Vector2(grain.randf_range(-r, r), grain.randf_range(-r, r))
+			if p.distance_to(at) < r - 6: draw_arc(p, grain.randf_range(2, 5), 0.0, TAU, 10, Color(1, 1, 1, .7), 1.0)
+	draw_arc(at, r, 0.0, TAU, 48, Color("#40545b"), 6.0)
+	text("HAND LENS", at + Vector2(r + 12, -r + 14), 13, MUTED)
+	text("a layer: what is it?" if k >= 0 else "clean: no layer", at + Vector2(r + 12, -r + 34), 15, TEXT if k >= 0 else MUTED)
+
+## A strip log's symbol for a layer type at x.
+func _log_symbol(t: String, x: float, y: float, h: float) -> void:
+	match t:
+		"dust": draw_rect(Rect2(x - 2, y, 4, h), Color(.62, .47, .34))
+		"storm":
+			draw_rect(Rect2(x - 5, y, 10, h), AMBER)
+			for n in 3: draw_line(Vector2(x - 5, y + h * (n + 1) / 4.0), Vector2(x + 5, y + h * (n + 1) / 4.0), Color(0, 0, 0, .5), 1.0)
+		"ash":
+			draw_rect(Rect2(x - 4, y, 8, h), Color(.1, .1, .11))
+			for n in 3: draw_circle(Vector2(x, y + h * (n + 1) / 4.0), 1.6, Color(.9, .9, .9))
+
+## The match: your strip log above the pit wall's; slide it until the marker
+## layers sit on each other.
+func _paint_match() -> void:
+	var length := RIGHT - LEFT
+	var bands: Array = truth.get("bands", [])
+	_wrapped("Slide your log until its storm and ash layers sit on the pit wall's. The wall has more layers either side, and one more storm.", Vector2(LEFT, 110), 16, MUTED, length)
+	var yw := 330.0
+	text("PIT WALL · LOGGED BY GAR-Y", Vector2(LEFT, yw - 10), 13, MUTED)
+	draw_rect(Rect2(LEFT, yw, length, 34), Color("#13222a"))
+	for l in wall: _log_symbol(str(l.type), LEFT + float(l.x) * length, yw, 34.0)
+	var yy := 230.0
+	text("YOUR CORE", Vector2(LEFT + slide * length, yy - 10), 13, CYAN)
+	draw_rect(Rect2(LEFT + slide * length, yy, WALL_SCALE * length, 34), Color("#1d3038"))
+	draw_rect(Rect2(LEFT + slide * length, yy, WALL_SCALE * length, 34), CYAN, false, 1.5)
+	for k in logged:
+		var x := LEFT + (slide + float(bands[k].x) * WALL_SCALE) * length
+		_log_symbol(str(logged[k]), x, yy, 34.0)
+		if str(logged[k]) != "dust": draw_line(Vector2(x, yy + 34), Vector2(x, yw), Color(TEXT, .25), 1.0)   # tie lines from the markers
+	if logged.is_empty(): text("Nothing logged: R to try again and log the layers first.", Vector2(LEFT, 420), 16, AMBER)
