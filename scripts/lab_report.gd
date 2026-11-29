@@ -11,6 +11,7 @@ signal closed
 
 const MHStyle := preload("res://scripts/mh_style.gd")
 const KNOW_BAR := preload("res://scripts/know_bar.gd")
+const PICTURE := preload("res://scripts/lab_report_picture.gd")
 const NAMES := {"core": "Saw · light table", "micro": "Microscope", "spectrum": "Spectrometer", "oven": "Oven"}
 const ICONS := {"core": "layers", "micro": "search", "spectrum": "sun", "oven": "flame"}
 
@@ -41,7 +42,8 @@ func _ready() -> void:
 	var column := MHStyle.vbox(10)
 	card.add_child(column)
 	column.add_child(MHStyle.eyebrow("LAB REPORT · SAMPLE %d" % int(record.get("id", 0)), MHStyle.SAFETY_ORANGE, 12))
-	column.add_child(MHStyle.title(MHSamples.sample_label(record).capitalize(), 24))
+	var label := MHSamples.sample_label(record)
+	column.add_child(MHStyle.title(label.left(1).to_upper() + label.substr(1), 24))
 	column.add_child(MHStyle.mono(MHSamples.where_line(record), 13, MHStyle.TEXT_MUTED))
 	var by_read := {}
 	for m in messages:
@@ -75,16 +77,39 @@ func _read_row(k: Dictionary, m: Dictionary) -> Control:
 	head.add_child(MHStyle.label("not read" if q < 0.0 else MHSamples.LAB_READS.CORE.certainty(q).to_lower(), 13, colour if q >= 0.0 else MHStyle.TEXT_MUTED))
 	row.add_child(head)
 	row.add_child(KNOW_BAR.make([{"fill": q, "colour": colour}], false, 6.0))
+	if q < 0.0:
+		row.add_child(MHStyle.body("Not read this time", 14, MHStyle.TEXT_MUTED))
+		return row
+	# The result as a picture, then what it means as chips (29 Nov: less words).
+	row.add_child(PICTURE.make(str(k.id), record))
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 6)
 	var found := str(m.get("found", ""))
-	if found.is_empty(): found = "Not read this time" if q < 0.0 else "Your earlier read was sharper: kept"
-	var line := MHStyle.body(found, 15, MHStyle.TEXT_PRIMARY)
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(line)
-	if not str(m.get("why", "")).is_empty():
-		var why := MHStyle.body("→ " + str(m.why), 13, MHStyle.accent)
-		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(why)
+	if found.is_empty() and m.is_empty(): chips.add_child(_chip("Earlier, sharper read kept", "check", false))
+	if str(k.id) == "core":
+		for bit in found.split(" · "):
+			if bit.contains("layers"): continue
+			chips.add_child(_chip(bit.trim_prefix("Probably: "), "clock" if bit.begins_with("about") else ("wind" if bit.contains("storm") else "check"), false))
+	elif str(k.id) == "micro" and not found.is_empty():
+		chips.add_child(_chip(found, "mountain-snow", false))
+	for bit in str(m.get("why", "")).split(" · "):
+		if bit.is_empty() or str(k.id) == "core": continue
+		var warn := bit.contains("Perchlorate") or bit.contains("filter") or bit.contains("wash")
+		chips.add_child(_chip(bit, "triangle-alert" if warn else ("droplets" if bit.contains("water") or bit.contains("drink") else ("sparkles" if bit.contains("organic") else "info")), warn))
+	if chips.get_child_count() > 0: row.add_child(chips)
 	return row
+
+## A small rounded chip: an icon and a few words; amber when it's a warning.
+func _chip(words: String, icon_name: String, warn: bool) -> Control:
+	var colour := MHStyle.SAFETY_ORANGE if warn else Color("#6fd6e0")
+	var chip := PanelContainer.new()
+	chip.add_theme_stylebox_override("panel", MHStyle.box(MHStyle.tint(colour, .12), MHStyle.tint(colour, .6), 12, 1, Vector4(10, 3, 12, 3)))
+	var line := MHStyle.hbox(6)
+	line.add_child(MHStyle.icon(icon_name, 14, colour))
+	line.add_child(MHStyle.label(words, 13, colour, 500))
+	chip.add_child(line)
+	return chip
 
 ## What it proved, opened or added to: each with its proof bar.
 func _findings(column: VBoxContainer) -> void:
