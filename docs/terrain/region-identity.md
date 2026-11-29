@@ -104,3 +104,23 @@ Order is by how much the player sees per hour of work, and by what depends on wh
 8. **Caves (B6/B4)** run as their own track from `docs/terrain/cave-looks.md`, after the user picks the method.
 
 Steps 1 and 2 are the cheapest and fix the biggest audit gaps.
+
+## Status at the end of 29 Nov
+Steps 1 (colour) and 3 (ground kit) are built for all six regions, each shown to the user in screenshots and committed (bd23f09 colour; 0455f64 black sands; c929b97 haematite; 18c3261 gypsum chaos; d525098 pale layers; 52b1ff3 ice country; 01d4a38 sulfur cracks). Screenshots are in `docs/terrain/audit-2026-11-29-*/`. Nothing was hand-played in the game. The regenerated terrain binaries (`assets/terrain/test_region/`) are not committed; a backup of the old ones was kept in the session scratch folder only.
+
+**How it works (for whoever picks this up).** `tools/generate_region.py`: each area has its own ground texture (`AREA_GROUND`, materials 11 onward in `MATERIALS`) swapped into the control map by `write_control`; steep faces take a per-area overlay (vein_rock, pale_rock, sulfur_rock, ice_bands); `write_rocks` adds per-area rock rubble; `shaders/ground_rock.gdshader` turns rocks dark, pale, cream or cold grey inside each area (discs set in `scripts/original_mars_environment.gd` `_rock_material`). Traction still follows the old ground kind (`_base_kind`).
+
+**Open issues, by region**
+- **Black sands:** dust-devil tracks are faint at eye level; frost not built; the rock islands, relic, resource, changing route and storm dust wall are not built.
+- **Haematite hills:** loose rocks still pale tan against the red; a few dark blobs on the soil not traced.
+- **Gypsum chaos:** rubble heaps not confirmed in shots; trail cairns and shifting blocks not built.
+- **Pale layers:** layer banding on steep faces reads as zebra stripes; some orange dust patches remain; cliffs look tan, not pale; terrace and mesa-ramp smearing not traced.
+- **Ice country:** pits are small and faint; scarp faces read grey, not bluish-white; frost not seasonal.
+- **Sulfur cracks:** fissure walls are still streaky (3 m wall run; the user chose rock meshes, not a generator change); no vent shimmer, bridges, tremors or deposits yet.
+- **All:** sky and light per region (step 4), the landform blockout in the land editor (step 5), the "only here" features (step 6), traces and landmarks (step 7), and caves (step 8).
+
+## Proposed next phase
+1. **User walks the regions in the game** and gives notes on what works (cheapest way to find what is really wrong; the shots are eye-level stills at one hour only).
+2. **Sky and light per region** (step 4): haze colour and distance, dusk blue, black sands' storm dust wall, ice-country dawn frost haze; uses `MHRegion.area_at()` and the `areas` entries in `data/region_layout.json`.
+3. **Landform blockout in the land editor** (step 5): the black sands' rock islands, the pale layers' huge ridge fields (different from the home yardang maze), the ice cliff wall.
+4. **Rock-mesh track** shared with the caves: covers the worst fissure walls (sulfur) and builds the cave kit (`docs/terrain/cave-looks.md`).
