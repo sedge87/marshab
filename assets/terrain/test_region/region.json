@@ -20783,6 +20783,14 @@
         {
           "id": "magnetic_vein",
           "point": 62
+        },
+        {
+          "id": "magnetic_vein",
+          "point": 86
+        },
+        {
+          "id": "deep_pull",
+          "point": 91
         }
       ]
     }

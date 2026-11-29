@@ -119,6 +119,12 @@ class Compass extends Control:
 	var sealed := false:
 		set(v):
 			if v != sealed: sealed = v; queue_redraw()
+	## 0..1: how far the needle has lost north (over the skylight tube's warm
+	## floor the field dips straight down, docs/pit-prototype.md §9): the
+	## letters and ticks fade toward muted. The strip itself stays.
+	var lost := 0.0:
+		set(v):
+			if not is_equal_approx(v, lost): lost = v; queue_redraw()
 	const SPAN := 180.0
 	const MERGE_PX := 90.0
 	func _init() -> void:
@@ -147,7 +153,7 @@ class Compass extends Control:
 		for deg in range(0, 360, 15):
 			var x := _x_for(deg)
 			if x < 0 or x > size.x: continue
-			var fade := 1.0 - absf(x - size.x * 0.5) / (size.x * 0.5)
+			var fade := (1.0 - absf(x - size.x * 0.5) / (size.x * 0.5)) * (1.0 - .75 * lost)
 			if names.has(deg):
 				var text: String = names[deg]
 				var w := mono.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x

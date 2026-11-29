@@ -54,6 +54,14 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	name = "PitSite"
 	add_to_group("pit_site")
 	broken = bool(saved.get("broken", false))
+	# The skylight tube (§9): whether you've reached its choke, whether the
+	# night quake has opened it, and the caves' opened gates with it.
+	_choke_told = bool(saved.get("choke_seen", false))
+	quake_done = bool(saved.get("quake_done", false))
+	MHCaves.open_gates = (saved.get("open_gates", []) as Array).duplicate()
+	var caves := _caves_node()
+	if caves != null:
+		for id in MHCaves.open_gates: caves.open_gate(str(id))
 	var zone: Dictionary = MHSiteTerrain.region_zone()
 	if zone.is_empty(): return
 	_read_layout()
@@ -83,7 +91,7 @@ func _tube_gaps() -> Array:
 	return []
 
 func export_state() -> Dictionary:
-	return {"broken": broken}
+	return {"broken": broken, "choke_seen": _choke_told, "quake_done": quake_done, "open_gates": MHCaves.open_gates.duplicate()}
 
 func _ready() -> void:
 	if is_inf(centre.x): return
@@ -274,9 +282,36 @@ func _process(delta: float) -> void:
 # ---------- the skylight tube (docs/pit-prototype.md §9) ----------
 
 const CHOKE_NEAR := 9.0
+const SUIT := preload("res://scripts/suit.gd")
 var _tube_wait := 0.0
 var _choke_told := false
 var _tube_deep := false
+var quake_done := false   # the night quake has opened the choke
+
+## The built caves (scripts/caves.gd, built with the terrain), if they're up yet.
+func _caves_node() -> Node:
+	var tree := world.get_tree() if world != null and world.is_inside_tree() else null
+	if tree == null: return null
+	return tree.root.find_child("Caves", true, false)
+
+## The night quake (§9, decided 29 Nov): once you've reached the choke and
+## chipped the vein, the first time it's dark and you're out of every cave the
+## ground shakes, and the choke slumps open. It wakes you if you're asleep;
+## you find it open in the morning.
+func quake_armed() -> bool:
+	return _choke_told and not quake_done and MHSamples.store.any(func(r): return str(r.get("rock", "")) == "magnetic_vein")
+
+func night_quake() -> void:
+	quake_done = true
+	var weather: Node = world.get("site_weather")
+	if weather != null and weather.has_method("marsquake"): weather.marsquake()
+	var caves := _caves_node()
+	if caves != null: caves.open_gate("tube_choke")
+	elif not MHCaves.open_gates.has("tube_choke"): MHCaves.open_gates.append("tube_choke")
+	var notes: Node = world.get("notes")
+	if notes != null: notes.think("tube_quake")
+	var sleep: Node = world.get("sleep")
+	if sleep != null and bool(sleep.get("asleep")): sleep.wake("quake")
 
 ## Twice a second while you're in the skylight tube: the dark, the swinging
 ## compass, the warm vein and the choke each raise a thought; walking back
@@ -290,11 +325,13 @@ func _watch_tube(delta: float) -> void:
 	if player == null or notes == null: return
 	var at := player.global_position
 	var cave := MHCaves.cave_at(at)
+	if cave.is_empty() and quake_armed() and MHGame.sunlight_fraction < SUIT.COLD_SUN: night_quake()
 	if str(cave.get("id", "")) != "skylight_tube":
 		if _tube_deep and cave.is_empty():
 			_tube_deep = false
-			if notes.is_open("tube_dark"): notes.answer("tube_dark")
+			for id in ["tube_dark", "tube_open", "tube_deep"]: if notes.is_open(id): notes.answer(id)
 			if _choke_told and notes.is_open("tube_choke"): notes.answer("tube_choke")
+			if quake_done and notes.is_open("tube_quake") and notes.is_settled("tube_open"): notes.answer("tube_quake")
 		return
 	var dark := MHCaves.darkness(at)
 	if dark > .6 and not notes.is_settled("tube_dark"):
@@ -317,6 +354,16 @@ func _watch_tube(delta: float) -> void:
 				_tube_deep = true
 				_say("Cold air is moving through the gaps in the rubble. The tube goes on past this.")
 				if not notes.is_settled("tube_choke"): notes.think("tube_choke")
+	# The choke after the quake, and the warm floor past it.
+	for gate in cave.get("gates", []):
+		if not MHCaves.open_gates.has(gate.id) or notes.is_settled("tube_open") or notes.is_open("tube_open"): continue
+		var line: PackedVector2Array = gate.points
+		if line[line.size() / 2].distance_to(Vector2(at.x, at.z)) < CHOKE_NEAR:
+			_tube_deep = true
+			notes.think("tube_open")
+	if MHCaves.warmth(at) > .7 and not notes.is_settled("tube_deep") and not notes.is_open("tube_deep"):
+		_tube_deep = true
+		notes.think("tube_deep")
 
 func _say(text: String) -> void:
 	var hud: Node = world.get("explore_hud")

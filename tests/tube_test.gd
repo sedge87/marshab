@@ -90,5 +90,41 @@ func _initialize() -> void:
 	p.global_position = Vector3(g.global_position.x + 3.0, g.global_position.y + 1.0, g.global_position.z)
 	await _wait(1.0)
 	_check(notes.is_settled("tube_dark") and notes.is_settled("tube_choke"), "back in the light, the tube's thoughts settle")
+	# The night quake (§9): the vein past the choke can't be felt through it;
+	# chip the vein, go home at night, and the choke opens.
+	var vein2: Vector3 = points[clampi(int(tube.finds[1].point), 0, points.size() - 1)]
+	vein2 = _in(points, vein2)
+	var pull_floor: Vector3 = _in(points, points[clampi(int(tube.finds[2].point), 0, points.size() - 1)])
+	_check(MHCaves._walled_off(tube, near, tube.finds[1]) and MHCaves._walled_off(tube, near, tube.finds[2]), "the shut choke walls off what's past it")
+	_check(not MHCaves._walled_off(tube, near, tube.finds[0]), "but not the vein before it")
+	var pit = world.pit_site
+	_check(not pit.quake_armed(), "no quake before the vein's chipped")
+	MHSamples.store.append({"id": 990, "kind": "rock", "rock": "magnetic_vein", "unit": "", "sol": 1, "hours": 13.0, "analysed": false, "findings": []})
+	_check(pit.quake_armed(), "choke seen and vein chipped: the quake is armed")
+	await _wait(1.0)
+	_check(not pit.quake_done, "no quake in daylight")
+	world.day_night.set_hour(23.0)
+	await _wait(1.5)
+	_check(pit.quake_done and MHCaves.open_gates.has("tube_choke"), "the night quake opens the choke")
+	_check(root.find_child("Gate_tube_choke", true, false) == null, "the choke's plug is gone")
+	_check(notes.is_open("tube_quake"), "the quake raises a thought")
+	_check(MHCaves.magnetism(vein2) > .9 and MHCaves.warmth(pull_floor) > .8, "past the choke: the thick vein pulls and the floor is warm")
+	world.day_night.set_hour(12.0)
+	p.global_position = near
+	await _wait(1.0)
+	_check(notes.is_open("tube_open"), "the opened choke raises a thought")
+	p.global_position = pull_floor
+	await _wait(1.0)
+	print("warm floor: warmth %.2f cold %s power_rate %.2f underground %.2f" % [suit.warmth(), suit.cold(), suit.power_rate(), suit.underground()])
+	_check(not suit.cold() and suit.power_rate() < 1.1, "the heater eases off on the warm floor")
+	_check(notes.is_open("tube_deep"), "the warm floor raises a thought")
+	_check(MHSamples.rock_at(vein2) == "magnetic_vein", "the second vein chips")
+	# Saved and loaded: the choke stays open.
+	var state: Dictionary = pit.export_state()
+	MHCaves.open_gates = []
+	var again: Node = (pit.get_script() as GDScript).new()
+	again.setup(world, state)
+	_check(MHCaves.open_gates.has("tube_choke") and bool(again.quake_done), "a save keeps the choke open")
+	again.free()
 	print("tube test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(failures)

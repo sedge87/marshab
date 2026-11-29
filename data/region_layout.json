@@ -1240,7 +1240,7 @@
     "grade": -0.03,
     "mouth_at": 4.5, "skylight": {"radius": 5.5},
     "choke": {"id": "tube_choke", "at": 150.0, "opens": "marsquake"},
-    "finds": [{"id": "magnetic_vein", "at": 125.0}],
+    "finds": [{"id": "magnetic_vein", "at": 125.0}, {"id": "magnetic_vein", "at": 172.0}, {"id": "deep_pull", "at": 182.0}],
     "notes": "Into the tube (29 Nov): the walkable lava tube under the skylight, about 150 m toward home under the plain, ending at a rubble choke with a draught through it (a gate a marsquake opens later). Dark, cold, no link past the relay at the opening. The warm magnetic vein about 125 m in is the first quiet hint of the buried heart (docs/pit-prototype.md section 9)."
    }
   ]

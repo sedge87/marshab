@@ -169,10 +169,43 @@ static func magnetism(position: Vector3) -> float:
 	var points: PackedVector3Array = cave.points
 	var most := 0.0
 	for find in cave.finds:
-		if str(find.id) != "magnetic_vein": continue
+		if str(find.id) != "magnetic_vein" or _walled_off(cave, position, find): continue
 		var at := points[clampi(int(find.point), 0, points.size() - 1)]
 		most = maxf(most, 1.0 - smoothstep(4.0, 45.0, Vector2(at.x, at.z).distance_to(Vector2(position.x, position.z))))
 	return most
+
+## How warm the rock is here from the warm floor past the skylight tube's
+## choke (finds "deep_pull"; docs/pit-prototype.md §9), 0 to 1: full within
+## about 6 m, gone by 30 m, and nothing through a shut gate.
+static func warmth(position: Vector3) -> float:
+	var cave := cave_at(position)
+	if cave.is_empty(): return 0.0
+	var points: PackedVector3Array = cave.points
+	var most := 0.0
+	for find in cave.finds:
+		if str(find.id) != "deep_pull" or _walled_off(cave, position, find): continue
+		var at := points[clampi(int(find.point), 0, points.size() - 1)]
+		most = maxf(most, 1.0 - smoothstep(6.0, 30.0, Vector2(at.x, at.z).distance_to(Vector2(position.x, position.z))))
+	return most
+
+## How steeply the field dips into the ground here, 0 to 1: over the warm
+## floor the pull is straight down, so the compass has no north to find.
+static func dip(position: Vector3) -> float:
+	return warmth(position)
+
+## Whether a shut gate stands between a position and a find in the same cave.
+static func _walled_off(cave: Dictionary, position: Vector3, find: Dictionary) -> bool:
+	if (cave.get("gates", []) as Array).is_empty(): return false
+	var points: PackedVector3Array = cave.points
+	var here := float(_locate(cave, Vector2(position.x, position.z)).along)
+	var q := points[clampi(int(find.point), 0, points.size() - 1)]
+	var there := float(_locate(cave, Vector2(q.x, q.z)).along)
+	for gate in cave.gates:
+		if open_gates.has(gate.id): continue
+		var line: PackedVector2Array = gate.points
+		var at := float(_locate(cave, line[line.size() / 2]).along)
+		if (here - at) * (there - at) < 0.0: return true
+	return false
 
 ## Where along a cave's centreline a point is: k (index, fractional), along
 ## (metres from the mouth; negative in front of it, past the end beyond the
@@ -368,6 +401,7 @@ func _add_vein(cave: Dictionary) -> void:
 	var points: PackedVector3Array = cave.points
 	for find in cave.finds:
 		if str(find.id) != "magnetic_vein": continue
+		var thick := 1.4 if cave.finds.find(find) > 0 else 1.0   # past the choke: a thicker seam
 		var k0 := clampi(int(find.point), 4, points.size() - 5)
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -383,7 +417,7 @@ func _add_vein(cave: Dictionary) -> void:
 			var t := f - float(k)
 			var width := sin(PI * float(i) / steps)
 			var mid := FLOOR_POINTS + 1.5 + .35 * sin(f * 1.3) + .15 * sin(f * 3.7 + 1.0)
-			var half_band := .05 + .22 * width
+			var half_band := (.05 + .22 * width) * thick
 			var row := PackedVector3Array()
 			for side in [-1.0, -.4, .4, 1.0]:
 				var at: float = mid + float(side) * half_band

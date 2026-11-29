@@ -192,7 +192,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_close()
 
-## Wake up: why ("rested", "early", "alert" or "storm").
+## Wake up: why ("rested", "early", "alert", "storm" or "quake": the
+## skylight tube's night quake, scripts/pit_site.gd).
 func wake(why: String) -> void:
 	if not asleep: return
 	asleep = false
@@ -204,10 +205,10 @@ func wake(why: String) -> void:
 	var quarters: bool = MHRoomTypes.bonus_room_at(world.builder, world.player.global_position) == "living"
 	if body != null: body.slept(_slept, MHRoomTypes.QUARTERS_REST if quarters else 1.0)
 	var sunrise := float(MHGame.site().get("day_cycle", {}).get("sunrise_hour", 5.0))
-	if _quiet_lander() and why != "alert" and why != "storm": pass
+	if _quiet_lander() and why != "alert" and why != "storm" and why != "quake": pass
 	else:
 		match why:
-			"alert": MHAudio.voice("wake_alert")
+			"alert", "quake": MHAudio.voice("wake_alert")
 			"storm": MHAudio.voice("wake_storm")
 			_: MHAudio.voice("wake_morning" if MHGame.sol_hour >= sunrise and MHGame.sol_hour < sunrise + 3.0 else "wake_normal")
 	if world.get("weather") != null: world.weather.toast(_headline(why), summary(), MHStyle.DANGER if why == "alert" else (MHStyle.WARN if why == "storm" else MHStyle.INFO))
@@ -223,6 +224,7 @@ func _headline(why: String) -> String:
 		"alert": return "Woken by a critical alert after %s" % _span(_slept)
 		"storm": return "Woken by the dust storm after %s" % _span(_slept)
 		"early": return "Up early, after %s" % _span(_slept)
+		"quake": return "Woken by a marsquake after %s" % _span(_slept)
 	return "Slept %s" % _span(_slept)
 
 ## What changed while you slept: the batteries, and the alerts raised.

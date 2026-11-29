@@ -54,6 +54,20 @@ func _initialize() -> void:
 	_stand(at, y if not is_nan(y) else points[kc - 4].y, Vector3(mid.x, (y if not is_nan(y) else points[kc - 4].y) + 1.2, mid.y))
 	await create_timer(1.0).timeout
 	await _shot("tube_choke")
+	# 5. After the night quake: the choke slumped open.
+	root.find_child("Caves", true, false).open_gate("tube_choke")
+	await create_timer(1.0).timeout
+	await _shot("tube_open")
+	# 6. The warm floor and the thicker vein past it.
+	var kd := int(tube.finds[2].point)
+	var k2 := int(tube.finds[1].point)
+	var side := MHCaves._normal(tube, k2)
+	_stand(Vector2(points[k2 - 3].x, points[k2 - 3].z) - side * 1.4, points[k2 - 3].y, Vector3(points[k2].x + side.x * float(tube.half[k2]), points[k2].y + 1.3, points[k2].z + side.y * float(tube.half[k2])))
+	await create_timer(1.0).timeout
+	await _shot("tube_deep_vein")
+	_stand(Vector2(points[kd - 4].x, points[kd - 4].z), points[kd - 4].y, points[mini(kd + 4, points.size() - 1)] + Vector3.UP * 1.2)
+	await create_timer(1.0).timeout
+	await _shot("tube_deep")
 	quit()
 
 func _stand(at: Vector2, floor_y: float, look: Vector3) -> void:

@@ -321,6 +321,24 @@
         "start": "The roof's come down ahead. Cold air moving through the gaps in the rubble: the tube goes on past this. Not today."
       },
       "journal": "The skylight tube ends at fallen roof, but air comes through. It goes on, under the plain towards home."
+    },
+    "tube_quake": {
+      "stages": {
+        "start": "That was a big one, and close. Close to the tube. I wonder if the choke moved."
+      },
+      "journal": "A marsquake in the night, near the skylight tube."
+    },
+    "tube_open": {
+      "stages": {
+        "start": "The choke's slumped. There's a gap I can get through, and the draught's stronger."
+      },
+      "journal": "The quake opened the tube's choke."
+    },
+    "tube_deep": {
+      "stages": {
+        "start": "Warmer here. No frost on the rock. And the compass has given up on north: the pull's straight down. Something down there."
+      },
+      "journal": "Past the choke the rock is warm, and the compass points down."
     }
   }
 }

@@ -308,4 +308,15 @@ The skylight's floor opens into the lava tube it fell through. This is the proto
 - **The vein:** about 125 m in, a dark, glassy seam wanders along the right-hand wall for about 12 m (`magnetic_vein`, a find in `region.json`, drawn by `caves.gd _add_vein`). From about 45 m off the compass strip starts to swing and won't settle (`MHCaves.magnetism` → `explore_hud`). Chip the wall there and you get a `magnetic_vein` rock. The Lab reads glass, pyroxene and plagioclase: "glassy lava thick with magnetite, and still faintly warm: nothing in it explains the warmth". It proves the **warm_magnetic_vein** discovery. Tamsin's reply won't guess yet. This is the first quiet thread toward the buried heart, and it is not named.
 - **Thoughts:** `tube_dark` (and its "deep" stage, past the link), `tube_compass` (with the "vein" stage once you're beside it; answered once you've chipped it) and `tube_choke`. Walking back out into the light settles the dark and the choke into Journal lines. The choke also shows a "Suit: ground" note.
 - **Skylight walls:** the rock faces leave a gap where the mouth is (`pit_walls.build` gaps, `pit_site._tube_gaps`). The generator cuts no walk-in notch for a cave with `mouth_at` (the hole is the way in), and the cave carries the skylight (`"rubble": false`) so the ground laid over it stays out of the hole.
-- **Tests and looks:** `tests/tube_test.gd`; screenshots from `tools/tube_look.gd` (mouth, 30 m in, the vein, the choke).
+- **The night quake (decided 29 Nov):** a scripted marsquake opens the choke.
+  - **When:** once you've reached the choke and chipped the vein, the first time it's dark while you're out of every cave (`pit_site.quake_armed` / `night_quake`).
+  - **What happens:** the ground shakes (the existing `site_weather.marsquake`), the plug and its heaped rubble go (`caves.open_gate`), and a thought follows ("I wonder if the choke moved"). If you're asleep it wakes you: "Woken by a marsquake".
+  - **Saving:** the opened gates are saved with the pit site (`open_gates`, `choke_seen`, `quake_done`).
+  - **Later:** a tool you make will clear other chokes (the lava tube's plugs, future caves). Its design is parked.
+- **Past the choke:** about 40 m more, to rock that won't move.
+  - **A thicker vein** at 172 m (a second `magnetic_vein` find, drawn 1.4× wider), which you can sample.
+  - **A warm floor** at 182 m (`deep_pull`, `MHCaves.warmth`). The heater eases right off, the wrist's drain drops and it isn't "CAVE COLD".
+  - **The compass:** it stops swinging and its letters fade, because the pull is straight down and there's no north to read (`MHCaves.dip`, `compass.lost`).
+  - **Nothing through the rubble:** neither the pull nor the warmth is felt through a shut gate (`MHCaves._walled_off`).
+  - **Thoughts:** `tube_open` and `tube_deep` ("Something down there"), settled when you walk out.
+- **Tests and looks:** `tests/tube_test.gd`. Screenshots from `tools/tube_look.gd`: the mouth, 30 m in, the vein, the choke, the opened choke, the thick vein and the warm floor.

@@ -468,15 +468,23 @@ func power_rate() -> float:
 	var rate := lerpf(night_power(), 1.0, smoothstep(0.0, COLD_SUN, sun))
 	# Underground it's night-cold whatever the hour: the heater works as hard
 	# as at night, more the further in (docs/pit-prototype.md §9).
-	return maxf(rate, lerpf(1.0, night_power(), underground()))
+	# Over the warm floor past the tube's choke the heater eases right off,
+	# whatever the hour: the wrist's drain drops, which is how you know.
+	return lerpf(maxf(rate, lerpf(1.0, night_power(), underground())), 1.0, warmth())
 
 func cold() -> bool:
-	return MHGame.sunlight_fraction < COLD_SUN or underground() > .5
+	return (MHGame.sunlight_fraction < COLD_SUN or underground() > .5) and warmth() <= .6
 
-## How far into a cave you are, 0 to 1 (MHCaves.darkness: past about 12 m from the light).
+## How cold a cave has you, 0 to 1: how far in you are (MHCaves.darkness:
+## past about 12 m from the light), less the warm floor's warmth.
 func underground() -> float:
 	var player: Node3D = world.player if world != null else null
-	return MHCaves.darkness(player.global_position) if player != null else 0.0
+	return MHCaves.darkness(player.global_position) * (1.0 - warmth()) if player != null else 0.0
+
+## The warm rock past the skylight tube's choke, 0 to 1 (MHCaves.warmth).
+func warmth() -> float:
+	var player: Node3D = world.player if world != null else null
+	return MHCaves.warmth(player.global_position) if player != null else 0.0
 
 ## What's making the air or the battery go faster right now, for the wrist
 ## pad: short words, most important first.
