@@ -5754,8 +5754,12 @@ func _proposed_base_y(cells: Array) -> float:
 func _cell_highest_terrain(cell: Vector2i) -> float:
 	var highest := -.50
 	var centre := Vector3(cell.x*CELL,0,cell.y*CELL)
-	for offset in [Vector3.ZERO,Vector3(1.32,0,1.32),Vector3(1.32,0,-1.32),Vector3(-1.32,0,1.32),Vector3(-1.32,0,-1.32)]:
-		highest=maxf(highest,_terrain_height(centre+offset))
+	# A 4×4 grid (about 0.9 m apart) plus the centre: the ground's points are
+	# 2 m apart, so five samples could miss one rising through the floor (29 Nov).
+	highest = maxf(highest, _terrain_height(centre))
+	for ix in 4:
+		for iz in 4:
+			highest = maxf(highest, _terrain_height(centre + Vector3(-1.32 + ix * .88, 0, -1.32 + iz * .88)))
 	return highest
 
 func _terrain_height(point: Vector3) -> float:
