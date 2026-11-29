@@ -2802,7 +2802,8 @@ def write_control(h, masks):
                 # Sulfur is local: crust and stain only along the fissure rims and in patches round vents; the rest of
                 # the area keeps its ordinary dark, broken ground (user, 29 Nov: "it won't be sulfur everywhere").
                 vents = spectral_noise(2.2, SEED + 300, k_low=0.012, k_high=0.05)
-                stain = ((masks["fissure_near"] > 0.35) | (vents + 0.4 * masks["medium"] > 0.55 + dither)) & (w > 0.3)
+                fissure_patch = spectral_noise(2.0, SEED + 303, k_low=0.03, k_high=0.12) > 0.0 + dither   # patchy even inside the fissures: brown and dark rock between the stains
+                stain = (((masks["fissure_near"] > 0.35) & fissure_patch) | (vents + 0.4 * masks["medium"] > 0.55 + dither)) & (w > 0.3)
                 inside &= stain
                 sulfur_stain = stain
                 # Between the stains: patches of dark, broken volcanic slab, and the plain dust and gravel.
@@ -2814,7 +2815,7 @@ def write_control(h, masks):
             elif area.get("palette") == "pale_layered":
                 pale_zone |= (w + dither * 2.0 > 0.45)
             elif area.get("palette") == "sulfur":
-                sulfur_zone |= sulfur_stain & (w + dither * 2.0 > 0.4) & (spectral_noise(2.4, SEED + 301, k_low=0.02, k_high=0.07) > 0.15)   # salt-veined walls only in places; elsewhere plain dark rock
+                sulfur_zone |= sulfur_stain & (w + dither * 2.0 > 0.4) & (spectral_noise(2.0, SEED + 301, k_low=0.03, k_high=0.12) > 0.1)   # salt-veined walls only in streaks and patches; elsewhere plain dark rock
         # The haematite hills: fields of grey spherule lag where the red soil has blown thin, on gentle ground.
         lag = smoothstep(0.5, 1.0, spectral_noise(2.4, SEED + 270, k_low=0.01, k_high=0.04) + 0.15 * masks["large"])
         ragged = 0.35 * masks["noise"] + 0.2 * masks["medium"]   # a ragged edge, fading into the soil in streaks
