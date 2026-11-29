@@ -762,6 +762,7 @@ func _build_model() -> void:
 	model.position = _m_origin
 	model.rotation.y = _m_yaw
 	add_child(model)
+	PIT_WALLS.model_pit = self
 	_tint_model(model)
 	_cut_mouth(model)
 	for body in model.find_children("*", "CollisionObject3D", true, false):

@@ -24,7 +24,7 @@ func _wait_until(seconds: float, done: Callable) -> void:
 	while Time.get_ticks_msec() < end and not done.call(): await physics_frame
 
 func _ground(p: Vector2, h := 0.0) -> Vector3:
-	return Vector3(p.x, MHSiteTerrain.height(p.x, p.y) + h, p.y)
+	return Vector3(p.x, preload("res://scripts/pit_walls.gd").ground(p.x, p.y) + h, p.y)   # the full pit's rock where it stands
 
 func _initialize() -> void:
 	MHGame.site_id = "region"; MHGame.game_mode = "creative"; MHGame.pending_save_state = {}; MHGame.pit_prototype = true; MHGame.landing_target = Vector2.INF
@@ -98,7 +98,7 @@ func _initialize() -> void:
 	g.reserve = 1.0
 
 	# ---------- a rope down the west lip ----------
-	var anchor := _ground(at.call(Vector2(20, -21), Vector2(-16.3, 0)))
+	var anchor := _ground(at.call(Vector2(24, -19.4), Vector2(-16.3, 0)))
 	_check(not ropes.plan(_ground(at.call(Vector2(24, -16.5), Vector2(-14.5, 0)))).ok, "no anchor on the wall face")
 	_check(ropes.plan(anchor).ok, "an anchor on the lip, within reach of the edge")
 	await ropes._set_anchor(anchor)
@@ -117,7 +117,7 @@ func _initialize() -> void:
 	var r: Dictionary = ropes.routes[0]
 	var under := 0
 	for q in ropes.path_of(r):
-		if q.y < MHSiteTerrain.height(q.x, q.z) - .02: under += 1
+		if q.y < preload("res://scripts/pit_walls.gd").ground(q.x, q.z) - .02: under += 1
 	_check(under == 0, "the rope lies on the wall, never under it (%d points under)" % under)
 	p.process_mode = Node.PROCESS_MODE_INHERIT
 	p.global_position = (r.top as Vector3) + Vector3(-1.5, 1.0, 0)
@@ -153,7 +153,7 @@ func _initialize() -> void:
 
 	# ---------- down ----------
 	var second := anchor + Vector3(0, 0, 1.2)
-	second.y = MHSiteTerrain.height(second.x, second.z)
+	second.y = _ground(Vector2(second.x, second.z)).y
 	ropes._strike(second)
 	await ropes._set_anchor(second)
 	_check(ropes.rescue_rated(ropes.routes[0]) and reach.check().ok, "two anchors: rescue-rated, and he could reach you")

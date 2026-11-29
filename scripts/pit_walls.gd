@@ -38,6 +38,9 @@ const DUST := Color("#b08c6c")
 
 ## The built walls, for ground(): {centre, radius, steps, cols: [[{r0, r1, top}]]}.
 static var _shells: Array = []
+# The full pit's model (scripts/pit_site.gd model_mode): its surface is the
+# ground where it stands, so ropes lie on its rock, not the ground pressed under it.
+static var model_pit: Node = null
 
 static func clear() -> void:
 	_shells.clear()
@@ -45,6 +48,9 @@ static func clear() -> void:
 ## The ground's height with the faces and lips in: on a lip it's the lip's top.
 static func ground(x: float, z: float) -> float:
 	var h := MHSiteTerrain.height(x, z)
+	if model_pit != null and is_instance_valid(model_pit):
+		var on: float = model_pit.model_h(model_pit.to_model(Vector2(x, z)))
+		if not is_nan(on): h = maxf(h, float(model_pit.rim_y) + on)
 	for shell in _shells:
 		var d := Vector2(x, z) - (shell.centre as Vector2)
 		var r: Vector2 = shell.radius

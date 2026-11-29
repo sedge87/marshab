@@ -363,7 +363,7 @@ The user's call: the pit's switchback ramp stays open, so **the rope is optional
 - The model is the pit's look and collision.
 - The scarp's faces in front of GAR-Y's tube are cut out, so the tube's portal shows.
 - Zones come from the baked surface: floor, ramp (gentle enough for wheels), slope, rim, west_lip and overhang/east_lip.
-  - west_lip is behind the scarp's top over the basalt buttress: solid, where a rope goes. The ground right at the scarp's edge is pressed under the model and is too steep to rig on, so an anchor goes about 2 m back.
+  - west_lip is behind the scarp's top over the basalt buttress: solid, where a rope goes.
   - overhang/east_lip is the crust over the scarp's east end. It still gives way and drops you to the floor by the ramp's foot.
 - The pale ice band is low in the scarp, east of the tube mouth.
 - GAR-Y drives the ramp to the tube (`has_ramp`); no rope is needed.
@@ -374,6 +374,6 @@ The user's call: the pit's switchback ramp stays open, so **the rope is optional
 - `tools/pit_model_fit.gd` checks ground against the model. `tools/cave_art_look.gd` takes the pit shots.
 
 **Known**
-- A rope at the pit lies on the pressed ground, so it can sit inside the model near the scarp's edge. That's fine while the pit rope is optional.
+- Ropes follow the model: `PIT_WALLS.ground` takes the model's surface where it stands (`PIT_WALLS.model_pit`). Anchors go at the scarp's edge, and the rope lies on its rock and is ridden down it.
 - The model's floor and ramp mix pale dust with cracked crust (as authored). Its pale dust and talus (skirt, banks, ramp) are tinted towards the plain in the game (`pit_site.M_TINT`).
 - The old generated pit (ledge, rubble fan, RockWalls) is still the fallback when the bake or placement is missing.
