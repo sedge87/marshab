@@ -2518,7 +2518,7 @@ def save_heights(h):
 DUST, BEDROCK, SAND, FROST, CLAY, GRAVEL, STRATA, TALUS, ICE, LAVA, PALE_SAND = range(11)
 # Each area's own ground (docs/terrain/region-identity.md): the colour map can only tint the orange textures
 # above, so these five give the areas real colour. The control map swaps them in by area (write_control).
-BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST, SPHERULE_LAG, VEIN_ROCK = range(11, 19)
+BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST, SPHERULE_LAG, VEIN_ROCK, PALE_ROCK = range(11, 20)
 AREA_GROUND = {"basalt_sand": BASALT, "pale_layered": CREAM, "haematite": RED_SPHERULE, "sulfur": SULFUR_CRUST, "gypsum": GYPSUM_FLOOR}
 # Only these base grounds are replaced inside an area: cliffs, ice, frost, lava and rubble keep their own look.
 AREA_REPLACES = (DUST, SAND, PALE_SAND, CLAY, STRATA, GRAVEL)
@@ -2545,7 +2545,7 @@ MATERIALS = [
     # Black basalt sand: near black, fine ripples, a little paler grit in the troughs.
     ("basalt", (52, 48, 50), (30, 28, 31), 0.88, {"ripples": (15, 0.18), "pebbles": (500, 1, 3)}, (52, 48, 50)),
     # Pale layered sediment: cream, banded, finely cracked (the yardang fields).
-    ("cream", (226, 208, 176), (196, 176, 146), 0.86, {"strata": (11, 0.14), "cracks": (70, 0.008, 0.2)}, (226, 208, 176)),
+    ("cream", (226, 208, 176), (196, 176, 146), 0.86, {"strata": (11, 0.14), "cracks": (70, 0.008, 0.2), "pebbles": (900, 1, 2), "pebble_colour": (84, 66, 62)}, (226, 208, 176)),   # small dark spherules on the pale flats
     # Rust-red soil strewn with small grey haematite spherules.
     ("red_spherule", (150, 76, 58), (112, 56, 46), 0.9, {"pebbles": (1800, 2, 4), "pebble_colour": (84, 82, 92)}, (150, 76, 58)),
     # Yellow sulfur and salt crust, broken into plates.
@@ -2558,6 +2558,8 @@ MATERIALS = [
     ("spherule_lag", (96, 76, 70), (66, 52, 50), 0.88, {"pebbles": (3800, 2, 4), "pebble_colour": (44, 42, 48), "cracks": (160, 0.006, 0.2), "crack_colour": (60, 44, 40)}, (96, 76, 70)),
     # Pale layered rock laced with bright gypsum veins: the gypsum chaos's block walls (the overlay on slopes there).
     ("vein_rock", (206, 186, 160), (170, 150, 128), 0.82, {"cracks": (36, 0.02, 0.4), "crack_colour": (248, 246, 240), "strata": (9, 0.12)}, (206, 186, 160)),
+    # The pale layers' ridge faces and cliffs: finely layered cream and tan rock, with thin bright gypsum veins.
+    ("pale_rock", (226, 206, 176), (180, 158, 132), 0.84, {"strata": (22, 0.16), "cracks": (90, 0.007, 0.22), "crack_colour": (250, 248, 242)}, (226, 206, 176)),
 ]
 
 
@@ -2765,6 +2767,7 @@ def write_control(h, masks):
     base[masks["delta"] > 0.5] = CLAY           # fine layered sediment
     masks["_base_kind"] = base.astype(np.int64).copy()   # what the ground is, for traction (write_ground), before the areas recolour it
     vein_zone = np.zeros(base.shape, dtype=bool)   # the gypsum chaos: its block walls show veined rock
+    pale_zone = np.zeros(base.shape, dtype=bool)   # the pale layers: ridge faces show fine, bright-veined layers
     if AREAS:
         gx_, gz_ = grid()
         for area in AREAS:
@@ -2776,6 +2779,8 @@ def write_control(h, masks):
             base[inside] = ground
             if area.get("palette") == "gypsum":
                 vein_zone |= (w + dither * 2.0 > 0.45)
+            elif area.get("palette") == "pale_layered":
+                pale_zone |= (w + dither * 2.0 > 0.45)
         # The haematite hills: fields of grey spherule lag where the red soil has blown thin, on gentle ground.
         lag = smoothstep(0.5, 1.0, spectral_noise(2.4, SEED + 270, k_low=0.01, k_high=0.04) + 0.15 * masks["large"])
         ragged = 0.35 * masks["noise"] + 0.2 * masks["medium"]   # a ragged edge, fading into the soil in streaks
@@ -2785,6 +2790,7 @@ def write_control(h, masks):
         base[film] = BASALT_DUST
     layered = (masks["mound"] > 0.5) | (masks["mesa_body"] > 0.5) | ((masks["canyon_u"] > -110.0) & (masks["canyon_u"] < 5.0)) | (masks["yardangs"] > 0.5) | (masks["chaos"] > 0.3)
     overlay = np.where(layered, STRATA, BEDROCK).astype(np.uint32)
+    overlay[pale_zone] = PALE_ROCK
     overlay[vein_zone] = VEIN_ROCK
     crest = smoothstep(0.004, 0.02, -curvature) * 0.45   # rock through the dust on crests and rims
     blend = np.clip((smoothstep(0.45, 0.95, slope) + crest * (slope > 0.12)) * 255.0, 0, 255).astype(np.uint32)
@@ -3070,6 +3076,13 @@ def write_rocks(h, masks):
         flank = smoothstep(0.25, 0.6, slope) * (slope < 1.0)
         density = np.maximum(density, w * (0.15 + 0.6 * knots + 0.3 * flank))
         size = np.maximum(size, w * (0.35 + 0.4 * knots))
+    for area in AREAS:   # the pale layers: a light rubble of fallen ridge blocks, where the yardang rule would leave none
+        if area.get("palette") != "pale_layered":
+            continue
+        w = area_weight(area, x, z, masks["large"]) * area.get("strength", 1.0)
+        rubble = smoothstep(0.9, 1.5, spectral_noise(2.6, SEED + 290, k_low=0.02, k_high=0.07))
+        density = np.maximum(density, w * (0.1 + 0.45 * rubble) * (slope < 1.0))
+        size = np.maximum(size, w * (0.35 + 0.4 * rubble))
     for area in AREAS:   # the gypsum chaos: fallen blocks and rubble heaps across the white floor
         if area.get("palette") != "gypsum":
             continue

@@ -95,6 +95,8 @@ const VIEWS := {
 	"haematite_far": [-2100.0, 1800.0, 200.0, 2.0, 4.0],
 	"chaos_ground": [2450.0, 2050.0, 270.0, -20.0, 1.7],
 	"chaos_walls": [2330.0, 2100.0, 60.0, 5.0, 2.0],
+	"pale_ground": [920.0, -600.0, 90.0, -20.0, 1.7],
+	"pale_ridge": [1000.0, -560.0, 270.0, 6.0, 2.0],
 	"audit_black_sands_air": [-650.0, -1640.0, 0.0, -88.0, 350.0],   # straight down, for the dust devil tracks
 }
 

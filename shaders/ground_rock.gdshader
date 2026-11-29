@@ -25,6 +25,10 @@ uniform vec3 dark_dust_colour : source_color = vec3(0.2, 0.17, 0.16);
 uniform vec3 pale_area = vec3(0.0, 0.0, -1.0);
 uniform vec3 pale_rock_colour : source_color = vec3(0.6, 0.57, 0.53);
 uniform vec3 pale_dust_colour : source_color = vec3(0.83, 0.81, 0.77);
+// The pale layers: cream and tan rock and dust inside this disc.
+uniform vec3 cream_area = vec3(0.0, 0.0, -1.0);
+uniform vec3 cream_rock_colour : source_color = vec3(0.62, 0.52, 0.4);
+uniform vec3 cream_dust_colour : source_color = vec3(0.84, 0.74, 0.6);
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -56,17 +60,18 @@ void fragment() {
 	float mottle = noise3(world_pos * 1.4) * 0.6 + noise3(world_pos * 5.0) * 0.4;
 	float dark = dark_area.z > 0.0 ? 1.0 - smoothstep(dark_area.z * 0.6, dark_area.z * 0.95, distance(world_pos.xz, dark_area.xy)) : 0.0;
 	float pale = pale_area.z > 0.0 ? 1.0 - smoothstep(pale_area.z * 0.6, pale_area.z * 0.95, distance(world_pos.xz, pale_area.xy)) : 0.0;
-	vec3 colour = mix(mix(rock_colour, dark_rock_colour, dark), pale_rock_colour, pale) * mix(0.75, 1.15, mottle);
+	float cream = cream_area.z > 0.0 ? 1.0 - smoothstep(cream_area.z * 0.6, cream_area.z * 0.95, distance(world_pos.xz, cream_area.xy)) : 0.0;
+	vec3 colour = mix(mix(mix(rock_colour, dark_rock_colour, dark), pale_rock_colour, pale), cream_rock_colour, cream) * mix(0.75, 1.15, mottle);
 	// Thin hard layers in the rock, level across every face.
 	colour *= mix(0.94, 1.04, smoothstep(0.3, 0.7, sin(world_pos.y * 9.0 + noise3(world_pos * 0.7) * 3.0) * 0.5 + 0.5));
 	// Small dark pits.
 	colour *= mix(1.0, 0.82, smoothstep(0.8, 0.88, noise3(world_pos * 9.0)));
 	// Dust settles on upward faces.
-	colour = mix(colour, mix(mix(dust_colour, dark_dust_colour, dark), pale_dust_colour, pale), smoothstep(0.55, 0.95, world_normal.y) * 0.55);
+	colour = mix(colour, mix(mix(mix(dust_colour, dark_dust_colour, dark), pale_dust_colour, pale), cream_dust_colour, cream), smoothstep(0.55, 0.95, world_normal.y) * 0.55);
 	// The foot: ground-coloured dust banked against it, ragged at its top edge.
 	float above = world_pos.y - base_y;
 	float foot = foot_height * max(rock_scale, 0.2) * (0.7 + 0.6 * noise3(world_pos * 3.0));
-	colour = mix(colour, mix(mix(ground_colour, dark_dust_colour, dark), pale_dust_colour, pale), (1.0 - smoothstep(foot * 0.4, foot, above)) * 0.85);
+	colour = mix(colour, mix(mix(mix(ground_colour, dark_dust_colour, dark), pale_dust_colour, pale), cream_dust_colour, cream), (1.0 - smoothstep(foot * 0.4, foot, above)) * 0.85);
 	// Frost on the shaded sides and tops at dawn.
 	colour = mix(colour, vec3(0.84, 0.88, 0.92), frost_cover * smoothstep(0.1, 0.6, world_normal.y - world_normal.x * 0.5) * 0.45);
 	ALBEDO = colour;
