@@ -54,7 +54,9 @@ func _init() -> void:
 		"Identify: the crosshair stops on a grain. L (or right-click) switches plain light and crossed polars; the wheel (or Q/E) turns the stage.",
 		"Check the clues on the card against the grain, in both lights, and name it with 1–5 (6 if it's plucked out, leaving a hole).",
 		"Eight grains give the rock's make-up in percentages."]
-	good = "A slide ground to grey-white and most grains named right: the read gives the rock's make-up and what it means."
+	good = "A slide ground to grey-white and most grains named right: the rock's make-up, and where it came from."
+	headline = "What the rock is made of, and where it came from."
+	steps = ["Grind the slice until the striped grains turn grey-white.", "Look at each grain in plain light, then crossed polars.", "Match its clues on the card and press its number."]
 	hint = "Hold Space (or circle the mouse) to grind · Enter when the striped grains look grey-white"
 
 func _begin() -> void:
@@ -375,3 +377,60 @@ func _paint_grind() -> void:
 	text("right: grey-white", Vector2(peek.x - r - 20, peek.y + r + 112), 13, GOOD)
 	text("too thin: dim, grains pull out", Vector2(peek.x - r - 20, peek.y + r + 132), 13, MUTED)
 	text("Enter when it looks right", Vector2(peek.x - r - 20, peek.y + r + 162), 16, CYAN)
+
+## The briefing's three pictures: grind, two lights, name.
+func _brief_picture(i: int, r: Rect2) -> void:
+	var o := r.position
+	match i:
+		0:
+			draw_set_transform(o + Vector2(80, 112), 0.0, Vector2(1.0, .32))
+			draw_circle(Vector2.ZERO, 76.0, Color("#4a5459"))
+			draw_arc(Vector2.ZERO, 50.0, 0.3, 2.2, 12, Color(1, 1, 1, .25), 3.0)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			draw_rect(Rect2(o + Vector2(44, 94), Vector2(72, 14)), Color("#6a5a4c"))
+			draw_rect(Rect2(o + Vector2(34, 82), Vector2(92, 12)), Color(.75, .88, .92, .6))
+			var shades := [Color.from_hsv(.9, .6, .9), Color(.82, .84, .87), Color(.1, .1, .11)]
+			for k in 3:
+				var c := o + Vector2(186, 26 + k * 46)
+				draw_circle(c, 15.0, shades[k])
+				if k == 0:
+					for s in 3: draw_line(c + Vector2(-10, -6 + s * 6), c + Vector2(10, -6 + s * 6), Color.from_hsv(.45 + s * .2, .6, .9), 2.0)
+				if k == 1: draw_arc(c, 19.0, 0.0, TAU, 24, GOOD, 2.5)
+			for k in 3: text(["thick", "right", "thin"][k], o + Vector2(208, 31 + k * 46), 13, GOOD if k == 1 else MUTED)
+			keycap("Space", o + Vector2(0, 156), true)
+			text("grind", o + Vector2(56, 171), 14, TEXT)
+		1:
+			var a := o + Vector2(62, 76)
+			var b := o + Vector2(196, 76)
+			var shape := [Vector2(-22, -14), Vector2(10, -24), Vector2(26, 6), Vector2(4, 24), Vector2(-20, 14)]
+			draw_circle(a, 54.0, Color(.96, .95, .9))
+			var g := PackedVector2Array()
+			for p in shape: g.append(a + p)
+			draw_colored_polygon(g, Color(.78, .86, .72))
+			for k in range(-2, 3): draw_line(a + Vector2(-16, k * 7), a + Vector2(18, k * 7), Color(.35, .45, .3, .7), 1.0)
+			g.append(g[0])
+			draw_polyline(g, Color(0, 0, 0, .6), 3.0)
+			draw_circle(b, 54.0, Color(.02, .02, .03))
+			var h := PackedVector2Array()
+			for p in shape: h.append(b + p)
+			draw_colored_polygon(h, Color.from_hsv(.15, .35, .55))
+			centred("plain", a + Vector2(0, 76), 13, TEXT)
+			centred("crossed", b + Vector2(0, 76), 13, TEXT)
+			keycap("L · right-click", o + Vector2(0, 166))
+		2:
+			var c := o + Vector2(48, 58)
+			var shape := [Vector2(-24, -16), Vector2(8, -28), Vector2(28, 4), Vector2(6, 26), Vector2(-22, 16)]
+			var g := PackedVector2Array()
+			for p in shape: g.append(c + p)
+			draw_colored_polygon(g, Color(.93, .94, .92))
+			for k in 3: draw_line(c + Vector2(-14 + k * 8, -12), c + Vector2(-4 + k * 9, 14), Color(.25, .25, .25, .8), 1.2)
+			g.append(g[0])
+			draw_polyline(g, Color(0, 0, 0, .7), 4.0)
+			draw_line(c + Vector2(-40, 0), c + Vector2(40, 0), Color("#1b6b78"), 1.5)
+			draw_line(c + Vector2(0, -40), c + Vector2(0, 40), Color("#1b6b78"), 1.5)
+			text("bold edge", o + Vector2(108, 40), 13, TEXT)
+			text("rough cracks", o + Vector2(108, 60), 13, TEXT)
+			text("→ which one?", o + Vector2(108, 84), 14, GOOD)
+			for k in 5: keycap(str(k + 1), o + Vector2(k * 32.0, 124), k == 0)
+			var w := keycap("wheel · Q/E", o + Vector2(0, 158))
+			text("turn the stage", o + Vector2(w + 8, 173), 14, TEXT)

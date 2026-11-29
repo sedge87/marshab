@@ -43,7 +43,9 @@ func _init() -> void:
 		"The bake runs on its own (Space skips to the end). Three traces: mass 18 is water, 32 oxygen, 44 carbon dioxide.",
 		"Move the cursor along the temperature (mouse or A/D) to a hump and say what made it with 1–5. Use the card on the right: which trace it's on, and how hot.",
 		"Enter when you've labelled every hump. Labelling flat trace counts against you."]
-	good = "Every hump labelled with its source and nothing invented. A medium ramp reads most samples cleanly."
+	good = "Every hump named right and nothing invented. A medium rate reads most samples cleanly."
+	headline = "What gases are locked in the sample, and so what's in it."
+	steps = ["Pick a heating rate: slow is sharp but faint, fast is loud but blurred.", "Bake it. Each gas comes off at its own temperature.", "Put the cursor on each hump and name what made it."]
 	hint = "1/2/3 or W/S: pick the heating rate · Enter: start the bake"
 
 func _begin() -> void:
@@ -253,3 +255,37 @@ func _paint() -> void:
 	text("Labelled: %d" % labels.size(), Vector2(x, 420), 15, TEXT)
 	if phase == "bake" and running: motor(Vector2(x + 150, 400), true, "skip", "Space")
 	if phase == "read" and running: lever(Vector2(x + 190, 400), "Enter", "done")
+
+## The briefing's three pictures: rate, bake, name.
+func _brief_hump(x: float, at: float) -> float:
+	return 24.0 * exp(-pow((x - at) / 14.0, 2.0))
+
+func _brief_picture(i: int, r: Rect2) -> void:
+	var o := r.position
+	match i:
+		0:
+			knob(o + Vector2(r.size.x * .5, 80), .5, "", "wheel · 1/2/3", true, 32.0)
+			text("slow", o + Vector2(r.size.x * .5 - 82, 64), 13, MUTED)
+			centred("medium", o + Vector2(r.size.x * .5, 30), 13, TEXT)
+			text("fast", o + Vector2(r.size.x * .5 + 52, 64), 13, MUTED)
+		1:
+			var colours := [CYAN, GOOD, AMBER]
+			var at := [40.0, 130.0, 210.0]
+			for k in 3:
+				var y := 40.0 + k * 40.0
+				var line := PackedVector2Array()
+				for x in range(0, int(r.size.x), 3): line.append(o + Vector2(x, y - _brief_hump(float(x), at[k])))
+				draw_polyline(line, colours[k], 2.0)
+			text("cool", o + Vector2(0, 146), 12, MUTED)
+			text("hot →", o + Vector2(r.size.x - 40, 146), 12, MUTED)
+			keycap("Enter", o + Vector2(0, 160))
+			text("bake", o + Vector2(54, 175), 14, TEXT)
+		2:
+			var line := PackedVector2Array()
+			for x in range(0, int(r.size.x), 3): line.append(o + Vector2(x, 70 - _brief_hump(float(x), 130.0)))
+			draw_polyline(line, GOOD, 2.0)
+			draw_line(o + Vector2(130, 30), o + Vector2(130, 80), TEXT, 1.5)
+			draw_rect(Rect2(o + Vector2(112, 36), Vector2(36, 40)), Color(TEXT, .5), false, 1.0)
+			text("which gas, which source?", o + Vector2(0, 106), 13, MUTED)
+			for k in 5: keycap(str(k + 1), o + Vector2(k * 32.0, 124), k == 2)
+			keycap("mouse · A/D", o + Vector2(0, 160))

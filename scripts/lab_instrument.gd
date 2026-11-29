@@ -30,6 +30,8 @@ var goal := ""                 # what you're finding out, one sentence
 var how: Array = []            # the steps, with their keys
 var good := ""                 # what a good read looks like
 var briefing := true           # the how-to card is up (Space/Enter to start)
+var headline := ""             # the briefing's one line: what you're finding out
+var steps: Array = []          # the briefing's picture steps: a short caption each
 var _note := ""
 var _note_good := true
 var _note_left := 0.0
@@ -156,6 +158,9 @@ func _draw() -> void:
 
 ## Before the first try: what this instrument is for and how to play it.
 func _draw_briefing() -> void:
+	if not steps.is_empty():
+		_draw_picture_briefing()
+		return
 	var y := 100.0
 	text("WHAT YOU'RE FINDING OUT", Vector2(48, y), 14, AMBER)
 	y += 30.0
@@ -171,6 +176,31 @@ func _draw_briefing() -> void:
 	_wrapped(good + " There's no fail: try as often as you like, and the best read is kept.", Vector2(48, y), 17, MUTED, SIZE.x - 96.0)
 	draw_rect(Rect2(0, SIZE.y - 76, SIZE.x, 76), PANEL)
 	centred("Space or Enter: start   ·   Tab: skip this instrument   ·   Esc: step back", Vector2(SIZE.x * .5, SIZE.y - 32), 18, CYAN)
+
+## The briefing as pictures (29 Nov playtest: the cards were walls of
+## text): one line on what you're finding out, then a drawn panel for each
+## step with its keys on the drawn controls, and a short caption.
+func _draw_picture_briefing() -> void:
+	text("WHAT YOU'RE FINDING OUT", Vector2(40, 92), 13, AMBER)
+	_wrapped(headline if not headline.is_empty() else goal, Vector2(40, 118), 19, TEXT, SIZE.x - 80.0)
+	var n := steps.size()
+	var gap := 20.0
+	var w := (SIZE.x - 80.0 - gap * (n - 1)) / n
+	for i in n:
+		var r := Rect2(40.0 + i * (w + gap), 150, w, 300)
+		draw_rect(r, PANEL)
+		draw_circle(r.position + Vector2(20, 20), 13.0, CYAN)
+		centred(str(i + 1), r.position + Vector2(20, 26), 16, BG)
+		_brief_picture(i, Rect2(r.position + Vector2(12, 42), Vector2(r.size.x - 24, 190)))
+		_wrapped(str(steps[i]), r.position + Vector2(14, 258), 16, TEXT, r.size.x - 28.0)
+	_wrapped("A good read: " + good, Vector2(40, 482), 15, MUTED, SIZE.x - 80.0)
+	draw_rect(Rect2(0, SIZE.y - 76, SIZE.x, 76), PANEL)
+	centred("Space or Enter: start   ·   Tab: skip this instrument   ·   Esc: step back", Vector2(SIZE.x * .5, SIZE.y - 32), 18, CYAN)
+
+## Each instrument draws its briefing step `i` inside `r` (its own controls,
+## small). Nothing by default.
+func _brief_picture(_i: int, _r: Rect2) -> void:
+	pass
 
 ## After a try: how good the read was, as a word and a bar, what it showed,
 ## and what to press.

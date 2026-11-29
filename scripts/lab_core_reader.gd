@@ -60,7 +60,9 @@ func _init() -> void:
 		"Log: move the hand lens along the lit face with A/D (or the mouse). On each dark layer, look in the lens and log what it is: 1 dust band (fine, even brown), 2 storm layer (thick, coarse grains fining to dust), 3 ash or grit layer (black glassy shards). Log it again to change it.",
 		"Storm and ash layers look alike by eye: the lens tells them apart. Black slanting lines are cracks, not layers. Enter when the log is done.",
 		"Match: your strip log slides along the pit wall's, which GAR-Y logged. Move it with A/D (or the mouse) until your storm and ash layers sit on the wall's. Enter to tie them: that dates your core."]
-	good = "A steady cut and every band marked, with no marks on nothing. Afterwards, ticks under the face show where the bands really were."
+	good = "A steady cut, every layer logged right, and the log tied to the pit wall: a firm age."
+	headline = "How old this sample is, and what it went through."
+	steps = ["Push the blade along the core. Keep it on the line.", "Look through the lens. Log each dark layer: dust, storm or ash.", "Slide your log until its marker layers sit on the pit wall's."]
 	hint = "Hold D to saw · W/S or mouse: keep on the line"
 
 func _begin() -> void:
@@ -456,3 +458,54 @@ func _paint_match() -> void:
 		_log_symbol(str(logged[k]), x, yy, 34.0)
 		if str(logged[k]) != "dust": draw_line(Vector2(x, yy + 34), Vector2(x, yw), Color(TEXT, .25), 1.0)   # tie lines from the markers
 	if logged.is_empty(): text("Nothing logged: R to try again and log the layers first.", Vector2(LEFT, 420), 16, AMBER)
+
+## The briefing's three pictures: cut, log, tie.
+func _brief_picture(i: int, r: Rect2) -> void:
+	var o := r.position
+	match i:
+		0:
+			draw_rect(Rect2(o + Vector2(0, 70), Vector2(r.size.x, 50)), Color("#5d5148"))
+			draw_line(o + Vector2(0, 95), o + Vector2(120, 95), Color("#120e0c"), 4.0)
+			var dash := 150.0
+			while dash < r.size.x:
+				draw_line(o + Vector2(dash, 95), o + Vector2(minf(dash + 8.0, r.size.x), 95), CYAN, 2.0)
+				dash += 15.0
+			draw_circle(o + Vector2(120, 95), 26.0, Color("#b8c3c8"))
+			draw_circle(o + Vector2(120, 95), 5.0, Color("#2b3337"))
+			draw_arc(o + Vector2(120, 95), 32.0, PI * 1.05, PI * 1.95, 16, Color("#d7a84a"), 6.0)
+			draw_line(o + Vector2(120, 60), o + Vector2(120, 34), Color("#56636a"), 5.0)
+			keycap("W/S · mouse", o + Vector2(134, 22))
+			keycap("D", o + Vector2(0, 156), true)
+			text("push the blade", o + Vector2(30, 171), 14, TEXT)
+		1:
+			draw_rect(Rect2(o + Vector2(0, 104), Vector2(r.size.x, 40)), Color("#dfe9ec"))
+			for x in [30.0, 70.0, 180.0, 230.0]: draw_rect(Rect2(o + Vector2(x, 104), Vector2(3, 40)), Color(.48, .38, .3, .7))
+			draw_rect(Rect2(o + Vector2(128, 104), Vector2(10, 40)), Color("#4a3b31"))
+			draw_line(o + Vector2(133, 104), o + Vector2(133, 86), Color(CYAN, .6), 1.5)
+			var lens := o + Vector2(133, 44)
+			draw_circle(lens, 40.0, Color("#e8eef0"))
+			draw_rect(Rect2(lens + Vector2(-12, -38), Vector2(24, 76)), Color(.45, .35, .26))
+			for k in 30: draw_circle(lens + Vector2(fmod(k * 7.3, 22.0) - 11.0, fmod(k * 11.7, 70.0) - 35.0), 1.0 + fmod(k * 3.1, 2.4), Color(.28, .2, .14))
+			draw_arc(lens, 40.0, 0.0, TAU, 32, Color("#40545b"), 4.0)
+			var names := ["dust", "storm", "ash"]
+			for k in 3:
+				var w := keycap(str(k + 1), o + Vector2(k * 90.0, 158), k == 1)
+				_log_symbol(str(TYPES[k]), o.x + k * 90.0 + w + 12.0, o.y + 156, 22.0)
+				text(names[k], o + Vector2(k * 90.0 + w + 22.0, 173), 13, TEXT)
+		2:
+			draw_rect(Rect2(o + Vector2(50, 40), Vector2(160, 26)), Color("#1d3038"))
+			draw_rect(Rect2(o + Vector2(50, 40), Vector2(160, 26)), CYAN, false, 1.5)
+			for x in [62.0, 140.0, 196.0]: _log_symbol("dust", o.x + x, o.y + 40, 26.0)
+			_log_symbol("storm", o.x + 100, o.y + 40, 26.0)
+			_log_symbol("ash", o.x + 170, o.y + 40, 26.0)
+			draw_rect(Rect2(o + Vector2(0, 112), Vector2(r.size.x, 26)), Color("#13222a"))
+			for x in [12.0, 34.0, 62.0, 140.0, 196.0, 222.0, 258.0]: _log_symbol("dust", o.x + x, o.y + 112, 26.0)
+			_log_symbol("storm", o.x + 100, o.y + 112, 26.0)
+			_log_symbol("ash", o.x + 170, o.y + 112, 26.0)
+			_log_symbol("storm", o.x + 240, o.y + 112, 26.0)
+			for x in [100.0, 170.0]: draw_line(o + Vector2(x, 66), o + Vector2(x, 112), Color(GOOD, .8), 1.5)
+			text("yours", o + Vector2(0, 58), 12, CYAN)
+			text("pit wall", o + Vector2(0, 104), 12, MUTED)
+			keycap("A/D · mouse", o + Vector2(70, 8))
+			keycap("Enter", o + Vector2(0, 156))
+			text("tie them", o + Vector2(54, 171), 14, TEXT)

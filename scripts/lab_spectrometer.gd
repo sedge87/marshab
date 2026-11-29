@@ -41,7 +41,9 @@ func _init() -> void:
 		"Fit: pick a reference with 1–6, then hold W/S (or roll the wheel) to add or take away how much of it is in your mix.",
 		"Mix references until your blue line lies on the orange measured line. Match % shows how close you are.",
 		"Press Enter to keep your fit."]
-	good = "The whole range swept and a match over 75%: the read then names what's in the sample and how much."
+	good = "The whole range swept and a match over 75%: what's in the sample, and how much."
+	headline = "What the sample is made of, from the light it reflects."
+	steps = ["Sweep the detector across to measure the light.", "Pick references that have the same dips.", "Turn up each one's amount until your mix matches."]
 	hint = "Move the mouse (or D/A) to sweep · 1–6 pick a reference · wheel or W/S: how much · Enter: keep the fit"
 
 func _begin() -> void:
@@ -255,3 +257,46 @@ func _paint() -> void:
 
 func _point(b: int, value: float) -> Vector2:
 	return Vector2(GRAPH.position.x + float(b) / (BINS - 1) * GRAPH.size.x, GRAPH.end.y - clampf(value, 0.0, 1.0) * GRAPH.size.y)
+
+## The briefing's three pictures: sweep, pick, mix.
+func _brief_curve(x: float, wobble: float) -> float:
+	return 30.0 + 26.0 * exp(-pow((x - 110.0) / 18.0, 2.0)) + 34.0 * exp(-pow((x - 200.0) / 14.0, 2.0)) + wobble * sin(x * .9) * 3.0
+
+func _brief_picture(i: int, r: Rect2) -> void:
+	var o := r.position
+	match i:
+		0:
+			draw_rect(Rect2(o + Vector2(0, 14), Vector2(r.size.x, 120)), Color("#0f1b20"))
+			var line := PackedVector2Array()
+			for x in range(4, 160, 3): line.append(o + Vector2(x, 24 + _brief_curve(float(x), 1.0)))
+			draw_polyline(line, AMBER, 2.0)
+			draw_line(o + Vector2(160, 14), o + Vector2(160, 134), Color(1, 1, 1, .6), 1.0)
+			draw_rect(Rect2(o + Vector2(150, 2), Vector2(20, 12)), GOOD)
+			keycap("mouse · A/D", o + Vector2(0, 156), true)
+			text("sweep", o + Vector2(96, 171), 14, TEXT)
+		1:
+			var names := ["Water ice", "Salt", "Red dust"]
+			for k in 3:
+				var y := 20.0 + k * 50.0
+				keycap(str(k + 1), o + Vector2(0, y), k == 0)
+				text(names[k], o + Vector2(32, y + 15), 15, CYAN if k == 0 else TEXT)
+				var spark := PackedVector2Array()
+				for x in 24:
+					var dip := 0.0
+					if k == 0: dip = 12.0 * exp(-pow(x - 12.0, 2.0) / 6.0)
+					elif k == 1: dip = 8.0 * exp(-pow(x - 19.0, 2.0) / 3.0)
+					else: dip = -float(x) * .3
+					spark.append(o + Vector2(160 + x * 4.0, y + 4 + dip))
+				draw_polyline(spark, CYAN if k == 0 else MUTED, 1.5)
+		2:
+			draw_rect(Rect2(o + Vector2(0, 14), Vector2(r.size.x, 110)), Color("#0f1b20"))
+			var a := PackedVector2Array()
+			var b := PackedVector2Array()
+			for x in range(4, int(r.size.x) - 4, 3):
+				a.append(o + Vector2(x, 20 + _brief_curve(float(x), 1.0)))
+				b.append(o + Vector2(x, 24 + _brief_curve(float(x), 0.0) * .9))
+			draw_polyline(a, AMBER, 2.0)
+			draw_polyline(b, CYAN, 2.0)
+			knob(o + Vector2(16, 150), .6, "", "wheel · W/S", true, 11.0)
+			keycap("Enter", o + Vector2(160, 160))
+			text("keep", o + Vector2(214, 175), 14, TEXT)

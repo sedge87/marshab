@@ -13,6 +13,8 @@ func _initialize() -> void:
 	var tube := {"id": 3, "kind": "ice_core", "unit": "tube_ice", "purity": .9, "intact": true}
 	var band := {"id": 4, "kind": "ice_core", "unit": "pit_ice_band", "purity": .45, "intact": false}
 	var basalt := {"id": 5, "kind": "rock", "rock": "basalt"}
+	for id in ["core", "micro", "spectrum", "oven"]:
+		await _shot("brief_" + id, id, basalt if id == "micro" else band, Callable(), false)
 	await _shot("core_saw", "core", tube, func(g):
 		g._steering = true
 		for i in 30:
@@ -53,7 +55,7 @@ func _initialize() -> void:
 		g.push_button("perchlorate"))
 	quit()
 
-func _shot(name: String, id: String, record: Dictionary, play: Callable) -> void:
+func _shot(name: String, id: String, record: Dictionary, play: Callable, begin := true) -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(1000, 620)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -61,8 +63,9 @@ func _shot(name: String, id: String, record: Dictionary, play: Callable) -> void
 	var game: Control = LAB_READS.make_game(id, record)
 	vp.add_child(game)
 	await process_frame
-	game.start_from_briefing()
-	play.call(game)
+	if begin:
+		game.start_from_briefing()
+		play.call(game)
 	game.queue_redraw()
 	for i in 4: await process_frame
 	await RenderingServer.frame_post_draw
