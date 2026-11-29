@@ -79,5 +79,28 @@ Centre (2500, 2050), radius 600 m. Now: dark brown ground, no white; the layered
 
 **Still to cover:** from afar, underfoot (white-veined, white-dusted floor), light and sky, traces and scale.
 
-## Build order
-_After all six are agreed._
+## Gaps filled by Claude (29 Nov): suggestions, not yet agreed
+Only what the user hasn't decided. Each is a starting point to react to.
+
+| Region | From afar | Underfoot | Light and sky | Traces and scale |
+|---|---|---|---|---|
+| **Black sands** | (agreed) dust devils, streaks, haze, storm dust wall | (agreed) frost and dust-devil tracks | (agreed) darkest region, blue dusk | Relic half-buried; a pale rock island as a steering mark. Relic and resource still to pick |
+| **Ice country** | (agreed) pale banded cliff wall | (agreed) scallops and pits | Coldest, bluest light; frost haze at dawn that burns off by mid-morning | Fallen blocks and old boulder tracks at the cliff foot; a tiny figure against the wall |
+| **Pale layers** | (agreed) bright ridge line, dawn and dusk shadow stripes | Pale flats with white veins and small dark spherules between the ridges | Brightest region: high reflected light, soft shadows inside corridors, so it feels airy | Wind-polished wheel-width corridors; one huge ridge as the named landmark |
+| **Haematite hills** | A rust-red skyline of rounded hills with one dark butte | Red soil with grey spherules, dark boulder patches, small dust drifts | Warm, red-gold light; clear air on calm days | Old rover-style tracks crossing the spherule fields, a lone boulder on a pedestal |
+| **Sulfur cracks** | Dark crack lines to the horizon and yellow-stained rims; a faint heat shimmer at fresh vents | Yellow-white crusts and salt plates at the rims; dark broken rock inside | Hard, high-contrast light; deep black shadows in the fissures | The narrow natural bridges; fresh rockfall scars on the walls |
+| **Gypsum chaos** | A skyline of tilted flat-topped blocks, some leaning | White-veined, white-dusted floor between dark block walls | Bounced light off pale blocks; sky narrow, and the middle of the maze feels dim | Cairns or markers the player leaves as a trail; a fallen block that closed an old route |
+
+## Build order (draft)
+Order is by how much the player sees per hour of work, and by what depends on what. Each step is shown to the user in screenshots (sent to the phone) before the next starts.
+
+1. **Make the six areas look different (colour).** Stronger, distinct area palettes in the colour map (black, cream-white, rust-red/grey, yellow, white, ice-pale), checked against the audit shots. Files: `tools/generate_region.py` (area tinting), `data/region_layout.json` (`areas`). Fast to try, and it fixes audit finding 1.
+2. **Fix stretched textures on steep faces** (audit finding 4): triplanar mapping on the terrain shader's steep slopes, as the rock shader already does. Pale layers, haematite and sulfur show it worst.
+3. **Per-region ground kit** (audit findings 2 and 3): each area's own surface texture (frost, ripples, salt plates, spherules, vein-laced floor), rock sets and pebbles, via `scripts/tools/rock_path.gd` paths and the `ground_rock` shader. One region at a time, starting with the one the user likes best.
+4. **Per-region sky and light** (finding 5): haze colour and sun mood per area from `MHRegion.area_at()` and `areas` in the layout file; the dusk blue; storm dust wall for the black sands.
+5. **Blockout the signature landforms in the land editor:** the black sands' dune crests and rock islands, the pale layers' huge ridge fields (different from the home yardang maze), the ice cliff wall, the haematite hills, the chaos blocks. Check with the sameness check.
+6. **The "only here" features,** each a small design of its own before building: the black sands' route-changing sand (soft patches that reshuffle after storms; links to the traction and visibility systems), the buried relic; ice pits and cold; spherules and iron ore; fissure bridges, sulfur and quakes; chaos trail markers and shifting blocks.
+7. **Traces and landmarks,** placed by anchor in the layout file's `surprises`.
+8. **Caves (B6/B4)** run as their own track from `docs/terrain/cave-looks.md`, after the user picks the method.
+
+Steps 1 and 2 are the cheapest and fix the biggest audit gaps.
