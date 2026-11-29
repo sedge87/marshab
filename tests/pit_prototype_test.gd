@@ -43,19 +43,27 @@ func _initialize() -> void:
 	_check(pit != null and not is_inf(pit.centre.x), "the pit site is built")
 	if pit == null: return quit(1)
 	var c: Vector2 = pit.centre
+	var full: bool = pit.model_mode   # the full pit model (docs/pit-prototype.md §12)
+	# Spots on the pit in its own frame: (x, z) model metres on the full pit, metres from the centre on the old one.
+	var at := func(full_pit: Vector2, old: Vector2) -> Vector2: return pit.to_site(full_pit) if full else c + old
 
 	# ---------- the pit ----------
 	_check(pit.rim_y - pit.floor_y > 9.0, "the pit is about 12 m deep (%.1f)" % (pit.rim_y - pit.floor_y))
-	_check(pit.zone_at(c) == "floor" and pit.rock_at(c + Vector2(-15.5, 0)) == "solid" and pit.rock_at(c + Vector2(15.5, 0)) == "loose", "floor; the west lip rings, the east lip thuds")
-	_check(pit.zone_at(c + Vector2(-3, 8)) == "ledge" and pit.zone_at(c + Vector2(0, -14)) == "slope", "the ledge to the south, the rubble slope to the north")
+	_check(pit.zone_at(c) == "floor" and pit.rock_at(at.call(Vector2(20, -19.6), Vector2(-15.5, 0))) == "solid" and pit.rock_at(at.call(Vector2(33, -18.4), Vector2(15.5, 0))) == "loose", "floor; the anchor lip rings, the overhang thuds")
+	if full:
+		_check(pit.zone_at(at.call(Vector2(17.6, 6.45), Vector2.ZERO)) == "ramp" and pit.zone_at(at.call(Vector2(40.72, -2.65), Vector2.ZERO)) == "ramp" and pit.has_ramp, "a ramp you can walk (and he can drive) down (%s, %s)" % [pit.zone_at(at.call(Vector2(17.6, 6.45), Vector2.ZERO)), pit.zone_at(at.call(Vector2(40.72, -2.65), Vector2.ZERO))])
+		_check(pit.zone_at(at.call(Vector2(33, -16.6), Vector2.ZERO), pit.rim_y) == "overhang", "the crust over the scarp's east end")
+		_check(pit.get_node_or_null("PitModel") != null, "the pit model is in")
+	else:
+		_check(pit.zone_at(c + Vector2(-3, 8)) == "ledge" and pit.zone_at(c + Vector2(0, -14)) == "slope", "the ledge to the south, the rubble slope to the north")
 	_check(pit.tube_mouth() != Vector3.INF and pit._slab != null, "the tube's mouth and the east overhang")
 	_check(not is_inf(pit.sky_centre.x) and pit.sky_depth() > 5.0, "the small skylight along the tube is cut (%.1f m deep)" % pit.sky_depth())
 	_check(c.distance_to(pit.sky_centre) > 150.0 and pit.rock_at(pit.sky_centre + Vector2(pit.sky_radius.x * 1.2, 0)) == "solid", "it's well off from the pit, and its lip rings")
 	var sky_anchor := _ground(pit.sky_centre + Vector2(pit.sky_radius.x * 1.25, 0))
 	_check(ropes.plan(sky_anchor).ok, "a rope can go down it (%s)" % str(ropes.plan(sky_anchor).why))
-	_check(pit.get_node_or_null("RockWalls") != null and pit.get_node_or_null("SkylightWalls") != null, "rock faces on the pit and the skylight")
-	var band_spot: Vector3 = pit._wall_at(-3.0, pit.floor_y + 1.3)
-	_check(band_spot != Vector3.INF and pit.in_band(band_spot) and pit.band_depth() > 7.0, "the pale band is on the south wall, within reach of the floor (%.0f m down)" % pit.band_depth())
+	_check((full or pit.get_node_or_null("RockWalls") != null) and pit.get_node_or_null("SkylightWalls") != null, "rock faces on the pit and the skylight")
+	var band_spot: Vector3 = pit.band_spot()
+	_check(band_spot != Vector3.INF and pit.in_band(band_spot) and pit.band_depth() > 7.0, "the pale band is in the wall, within reach of the floor (%.0f m down)" % pit.band_depth())
 
 	# ---------- Look there ----------
 	p.process_mode = Node.PROCESS_MODE_DISABLED
@@ -63,19 +71,24 @@ func _initialize() -> void:
 	g.global_position = _ground(c + Vector2(-27, 2), .4)
 	await _wait(.6)
 	_check(g.order("investigate", _ground(c)).is_empty() and g.task == "investigate", "Look there at the pit floor goes")
-	_check(Vector2(g.task_goal.x, g.task_goal.z).distance_to(c) > pit.radius.x + 2.0, "he looks from short of the edge, not over it")
+	if full:   # the full pit's banks: he stops up top, short of the drop
+		_check(g.task_goal.y > pit.rim_y - 3.0 and pit.zone_at(Vector2(g.task_goal.x, g.task_goal.z)) != "floor", "he looks from short of the edge, not over it (%s, %.1f below the rim)" % [pit.zone_at(Vector2(g.task_goal.x, g.task_goal.z)), pit.rim_y - g.task_goal.y])
+	else:
+		_check(Vector2(g.task_goal.x, g.task_goal.z).distance_to(c) > pit.radius.x + 2.0, "he looks from short of the edge, not over it")
 	await _wait_until(60.0, func(): return g.task.is_empty())
 	var seen: Dictionary = world.known.thing("obs_%d_%d" % [roundi(c.x), roundi(c.y)])
 	_check(not seen.is_empty() and str(seen.kind) == "observation" and str(seen.facts[0]).begins_with("Drop about"), "a pin with a drop, in facts (%s)" % str(seen.get("facts", [])))
 	_check(g.global_position.y > pit.rim_y - 2.0, "and he's still up on the plain")
 	_check(g.available_orders().has("investigate"), "Look there is in his hold-G wheel")
-	# The tube from up on the plain, with no rope down: he looks from the rim.
-	_check(g.order("investigate", pit.tube_mouth()).is_empty() and g.task == "investigate", "the tube from the rim: a look, not a run")
-	await _wait_until(60.0, func(): return g.task.is_empty())
-	var mouth: Vector3 = pit.tube_mouth()
-	var rim_look: Dictionary = world.known.thing("obs_%d_%d" % [roundi(mouth.x), roundi(mouth.z)])
-	_check(str(rim_look.get("facts", [])).contains("rope"), "and his pin says he needs a rope down (%s)" % str(rim_look.get("facts", [])))
-	_check(g.global_position.y > pit.rim_y - 2.0, "still up top")
+	# The tube from up on the plain, with no rope down: he looks from the rim
+	# (the full pit has a ramp: he'd drive down, tried below).
+	if not full:
+		_check(g.order("investigate", pit.tube_mouth()).is_empty() and g.task == "investigate", "the tube from the rim: a look, not a run")
+		await _wait_until(60.0, func(): return g.task.is_empty())
+		var mouth: Vector3 = pit.tube_mouth()
+		var rim_look: Dictionary = world.known.thing("obs_%d_%d" % [roundi(mouth.x), roundi(mouth.z)])
+		_check(str(rim_look.get("facts", [])).contains("rope"), "and his pin says he needs a rope down (%s)" % str(rim_look.get("facts", [])))
+		_check(g.global_position.y > pit.rim_y - 2.0, "still up top")
 
 	# ---------- the reserve ----------
 	var spare: float = g.reserve
@@ -85,8 +98,8 @@ func _initialize() -> void:
 	g.reserve = 1.0
 
 	# ---------- a rope down the west lip ----------
-	var anchor := _ground(c + Vector2(-16.3, 0))
-	_check(not ropes.plan(_ground(c + Vector2(-14.5, 0))).ok, "no anchor on the wall face")
+	var anchor := _ground(at.call(Vector2(20, -21), Vector2(-16.3, 0)))
+	_check(not ropes.plan(_ground(at.call(Vector2(24, -16.5), Vector2(-14.5, 0)))).ok, "no anchor on the wall face")
 	_check(ropes.plan(anchor).ok, "an anchor on the lip, within reach of the edge")
 	await ropes._set_anchor(anchor)
 	_check(ropes.routes.is_empty(), "no line kit, no anchor")
@@ -126,16 +139,17 @@ func _initialize() -> void:
 	_check(not reach.check().ok, "one anchor: he couldn't bring you up")
 	_check(g.order("come").is_empty() and g.task == "goto", "Come here, on another level, is a trip")
 	await _wait_until(60.0, func(): return g.task.is_empty())
-	_check(g.global_position.y < pit.floor_y + 2.0 and g.global_position.distance_to(p.global_position) < 6.0 and absf(g.reserve - .8) < .001, "he winched down to you (%.1f m off, reserve %.2f)" % [g.global_position.distance_to(p.global_position), g.reserve])
+	_check(g.global_position.y < pit.floor_y + 2.0 and g.global_position.distance_to(p.global_position) < 6.0 and (full or absf(g.reserve - .8) < .001), "he came down to you (%.1f m off, reserve %.2f)" % [g.global_position.distance_to(p.global_position), g.reserve])
 
 	# ---------- the tube ----------
+	var before_tube: float = g.reserve
 	_check(g.order("investigate", pit.tube_mouth()).is_empty() and g.task == "tube", "Look there at the mouth: the tube run")
 	await _wait_until(120.0, func(): return g.task.is_empty())
 	var trace: Dictionary = world.known.thing("tube_profile")
 	_check(g.tube_profiled and (trace.get("points", []) as Array).size() > 5, "a tube profile on the map")
 	var lead: Dictionary = world.known.thing("tube_skylight")
 	_check(not lead.is_empty() and str(lead.kind) == "find" and "you" in (lead.who as Array), "and it points to where the tube opens: a lead on your map")
-	_check(absf(g.reserve - .65) < .001, "deep radar spent 15%")
+	_check(absf(g.reserve - (before_tube - .15)) < .001, "deep radar spent 15%")
 
 	# ---------- down ----------
 	var second := anchor + Vector3(0, 0, 1.2)
@@ -198,7 +212,7 @@ func _cut_check(w: Node) -> void:
 	var cut: Node = tools.ice_cut
 	var pit = w.pit_site
 	MHSamples.case_items.clear()
-	var spot: Vector3 = pit._wall_at(-3.0, pit.floor_y + 1.3)
+	var spot: Vector3 = pit.band_spot()
 	cut._rock = {"point": spot, "key": "pit_band:test", "cave": {}, "band": true}
 	cut._centre = spot; cut._normal = Vector3(0, 0, -1); cut._right = Vector3.RIGHT; cut._up = Vector3.UP
 	cut._cut.clear(); cut.active = true; cut._build()

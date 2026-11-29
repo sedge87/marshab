@@ -42,6 +42,21 @@ var sky_radius := Vector2(5.0, 4.0)
 var sky_rim_y := 0.0
 var sky_floor_y := 0.0
 var _slab: Node3D
+# The full pit (docs/pit-prototype.md §12, 29 Nov): the art handoff's model,
+# placed by tools/generate_region.py (region.json home_ground.pit_model) over
+# ground pressed just under it. Its baked surface (data/collapse_pit_model.json)
+# answers the zones. Pit prototype only.
+var model_mode := false
+var has_ramp := false          # a way down on foot (the switchback): the rope is optional
+var _bake := {}
+var _m_origin := Vector3.ZERO  # site metres, the rim's height
+var _m_yaw := 0.0
+const M_MIDDLE := Vector2(22.75, -2.5)    # the bowl's middle, model space
+const M_RADIUS := Vector2(23.0, 17.0)
+const M_MOUTH := Vector3(27.0, -12.0, -15.0)   # GAR-Y's tube leaves the scarp here
+const M_ANCHOR_X := Vector2(12.0, 26.0)  # the scarp's top over the column buttress: solid rock, a rope's place
+const M_SLAB_X := Vector2(30.0, 36.0)    # the crust over the scarp's east end: it gives way
+const M_BAND_X := Vector2(28.8, 33.5)    # the pale band low in the scarp, east of the tube's mouth
 var _warned := 0.0
 var _creak := 0.0
 var _sliding := false
@@ -66,10 +81,23 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	if zone.is_empty(): return
 	_read_layout()
 	centre = REGION_CENTRE - Vector2(float(zone.centre[0]), float(zone.centre[1]))
-	rim_y = 0.0
-	for k in 8: rim_y += _rim_height(TAU * k / 8.0) / 8.0
-	floor_y = MHSiteTerrain.height(centre.x, centre.y)
-	ledge_y = MHSiteTerrain.height(centre.x - 2.0, centre.y + (ledge_from + radius.y) * .5)
+	var placed: Dictionary = (MHSiteTerrain.RegionTerrain.meta().get("home_ground", {}) as Dictionary).get("pit_model", {})
+	if MHGame.pit_prototype and not placed.is_empty() and _load_bake(str(placed.get("bake", ""))):
+		model_mode = true
+		has_ramp = true
+		var o: Array = placed.origin
+		_m_origin = Vector3(float(o[0]) - float(zone.centre[0]), float(o[1]) - float(zone.height), float(o[2]) - float(zone.centre[1]))
+		_m_yaw = deg_to_rad(float(placed.get("yaw", 0.0)))
+		radius = M_RADIUS
+		rim_y = _m_origin.y
+		floor_y = rim_y - 12.0
+		ledge_y = floor_y
+		centre = to_site(Vector2(24.0, -10.0))   # the floor's middle
+	else:
+		rim_y = 0.0
+		for k in 8: rim_y += _rim_height(TAU * k / 8.0) / 8.0
+		floor_y = MHSiteTerrain.height(centre.x, centre.y)
+		ledge_y = MHSiteTerrain.height(centre.x - 2.0, centre.y + (ledge_from + radius.y) * .5)
 	sky_centre = SKY_REGION - Vector2(float(zone.centre[0]), float(zone.centre[1]))
 	sky_floor_y = MHSiteTerrain.height(sky_centre.x, sky_centre.y)
 	sky_rim_y = 0.0
@@ -97,6 +125,18 @@ func export_state() -> Dictionary:
 
 func _ready() -> void:
 	if is_inf(centre.x): return
+	if model_mode:
+		_build_model()
+		if not broken: _build_slab()
+		_build_band()
+		if not is_inf(sky_centre.x):
+			PIT_WALLS.clear()
+			var ry := sky_radius.y
+			var clean := {"y": Vector2(sky_floor_y + .2, sky_floor_y + 1.7), "test": func(o: Vector2) -> bool: return o.y < -ry * .2, "colour": Color("#dce8ec")}
+			var sky_walls := PIT_WALLS.build(sky_centre, sky_radius, sky_rim_y, sky_floor_y, 11, 56, [clean], _tube_gaps())
+			sky_walls.name = "SkylightWalls"
+			add_child(sky_walls)
+		return
 	# The overhang is the prototype's; the old opening keeps chunk 2's own
 	# pit-edge fall (scripts/pad_site.gd).
 	if not broken and MHGame.pit_prototype: _build_slab()
@@ -140,6 +180,9 @@ func _read_layout() -> void:
 
 ## How far out from the middle a point is, in pit radii (1 at the rim).
 func e_at(p: Vector2) -> float:
+	if model_mode:
+		var m := to_model(p) - M_MIDDLE
+		return sqrt(pow(m.x / M_RADIUS.x, 2.0) + pow(m.y / M_RADIUS.y, 2.0))
 	var d := p - centre
 	return sqrt(pow(d.x / radius.x, 2.0) + pow(d.y / radius.y, 2.0))
 
@@ -191,6 +234,7 @@ func zone_at(p: Vector2, y := NAN) -> String:
 	var e := e_at(p)
 	var mouth := tube_mouth()
 	if mouth != Vector3.INF and Vector2(mouth.x, mouth.z).distance_to(p) < 3.0 and (is_nan(y) or y < floor_y + 2.0): return "tube"
+	if model_mode: return _model_zone(p, y)
 	if absf(d.x) < 4.8 and d.y < -radius.y * .3 and e < 2.1 and (is_nan(y) or y < rim_y - .8): return "slope"
 	if e < 1.0:
 		if in_east(p) and e >= OVERHANG_IN and _slab != null and (is_nan(y) or y > rim_y - 1.5): return "overhang"
@@ -206,6 +250,7 @@ func zone_at(p: Vector2, y := NAN) -> String:
 func rock_at(p: Vector2, y := NAN) -> String:
 	match zone_at(p, y):
 		"west_lip", "ledge", "sky_lip": return "solid"
+		"ramp": return "loose"
 		"overhang", "east_lip", "rim", "slope", "floor", "tube", "sky_floor", "sky_rim": return "loose"
 	return ""
 
@@ -224,6 +269,9 @@ func tube() -> Dictionary:
 ## GAR-Y's lamp).
 func in_band(at: Vector3) -> bool:
 	var p := Vector2(at.x, at.z)
+	if model_mode:
+		var m := to_model(p)
+		return m.x > M_BAND_X.x - .4 and m.x < M_BAND_X.y + .4 and m.y > -18.0 and m.y < -12.0 and at.y > floor_y + BAND.x - .4 and at.y < floor_y + BAND.y + .4
 	var d := p - centre
 	return not is_inf(centre.x) and d.y > 2.0 and d.x > ledge_x.x and d.x < ledge_x.y and e_at(p) < 1.3 and at.y > floor_y + BAND.x - .4 and at.y < floor_y + BAND.y + .4
 
@@ -245,13 +293,14 @@ func observe(at: Vector3) -> Array:
 	var p := Vector2(at.x, at.z)
 	match zone_at(p, at.y):
 		"overhang", "east_lip": return ["Rim overhangs about %.0f m." % ((1.0 - OVERHANG_IN) * radius.x), "Fine cracks along the edge. Grit trickling."]
-		"west_lip": return ["Bare layered rock to the edge."]
+		"west_lip": return ["Bare layered rock to the edge."] if not model_mode else ["Bare layered rock to the edge. A stepped drop of about %.0f m to the floor." % (rim_y - floor_y)]
+		"ramp": return ["A ramp of broken crust, winding down to the floor.", "Firm enough for wheels."]
 		"sky_lip", "sky_rim": return ["A small hole in the plain, about %.0f m across." % (sky_radius.x * 2.0), "Thin roof rock at the edge, about %.0f m down to the floor." % sky_depth()]
 		"sky_floor": return ["Floor about %.0f m down. A bright, glassy layer low in its north side." % sky_depth(), "Radar: open void running on both ways under the floor's edge."]
 		"ledge": return ["Shelf, about %.0f m down. Rock floor." % (rim_y - ledge_y), "Pale band in the wall below it, just above the pit floor."]
-		"slope": return ["Loose rubble. Slope about 35°."]
+		"slope": return ["Loose rubble. Slope about 35°."] if not model_mode else ["Loose bank, too steep to drive."]
 		"tube": return ["Opening at the floor. About 1 m high.", "Runs on north-west."]
-		"floor": return ["Rubble floor. Walls sheer all round." + (" Opening low in the north-west wall." if tube_mouth() != Vector3.INF else "")]
+		"floor": return ["Rubble floor. Walls sheer all round." + (" Opening low in the north-west wall." if tube_mouth() != Vector3.INF else "")] if not model_mode else ["Rubble floor under a stepped scarp." + (" Opening low in the scarp, running north-west." if tube_mouth() != Vector3.INF else ""), "A ramp winds up the far side."]
 		"rim": return ["Crumbly crust near the edge."]
 	return []
 
@@ -263,11 +312,21 @@ func _process(delta: float) -> void:
 	var player: Node3D = world.get("player")
 	if player == null or bool(player.get_meta("driving", false)) or bool(player.get_meta("riding", false)): return
 	var p := Vector2(player.global_position.x, player.global_position.z)
-	if not in_east(p) or player.global_position.y < rim_y - 2.0: return
-	var e := e_at(p)
-	if e > WARN_E:
-		_warned = 0.0
-		return
+	if player.global_position.y < rim_y - 2.0: return
+	var e := 0.0
+	if model_mode:
+		# Past the scarp's edge (model metres, + over the drop): warned from 2 m back, it goes 0.4 m out.
+		var out := _slab_out(p)
+		if out < -2.0:
+			_warned = 0.0
+			return
+		e = remap(out, -2.0, .4, WARN_E, BREAK_E)
+	else:
+		if not in_east(p): return
+		e = e_at(p)
+		if e > WARN_E:
+			_warned = 0.0
+			return
 	# Within about 3 m: it tells you first (pit-prototype §5).
 	player.set_meta("unsteady_until", Time.get_ticks_msec() + 400)
 	player.set_meta("unsteady", clampf((WARN_E - e) / (WARN_E - BREAK_E), .3, 1.0))
@@ -375,6 +434,7 @@ func _say(text: String) -> void:
 func _grit(player: Node3D) -> void:
 	var at := Vector2(player.global_position.x, player.global_position.z)
 	var out := (at - centre).normalized()
+	if model_mode: out = (at - to_site(Vector2(to_model(at).x, -10.0))).normalized()
 	for i in 3:
 		var stone := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -403,6 +463,9 @@ func _give_way(player: Node3D) -> void:
 	var at := Vector2(player.global_position.x, player.global_position.z)
 	var down := centre + (at - centre).normalized() * radius.x * .55
 	var land := Vector3(down.x, MHSiteTerrain.height(down.x, down.y) + 1.0, down.y)
+	if model_mode:
+		down = to_site(Vector2(clampf(to_model(at).x, 30.0, 33.0), -12.5))
+		land = Vector3(down.x, floor_y + 1.0, down.y)
 	var slide := create_tween()
 	slide.tween_property(player, "global_position", land, 1.4).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 	await slide.finished
@@ -413,12 +476,15 @@ func _give_way(player: Node3D) -> void:
 	var suit: Node = world.get("suit")
 	if suit != null and suit.has_method("scuff"): suit.scuff()
 	var weather: Node = world.get("weather")
-	if weather != null: weather.toast("The lip gave way", "You slid down the rubble to the pit floor. Shaken, the suit scuffed but holding. The slope to the north is a way out, or a rope.", MHStyle.WARN)
+	if weather != null: weather.toast("The lip gave way", "You slid down the rubble to the pit floor. Shaken, the suit scuffed but holding. " + ("The ramp up the far side is a way out, or a rope." if model_mode else "The slope to the north is a way out, or a rope."), MHStyle.WARN)
 	get_tree().call_group("pit_listeners", "pit_lip_broke")
 
 ## The slab over the undercut: crust at the rim's height, reaching in over
 ## the hole, solid to walk on (until it isn't).
 func _build_slab() -> void:
+	if model_mode:
+		_build_model_slab()
+		return
 	var mesh := ArrayMesh.new()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -465,6 +531,9 @@ func _build_slab() -> void:
 
 ## The pale band: a strip along the south wall over the ledge.
 func _build_band() -> void:
+	if model_mode:
+		_build_model_band()
+		return
 	# Painted on the south wall where it rises through the band's heights:
 	# the wall's a steep slope (a heightmap), not a sheer face, so each edge
 	# of the strip sits where the ground reaches that height.
@@ -599,3 +668,242 @@ static func _skirt_shader() -> Shader:
 	var shader := Shader.new()
 	shader.code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_never;\nuniform vec3 dust : source_color = vec3(0.886, 0.784, 0.659);\nvoid fragment() { ALBEDO = dust; ALPHA = COLOR.a; ROUGHNESS = 1.0; }\n"
 	return shader
+
+# ---------- the full pit model (§12) ----------
+
+func _load_bake(path: String) -> bool:
+	var file := FileAccess.open("res://" + path.trim_prefix("res://"), FileAccess.READ)
+	if file == null: return false
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if not (data is Dictionary) or not ResourceLoader.exists(str((data as Dictionary).get("model", ""))): return false
+	_bake = data
+	return true
+
+## Site metres (x, z) into model space (x, z), and back.
+func to_model(p: Vector2) -> Vector2:
+	var d := p - Vector2(_m_origin.x, _m_origin.z)
+	var c := cos(_m_yaw)
+	var s := sin(_m_yaw)
+	return Vector2(d.x * c - d.y * s, d.x * s + d.y * c)
+
+func to_site(m: Vector2) -> Vector2:
+	var c := cos(_m_yaw)
+	var s := sin(_m_yaw)
+	return Vector2(_m_origin.x + m.x * c + m.y * s, _m_origin.z - m.x * s + m.y * c)
+
+## The model's surface under a model-space point, from above (0 at the rim, -12
+## on the floor), or NAN off the model. Bilinear where all four samples exist.
+func model_h(m: Vector2) -> float:
+	if _bake.is_empty(): return NAN
+	var step := float(_bake.step)
+	var fx := (m.x - float(_bake.origin[0])) / step
+	var fz := (m.y - float(_bake.origin[1])) / step
+	var i := floori(fx)
+	var j := floori(fz)
+	var size: Array = _bake.size
+	if i < 0 or j < 0 or i >= int(size[0]) - 1 or j >= int(size[1]) - 1: return NAN
+	var seen: Array = _bake.seen
+	var a: Variant = seen[j][i]; var b: Variant = seen[j][i + 1]; var c: Variant = seen[j + 1][i]; var d: Variant = seen[j + 1][i + 1]
+	if a == null or b == null or c == null or d == null:
+		var near: Variant = seen[roundi(fz)][roundi(fx)]
+		return NAN if near == null else float(near)
+	var tx := fx - i
+	var tz := fz - j
+	return lerpf(lerpf(float(a), float(b), tx), lerpf(float(c), float(d), tx), tz)
+
+## What a point is on the full pit: "overhang" / "east_lip" (the crust over the
+## scarp's east end), "west_lip" (the scarp's bare top: a rope's place),
+## "rim", "ramp" (gentle enough for wheels), "slope" (the steep banks), "floor".
+func _model_zone(p: Vector2, y: float) -> String:
+	var m := to_model(p)
+	var h := model_h(m)
+	var high := is_nan(y) or y > rim_y - 1.5
+	if _slab != null and m.x > M_SLAB_X.x and m.x < M_SLAB_X.y and high:
+		var out := m.y - _edge_z(m.x)
+		if out > -.5 and out < 1.6: return "overhang"
+		if out > -2.5 and out <= -.5: return "east_lip"
+	# Behind the scarp's top over the buttress: solid rock, a rope's place (the
+	# ground right at the edge is pressed under the model, too steep to rig on).
+	if (is_nan(h) or h > -1.0) and m.x > M_ANCHOR_X.x and m.x < M_ANCHOR_X.y and m.y < -16.0 and m.y > -24.0: return "west_lip"
+	if is_nan(h): return "rim" if e_at(p) < 1.6 else ""
+	if h < -10.8: return "floor"
+	if h > -1.0:
+		if m.x > M_ANCHOR_X.x and m.x < M_ANCHOR_X.y and m.y < -16.0: return "west_lip"
+		return "rim"
+	var gx := model_h(m + Vector2(.6, 0)) - model_h(m - Vector2(.6, 0))
+	var gz := model_h(m + Vector2(0, .6)) - model_h(m - Vector2(0, .6))
+	if is_nan(gx) or is_nan(gz): return "slope"
+	return "ramp" if Vector2(gx, gz).length() / 1.2 < .5 else "slope"
+
+## Where the scarp's top edge is at model x: the first point, coming from
+## behind the rim, where the surface drops a metre and a half below it.
+var _edges := {}
+func _edge_z(x: float) -> float:
+	var key := roundi(x * 2.0)
+	if _edges.has(key): return float(_edges[key])
+	var z := -23.0
+	while z < -12.0:
+		var h := model_h(Vector2(key * .5, z))
+		if not is_nan(h) and h < -1.5: break
+		z += .1
+	_edges[key] = z
+	return z
+
+## How far past the scarp's edge a point is over the crust (model metres; + over the drop).
+func _slab_out(p: Vector2) -> float:
+	if _slab == null: return -INF
+	var m := to_model(p)
+	if m.x < M_SLAB_X.x or m.x > M_SLAB_X.y: return -INF
+	return m.y - _edge_z(m.x)
+
+func _build_model() -> void:
+	var model := (load(str(_bake.model)) as PackedScene).instantiate() as Node3D
+	model.name = "PitModel"
+	model.position = _m_origin
+	model.rotation.y = _m_yaw
+	add_child(model)
+	_cut_mouth(model)
+	for body in model.find_children("*", "CollisionObject3D", true, false):
+		(body as CollisionObject3D).collision_layer = 1
+		(body as CollisionObject3D).collision_mask = 0
+		for holder in body.find_children("*", "CollisionShape3D", true, false):
+			var shape := (holder as CollisionShape3D).shape
+			if shape is ConcavePolygonShape3D: (shape as ConcavePolygonShape3D).backface_collision = true
+
+## GAR-Y's tube leaves the scarp: the scarp's faces in front of its mouth come
+## out (meshes and collision), so the tube's portal and lining show through.
+func _cut_mouth(model: Node3D) -> void:
+	var box := AABB(M_MOUTH + Vector3(-1.5, .12, -3.5), Vector3(3.0, 1.6, 4.0))
+	for m in model.find_children("*", "MeshInstance3D", true, false):
+		var instance := m as MeshInstance3D
+		if instance.mesh == null: continue
+		var xform := _model_space(instance, model)
+		var cut := ArrayMesh.new()
+		var changed := false
+		for s in instance.mesh.get_surface_count():
+			var arrays := instance.mesh.surface_get_arrays(s)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vertices.size()))
+			var kept := PackedInt32Array()
+			for t in range(0, index.size(), 3):
+				var centre := xform * ((vertices[index[t]] + vertices[index[t + 1]] + vertices[index[t + 2]]) / 3.0)
+				if box.has_point(centre):
+					changed = true
+					continue
+				kept.append(index[t]); kept.append(index[t + 1]); kept.append(index[t + 2])
+			arrays[Mesh.ARRAY_INDEX] = kept
+			cut.add_surface_from_arrays(instance.mesh.surface_get_primitive_type(s), arrays)
+			cut.surface_set_material(s, instance.mesh.surface_get_material(s))
+		if changed: instance.mesh = cut
+	for h in model.find_children("*", "CollisionShape3D", true, false):
+		var holder := h as CollisionShape3D
+		if not (holder.shape is ConcavePolygonShape3D): continue
+		var xform := _model_space(holder, model)
+		var faces := (holder.shape as ConcavePolygonShape3D).get_faces()
+		var kept := PackedVector3Array()
+		for t in range(0, faces.size(), 3):
+			if box.has_point(xform * ((faces[t] + faces[t + 1] + faces[t + 2]) / 3.0)): continue
+			kept.append(faces[t]); kept.append(faces[t + 1]); kept.append(faces[t + 2])
+		(holder.shape as ConcavePolygonShape3D).set_faces(kept)
+
+static func _model_space(node: Node, model: Node3D) -> Transform3D:
+	var xform := Transform3D.IDENTITY
+	while node != null and node != model:
+		if node is Node3D: xform = (node as Node3D).transform * xform
+		node = node.get_parent()
+	return xform
+
+## The crust over the scarp's east end: from a metre behind the edge out 1.4 m
+## over the drop, at the rim's height.
+func _build_model_slab() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var thick := .6
+	var top: Array = []
+	var steps := 12
+	for i in steps + 1:
+		var x := lerpf(M_SLAB_X.x, M_SLAB_X.y, float(i) / steps)
+		var edge := _edge_z(x)
+		var back := model_h(Vector2(x, edge - 1.0))
+		var y := rim_y + maxf(0.0 if is_nan(back) else back, 0.0) + .06
+		var row: Array = []
+		for out: float in [-1.2, -.4, .6, 1.4]:
+			var ragged := .25 * sin(x * 2.3) if out > 1.0 else 0.0
+			var q := to_site(Vector2(x, edge + out + ragged))
+			row.append(Vector3(q.x, y, q.y))
+		top.append(row)
+	for i in steps:
+		for k in 3:
+			var a: Vector3 = top[i][k]; var b: Vector3 = top[i + 1][k]; var c: Vector3 = top[i + 1][k + 1]; var d: Vector3 = top[i][k + 1]
+			var dn := Vector3.DOWN * thick
+			for tri in [[a, c, b], [a, d, c], [a + dn, b + dn, c + dn], [a + dn, c + dn, d + dn]]:
+				for v in tri: st.add_vertex(v)
+		# The broken front edge, facing into the pit.
+		var e0: Vector3 = top[i][3]; var e1: Vector3 = top[i + 1][3]
+		for tri in [[e0, e1 + Vector3.DOWN * thick, e0 + Vector3.DOWN * thick], [e0, e1, e1 + Vector3.DOWN * thick]]:
+			for v in tri: st.add_vertex(v)
+	st.generate_normals()
+	var mesh := st.commit()
+	var body := StaticBody3D.new()
+	body.name = "Overhang"
+	var view := MeshInstance3D.new()
+	view.mesh = mesh
+	view.material_override = PIT_WALLS._material(PIT_WALLS.LIP_ALBEDO, PIT_WALLS.LIP_NORMAL)
+	body.add_child(view)
+	var shape := CollisionShape3D.new()
+	var tri := mesh.create_trimesh_shape()
+	tri.backface_collision = true
+	shape.shape = tri
+	body.add_child(shape)
+	add_child(body)
+	_slab = body
+
+## The pale ice-cemented band low in the scarp, east of the tube's mouth.
+func _build_model_band() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 24
+	var rows := 4
+	var grid: Array = []
+	for i in steps + 1:
+		var x := lerpf(M_BAND_X.x, M_BAND_X.y, float(i) / steps)
+		var column: Array = []
+		for j in rows + 1:
+			var y := floor_y + lerpf(BAND.x, BAND.y, float(j) / rows) + .12 * sin(i * 1.3 + j)
+			column.append(_scarp_at(x, y))
+		grid.append(column)
+	for i in steps:
+		for j in rows:
+			var a: Vector3 = grid[i][j]; var b: Vector3 = grid[i + 1][j]; var c: Vector3 = grid[i + 1][j + 1]; var d: Vector3 = grid[i][j + 1]
+			if a == Vector3.INF or b == Vector3.INF or c == Vector3.INF or d == Vector3.INF: continue
+			for tri in [[a, c, b], [a, d, c]]:
+				for v in tri: st.add_vertex(v)
+	st.generate_normals()
+	var view := MeshInstance3D.new()
+	view.name = "IceBand"
+	view.mesh = st.commit()
+	var material := StandardMaterial3D.new()
+	material.resource_name = "ice_band"
+	material.albedo_color = Color("#E4DCCD")
+	material.roughness = .7
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	view.material_override = material
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
+
+## The point on the scarp at model x where its face reaches height y (site
+## metres), a few centimetres proud of it towards the floor; INF if it doesn't.
+func _scarp_at(x: float, y: float) -> Vector3:
+	var z := -12.5
+	while z > -20.0:
+		var h := model_h(Vector2(x, z))
+		if not is_nan(h) and rim_y + h >= y:
+			var q := to_site(Vector2(x, z + .08))
+			return Vector3(q.x, y, q.y)
+		z -= .04
+	return Vector3.INF
+
+## A spot in the band (for tests and GAR-Y's lamp): the middle of it.
+func band_spot() -> Vector3:
+	if model_mode: return _scarp_at((M_BAND_X.x + M_BAND_X.y) * .5, floor_y + (BAND.x + BAND.y) * .5)
+	return _wall_at(-3.0, floor_y + 1.3)

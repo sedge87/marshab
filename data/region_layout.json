@@ -701,14 +701,12 @@
    "id": "collapse_pit",
    "kind": "pit",
    "label": "Collapse pit",
-   "centre": [-1050.0, 1340.0],
-   "radius": 13.0,
-   "radius_z": 10.0,
+   "centre": [-1057.71, 1339.54],
+   "radius": 23.0,
+   "radius_z": 17.0,
    "depth": 12.0,
-   "sag": 1.2,
-   "ledge": {"depth": 6.0, "from_z": 4.5, "x": [-11.5, 5.0]},
-   "ramp": {"from_z": 3.0, "half_width": 4.0, "angle": 35.0},
-   "notes": "Pit prototype (docs/pit-prototype.md §5): a 26 x 20 m skylight, 12 m deep; the ledge 6 m down under the south wall; the rubble slope out to the north at 35 degrees; west lip solid, east lip overhangs (scripts/pit_site.gd); the tube is caves.natural pit_tube."
+   "model": {"bake": "data/collapse_pit_model.json", "origin": [-1067.605, 1363.578], "yaw": 45.0, "margin": 0.2, "under": 1.5, "middle": [22.0, -3.0]},
+   "notes": "Pit prototype, the full pit (docs/pit-prototype.md section 12, 29 Nov): the art handoff's collapse pit model, 46 x 34 m and 12 m deep, with a switchback ramp down from its west rim (the rope is optional) and a stepped scarp over its floor. Placed so the pit tube leaves the scarp just east of its column buttress (model space (27, -15)), turned 45 degrees; centre is the floor's middle. The ground is pressed under the model (generate_region.py cut_model_pit)."
   },
   {
    "id": "tube_skylight",
@@ -1222,6 +1220,7 @@
     "kind": "cave",
     "approach": [-1057.0, 1336.0],
     "heading": [-0.71, -0.71],
+    "mouth_at": 3.0, "floor_lift": 0.2,
     "length": 60.0,
     "half_width": 0.8,
     "height": 0.95,

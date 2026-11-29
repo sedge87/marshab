@@ -25,6 +25,11 @@ func _initialize() -> void:
 	var pit = world.pit_site
 	var c: Vector2 = pit.centre
 	print("pit centre %s rim %.1f floor %.1f radius %s" % [c, pit.rim_y, pit.floor_y, pit.radius])
+	if pit.model_mode:
+		await _walk_the_ramp(world, pit)
+		print("pit escape test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
+		quit(failures)
+		return
 	var best_a := 0.0
 	var best_s := INF
 	for deg in range(0, 360, 15):
@@ -65,3 +70,29 @@ func _initialize() -> void:
 	_check(top > float(pit.rim_y) - 1.0, "walked out of the pit (highest %.1f)" % top)
 	print("pit escape test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(failures)
+
+## The full pit (docs/pit-prototype.md §12): from the floor up its switchback
+## ramp to the rim, with the real controller, along the model's own markers.
+func _walk_the_ramp(world: Node, pit: Node) -> void:
+	var p: CharacterBody3D = world.player
+	var way := [Vector2(24.0, -10.3), Vector2(35.45, -8.8), Vector2(40.72, -2.65), Vector2(17.6, 6.45), Vector2(0.0, 0.0)]
+	var start: Vector2 = pit.to_site(way[0])
+	p.global_position = Vector3(start.x, pit.floor_y + 1.0, start.y)
+	for i in 30: await physics_frame
+	var top := -INF
+	var stuck := 0
+	for k in range(1, way.size()):
+		var goal: Vector2 = pit.to_site(way[k])
+		var end := Time.get_ticks_msec() + 20000
+		Input.action_press("move_forward")
+		while Time.get_ticks_msec() < end:
+			await physics_frame
+			top = maxf(top, p.global_position.y)
+			p.look_at(Vector3(goal.x, p.global_position.y, goal.y))
+			if Vector2(p.global_position.x, p.global_position.z).distance_to(goal) < 1.5: break
+		Input.action_release("move_forward")
+		var gap := Vector2(p.global_position.x, p.global_position.z).distance_to(goal)
+		print("waypoint %d: %.1f m off, y %.1f" % [k, gap, p.global_position.y])
+		if gap > 3.0: stuck += 1
+	_check(stuck == 0, "walked every leg of the ramp")
+	_check(top > float(pit.rim_y) - 1.0, "walked out of the pit up the ramp (highest %.1f, rim %.1f)" % [top, pit.rim_y])

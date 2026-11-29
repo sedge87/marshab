@@ -1548,6 +1548,9 @@ def add_home_ground(h, x, z, masks, medium):
     # And the small skylight further along the same tube (28 Nov playtest:
     # GAR-Y's tube profile points to it), cut the same way without the ledge or ramp.
     for shape in [c["pit_shape"], landform("tube_skylight")]:
+        if "model" in shape:
+            cut_model_pit(h, x, z, masks, medium, shape)
+            continue
         px, pz = shape["centre"]; prad = shape["radius"]; pdepth = shape["depth"]
         rz = shape.get("radius_z", prad)
         w = window(px, pz, prad * 3.0)
@@ -1587,6 +1590,69 @@ def add_home_ground(h, x, z, masks, medium):
     for qx, qz, qr in ((ox, oz, orad * 2.2), (px, pz, prad * 2.5)):
         w = window(qx, qz, qr)
         clear[w] = np.maximum(clear[w], (np.hypot(x[w] - qx, z[w] - qz) < qr).astype(np.float32))
+
+
+def cut_model_pit(h, x, z, masks, medium, shape):
+    """A pit that is a model in the game (29 Nov: the collapse pit from the art
+    handoff, docs/pit-prototype.md section 12). Its surface, read from above by
+    tools/pit_model_bake.gd, is pressed into the ground just under the model,
+    so the land follows the pit (the rope's drape, GAR-Y's routes and the hole
+    you see from afar) and never shows through it. The plain round it is
+    levelled to the model's rim. The placement (origin with the rim's height,
+    and turn) goes into region.json home_ground.pit_model for the game."""
+    m = shape["model"]
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", m["bake"]), encoding="utf-8") as f:
+        bake = json.load(f)
+    step = float(bake["step"]); bx0, bz0 = bake["origin"]
+    seen = np.array([[np.nan if v is None else v for v in row] for row in bake["seen"]], dtype=float)
+    solid = np.array([[np.nan if v is None else v for v in row] for row in bake["solid"]], dtype=float)
+    top = np.fmin(seen, solid)                       # under both what you see and what you stand on
+    # The lowest surface within `under` metres: a 2 m grid's triangles stay under the model.
+    r = int(round(float(m.get("under", 1.5)) / step))
+    pad = np.pad(top, r, constant_values=np.nan)
+    low = np.full_like(top, np.nan)
+    for dj in range(-r, r + 1):
+        for di in range(-r, r + 1):
+            if di * di + dj * dj > r * r:
+                continue
+            low = np.fmin(low, pad[r + dj:r + dj + top.shape[0], r + di:r + di + top.shape[1]])
+    ox, oz = m["origin"]; yaw = math.radians(m["yaw"])
+    cs, sn = math.cos(yaw), math.sin(yaw)
+    # The bowl's middle (model space) for the window and the level plain round it.
+    mid = np.array(m.get("middle", [22.0, -3.0]))
+    cx = ox + mid[0] * cs + mid[1] * sn; cz = oz - mid[0] * sn + mid[1] * cs
+    w = window(cx, cz, 70.0)
+    dx = x[w] - ox; dz = z[w] - oz
+    lx = dx * cs - dz * sn; lz = dx * sn + dz * cs     # into model space (its turn undone)
+    i = np.round((lx - bx0) / step).astype(int); j = np.round((lz - bz0) / step).astype(int)
+    inside = (i >= 0) & (i < top.shape[1]) & (j >= 0) & (j < top.shape[0])
+    hm = np.full(lx.shape, np.nan)
+    hm[inside] = low[j[inside], i[inside]]
+    dist = np.hypot(x[w] - cx, z[w] - cz)
+    ring = (dist > 34.0) & (dist < 40.0)
+    rim = float(np.percentile(h[w][ring], 60))
+    level = 1.0 - smoothstep(32.0, 48.0, dist)
+    ground = h[w] * (1.0 - level) + (rim + 0.25 * medium[w] * smoothstep(26.0, 40.0, dist)) * level
+    under = rim + hm - float(m.get("margin", 0.2))
+    # The model's flat skirt (the open rim contact, at the rim's height) stood
+    # proud of the plain as a pale apron: where all the model has within
+    # `under` metres is skirt, the ground runs just over it instead, up to the
+    # bowl's lip (29 Nov).
+    # (The outer bank's flat top, just under the rim, read as the same apron:
+    # anything within `skirt_depth` of the rim over half a metre is covered too.)
+    near = np.full_like(top, np.nan)
+    padn = np.pad(top, 1, constant_values=np.nan)
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1):
+            near = np.fmin(near, padn[1 + dj:1 + dj + top.shape[0], 1 + di:1 + di + top.shape[1]])
+    hn = np.full(lx.shape, np.nan)
+    hn[inside] = near[j[inside], i[inside]]
+    skirt = ~np.isnan(hn) & (hn > -float(m.get("skirt_depth", 0.3)))
+    under = np.where(skirt, np.nan, under)
+    h[w] = np.where(skirt, np.maximum(ground, rim + float(m.get("over_skirt", 0.08))), np.where(np.isnan(hm), ground, np.minimum(ground, under)))
+    masks["pit_model_under"] = (w, under)   # pressed down again at the end: later passes (routes, despiking) lift it
+    masks["pit_model"] = {"bake": m["bake"], "model": bake["model"], "origin": [round(ox, 3), round(rim, 3), round(oz, 3)], "yaw": m["yaw"]}
+    print(f"  {shape['id']}: model pit, rim {rim:.1f} m, floor {rim - 12.0:.1f} m")
 
 
 def maze_paths(hh, win, entry, exit_, region, cell):
@@ -2308,7 +2374,7 @@ def add_natural_cave(h, x, z, masks, c, index):
     side = np.array([-a[1], a[0]])
     hw, ht = c["half_width"], c["height"]
     start = np.array(c["approach"], dtype=float)
-    f0 = sample(h, *start)
+    f0 = sample(h, *start) + c.get("floor_lift", 0.0)   # a model's floor over the ground (the collapse pit's)
     reach = 0.0
     # A cave opening straight off a pit's wall (the skylight tube) gives its mouth's
     # distance: the search below would also count the hole beside it.
@@ -3760,6 +3826,11 @@ def main():
     # 21 Nov playtest: lone one-sample spikes stood on open ground as sharp pyramids (tools/despike_heights.py).
     import despike_heights
     print(f"  despiked {despike_heights.despike(h, [(m[0], m[1], m[2], HALF, SPACING) for m in despike_heights.monuments(ROOT)])} lone spikes")
+    if "pit_model_under" in masks:   # the model pit's ground stays under the model (cut_model_pit)
+        w, under = masks["pit_model_under"]
+        lifted = int(np.sum(~np.isnan(under) & (h[w] > under + 0.01)))
+        h[w] = np.where(np.isnan(under), h[w], np.minimum(h[w], under))
+        print(f"  model pit: {lifted} ground samples pressed back under it")
     lo, hi = save_heights(h); lap("save_heights")
     write_control(h, masks); lap("write_control")
     add_surface_marks(masks, h)
@@ -3818,7 +3889,7 @@ def main():
         "raised_riverbeds": masks["inverted_lines"],
         "glacier": {"from": list(GLACIER["from"]), "flow": list(GLACIER["flow"]), "length": GLACIER["length"], "pits": masks["glacier_pits"]},
         "home_ground": {"frost_hollow": list(HOME_GROUND["frost_hollow"]), "channel": masks["home_channel"], "crossings": masks["home_crossings"],
-                        "sand_sheet": list(HOME_GROUND["sand_sheet"])},
+                        "sand_sheet": list(HOME_GROUND["sand_sheet"]), "pit_model": masks.get("pit_model", {})},
         # Places the land locks until you have the kit (docs/terrain-design.md §6).
         # Places that an event opens or uncovers later in the game (the story decides when).
         "reveals": [

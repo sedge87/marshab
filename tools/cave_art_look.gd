@@ -44,6 +44,20 @@ func _initialize() -> void:
 	var pit = world.pit_site
 	var caves: Dictionary = {}
 	for cave in MHCaves.caves(): caves[str(cave.id)] = cave
+	if pit.model_mode:
+		var to = pit.to_site
+		var o: Vector2 = to.call(Vector2(-6.0, 4.0))
+		await _shot("pit_from_entry", Vector3(o.x, pit.rim_y + 1.8, o.y), Vector3(pit.centre.x, pit.floor_y + 2.0, pit.centre.y))
+		var q: Vector2 = to.call(Vector2(46.0, -2.0))
+		await _shot("pit_from_east", Vector3(q.x, pit.rim_y + 2.5, q.y), Vector3(pit.centre.x, pit.floor_y, pit.centre.y))
+		var f: Vector2 = to.call(Vector2(26.0, -6.0))
+		var m: Vector2 = to.call(Vector2(27.0, -15.5))
+		await _shot("pit_floor_to_scarp", Vector3(f.x, pit.floor_y + 1.7, f.y), Vector3(m.x, pit.floor_y + 2.5, m.y))
+		var r: Vector2 = to.call(Vector2(30.0, -4.0))
+		var e: Vector2 = to.call(Vector2(30.0, 8.0))
+		await _shot("pit_ramp_up", Vector3(r.x, pit.floor_y + 3.5, r.y), Vector3(e.x, pit.rim_y - 3.0, e.y))
+		var s1: Vector2 = to.call(Vector2(33.0, -24.0))
+		await _shot("pit_slab_from_rim", Vector3(s1.x, pit.rim_y + 1.7, s1.y), Vector3(pit.centre.x, pit.floor_y, pit.centre.y))
 	if caves.has("pit_tube"):
 		var t: PackedVector3Array = caves.pit_tube.points
 		var into := (t[3] - t[0]).normalized()

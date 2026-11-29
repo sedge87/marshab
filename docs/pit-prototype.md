@@ -340,11 +340,40 @@ The Pit prototype shows the loop as a checklist down the right of the screen (`s
 
 ## 11. Modelled tubes (29 Nov, from the ChatGPT art handoff; not hand-played)
 
-The handoff (docs/pit-art-handoff/, sources in source_blender/caves/) gave three models. Two are in; the full pit is parked.
+The handoff (docs/pit-art-handoff/, sources in source_blender/caves/) gave three models. Two are in here; the full pit followed the same day (§12).
 
 - **Skylight tube** (`assets/models/caves/skylight_lava_tube.glb`): replaces the generated tunnel's look *and* collision. It sits at the cave's first point with no rotation; its floor matches the generated route to the centimetre (tools/cave_art_fit.gd). It is wider and taller than the old tunnel in places (walls up to 5.6 m off the centreline, roof up to 6.1 m), so `MHCaves.cave_at` allows 2.6 m of slack and the choke's plug is lengthened to fill it. The landmark slabs got collision hulls. The open far end has a rough rock cap. The warm vein is laid onto the model's wall. Any part of a model that rose above the ground is pressed to 0.3 m under it.
 - **GAR-Y's scout reach** (`pit_tube_scout_reach.glb`): look only. The generated tunnel keeps the collision, and GAR-Y's profile drive is unchanged (60 m, the skylight found from his profile as before). The generated rocks are left out of it.
 - **Kept:** the generated portals, the ground laid over the caves, the gate and quake, the finds and the saves.
 - **Off switch:** `MH_CAVE_ART=0` builds the old tunnels. It applies to the Pit prototype only; the main game is untouched.
-- **Parked: the full collapse pit** (`volcanic_collapse_pit.glb`, 46 x 34 m against today's 26 x 20 m). Swapping it means moving the terrain hole, rope anchors, slab, ledge, ice band and escape slope together. The GAR-Y-to-skylight layout (237 m, a physical passage to the skylight) is not in the repo yet.
+- **The full collapse pit** went in later the same day (§12). The GAR-Y-to-skylight layout (237 m, a physical passage to the skylight) is not in the repo yet.
 - **Screenshots:** `godot --path . --script res://tools/cave_art_look.gd -- <dir>` (set `MH_CAVE_ART=0` to compare).
+
+## 12. The full collapse pit (29 Nov, built in; not hand-played)
+
+The user's call: the pit's switchback ramp stays open, so **the rope is optional at the pit**. Roping in becomes the skylight's job, and the checklist's "anchor" step moves there.
+
+**Placement**
+- The model (`assets/models/caves/volcanic_collapse_pit.glb`, 46 x 34 m, 12 m deep) is placed by `data/region_layout.json` collapse_pit `model`: origin, a 45° turn and its middle. GAR-Y's tube mouth stays where it was.
+- `tools/pit_model_bake.gd` reads the model's surface from above into `data/collapse_pit_model.json` (0.5 m grid, plus its markers). Rerun it if the model changes.
+- `tools/generate_region.py` `cut_model_pit` presses the ground 0.2 m under the model (lowest point within 1.5 m, so the 2 m grid stays under it). It levels the plain round it to the rim and writes the placement into region.json `home_ground.pit_model`.
+- Where the model is only its flat skirt, or its bank's top within 30 cm of the rim, the ground runs 8 cm over it. The skirt had stood proud of the plain with a shadow under its edge. It now lies flush, but its pale colour still shows as an apron round the pit. Hiding the skirt was tried and was worse: it bared the bank's edge over the ground.
+
+**In the game** (`scripts/pit_site.gd`, `model_mode`; Pit prototype only)
+- The model is the pit's look and collision.
+- The scarp's faces in front of GAR-Y's tube are cut out, so the tube's portal shows.
+- Zones come from the baked surface: floor, ramp (gentle enough for wheels), slope, rim, west_lip and overhang/east_lip.
+  - west_lip is behind the scarp's top over the basalt buttress: solid, where a rope goes. The ground right at the scarp's edge is pressed under the model and is too steep to rig on, so an anchor goes about 2 m back.
+  - overhang/east_lip is the crust over the scarp's east end. It still gives way and drops you to the floor by the ramp's foot.
+- The pale ice band is low in the scarp, east of the tube mouth.
+- GAR-Y drives the ramp to the tube (`has_ramp`); no rope is needed.
+
+**Tests**
+- `tests/pit_prototype_test.gd` passes in model mode.
+- `tests/pit_escape_test.gd` walks the ramp from the floor to the rim with the real controller.
+- `tools/pit_model_fit.gd` checks ground against the model. `tools/cave_art_look.gd` takes the pit shots.
+
+**Known**
+- A rope at the pit lies on the pressed ground, so it can sit inside the model near the scarp's edge. That's fine while the pit rope is optional.
+- The model's floor and ramp mix pale dust with cracked crust (as authored). Its pale dust, skirt and banks are lighter than the plain; the next art pass should tint them to the ground.
+- The old generated pit (ledge, rubble fan, RockWalls) is still the fallback when the bake or placement is missing.

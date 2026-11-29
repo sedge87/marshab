@@ -1382,7 +1382,8 @@ func order(kind: String, point := Vector3.INF, item := "") -> String:
 				# Up on the plain with no rope down: he looks from the rim instead
 				# (28 Nov playtest: he held at the edge and said nothing).
 				var ropes := get_tree().get_first_node_in_group("rope_routes")
-				no_way = absf(global_position.y - mouth.y) > 2.5 and (ropes == null or (ropes.route_between(global_position, mouth) as Dictionary).is_empty())
+				# The full pit's ramp (docs/pit-prototype.md §12) is his way down: no rope needed.
+				no_way = not bool(pit.get("has_ramp")) and absf(global_position.y - mouth.y) > 2.5 and (ropes == null or (ropes.route_between(global_position, mouth) as Dictionary).is_empty())
 			if no_way: pass
 			elif pit != null and str(pit.zone_at(Vector2(point.x, point.z), point.y)) == "tube":
 				var mouth: Vector3 = pit.tube_mouth()
