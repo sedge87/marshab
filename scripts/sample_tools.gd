@@ -417,5 +417,12 @@ func _stations_waiting() -> Array:
 	return MHSamples.hand_steps().filter(func(s): return placed.has(s) and not (MHSamples.hand.done as Array).has(s))
 
 func _finish_bench() -> void:
-	world.call("show_chapter_messages", MHSamples.finish_hand(_now()))
+	var record := MHSamples.hand_record()
+	var said: Array = MHSamples.finish_hand(_now())
+	# The lab report shows the reads and what they proved (29 Nov playtest);
+	# the messages still go to the Log, without popping up over it.
+	for m in said:
+		if str(m.get("id", "")).begins_with("read_") or (m as Dictionary).has("discovery"): m["in_report"] = true
+	world.call("show_chapter_messages", said)
+	if not record.is_empty(): world.call_deferred("_open_live_view", preload("res://scripts/lab_report.gd").new().setup(MHSamples.sample(int(record.id)), said))
 	_mark_reads()

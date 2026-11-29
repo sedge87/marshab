@@ -537,7 +537,7 @@ static func log_reading(id: String, daylight: bool, hours: float) -> Array:
 	if seen.size() >= int(entry.get("need", 2)): return discover(id, hours)
 	leads[id] = hours
 	var text := str(entry.get("reading_text", "The suit logged the temperature and radiation here. Come back at %s to compare."))
-	return [{"id": "lead", "title": "Lead: %s" % str(entry.get("lead", entry.label)), "text": text % ("night" if daylight else "midday"), "tone": "info"}]
+	return [{"discovery": id, "id": "lead", "title": "Lead: %s" % str(entry.get("lead", entry.label)), "text": text % ("night" if daylight else "midday"), "tone": "info"}]
 
 ## A finished analysis with the stations `have` (null: every station):
 ## findings onto the record, then evidence; a partial read names what it
@@ -575,15 +575,15 @@ static func _add_evidence(id: String, record: Dictionary, hours: float) -> Array
 	var here := Vector2(float(record.x), float(record.z))
 	for point in points:
 		if Vector2(float(point.x), float(point.z)).distance_to(here) < SPREAD_M:
-			return [{"id": "same_spot", "title": "%s: it agrees" % str(entry.get("lead", entry.label)), "text": "But it's from the same spot as before. A sample from somewhere else would confirm it.", "tone": "info"}]
+			return [{"discovery": id, "id": "same_spot", "title": "%s: it agrees" % str(entry.get("lead", entry.label)), "text": "But it's from the same spot as before. A sample from somewhere else would confirm it.", "tone": "info"}]
 	points.append({"x": here.x, "z": here.y, "sample": int(record.id)})
 	evidence[id] = points
 	var need := int(entry.get("need", 1))
 	if points.size() >= need: return discover(id, hours, int(record.id))
 	if points.size() == 1:
 		leads[id] = hours
-		return [{"id": "lead", "title": "Lead: %s" % str(entry.get("lead", entry.label)), "text": "%d more matching sample%s from other spots would confirm it." % [need - 1, "" if need - 1 == 1 else "s"], "tone": "info"}]
-	return [{"id": "evidence", "title": "More evidence: %s" % str(entry.get("lead", entry.label)), "text": "%d of %d samples agree. One more from another spot." % [points.size(), need], "tone": "info"}]
+		return [{"discovery": id, "id": "lead", "title": "Lead: %s" % str(entry.get("lead", entry.label)), "text": "%d more matching sample%s from other spots would confirm it." % [need - 1, "" if need - 1 == 1 else "s"], "tone": "info"}]
+	return [{"discovery": id, "id": "evidence", "title": "More evidence: %s" % str(entry.get("lead", entry.label)), "text": "%d of %d samples agree. One more from another spot." % [points.size(), need], "tone": "info"}]
 
 static func discover(id: String, hours: float, sample_id := -1) -> Array:
 	if found.has(id): return []

@@ -182,34 +182,54 @@ static func messages(record: Dictionary, changed: Array, hours: float) -> Array:
 		var sure := "" if q >= .55 else "Probably: "
 		var head := "%s · %s" % [{"core": "Core reader", "micro": "Microscope", "spectrum": "Spectrometer", "oven": "Oven"}[id], CORE.certainty(q).to_lower()]
 		var text := ""
+		var found := ""   # the lab report's short lines (29 Nov playtest: wordy)
+		var why := ""
 		match id:
 			"core":
 				var years := float(r.bands) * .5 * YEARS_PER_CYCLE
 				var age := ("%.1f million years" % (years / 1000000.0)) if years >= 1000000.0 else ("%d thousand years" % roundi(years / 1000.0))
 				text = "%s%d dust bands, give or take %d: about %s of climate, laid down layer on layer." % [sure, int(r.bands), int(r.spread), age]
+				found = "%s%d layers · about %s%s" % [sure, int(r.bands), age, " · tied to the pit wall" if bool(r.get("tied", false)) else ""]
+				why = "Dates the ice: how long it's lain here"
 				if int(r.storms) > 0:
 					text += " One band is thick: a dust storm bigger than any seen from orbit. The same storm should have left a layer in the canyon walls."
+					found += " · a storm layer"
+					why = "Dates the ice, and a storm this big should show in the canyon walls"
 					var lead_id := "layered_sediments"
 					if not MHSamples.found.has(lead_id) and not MHSamples.discovery(lead_id).is_empty(): MHSamples.leads[lead_id] = hours
 			"micro":
 				text = "%s%s." % [sure, str(r.origin).capitalize() if sure.is_empty() else str(r.origin)]
-				if str(r.origin).contains("water"): text += " Water was here once. Where it went is worth finding."
+				found = text.trim_suffix(".")
+				why = "How this rock formed"
+				if str(r.origin).contains("water"):
+					text += " Water was here once. Where it went is worth finding."
+					why = "Water was here once"
 			"spectrum":
 				if kind == "ice_core":
 					var purity := float(r.ice)
 					var litres := roundi(MHResources.setting("ice_drill_l", 120.0) * purity)
 					text = "%sice, %d%% pure (give or take %d)%s. An intake on this ice would give about %d L a sol." % [sure, roundi(purity * 100.0), roundi(float(r.spread) * 100.0), ", with salt in it" if bool(r.salty) else "", litres]
+					found = "%s%d%% ice%s" % [sure, roundi(purity * 100.0), ", salty" if bool(r.salty) else ""]
+					why = "An intake here: about %d L of water a sol" % litres
 					pending_marks.append({"id": "ice_read_%d" % int(record.id), "kind": "find", "at": Vector2(float(record.get("rx", 0.0)), float(record.get("rz", 0.0))), "name": "Ice, %d%% pure" % roundi(purity * 100.0)})
 				else:
 					text = "%s%s" % [sure, SPECTRUM.describe(r)]
+					found = text.trim_suffix(".")
+					why = "What the ground here is made of"
 			"oven":
 				var gases: Array = r.get("gases", [])
 				var bits: Array = gases.map(func(g): return str(OVEN.LABELS.get(str(g), g)).to_lower())
 				text = ("%sgas came off as %s." % [sure, ", then ".join(bits)]) if not bits.is_empty() else "Nothing clear came off."
+				found = (sure + ", ".join(bits)) if not bits.is_empty() else "Nothing clear"
+				why = "What's locked in it"
 				if gases.has("perchlorate"):
 					text += " Perchlorate: its meltwater needs filtering before anyone drinks it." if kind == "ice_core" else " Perchlorate: soil from here goes through the washer before it's planted."
+					why = "Perchlorate: filter it before drinking" if kind == "ice_core" else "Perchlorate: wash the soil before planting"
 				elif kind == "ice_core" and q >= .55:
 					text += " No perchlorate: melt it and it's fit to drink."
-				if gases.has("organic"): text += " And a faint organic trace. Not life, not on its own, but Earth will want to know."
-		out.append({"id": "read_" + str(id), "title": head, "text": text, "tone": "valid" if q >= .55 else "info"})
+					why = "No perchlorate: fit to drink"
+				if gases.has("organic"):
+					text += " And a faint organic trace. Not life, not on its own, but Earth will want to know."
+					why += " · an organic trace: Earth will want to know"
+		out.append({"id": "read_" + str(id), "title": head, "text": text, "tone": "valid" if q >= .55 else "info", "read": id, "q": q, "found": found, "why": why})
 	return out

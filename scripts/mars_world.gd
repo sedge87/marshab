@@ -1231,7 +1231,7 @@ func show_chapter_messages(messages: Array) -> void:
 		if message.has("mark") and known != null:
 			known.learn("mark_" + str(message.get("discovery", "")), "find", message.mark.at as Vector2, str(message.mark.name), "you", "lab")
 		var science := str(message.get("id", "")) in ["lead", "discovery", "reply", "plan"]
-		MHNotices.post(str(message.get("tone", "info")), str(message.title), str(message.text), app, -1, not (quiet and science))
+		MHNotices.post(str(message.get("tone", "info")), str(message.title), str(message.text), app, -1, not (quiet and science) and not bool(message.get("in_report", false)))   # a lab report shows its own
 	if not messages.is_empty(): MHAudio.sfx("undo")
 	if not messages.is_empty(): builder._update_budget()
 
