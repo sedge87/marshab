@@ -2518,11 +2518,11 @@ def save_heights(h):
 DUST, BEDROCK, SAND, FROST, CLAY, GRAVEL, STRATA, TALUS, ICE, LAVA, PALE_SAND = range(11)
 # Each area's own ground (docs/terrain/region-identity.md): the colour map can only tint the orange textures
 # above, so these five give the areas real colour. The control map swaps them in by area (write_control).
-BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST, SPHERULE_LAG, VEIN_ROCK, PALE_ROCK = range(11, 20)
-AREA_GROUND = {"basalt_sand": BASALT, "pale_layered": CREAM, "haematite": RED_SPHERULE, "sulfur": SULFUR_CRUST, "gypsum": GYPSUM_FLOOR}
+BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST, SPHERULE_LAG, VEIN_ROCK, PALE_ROCK, PIT_ICE, ICE_BANDS = range(11, 22)
+AREA_GROUND = {"basalt_sand": BASALT, "pale_layered": CREAM, "haematite": RED_SPHERULE, "sulfur": SULFUR_CRUST, "gypsum": GYPSUM_FLOOR, "ice_rubble": PIT_ICE}
 # Only these base grounds are replaced inside an area: cliffs, ice, frost, lava and rubble keep their own look.
 AREA_REPLACES = (DUST, SAND, PALE_SAND, CLAY, STRATA, GRAVEL)
-AREA_REPLACES_EXTRA = {"gypsum": (LAVA,)}   # the chaos blocks stand on young lava; the gypsum floor takes it too
+AREA_REPLACES_EXTRA = {"gypsum": (LAVA,), "ice_rubble": (ICE,)}   # the chaos blocks stand on young lava; the gypsum floor takes it too
 MATERIALS = [
     # name, base colour, dark colour, roughness, features, colour on the region map
     ("dust", (178, 126, 96), (150, 102, 78), 0.93, {"ripples": (7, 0.05), "pebbles": (500, 2, 5)}, (196, 140, 104)),
@@ -2560,6 +2560,10 @@ MATERIALS = [
     ("vein_rock", (206, 186, 160), (170, 150, 128), 0.82, {"cracks": (36, 0.02, 0.4), "crack_colour": (248, 246, 240), "strata": (9, 0.12)}, (206, 186, 160)),
     # The pale layers' ridge faces and cliffs: finely layered cream and tan rock, with thin bright gypsum veins.
     ("pale_rock", (226, 206, 176), (180, 158, 132), 0.84, {"strata": (22, 0.16), "cracks": (90, 0.007, 0.22), "crack_colour": (250, 248, 242)}, (226, 206, 176)),
+    # Ice country: pale grey-white ice under a thin dust skin, scooped by round sublimation pits and scallops, polygon-cracked.
+    ("pit_ice", (212, 206, 204), (170, 164, 166), 0.78, {"cracks": (48, 0.012, 0.3), "crack_colour": (120, 108, 104), "pits": (46, 9, 26)}, (212, 206, 204)),
+    # Banded ice: the pale layered ice of the scarp faces, bluish white, in thin horizontal bands.
+    ("ice_bands", (226, 232, 240), (166, 184, 206), 0.62, {"strata": (30, 0.1), "cracks": (24, 0.01, 0.2), "crack_colour": (120, 138, 160)}, (226, 232, 240)),
 ]
 
 
@@ -2621,6 +2625,21 @@ def material_texture(name, base, dark, rough, features, seed, n=1024):
             tint += shade_k[nearest]
         tint -= 0.25 * crack
     pebble_mask = np.zeros((n, n))
+    if "pits" in features:   # round scoops (sublimation pits): a dark floor and a raised, paler lip
+        count, rmin, rmax = features["pits"]
+        for _ in range(count):
+            r = rng.uniform(rmin, rmax)
+            cx, cy = rng.uniform(0, n, 2)
+            reach = int(r * 1.5) + 2
+            ys = np.arange(int(cy) - reach, int(cy) + reach + 1) % n
+            xs = np.arange(int(cx) - reach, int(cx) + reach + 1) % n
+            gy, gx = np.meshgrid(np.arange(-reach, reach + 1) + (int(cy) - cy), np.arange(-reach, reach + 1) + (int(cx) - cx), indexing="ij")
+            d = np.sqrt(gx * gx + gy * gy) / r
+            bowl = np.clip(1.0 - d * d, 0.0, 1.0)
+            lip = np.exp(-((d - 1.05) / 0.12) ** 2)
+            block = np.ix_(ys, xs)
+            height[block] += -0.28 * bowl + 0.1 * lip
+            tint[block] += -0.22 * bowl + 0.08 * lip
     if "pebbles" in features:
         count, rmin, rmax = features["pebbles"]
         for _ in range(count):
@@ -2790,6 +2809,7 @@ def write_control(h, masks):
         base[film] = BASALT_DUST
     layered = (masks["mound"] > 0.5) | (masks["mesa_body"] > 0.5) | ((masks["canyon_u"] > -110.0) & (masks["canyon_u"] < 5.0)) | (masks["yardangs"] > 0.5) | (masks["chaos"] > 0.3)
     overlay = np.where(layered, STRATA, BEDROCK).astype(np.uint32)
+    overlay[masks["ice_scarp"] > 0.2] = ICE_BANDS   # the scarp faces show banded ice
     overlay[pale_zone] = PALE_ROCK
     overlay[vein_zone] = VEIN_ROCK
     crest = smoothstep(0.004, 0.02, -curvature) * 0.45   # rock through the dust on crests and rims
@@ -3076,6 +3096,13 @@ def write_rocks(h, masks):
         flank = smoothstep(0.25, 0.6, slope) * (slope < 1.0)
         density = np.maximum(density, w * (0.15 + 0.6 * knots + 0.3 * flank))
         size = np.maximum(size, w * (0.35 + 0.4 * knots))
+    for area in AREAS:   # the ice country: grey fallen blocks and a light rubble over the pitted ice
+        if area.get("palette") != "ice_rubble":
+            continue
+        w = area_weight(area, x, z, masks["large"]) * area.get("strength", 1.0)
+        rubble = smoothstep(0.8, 1.4, spectral_noise(2.6, SEED + 295, k_low=0.02, k_high=0.07))
+        density = np.maximum(density, w * (0.1 + 0.4 * rubble) * (slope < 1.0))
+        size = np.maximum(size, w * (0.3 + 0.4 * rubble))
     for area in AREAS:   # the pale layers: a light rubble of fallen ridge blocks, where the yardang rule would leave none
         if area.get("palette") != "pale_layered":
             continue
