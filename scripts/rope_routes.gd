@@ -18,6 +18,7 @@ const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const PIT_WALLS := preload("res://scripts/pit_walls.gd")   # the ground with the pit's rock faces and lips in
 const MHPalette := preload("res://scripts/mh_palette.gd")
 const FIELD_KIT := preload("res://scripts/field_kit.gd")
+const ROPE_SIM := preload("res://scripts/rope_sim.gd")   # the rope as a real rope (§13)
 const ROPE_M := 40.0
 const EDGE_REACH := 1.5       # an anchor goes within this of the edge
 const REACH := 3.0            # how far you can strike with the hammer
@@ -30,6 +31,13 @@ const DRAPE_STEP := .5        # metres between ground samples under the rope
 const LIE := .08              # the rope sits this far proud of the ground
 const FACE := .5              # and this far off the ground on a wall: the rock face stands in front of it
 const PAIR_M := 2.5           # a second anchor this close to a route's joins it
+# Hanging on it (§13): guided along the rope, but a weight that swings.
+const GRAVITY := 3.71
+const HANG_STEEP := .82       # a stretch of rope steeper than about 55°: you hang from it
+const PUSH_OFF := 2.4         # m/s off the wall with Space
+const RUN_ACCEL := 2.8        # m/s² sideways across a wall with A/D
+const SWING_DAMP := .35       # per second
+const BODY_ABOVE := .95       # your middle above where you'd stand
 
 class RopeEnd extends StaticBody3D:
 	var routes: Node
@@ -58,6 +66,11 @@ var _busy := false
 var _ghost: Node3D
 var _views := {}              # id -> Node3D
 var _paths := {}              # id -> the rope as it lies (path_of)
+var _sims := {}               # id -> scripts/rope_sim.gd, the rope you see
+var _body := Vector3.ZERO     # you, hanging: where and how fast
+var _vel := Vector3.ZERO
+var _jump_was := false
+var hanging := false          # on a wall, swinging free of the guided line
 
 func setup(target_world: Node, saved: Dictionary) -> void:
 	world = target_world
@@ -224,6 +237,7 @@ func prompt_text() -> String:
 
 func _process(delta: float) -> void:
 	if world == null: return
+	_load_gary()
 	if not _on.is_empty():
 		_climb(delta)
 		return
@@ -457,16 +471,20 @@ func _show(r: Dictionary) -> void:
 		hanger.material_override = MHPalette.material(plate)
 		root.add_child(hanger)
 		hanger.global_position = (at as Vector3) + Vector3.UP * .01
-	var line := MeshInstance3D.new()
 	var points := path_of(r)
 	points[0] = r.top as Vector3 + Vector3.UP * .08
-	line.mesh = _rope_mesh(points, .011)
-	line.material_override = MHPalette.material(cord)
-	root.add_child(line)
+	var sim := ROPE_SIM.new()
+	sim.name = "Rope"
+	sim.world = world
+	sim.setup(points, points[0], _inward_of(r), ROPE_M, MHPalette.ROLES["orange"][0])
+	root.add_child(sim)
+	sim.top_level = true
+	sim.global_transform = Transform3D.IDENTITY
+	_sims[id] = sim
 	if r.has("second"):
 		var tie := MeshInstance3D.new()
-		tie.mesh = _rope_mesh(PackedVector3Array([(r.second as Vector3) + Vector3.UP * .08, points[1]]), .01)
-		tie.material_override = MHPalette.material(cord)
+		tie.mesh = _rope_mesh(PackedVector3Array([(r.second as Vector3) + Vector3.UP * .08, points[0] + Vector3.UP * .02]), .0055)
+		tie.material_override = sim.material_override
 		root.add_child(tie)
 	for top in [true, false]:
 		var end := RopeEnd.new()
@@ -542,6 +560,9 @@ func clip_on(id: String, top: bool) -> bool:
 	t.tween_property(player, "global_position", off_face(_at(_s), .6, .95), seconds).set_trans(Tween.TRANS_SINE)
 	await t.finished
 	_on = r
+	_body = player.global_position
+	_vel = Vector3.ZERO
+	_jump_was = MHInput.held("jump")
 	_busy = false
 	return true
 
@@ -557,21 +578,123 @@ func _climb(delta: float) -> void:
 	var player := _player()
 	# W goes the way you're looking along the rope, S the other way (28 Nov
 	# playtest: W went down whatever you looked at).
+	var paused := get_tree().paused
 	var go := (1.0 if MHInput.held("move_forward") else 0.0) - (1.0 if MHInput.held("move_back") else 0.0)
 	var head := player.get_node_or_null("Head") as Node3D
 	var looking_up := head != null and head.rotation.x > deg_to_rad(-10.0)
 	if looking_up: go = -go   # along the rope, _s grows downward
-	if get_tree().paused: go = 0.0
+	if paused: go = 0.0
 	_s = clampf(_s + go * CLIMB * delta, 0.0, _total)
-	player.global_position = off_face(_at(_s), .6, .95)
+	var guide := off_face(_at(_s), .6, BODY_ABOVE)
+	var i := _segment(_s)
+	var a := _path[i]
+	var b := _path[i + 1]
+	hanging = absf(b.y - a.y) / maxf(a.distance_to(b), .001) > HANG_STEEP
+	if paused:
+		pass
+	elif not hanging:
+		# On rock you can stand on: walking it, the rope in hand.
+		_body = _body.lerp(guide, 1.0 - exp(-12.0 * delta))
+		_vel = Vector3.ZERO
+	else:
+		_swing(delta, player, a, a.distance_to(guide))
+	player.global_position = _body
 	if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO
+	var sim = _sims.get(str(_on.get("id", "")))
+	if sim != null: sim.set_load(_s, _body + Vector3.DOWN * .3 - _inward_of(_on) * .25)
 	if go > 0.0 and _s >= _total: _step_off(false)
 	elif go < 0.0 and _s <= 0.0: _step_off(true)
+
+## Hanging under `pivot` (the last rock the rope touches above you) on `reach`
+## metres of it: a weight that swings, pushes off with Space and runs across
+## the wall with A/D, and comes to rest against the rock.
+func _swing(delta: float, player: Node3D, pivot: Vector3, reach: float) -> void:
+	var out := _inward_of(_on)   # away from the wall, into the pit
+	var touching := _clearance(_body - out * .2) > _body.y - .02
+	var jump := MHInput.held("jump")
+	if jump and not _jump_was and touching:
+		_vel += out * PUSH_OFF + Vector3.UP * .5
+		MHAudio.sfx_at("suit_clamp", player, -10.0, .8)
+	_jump_was = jump
+	var lateral := (1.0 if MHInput.held("move_right") else 0.0) - (1.0 if MHInput.held("move_left") else 0.0)
+	if touching and lateral != 0.0:
+		var across := player.global_transform.basis.x
+		across = across - out * across.dot(out)
+		across.y = 0.0
+		_vel += across.normalized() * lateral * RUN_ACCEL * delta
+	_vel += Vector3.DOWN * GRAVITY * delta
+	_vel *= exp(-SWING_DAMP * delta)
+	_body += _vel * delta
+	# The rope: never longer than it is.
+	var d := _body - pivot
+	var dl := d.length()
+	if dl > reach and dl > .001:
+		var n := d / dl
+		var excess := dl - reach
+		_body -= n * (excess if excess < .3 else excess * minf(1.0, 6.0 * delta))   # a new pivot: eased, not snapped
+		_vel -= n * maxf(0.0, _vel.dot(n))
+	# The rock: out from the wall, or up onto a ledge, whichever is less.
+	var need := _clearance(_body)
+	if _body.y < need:
+		var up := need - _body.y
+		var moved := false
+		var s := .05
+		while s < minf(up, 1.5):
+			var q := _body + out * s
+			if _clearance(q) <= q.y:
+				_body = q
+				moved = true
+				break
+			s += .05
+		if not moved: _body.y = need
+		# Slide along the rock, not into it: off its slope's normal.
+		var dx := _clearance(_body + Vector3(.3, 0, 0)) - _clearance(_body - Vector3(.3, 0, 0))
+		var dz := _clearance(_body + Vector3(0, 0, .3)) - _clearance(_body - Vector3(0, 0, .3))
+		var normal := Vector3(-dx / .6, 1.0, -dz / .6).normalized()
+		var into := _vel.dot(normal)
+		if into < 0.0: _vel -= normal * into
+		_vel *= exp(-2.5 * delta)   # your boots on the rock
+
+## Where your middle has to be above the ground here, your width taken in.
+func _clearance(p: Vector3) -> float:
+	var ground := PIT_WALLS.ground(p.x, p.z)
+	for side in [Vector2(.4, 0), Vector2(-.4, 0), Vector2(0, .4), Vector2(0, -.4)]:
+		ground = maxf(ground, PIT_WALLS.ground(p.x + side.x, p.z + side.y))
+	return ground + BODY_ABOVE
+
+## The stretch of the taut line `s` metres down is on: its first point's index.
+func _segment(s: float) -> int:
+	var left := s
+	for i in _path.size() - 1:
+		var piece := _path[i].distance_to(_path[i + 1])
+		if left < piece or i == _path.size() - 2: return i
+		left -= piece
+	return maxi(0, _path.size() - 2)
+
+static func _inward_of(r: Dictionary) -> Vector3:
+	return Vector3((r.bottom as Vector3).x - (r.top as Vector3).x, 0, (r.bottom as Vector3).z - (r.top as Vector3).z).normalized()
+
+## GAR-Y on a rope (companion_rover.gd _winch) loads it like you do.
+func _load_gary() -> void:
+	var g = world.get("scout_rover")
+	var winching: bool = g != null and bool(g.get("_winching"))
+	for id in _sims:
+		if str(_on.get("id", "")) == id: continue
+		var sim = _sims[id]
+		if winching:
+			var s: float = sim.nearest_s(g.global_position)
+			if sim.point(roundi(s / sim.LINK)).distance_to(g.global_position) < 2.5:
+				sim.set_load(s, g.global_position + Vector3.UP * .1)
+				continue
+		sim.clear_load()
 
 func _step_off(top: bool) -> void:
 	var player := _player()
 	var r := _on
 	_on = {}
+	hanging = false
+	var sim = _sims.get(str(r.get("id", "")))
+	if sim != null: sim.clear_load()
 	var inward := Vector3((r.bottom as Vector3).x - (r.top as Vector3).x, 0, (r.bottom as Vector3).z - (r.top as Vector3).z).normalized()
 	var spot: Vector3 = (r.top as Vector3) - inward * .9 if top else (r.bottom as Vector3) + inward * .9
 	spot.y = PIT_WALLS.ground(spot.x, spot.z)

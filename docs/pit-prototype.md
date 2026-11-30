@@ -379,3 +379,25 @@ The user's call: the pit's switchback ramp stays open, so **the rope is optional
 - The old generated pit (ledge, rubble fan, RockWalls) is still the fallback when the bake or placement is missing.
 
 **29 Nov playtest: the crumbling lip is out.** The user fell in when the lip gave way. `pit_site.CRUMBLING_LIP` is false, so the edge holds: there's no crust slab, no warning or give-way, and no "Cracked lip" or "Overhang" for GAR-Y. This applies to the full pit and the old one. Set it true to bring the lip back. Next: the gaps round the pit and matching it to the ground round it.
+
+## 13. Rope as a real rope (decided 30 Nov; built on Jolt)
+
+The old rope was a stiff orange tube drawn along the taut line, and you slid along that line with nothing hanging from anything. What we have now:
+
+- **What it is:** a 40 m rope of short links (about 0.25 m each) on Mars gravity. It hangs from the anchor, drapes over the lip, and lies on the rock and the pit's model, never through them. Whatever it doesn't need for the drop lies coiled in a heap at the foot.
+- **How it moves:** it sways a little in the wind and moves aside when you brush past it. When you load it, the rope above you goes taut over the lip and the rope below you hangs slack.
+- **Its look:** a round rope about 1 cm thick. Its sheath is woven orange with darker flecks in a twist, so it reads as a climbing rope, not a pipe.
+- **Climbing (guided, with real swing):**
+  - W/S still pay rope out and take it in at the same speed as before, so the route is exactly as safe as it was.
+  - On a wall steeper than about 55° you hang. Your body is a weight on the rope below the last rock it touches, so you swing like one. You come to rest against the wall where the old guided line put you.
+  - Space pushes off the wall: you swing out and back in.
+  - A/D run you sideways across a wall you're touching.
+  - On a slope gentler than that you walk up it holding the rope, as before.
+- **No hazards:** ropes and anchors never fail, fray or slip. A scripted event somewhere later may break that rule once, on purpose.
+- **Unchanged:** the anchor rules (§4), saved routes, rescue-rated pairs, the relay on each hanger, GAR-Y's winching (he still follows the taut line, `path_of`) and the map marks.
+- **Not done yet:** a route can't be rigged off the fall line, because `plan()` drops straight in from the anchor. Swinging back to the fall line therefore only happens after a push-off or a run across the wall.
+- **As built (30 Nov; not hand-played):**
+  - `scripts/rope_sim.gd`: 0.25 m links, 10 passes a step. It keeps a hand's width (0.3 m) off a wall because the modelled face stands in front of the ground samples, and caches the rock under each link. A step costs about 0.8 ms, and the rope sleeps when you're far and it's still.
+  - `shaders/rope_braid.gdshader`: the woven sheath.
+  - `rope_routes.gd`: `_climb`, and `_swing` for the hanging. GAR-Y loads the rope while he winches.
+  - Tests: `tests/rope_sim_test.gd`. Screenshots: `tools/rope_look.gd`.
