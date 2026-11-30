@@ -933,9 +933,10 @@ static func _mist(t: float) -> float:
 ## Out of oxygen: you black out and GAR-Y drags you home (or, with no GAR-Y,
 ## you come round inside).
 func pass_out() -> void:
-	# The pit prototype: GAR-Y comes only if he can reach you; if not, the
-	# latest save loads (scripts/rescue_reach.gd).
-	var reach: Node = world.get("rescue_reach") if MHGame.pit_prototype else null
+	# GAR-Y comes only if he can reach you; if not, the latest save loads
+	# (scripts/rescue_reach.gd). Before you've met him, the opening's own
+	# story finds you (below).
+	var reach: Node = world.get("rescue_reach") if bool(world.get("gary_met")) else null
 	if reach != null and not reach.on_down():
 		passed_out = true
 		return
@@ -969,9 +970,9 @@ func _come_round(summary: Dictionary) -> void:
 	if not bool(summary.rescued):
 		get_tree().call_group("explore_hud", "show_equipment_note", "You blacked out", "Your suit ran out of oxygen and you came round in %s, groggy. Watch the turn-back time on your wrist (hold T)." % place)
 		return
-	leak = not _guided() and not MHGame.pit_prototype   # the guided days and the pit prototype: no leak, the hours are the cost
+	leak = false   # no leak (pit-prototype §6): the hours are the cost
 	var left_line := ""
-	var reach: Node = world.get("rescue_reach") if MHGame.pit_prototype else null
+	var reach: Node = world.get("rescue_reach")
 	if reach != null: left_line = reach.leave_finds(summary.get("fell", world.player.global_position) as Vector3)
 	_patching = 0.0
 	var item: Dictionary = summary.dropped

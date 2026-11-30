@@ -369,9 +369,9 @@ static func benches(builder: Object) -> Array:
 			var id := str(other.get("id", ""))
 			if id in CHAIN and _same_room(builder, room, Vector2i(other.get("zone_cell", Vector2i.ZERO))): here[id] = true
 		var placed_here: Array = CHAIN.filter(func(s): return here.has(s))
-		# A Pit prototype Lab with no stations standing yet falls back to the
-		# instruments built into the bench (docs/lab-minigames.md).
-		var stations: Array = CHAIN.duplicate() if MHGame.pit_prototype and placed_here.is_empty() else placed_here
+		# A Lab with no stations standing yet falls back to the instruments
+		# built into the bench (docs/lab-minigames.md).
+		var stations: Array = CHAIN.duplicate() if placed_here.is_empty() else placed_here
 		out.append({"key": str(item.placement_id), "microscope": stations.has("microscope_station"), "stations": stations, "placed": placed_here})
 	return out
 
@@ -613,7 +613,7 @@ static func tick(hours: float, builder: Object) -> Array:
 	# The lab's jobs run on power.
 	var last: Dictionary = sim.get("last")
 	var powered := MHGame.debug_free_power or float(last.get("generation_kw", 0.0)) > 0.0 or float(sim.get("battery_kwh")) > .5
-	if MHGame.pit_prototype: powered = true   # its base runs on the core's power module, which the old sim doesn't see (as chapter_one.gd's printers)
+	powered = powered or MHChapterOne.cores_powered(builder)   # or its core's power module, which the old sim doesn't see (as chapter_one.gd's printers)
 	if powered and hours > 0.0:
 		var live := {}
 		for bench in benches(builder): live[str(bench.key)] = true

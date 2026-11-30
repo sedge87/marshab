@@ -456,10 +456,24 @@ static func plan_cost(id: String) -> Dictionary:
 		"metal_kg": float(p.get("metal_kg", small)), "salvage_kg": float(p.get("salvage_kg", 0.0)),
 		"hours": maxf(MIN_PRINT_HOURS, PRINT_PACE * float(p.get("hours", clampf(roundf(mass / float(d.get("kg_per_hour", 25))), float(d.get("min_hours", 1)), float(d.get("max_hours", 20))))))}
 
+## Whether any base's core (survival_core.gd) has charge in its battery.
+static func cores_powered(builder: Object) -> bool:
+	var world: Variant = builder.get("world") if builder != null else null
+	if not (world is Node): return false
+	var lives: Array = []
+	var cores: Variant = (world as Node).get("cores")
+	if cores is Dictionary: lives.append_array((cores as Dictionary).values())
+	lives.append((world as Node).get("module_life"))
+	for life in lives:
+		if life == null or not is_instance_valid(life): continue
+		var core: Variant = life.get("core")
+		if core != null and bool(core.powered()): return true
+	return false
+
 ## Everything the fabricator could make now (known plans), in catalogue order.
 static func fabricable() -> Array:
 	var out: Array = [SPARES_KIT]
-	if MHGame.pit_prototype or known.has(LINE_KIT): out.append(LINE_KIT)
+	out.append(LINE_KIT)   # rope and anchors: known from the start (docs/pit-prototype.md §4)
 	for id in HAND:
 		if plan_known(str(id)) and not parts.has(id) and not made.has(id): out.append(str(id))
 	for id in ZONE_STOCK_LABELS:
@@ -706,10 +720,9 @@ static func tick(hours: float, builder: Object) -> Array:
 	var crew := int(last.get("crew", 0))
 	var now := float(sim.get("hours_run"))
 	var powered := float(last.get("generation_kw", 0.0)) > 0.0 or float(sim.get("battery_kwh")) > .5
-	# The Pit prototype's base runs on the core's power module (the new
-	# survival core), which the old habitat sim doesn't see: its printer is
-	# always powered.
-	if MHGame.pit_prototype: powered = true
+	# A base runs on its core's power module (the new survival core), which
+	# the old habitat sim doesn't see: either has power, the printer runs.
+	powered = powered or cores_powered(builder)
 	# The Print Shops' jobs.
 	if powered: out.append_array(_run_printers(hours, builder, sim))
 	# A5: the Workshop's smelters turn stored rock (or spare regolith) into metal.

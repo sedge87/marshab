@@ -401,7 +401,7 @@ func _footsteps(speed: float, delta: float) -> void:
 		_land_quiet = .8
 		_stride = 0.0
 		if _fall_speed > HARD_LANDING: stumble()   # slow falls on Mars: it trips you, no more
-		if MHGame.pit_prototype and _fall_speed > HURT_LANDING: _hard_fall(_fall_speed)
+		if _fall_speed > HURT_LANDING: _hard_fall(_fall_speed)
 	_fall_speed = maxf(0.0, -velocity.y) if not grounded else 0.0
 	_was_grounded = grounded
 	if not grounded or bool(get_meta("build_mode_active", false)): return

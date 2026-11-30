@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	_check -= delta
 	if _check > 0.0 or world == null: return
 	_check = .5
-	if MHGame.pit_prototype and world.get("player") != null: reachable = check()
+	if world.get("player") != null: reachable = check()
 	var suit: Node = world.get("suit")
 	var sleep: Node = world.get("sleep")
 	var where := str(suit.get("where")) if suit != null else ""

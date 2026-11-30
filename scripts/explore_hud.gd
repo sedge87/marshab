@@ -745,8 +745,8 @@ func _update_prompt() -> void:
 			_prompt_keys.text = "" if text == "Already sampled" else MHInput.glyph("use")
 			_prompt_verb.text = text
 			_prompt_state.text = ""
-	# The pit prototype: looking at the pit or a cave mouth, GAR-Y can go and look.
-	if not show and MHGame.pit_prototype:
+	# Looking at the pit or a cave mouth, GAR-Y can go and look.
+	if not show:
 		var orders := get_tree().get_first_node_in_group("gar_y_orders")
 		var look: String = orders.call("look_prompt") if orders != null else ""
 		if not look.is_empty():

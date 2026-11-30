@@ -44,7 +44,7 @@ const ART := {
 }
 
 static func art_for(cave: Dictionary) -> Dictionary:
-	if not MHGame.pit_prototype or OS.get_environment("MH_CAVE_ART") == "0": return {}
+	if OS.get_environment("MH_CAVE_ART") == "0": return {}
 	var art: Dictionary = ART.get(str(cave.get("id", "")), {})
 	return art if not art.is_empty() and ResourceLoader.exists(str(art.scene)) else {}
 ## Gates that have opened (ids from region.json's caves[].gates): a rockfall

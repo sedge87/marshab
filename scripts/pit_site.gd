@@ -85,7 +85,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	_read_layout()
 	centre = REGION_CENTRE - Vector2(float(zone.centre[0]), float(zone.centre[1]))
 	var placed: Dictionary = (MHSiteTerrain.RegionTerrain.meta().get("home_ground", {}) as Dictionary).get("pit_model", {})
-	if MHGame.pit_prototype and not placed.is_empty() and _load_bake(str(placed.get("bake", ""))):
+	if not placed.is_empty() and _load_bake(str(placed.get("bake", ""))):
 		model_mode = true
 		has_ramp = true
 		var o: Array = placed.origin
@@ -140,28 +140,21 @@ func _ready() -> void:
 			sky_walls.name = "SkylightWalls"
 			add_child(sky_walls)
 		return
-	# The overhang is the prototype's; the old opening keeps chunk 2's own
-	# pit-edge fall (scripts/pad_site.gd).
-	if not broken and MHGame.pit_prototype and CRUMBLING_LIP: _build_slab()
-	# Rock faces over the heightmap's slopes (scripts/pit_walls.gd), the pit
-	# prototype's only (the old opening keeps its own look).
+	if not broken and CRUMBLING_LIP: _build_slab()
+	# Rock faces over the heightmap's slopes (scripts/pit_walls.gd).
 	# The ice band and the clean ice are painted into those faces.
-	if MHGame.pit_prototype:
-		PIT_WALLS.clear()
-		var lx := ledge_x
-		var band := {"y": Vector2(floor_y + BAND.x, floor_y + BAND.y), "test": func(o: Vector2) -> bool: return o.y > 2.0 and o.x > lx.x and o.x < lx.y, "colour": Color("#e4dccd")}
-		add_child(PIT_WALLS.build(centre, radius, rim_y, floor_y, 7, 96, [band], _tube_gaps("pit_tube", centre)))
-		if not is_inf(sky_centre.x):
-			var ry := sky_radius.y
-			var clean := {"y": Vector2(sky_floor_y + .2, sky_floor_y + 1.7), "test": func(o: Vector2) -> bool: return o.y < -ry * .2, "colour": Color("#dce8ec")}
-			var sky_walls := PIT_WALLS.build(sky_centre, sky_radius, sky_rim_y, sky_floor_y, 11, 56, [clean], _tube_gaps())
-			sky_walls.name = "SkylightWalls"
-			add_child(sky_walls)
-	else:
-		_build_band()
-	# The pale dust skirt floated as see-through shards on the sloped rim
-	# (28 Nov playtest); the rock faces mark the holes now.
-	if not MHGame.pit_prototype: _build_skirt()
+	PIT_WALLS.clear()
+	var lx := ledge_x
+	var band := {"y": Vector2(floor_y + BAND.x, floor_y + BAND.y), "test": func(o: Vector2) -> bool: return o.y > 2.0 and o.x > lx.x and o.x < lx.y, "colour": Color("#e4dccd")}
+	add_child(PIT_WALLS.build(centre, radius, rim_y, floor_y, 7, 96, [band], _tube_gaps("pit_tube", centre)))
+	if not is_inf(sky_centre.x):
+		var ry := sky_radius.y
+		var clean := {"y": Vector2(sky_floor_y + .2, sky_floor_y + 1.7), "test": func(o: Vector2) -> bool: return o.y < -ry * .2, "colour": Color("#dce8ec")}
+		var sky_walls := PIT_WALLS.build(sky_centre, sky_radius, sky_rim_y, sky_floor_y, 11, 56, [clean], _tube_gaps())
+		sky_walls.name = "SkylightWalls"
+		add_child(sky_walls)
+	# (The pale dust skirt floated as see-through shards on the sloped rim,
+	# 28 Nov playtest: the rock faces mark the holes now.)
 
 func _read_layout() -> void:
 	var file := FileAccess.open("res://data/region_layout.json", FileAccess.READ)
@@ -522,7 +515,7 @@ func _build_slab() -> void:
 	var view := MeshInstance3D.new()
 	view.mesh = mesh
 	# The same rock as the pit's faces (scripts/pit_walls.gd) when they're built.
-	view.material_override = PIT_WALLS._material(PIT_WALLS.LIP_ALBEDO, PIT_WALLS.LIP_NORMAL) if MHGame.pit_prototype else MHPalette.ground_rock_material()
+	view.material_override = PIT_WALLS._material(PIT_WALLS.LIP_ALBEDO, PIT_WALLS.LIP_NORMAL)
 	body.add_child(view)
 	var shape := CollisionShape3D.new()
 	shape.shape = mesh.create_trimesh_shape()

@@ -199,7 +199,10 @@ func _initialize() -> void:
 	_check(gary.rescues == 1 and not gary.rescuing and gary.global_position.distance_to(world.player.global_position) < 3.0, "GAR-Y is beside you and remembers it (%d)" % gary.rescues)
 	_check(suit.dropped.size() == 1 and Vector2(suit.dropped[0].position.x + 30.0, suit.dropped[0].position.z + 30.0).length() < 2.0, "the jar lies where you fell (%s)" % str(suit.dropped))
 	_check(b.placed_interior.any(func(item): return str(item.id) == "sample_jars" and (item.position as Vector3).distance_to(Vector3(-30, item.position.y, -30)) < 2.0), "it's really there on the ground")
-	_check(suit.leak, "the suit's seals leak")
+	# No leak after a rescue (docs/pit-prototype.md §6: the hours are the cost).
+	# A leak from an older save still runs faster and is still repaired.
+	_check(not suit.leak, "no leak after the rescue: the hours were the cost")
+	suit.leak = true
 	suit.o2 = 1.0
 	suit.step(.5)
 	_check(absf(suit.o2 - (1.0 - .5 * suit.pace() * 1.5 / suit.O2_HOURS)) < .01, "so oxygen goes faster (%.3f)" % suit.o2)
@@ -253,7 +256,7 @@ func _initialize() -> void:
 	world.queue_free()
 	await process_frame
 	if failures == 0:
-		print("Suit test passed: drain outside, sprinting and night, airlock and panel refills from the habitat, rover top-up and bay refill, the sealed cab, blacking out and GAR-Y dragging you home (hours, the dropped jar, the leak and its repair), Freedom and Creative, saving.")
+		print("Suit test passed: drain outside, sprinting and night, airlock and panel refills from the habitat, rover top-up and bay refill, the sealed cab, blacking out and GAR-Y dragging you home (hours, the dropped jar, no leak; an old leak's repair), Freedom and Creative, saving.")
 	quit(1 if failures > 0 else 0)
 
 func MHSiteTerrain_height(x: float, z: float) -> float:

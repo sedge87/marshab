@@ -22,7 +22,7 @@ func _initialize() -> void:
 			assert(not is_nan(floor_y) and absf(floor_y - points[k].y) < float(cave.height[k]), "%s: a floor inside at point %d (%.1f)." % [cave.id, k, floor_y])
 			# Over the cave, on the ground: not inside it.
 			var over := Vector3(points[k].x, MHSiteTerrain.height(points[k].x, points[k].z) + 1.0, points[k].z)
-			if over.y > points[k].y + float(cave.height[k]) + 2.0:
+			if over.y > points[k].y + float(cave.height[k]) + 2.0 + float(MHCaves.art_for(cave).get("slack", 0.0)):   # a modelled cave reaches a little past its roof
 				assert(is_nan(MHCaves.floor_at(over)), "%s: the ground over point %d isn't in the cave." % [cave.id, k])
 		# The mouth: the ground just outside is level with the floor (you can walk in).
 		var out := points[0] + Vector3(points[0].x - points[2].x, 0, points[0].z - points[2].z).normalized() * 3.0

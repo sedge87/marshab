@@ -63,3 +63,20 @@ The pit failures most likely date from the 29 Nov full pit model swap (§12: new
 - Region identity's next phases.
 - More minerals and finds (its own design session, 30 Nov).
 - The landmark and cave kits.
+
+## Done since
+
+- **1 (30 Nov):** the pit tests pass again. The cause was physics, not the pit: on Godot's default engine the floor over Terrain3D's holes ran at about 1 fps, so Jolt is on now. The ropes were rebuilt as real ropes (pit-prototype §13).
+- **2 (1 Dec):** the pit rules run in the real game. `MHGame.pit_prototype` now only marks the menu's Pit prototype start (its save flag and the playtest checklist). For everyone:
+  - the full pit model, its rock faces and the overhang;
+  - the cave art;
+  - the line kit in the Print Shop from the start;
+  - GAR-Y's Look there prompt;
+  - rescue by reach, once you've met GAR-Y;
+  - hard falls;
+  - no suit leak after a rescue;
+  - the Lab bench's built-in instruments.
+
+  The Lab and the Print Shop now run on real power: the old habitat sim, or any base core's battery (`MHChapterOne.cores_powered`), instead of "always powered".
+- **Knowingly broken:** `opening_slice_test`'s chunk-2 pit fall (the pad_site lip fall is retired), the next thing to go with the old opening. `_build_skirt` in pit_site.gd is now unused; it goes in the same clean-up.
+

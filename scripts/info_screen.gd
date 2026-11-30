@@ -337,7 +337,7 @@ func _wrist_icons(r: Dictionary, u: float, flash: bool) -> void:
 	# The pit prototype (§6): GAR-Y's mark, lit when he could reach you now,
 	# dim when he couldn't (out of link, on a job, past a rope that isn't
 	# rescue-rated).
-	var reach := get_tree().get_first_node_in_group("rescue_reach") if MHGame.pit_prototype else null
+	var reach := get_tree().get_first_node_in_group("rescue_reach")
 	if reach != null:
 		var gc := Color("#8CC3CB") if bool(reach.reachable.get("ok", false)) else WRIST_DIM
 		var g := Vector2(382 * u, y2)

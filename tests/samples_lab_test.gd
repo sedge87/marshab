@@ -87,9 +87,10 @@ func _initialize() -> void:
 	b.zones.append({"kind": "science", "cells": _block(0, 0, 3, 3), "door_direction": Vector2i(0, -1), "cost": 0})
 	_check(MHSamples.benches(b).is_empty(), "no lab without a Science Workbench")
 	var bench := _add(b, "science_workbench")
-	_check(MHSamples.benches(b).size() == 1 and not bool(MHSamples.benches(b)[0].microscope), "a workbench is a bench")
+	# A bare workbench has its instruments built in (docs/lab-minigames.md; the pit rules, 1 Dec).
+	_check(MHSamples.benches(b).size() == 1 and bool(MHSamples.benches(b)[0].microscope) and (MHSamples.benches(b)[0].placed as Array).is_empty(), "a workbench is a bench, its instruments built in")
 	_add(b, "microscope_station", Vector2i(1, 1))
-	_check(bool(MHSamples.benches(b)[0].microscope), "a microscope in the same room helps")
+	_check((MHSamples.benches(b)[0].placed as Array).has("microscope_station"), "a microscope station in the same room stands with it")
 	_check(MHSamples.analysis_hours("regolith", true) < MHSamples.analysis_hours("regolith", false), "the microscope speeds up soil")
 	# A5: soil needs the spectrometer for perchlorate, and the bench runs a kind
 	# by itself once it's been done by hand (tests/room_workflows_test.gd).
