@@ -1,6 +1,6 @@
 # Minerals and finds (agreed 30 Nov 2026)
 
-**Status: agreed 30 Nov; not built.** §6 has the user's choices, which win where §3–5 disagree. §7 is how the player learns enough to feel the late finds; §8 the four plausible-but-unproven finds; §9 the build order.
+**Status: PARKED 30 Nov, not built. Revisit once the game-loop work is done:** first the player has to want to, and be able to, go out and explore; only then settle what they can sample and why. The choices below were made on 30 Nov and are a starting point, not a commitment. §6 has the user's choices, which win where §3–5 disagree. §7 is how the player learns enough to feel the late finds; §8 the four plausible-but-unproven finds; §9 the build order.
 
 **Why.** The user enjoyed collecting samples and wants a much wider range of minerals and interesting finds. Today the Reach gives dust, ice, basalt, iron (haematite, meteorites) and a few one-word rocks (gypsum, sulfur, clay…) that the Lab names but that do nothing. This doc widens the palette with things rovers and orbiters have really found, says where each sits in the Reach, how the existing Lab games tell it apart, and what it is for.
 
