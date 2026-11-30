@@ -73,7 +73,18 @@ func _initialize() -> void:
 			var d := q - pit
 			return absf(d.x) < 4.8 and d.y < -3.0 and d.y > -24.0
 		var into := ROUTE.plan(pit + Vector2(-20, 0), pit + Vector2(2, 0), no_slope)
-		_check(into.is_empty() or MHSiteTerrain.height(into[into.size() - 1].x, into[into.size() - 1].y) > floor_y + 5.0, "sent to the pit floor, he stops at the edge or says no")
+		# The full pit (docs/pit-prototype.md §12) keeps its switchback ramp open
+		# and he drives it to the tube: he may reach the floor, but only on
+		# ground his wheels can take, never down a wall.
+		var steepest := 0.0
+		var from := pit + Vector2(-20, 0)
+		for point in into:
+			for k in range(1, 21):
+				var a: Vector2 = from.lerp(point, (k - 1) / 20.0)
+				var b: Vector2 = from.lerp(point, k / 20.0)
+				steepest = maxf(steepest, absf(MHSiteTerrain.height(b.x, b.y) - MHSiteTerrain.height(a.x, a.y)) / maxf(a.distance_to(b), .01))
+			from = point
+		_check(into.is_empty() or steepest < tan(deg_to_rad(40.0)), "sent to the pit floor, he goes by the ramp or says no (steepest %.0f°)" % rad_to_deg(atan(steepest)))
 	MHGame.site_id = "plains"
 
 	# ---------- in the world ----------
