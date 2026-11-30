@@ -26,6 +26,45 @@ const MIDDLE_STEP := 6.0
 const PAD_MARGIN := 2.5
 const ROCK_MODELS := ["decor_rock_00", "decor_rock_01", "decor_rock_02", "decor_rock_03", "decor_rock_04", "decor_rock_05", "decor_rock_06", "decor_rock_07"]
 
+# ---------- Outpost One geology library (assets/terrain_library) ----------
+# 16 scatter rocks registered after ROCK_MODELS in the region's Terrain3D
+# mesh bank, laid by geology unit, and 5 calmer ground materials re-dressing
+# existing texture slots (same slot, same meaning: the control map is as was).
+
+const GEOLOGY_LIBRARY := "res://assets/terrain_library/"
+
+## On unless a site's terrain says "geology_library": false, or the game is
+## run with `-- --no-geology-library` (for before/after comparisons).
+static func geology_library() -> bool:
+	if "--no-geology-library" in OS.get_cmdline_user_args(): return false
+	return bool(settings().get("geology_library", true))
+
+## Region ground slot -> library material (ground/<name>_albedo_height.png ...).
+const LIBRARY_GROUND := {"dust": "quiet_regolith", "strata": "layered_scarp", "cream": "pale_sediment"}
+
+## Library rocks for each geology unit (region.json "geology"). Units not
+## listed keep the old decor rocks only; listed ones still mix some in.
+const ROCK_FAMILIES := {
+	"plains_basalt": ["basalt_cobble", "split_cobble", "platy_lava_chip", "vesicular_block", "angular_basalt_boulder", "oxide_crust_block"],
+	"young_lava": ["basalt_cobble", "split_cobble", "platy_lava_chip", "vesicular_block", "angular_basalt_boulder", "oxide_crust_block"],
+	"talus_debris": ["fresh_spall", "fallen_keel", "split_roof_slab", "talus_pocket", "talus_fan", "angular_basalt_boulder"],
+	"canyon_layers": ["fresh_spall", "fallen_keel", "split_roof_slab", "talus_pocket", "talus_fan"],
+	"mesa_caprock": ["fresh_spall", "fallen_keel", "split_roof_slab", "talus_pocket", "talus_fan"],
+	"river_gravel_ridge": ["channel_lag", "cemented_gravel_block", "basalt_cobble", "pale_vein_boulder"],
+	"valley_conglomerate": ["channel_lag", "cemented_gravel_block", "basalt_cobble", "pale_vein_boulder"],
+	"delta_clays": ["channel_lag", "cemented_gravel_block", "pale_vein_boulder"],
+	"crater_lakebed": ["channel_lag", "cemented_gravel_block", "pale_vein_boulder"],
+	"ejecta_breccia": ["impact_breccia_block", "ejecta_shard", "angular_basalt_boulder"],
+}
+## Share of rocks on a listed unit that stay old decor rocks, so the new
+## ones blend with what's already there.
+const OLD_ROCK_SHARE := .3
+## Freshly broken rock (cliff-foot rockfall, impact ejecta): less dust on it,
+## so more of the grey basalt shows.
+const FRESH_ROCKS := ["fresh_spall", "fallen_keel", "split_roof_slab", "talus_pocket", "talus_fan", "impact_breccia_block", "ejecta_shard"]
+## Clusters of small stones: drawn, never solid.
+const DECORATIVE_ROCKS := ["talus_pocket", "talus_fan"]
+
 static func settings() -> Dictionary:
 	var terrain: Dictionary = MHGame.site().get("terrain", {})
 	return terrain if not terrain.is_empty() else {"shape": "plains", "pad_half": 60.0}

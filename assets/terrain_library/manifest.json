@@ -1,0 +1,470 @@
+[
+  {
+    "id": "basalt_cobble",
+    "family": "Basalt",
+    "usage": "scatter",
+    "visibility_m": 95,
+    "dimensions_blender_m": [
+      0.5,
+      0.37,
+      0.26
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      0.0,
+      0,
+      -0.0
+    ],
+    "catalog_yaw": 0.0
+  },
+  {
+    "id": "split_cobble",
+    "family": "Basalt",
+    "usage": "scatter",
+    "visibility_m": 110,
+    "dimensions_blender_m": [
+      0.74,
+      0.54,
+      0.35
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      9.100000381469727,
+      0,
+      -0.0
+    ],
+    "catalog_yaw": 0.13314101099967957
+  },
+  {
+    "id": "vesicular_block",
+    "family": "Basalt",
+    "usage": "scatter",
+    "visibility_m": 145,
+    "dimensions_blender_m": [
+      1.26,
+      0.88,
+      0.81
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      18.200000762939453,
+      0,
+      -0.0
+    ],
+    "catalog_yaw": 0.21198280155658722
+  },
+  {
+    "id": "angular_basalt_boulder",
+    "family": "Basalt",
+    "usage": "scatter",
+    "visibility_m": 200,
+    "dimensions_blender_m": [
+      2.63,
+      1.7,
+      1.43
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      27.299999237060547,
+      0,
+      -0.0
+    ],
+    "catalog_yaw": 0.2043711394071579
+  },
+  {
+    "id": "platy_lava_chip",
+    "family": "Basalt",
+    "usage": "scatter",
+    "visibility_m": 125,
+    "dimensions_blender_m": [
+      1.7,
+      1.0,
+      0.38
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      36.400001525878906,
+      0,
+      -0.0
+    ],
+    "catalog_yaw": 0.11341030150651932
+  },
+  {
+    "id": "oxide_crust_block",
+    "family": "Basalt",
+    "usage": "scatter",
+    "visibility_m": 145,
+    "dimensions_blender_m": [
+      1.26,
+      1.15,
+      0.55
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      45.5,
+      0,
+      -0.0
+    ],
+    "catalog_yaw": -0.023802930489182472
+  },
+  {
+    "id": "fresh_spall",
+    "family": "Rockfall",
+    "usage": "scatter",
+    "visibility_m": 95,
+    "dimensions_blender_m": [
+      0.65,
+      0.54,
+      0.29
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      0.0,
+      0,
+      -11.399999618530273
+    ],
+    "catalog_yaw": -0.1513085514307022
+  },
+  {
+    "id": "fallen_keel",
+    "family": "Rockfall",
+    "usage": "scatter",
+    "visibility_m": 190,
+    "dimensions_blender_m": [
+      3.46,
+      1.38,
+      1.37
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      9.100000381469727,
+      0,
+      -11.399999618530273
+    ],
+    "catalog_yaw": -0.21710564196109772
+  },
+  {
+    "id": "split_roof_slab",
+    "family": "Rockfall",
+    "usage": "scatter",
+    "visibility_m": 185,
+    "dimensions_blender_m": [
+      4.0,
+      2.19,
+      0.88
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      18.200000762939453,
+      0,
+      -11.399999618530273
+    ],
+    "catalog_yaw": -0.19436001777648926
+  },
+  {
+    "id": "talus_pocket",
+    "family": "Rockfall",
+    "usage": "scatter",
+    "visibility_m": 135,
+    "dimensions_blender_m": [
+      2.78,
+      2.53,
+      0.69
+    ],
+    "triangles": 744,
+    "catalog_origin_godot": [
+      27.299999237060547,
+      0,
+      -11.399999618530273
+    ],
+    "catalog_yaw": -0.09234808385372162
+  },
+  {
+    "id": "talus_fan",
+    "family": "Rockfall",
+    "usage": "scatter",
+    "visibility_m": 175,
+    "dimensions_blender_m": [
+      4.56,
+      3.51,
+      1.16
+    ],
+    "triangles": 1116,
+    "catalog_origin_godot": [
+      36.400001525878906,
+      0,
+      -11.399999618530273
+    ],
+    "catalog_yaw": 0.04732639715075493
+  },
+  {
+    "id": "tilted_raft",
+    "family": "Rockfall",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      4.81,
+      2.31,
+      1.53
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      45.5,
+      0,
+      -11.399999618530273
+    ],
+    "catalog_yaw": 0.1676996350288391
+  },
+  {
+    "id": "channel_lag",
+    "family": "Sedimentary",
+    "usage": "scatter",
+    "visibility_m": 120,
+    "dimensions_blender_m": [
+      2.49,
+      1.84,
+      0.35
+    ],
+    "triangles": 744,
+    "catalog_origin_godot": [
+      0.0,
+      0,
+      -22.799999237060547
+    ],
+    "catalog_yaw": 0.21967953443527222
+  },
+  {
+    "id": "cemented_gravel_block",
+    "family": "Sedimentary",
+    "usage": "scatter",
+    "visibility_m": 125,
+    "dimensions_blender_m": [
+      1.31,
+      0.88,
+      0.51
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      9.100000381469727,
+      0,
+      -22.799999237060547
+    ],
+    "catalog_yaw": 0.18206699192523956
+  },
+  {
+    "id": "pale_vein_boulder",
+    "family": "Sedimentary",
+    "usage": "scatter",
+    "visibility_m": 150,
+    "dimensions_blender_m": [
+      1.63,
+      0.96,
+      0.93
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      18.200000762939453,
+      0,
+      -22.799999237060547
+    ],
+    "catalog_yaw": 0.07020164281129837
+  },
+  {
+    "id": "eroded_channel_bank",
+    "family": "Sedimentary",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      6.03,
+      3.52,
+      2.25
+    ],
+    "triangles": 332,
+    "catalog_origin_godot": [
+      27.299999237060547,
+      0,
+      -22.799999237060547
+    ],
+    "catalog_yaw": -0.07029422372579575
+  },
+  {
+    "id": "layered_delta_ledge",
+    "family": "Sedimentary",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      6.75,
+      4.98,
+      3.22
+    ],
+    "triangles": 388,
+    "catalog_origin_godot": [
+      36.400001525878906,
+      0,
+      -22.799999237060547
+    ],
+    "catalog_yaw": -0.18212182819843292
+  },
+  {
+    "id": "vein_outcrop",
+    "family": "Sedimentary",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      4.4,
+      3.25,
+      1.83
+    ],
+    "triangles": 248,
+    "catalog_origin_godot": [
+      45.5,
+      0,
+      -22.799999237060547
+    ],
+    "catalog_yaw": -0.2196742445230484
+  },
+  {
+    "id": "impact_breccia_block",
+    "family": "Impact",
+    "usage": "scatter",
+    "visibility_m": 155,
+    "dimensions_blender_m": [
+      1.56,
+      1.15,
+      0.97
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      0.0,
+      0,
+      -34.20000076293945
+    ],
+    "catalog_yaw": -0.16763639450073242
+  },
+  {
+    "id": "ejecta_shard",
+    "family": "Impact",
+    "usage": "scatter",
+    "visibility_m": 165,
+    "dimensions_blender_m": [
+      2.32,
+      1.08,
+      0.72
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      9.100000381469727,
+      0,
+      -34.20000076293945
+    ],
+    "catalog_yaw": -0.047230981290340424
+  },
+  {
+    "id": "brecciated_rim_block",
+    "family": "Impact",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      4.82,
+      2.92,
+      2.57
+    ],
+    "triangles": 62,
+    "catalog_origin_godot": [
+      18.200000762939453,
+      0,
+      -34.20000076293945
+    ],
+    "catalog_yaw": 0.09243674576282501
+  },
+  {
+    "id": "fluted_yardang",
+    "family": "Landmarks",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      9.52,
+      3.09,
+      4.83
+    ],
+    "triangles": 124,
+    "catalog_origin_godot": [
+      0.0,
+      0,
+      -45.599998474121094
+    ],
+    "catalog_yaw": 0.19440577924251556
+  },
+  {
+    "id": "basalt_scarp_face",
+    "family": "Landmarks",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      8.5,
+      5.92,
+      6.03
+    ],
+    "triangles": 500,
+    "catalog_origin_godot": [
+      9.100000381469727,
+      0,
+      -45.599998474121094
+    ],
+    "catalog_yaw": 0.21708983182907104
+  },
+  {
+    "id": "basalt_scarp_return",
+    "family": "Landmarks",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      5.22,
+      4.79,
+      4.2
+    ],
+    "triangles": 304,
+    "catalog_origin_godot": [
+      18.200000762939453,
+      0,
+      -45.599998474121094
+    ],
+    "catalog_yaw": 0.1512376219034195
+  },
+  {
+    "id": "jointed_basalt_ribs",
+    "family": "Landmarks",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      6.37,
+      2.52,
+      4.83
+    ],
+    "triangles": 372,
+    "catalog_origin_godot": [
+      27.299999237060547,
+      0,
+      -45.599998474121094
+    ],
+    "catalog_yaw": 0.023705802857875824
+  },
+  {
+    "id": "frost_scarp",
+    "family": "Landmarks",
+    "usage": "placed",
+    "visibility_m": 0,
+    "dimensions_blender_m": [
+      6.97,
+      5.38,
+      4.44
+    ],
+    "triangles": 388,
+    "catalog_origin_godot": [
+      36.400001525878906,
+      0,
+      -45.599998474121094
+    ],
+    "catalog_yaw": -0.11349400877952576
+  }
+]

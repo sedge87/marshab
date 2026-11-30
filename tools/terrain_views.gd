@@ -112,7 +112,7 @@ func _initialize() -> void:
 	for arg in args.slice(1):
 		if str(arg).begins_with("site="): site = str(arg).trim_prefix("site=")
 		elif str(arg).begins_with("base="): base = str(arg).trim_prefix("base=").split(",")
-		elif str(arg) == "hud=off": pass
+		elif str(arg) == "hud=off" or str(arg).begins_with("--"): pass   # flags for the game (e.g. --no-geology-library)
 		else: wanted.append(str(arg))
 	var views := VIEWS.duplicate()
 	MHGame.site_id = site

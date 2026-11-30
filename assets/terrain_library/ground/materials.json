@@ -1,0 +1,32 @@
+[
+  {
+    "id": "quiet_regolith",
+    "uv_scale": 0.22,
+    "detiling_rotation": 0.2,
+    "detiling_shift": 0.26
+  },
+  {
+    "id": "channel_gravel",
+    "uv_scale": 0.24,
+    "detiling_rotation": 0.2,
+    "detiling_shift": 0.26
+  },
+  {
+    "id": "weathered_bedrock",
+    "uv_scale": 0.15,
+    "detiling_rotation": 0,
+    "detiling_shift": 0.26
+  },
+  {
+    "id": "layered_scarp",
+    "uv_scale": 0.13,
+    "detiling_rotation": 0,
+    "detiling_shift": 0.26
+  },
+  {
+    "id": "pale_sediment",
+    "uv_scale": 0.19,
+    "detiling_rotation": 0,
+    "detiling_shift": 0.26
+  }
+]

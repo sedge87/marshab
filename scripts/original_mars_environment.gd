@@ -496,8 +496,16 @@ func _build_region_terrain() -> void:
 	var assets := Terrain3DAssets.new()
 	var folder := MHSiteTerrain.RegionTerrain.DIRECTORY + region_id + "/"
 	var names: Array = MHSiteTerrain.RegionTerrain.texture_names()
+	var library := MHSiteTerrain.geology_library()
+	# The geology library's calmer ground re-dresses some slots (same slot,
+	# same meaning, so the control map paints it where it painted the old).
+	var library_ground := _library_ground() if library else {}
 	for index in names.size():
 		var texture_name := str(names[index])
+		if library_ground.has(texture_name):
+			var swap: Dictionary = library_ground[texture_name]
+			assets.set_texture_asset(index, _region_texture(texture_name.capitalize(), MHSiteTerrain.GEOLOGY_LIBRARY + "ground/" + str(swap.id), float(swap.uv_scale), float(swap.detiling_rotation), float(swap.detiling_shift), folder + "ground_" + texture_name))
+			continue
 		assets.set_texture_asset(index, _region_texture(texture_name.capitalize(), folder + "ground_" + texture_name, {"bedrock": .14, "strata": .11, "talus": .18}.get(texture_name, .22)))
 	for index in MHSiteTerrain.ROCK_MODELS.size():
 		var rock := Terrain3DMeshAsset.new()
@@ -507,6 +515,14 @@ func _build_region_terrain() -> void:
 		rock.lod0_range = 260.0
 		rock.fade_margin = 30.0
 		assets.set_mesh_asset(index, rock)
+	# The geology library's scatter rocks, in the slots after the old ones
+	# (their own materials; draw ranges from its manifest).
+	_library_slots = GEOLOGY_BANK.append_scatter(assets, MHSiteTerrain.ROCK_MODELS.size(), MHSiteTerrain.GEOLOGY_LIBRARY.trim_suffix("/")) if library else {}
+	# Their grey basalt under a coat of the region's dust.
+	var coat := _dust_coat(false)
+	var fresh_coat := _dust_coat(true)
+	for model_name in _library_slots:
+		(assets.get_mesh_asset(int(_library_slots[model_name])) as Terrain3DMeshAsset).material_overlay = fresh_coat if model_name in MHSiteTerrain.FRESH_ROCKS else coat
 	terrain.assets = assets
 	var origin := Vector2(float(zone.centre[0]), float(zone.centre[1]))
 	var place: Dictionary = MHSiteTerrain.RegionTerrain.import_placement(origin, float(zone.height))
@@ -576,12 +592,22 @@ func _region_images(region_id: String) -> Array:
 func _scatter_region_rocks(terrain: Terrain3D, area: Rect2) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
+	# Every registered rock by Terrain3D slot: the old decor rocks, then the
+	# geology library's (when it's on).
+	var models: Array = MHSiteTerrain.ROCK_MODELS.duplicate()
+	for model_name in _library_slots: models.resize(maxi(models.size(), int(_library_slots[model_name]) + 1))
+	for model_name in _library_slots: models[int(_library_slots[model_name])] = model_name
+	# The library rocks for each geology unit, as slots.
+	var families := {}
+	for unit in MHSiteTerrain.ROCK_FAMILIES:
+		var slots: Array = (MHSiteTerrain.ROCK_FAMILIES[unit] as Array).filter(func(n): return _library_slots.has(n)).map(func(n): return int(_library_slots[n]))
+		if not slots.is_empty(): families[unit] = slots
 	var by_mesh: Array = []
-	for index in MHSiteTerrain.ROCK_MODELS.size(): by_mesh.append([] as Array[Transform3D])
+	for index in models.size(): by_mesh.append([] as Array[Transform3D])
 	var pad := maxf(float(MHSiteTerrain.settings().get("pad_half", 60.0)) + 40.0, MHBaseSite.pad_reach(MHSiteTerrain.region_zone()))
 	# Each model's footprint, for the rocks' collision (bigger rocks only).
 	var reach: Array = []
-	for model_name in MHSiteTerrain.ROCK_MODELS:
+	for model_name in models:
 		var mesh := _load_model_mesh(str(model_name))
 		var bounds := mesh.get_aabb() if mesh != null else AABB(Vector3.ZERO, Vector3.ONE)
 		reach.append(Vector2(maxf(bounds.size.x, bounds.size.z) * .42, bounds.size.y * .45))
@@ -599,7 +625,19 @@ func _scatter_region_rocks(terrain: Terrain3D, area: Rect2) -> void:
 		# Many small rocks, few big ones; bigger where they've fallen from cliffs or been thrown out by impacts.
 		var size := rng.randf_range(.35, 1.1) * (1.0 + 1.2 * here.y * rng.randf()) * (2.2 if rng.randf() < .03 + .08 * here.y else 1.0)
 		var basis := Basis.from_euler(Vector3(rng.randf_range(-.25, .25), rng.randf() * TAU, rng.randf_range(-.25, .25))).scaled(Vector3.ONE * size)
-		var mesh_index := rng.randi() % by_mesh.size()
+		var mesh_index := rng.randi() % MHSiteTerrain.ROCK_MODELS.size()
+		# With the geology library on: rocks that belong to the ground here
+		# (basalt on lava plains, slabs and talus under cliffs, gravel in
+		# channels, breccia on ejecta), with some of the old ones mixed in.
+		if not families.is_empty():
+			var family: Array = families.get(MHSiteTerrain.RegionTerrain.geology(x + origin.x, z + origin.y), [])
+			if not family.is_empty() and rng.randf() >= MHSiteTerrain.OLD_ROCK_SHARE:
+				mesh_index = int(family[rng.randi() % family.size()])
+		# A cluster of small stones is already metres across: grown like a
+		# boulder its stones turn into blurred slabs.
+		if size > CLUSTER_MAX_SCALE and str(models[mesh_index]) in MHSiteTerrain.DECORATIVE_ROCKS:
+			basis = basis.scaled(Vector3.ONE * (CLUSTER_MAX_SCALE / size))
+			size = CLUSTER_MAX_SCALE
 		var radius: float = (reach[mesh_index] as Vector2).x * size
 		# Seated on the lowest ground under it, so none hangs off a slope;
 		# and none on a cliff face, where a rock couldn't rest (B-fix).
@@ -614,7 +652,7 @@ func _scatter_region_rocks(terrain: Terrain3D, area: Rect2) -> void:
 		if _rock_cleared(x, z, radius): continue   # built over already
 		y = low
 		(by_mesh[mesh_index] as Array[Transform3D]).append(Transform3D(basis, Vector3(x, y - .15 * size, z)))
-		if radius > .3: solid.append(Vector4(x, y - .15 * size + (reach[mesh_index] as Vector2).y * size, z, radius))
+		if radius > .3 and not str(models[mesh_index]) in MHSiteTerrain.DECORATIVE_ROCKS: solid.append(Vector4(x, y - .15 * size + (reach[mesh_index] as Vector2).y * size, z, radius))
 	for index in by_mesh.size():
 		terrain.instancer.add_transforms(index, by_mesh[index])
 	if preview: return
@@ -711,30 +749,119 @@ static func clear_rocks_under(rects: Array) -> void:
 			terrain.instancer.add_transforms(index, kept)
 	if is_instance_valid(_rocks.collision): _rocks.collision.remove_in(fresh)
 
-func _region_texture(texture_name: String, path: String, uv_scale: float) -> Terrain3DTextureAsset:
+## `match_path`: a region texture whose size this one is brought to
+## (Terrain3D needs every ground texture the same size).
+func _region_texture(texture_name: String, path: String, uv_scale: float, detiling_rotation := -1.0, detiling_shift := .3, match_path := "") -> Terrain3DTextureAsset:
 	var asset := Terrain3DTextureAsset.new()
 	asset.name = texture_name
-	asset.albedo_texture = _mipmapped(path + "_albedo_height.png")
-	asset.normal_texture = _mipmapped(path + "_normal_roughness.png")
+	var size := Vector2i.ZERO
+	if not match_path.is_empty() and ResourceLoader.exists(match_path + "_albedo_height.png"):
+		size = Vector2i((load(match_path + "_albedo_height.png") as Texture2D).get_size())
+		# Warmed most of the way to the slot's own colour: the library's ground
+		# is white-balanced (as if lit on Earth), Mars' own dust is butterscotch;
+		# stopping short keeps it a touch calmer than the old orange.
+		asset.albedo_color = _ground_tint(path + "_albedo_height.png", match_path + "_albedo_height.png", LIBRARY_GROUND_WARMTH)
+	asset.albedo_texture = _mipmapped(path + "_albedo_height.png", size)
+	asset.normal_texture = _mipmapped(path + "_normal_roughness.png", size)
 	asset.uv_scale = uv_scale
 	# Layered rock keeps its layers level: spun tiles turned the strata on
 	# cliffs, chutes and fissure walls into herringbone streaks (B-fix).
-	asset.detiling_rotation = 0.0 if texture_name in ["Bedrock", "Strata"] else .3
-	asset.detiling_shift = .3
+	if detiling_rotation < 0.0: detiling_rotation = 0.0 if texture_name in ["Bedrock", "Strata"] else .3
+	asset.detiling_rotation = detiling_rotation
+	asset.detiling_shift = detiling_shift
 	return asset
+
+# ---------- the geology library (assets/terrain_library) ----------
+
+const GEOLOGY_BANK := preload("res://assets/terrain_library/terrain3d_mesh_bank.gd")
+
+## The library's scatter rocks as registered: {name: Terrain3D mesh slot}.
+## Empty when the library is off.
+static var _library_slots := {}
+
+static func library_slots() -> Dictionary:
+	return _library_slots
+
+## How far the library's ground is tinted toward the region slot it re-dresses (0..1).
+const LIBRARY_GROUND_WARMTH := .7
+
+## A tint taking the average colour of `path` `amount` of the way to that of `toward`.
+static func _ground_tint(path: String, toward: String, amount: float) -> Color:
+	var from := _average_colour(path)
+	var to := _average_colour(toward)
+	var ratio := Color(to.r / maxf(from.r, .01), to.g / maxf(from.g, .01), to.b / maxf(from.b, .01))
+	return Color(1, 1, 1).lerp(ratio, amount)
+
+static func _average_colour(path: String) -> Color:
+	var image := (load(path) as Texture2D).get_image()
+	if image.is_compressed(): image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	image.resize(8, 8, Image.INTERPOLATE_BILINEAR)
+	var sum := Vector3.ZERO
+	for y in 8:
+		for x in 8:
+			var c := image.get_pixel(x, y)
+			sum += Vector3(c.r, c.g, c.b)
+	sum /= 64.0
+	return Color(sum.x, sum.y, sum.z)
+
+## The library rocks' dust coat (shaders/rock_dust_coat.gdshader), drawn over
+## their own grey basalt: heavy on tops, thin on sides, banked at the foot;
+## lighter on fresh rockfall and ejecta (MHSiteTerrain.FRESH_ROCKS).
+func _dust_coat(fresh: bool) -> ShaderMaterial:
+	var ground := Color(str(MHSiteTerrain.settings().get("ground", "#A9603E")))
+	var material := ShaderMaterial.new()
+	material.shader = DUST_COAT_SHADER
+	material.set_shader_parameter("dust_colour", ground.lightened(.06))
+	material.set_shader_parameter("ground_colour", ground)
+	material.set_shader_parameter("strength", .55 if fresh else 1.0)
+	return material
+
+## The old decor rocks (MHPalette's ground_rock material): grey basalt under
+## the dust with the library on, as the library's are; red right through without.
+func _tune_rock_material(material: ShaderMaterial) -> void:
+	var ground := Color(str(MHSiteTerrain.settings().get("ground", "#A9603E")))
+	var rock := ground.darkened(.28)
+	if MHSiteTerrain.geology_library(): rock = rock.lerp(BASALT, .9)
+	material.set_shader_parameter("rock_colour", rock)
+
+## Largest scale for the library's stone clusters (talus_pocket, talus_fan).
+const CLUSTER_MAX_SCALE := 1.1
+
+## Weathered Martian basalt under its dust: dark grey, a little warm.
+const BASALT := Color(.25, .23, .22)
+const DUST_COAT_SHADER := preload("res://shaders/rock_dust_coat.gdshader")
+
+## {region slot name: {id, uv_scale, detiling_rotation, detiling_shift}}
+## for the slots the library re-dresses (MHSiteTerrain.LIBRARY_GROUND).
+static func _library_ground() -> Dictionary:
+	var settings: Variant = JSON.parse_string(FileAccess.get_file_as_string(MHSiteTerrain.GEOLOGY_LIBRARY + "ground/materials.json"))
+	var by_id := {}
+	if settings is Array:
+		for entry: Dictionary in settings: by_id[str(entry.id)] = entry
+	var result := {}
+	for slot_name in MHSiteTerrain.LIBRARY_GROUND:
+		var id := str(MHSiteTerrain.LIBRARY_GROUND[slot_name])
+		if not by_id.has(id) or not ResourceLoader.exists(MHSiteTerrain.GEOLOGY_LIBRARY + "ground/" + id + "_albedo_height.png"):
+			push_warning("Geology library ground %s is missing; %s keeps the region's own" % [id, slot_name])
+			continue
+		result[slot_name] = by_id[id]
+	return result
 
 ## Kept once made (the region's ground textures take seconds to mipmap, and
 ## every region site and the menu's backdrop use the same ones).
 static var _mipmapped_cache := {}
 
-func _mipmapped(path: String) -> ImageTexture:
-	if _mipmapped_cache.has(path): return _mipmapped_cache[path]
+func _mipmapped(path: String, size := Vector2i.ZERO) -> ImageTexture:
+	var key := path if size == Vector2i.ZERO else "%s@%s" % [path, size]
+	if _mipmapped_cache.has(key): return _mipmapped_cache[key]
 	var image := (load(path) as Texture2D).get_image()
 	if image.is_compressed(): image.decompress()
 	image.convert(Image.FORMAT_RGBA8)
+	if size != Vector2i.ZERO and image.get_size() != size: image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
 	image.generate_mipmaps()
-	_mipmapped_cache[path] = ImageTexture.create_from_image(image)
-	return _mipmapped_cache[path]
+	_mipmapped_cache[key] = ImageTexture.create_from_image(image)
+	return _mipmapped_cache[key]
 
 func _build_boundary() -> void:
 	if MHSiteTerrain.shape() == "region":
@@ -842,6 +969,7 @@ func _build_pebbles() -> void:
 ## so the scattered rocks, the rock paths and any model's "ground_rock" material match.
 func _rock_material() -> ShaderMaterial:
 	var material := MHPalette.ground_rock_material(Color(str(MHSiteTerrain.settings().get("ground", "#A9603E"))))
+	_tune_rock_material(material)
 	# The black sands' rocks are dark basalt: tell the shared rock shader where that area is (world metres).
 	var zone: Dictionary = MHSiteTerrain.region_zone()
 	if not zone.is_empty():
@@ -858,6 +986,8 @@ func _rock_material() -> ShaderMaterial:
 
 func _load_model_mesh(model_name: String) -> Mesh:
 	var scene_path := MODEL_DIRECTORY + model_name + ".glb"
+	if not ResourceLoader.exists(scene_path):
+		scene_path = MHSiteTerrain.GEOLOGY_LIBRARY + "assets/" + model_name + ".gltf"   # a geology library rock
 	if not ResourceLoader.exists(scene_path):
 		return null
 	var scene: PackedScene = load(scene_path)
