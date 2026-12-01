@@ -19,6 +19,7 @@
 - **The ending:** the crew land once four things are done: the beacon is lit, the Fuel Plant is making their return fuel, there's a home for six, and the Heart is explained (flight rules). The Heart is the last key, in the deep.
 - **Outside play (round 4):** one hand analyser with sensor heads; repairs physical in the world; light upkeep; all four kinds of between-places play (§10).
 - **Fun drivers (round 5):** landmarks, place-only materials, signals, plans in pieces, sealed outposts, robots as the living world, the dark, beauty. Danger comes from Mars plus minor hazards from your own choices; robot threats are parked (§11).
+- **Spreading out and order (round 6):** some outposts become bases (the ones with a hab); a soft order set by Mars, not locked doors. The build plan is in §12.
 
 ---
 
@@ -288,3 +289,36 @@ The user asked what makes exploring fun in the games we admire and what we might
 - **Mars is the danger:** your margin, the dark, cold, storms, quakes, hollow ground, rockfall and solar-storm radiation. It's fair, because you can read the signs.
 - **Plus minor hazards that are human or equipment-made, from your own choices:** a skipped step in a restart, a seal you didn't check, a machine you worked on while it was live, a rope you rigged badly.
 - **Robots are not hazards (parked).** We talked about a lost big walker in Heart-bent loops, a follow-me cargo mule locked onto your suit radio, machines waking when power returns, and haulers blind to you. All are held back until a real reason for one turns up. No robot is made dangerous just for the sake of it.
+
+---
+
+## 12. Spreading out, the order, and the build plan (round 6, 1 Dec)
+
+**Decided:**
+- **Some outposts become bases.** Outposts with a hab module (the Depot, the Greenhouse, the Vehicle Yard, the Fuel Plant) can be woken as a base: you sleep there, refill there, and build rooms onto it like your home. The Power Farm, the Relay and the Ice Mine are working sites, not homes. Walkers you find can still seed new bases anywhere.
+- **A soft order, set by Mars.** No locked doors; the land sets the order:
+  - the Power Farm is a walk away;
+  - the Relay needs ropes;
+  - the Ice Mine needs the analyser to find the new borehole;
+  - the far side needs the rover;
+  - the Fuel Plant needs water and power before it can run.
+
+  Most players follow a rough path, but anything can be tried early.
+
+### The build plan (proposed)
+
+Each phase ends playable from New Game. Models start as stand-ins, then get the real-look treatment outpost by outpost.
+
+| Phase | What | Notes |
+|---|---|---|
+| **0. Clean-up** | Clear out the old opening's leftovers: the `storm_drop`/`drop_field` lookups in about ten scripts, the Cargo tab and manifest, the pallet-only items (the O2 cartridge and the cargo pallet's story). Sort the tests that were already failing (fix, or delete the ones for retired systems). Add "replaced by silent-outposts.md" pointers to the docs this replaces (master-design §2 and §7, phase0 §2, opening-days, opening-slice). | Small to medium. Nothing new; makes room. |
+| **1. The repair kit** | The shared physical-repair system every outpost uses: a working display that shows a fault log, cables you can follow, breakers, panels that open, swappable parts, a restart sequence, and "safe it first" (cut its power before you work on it). | The heart of outside play; built once, reused everywhere. |
+| **2. The Depot and the new opening** | §9 end to end: the descent over dark outposts, GAR-Y's arrival, waking the Depot, fixing Walker 1's leg, choosing home with readings that matter, the fold, the first night, and the last-heard list on the slate. | Stand-in Depot set. Then your hand-play. |
+| **3. The hand analyser** | Ice and mineral heads, place-only materials across the regions, and signals you follow by strength. | Reopens `docs/minerals-and-finds.md`. |
+| **4. Ropes anywhere** | Hammer-test and rig on any steep edge, not just the pit. | Generalise `rope_routes` away from `pit_site`. |
+| **5. The Power Farm** | The first free outpost. Restore or strip; network power. | Proves the outpost loop. |
+| **6. The living world** | Robot stops and robots with behaviours (haulers on loops, drones hopping between pads), plans in pieces, scrap. | Between-places play. |
+| **7. The Relay Mast** | The mesa climb, radio range, pings. The ripple becomes something you can lay on the Map. | Uses phase 4. |
+| **8. The Ice Mine** | Water from proven ice; retires the ice extractor. The lost hauler. | Uses phase 3. |
+| **9. Outposts as bases** | Wake a hab outpost as a base and build onto it. | Uses A4 several bases. |
+| **10. Onward** | The Vehicle Yard (vehicles exist), the Greenhouse, the science stations, the Fuel Plant, GAR-Y's memory logs, the magnetic head, the Deep Station and the ending. | Each its own short design pass first. |
