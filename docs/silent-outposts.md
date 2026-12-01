@@ -1,0 +1,245 @@
+# The silent outposts: a new reason for coming (discussion draft)
+
+*1 Dec 2026. A working draft for the design talk, not yet decided. The user chose this direction on 1 Dec: robot-built outposts across the Reach went silent, and you're sent down to find out why. Nothing here is built. Once settled, this doc replaces the premise in `docs/master-design.md` §2 and the opening in `docs/phase0-assessment-2026-11-28.md` §2.*
+
+## Decided so far (1 Dec)
+
+- **The premise:** the silent outposts (this doc).
+- **The cause:** a chain of failures, with the Heart behind it. The details come once the outposts and their stories are worked out (§8).
+- **The crew:** six in orbit, waiting; Castle is the near voice.
+- **GAR-Y:** the survivor who finds you. He's been out there alone, and his memory comes back as you go.
+- **First home:** Walker 1 carries a base core to a spot you choose (as built today). The outposts are places you go and wake.
+- **How many (round 2):** the eight big outposts, plus a science station for each goal team, plus robot stops in between. More can come later. It also explains the scrap strewn about.
+- **The ripple clue:** the last-heard times are on your slate from day one, and nobody points at the pattern. You find it yourself.
+- **GAR-Y's origin:** the Deep Station's scout. His memory comes back as you restore outposts, and the last pieces are about the Heart.
+- **The four goals:** each team owns a science station you restore. Samples and data still count wherever you collect them.
+- **The opening (round 3):** the §9 flow as written, about 30–40 minutes: descent, the Depot, GAR-Y, waking the Depot, fixing Walker 1, choosing home, the fold, the first night, then free on sol 2.
+- **GAR-Y finds you** right after you step out onto the ramp.
+- **Restore or strip:** your choice at every outpost and robot, except the vital ones (the Depot's beacon and the Fuel Plant). The world says why, through Castle and the logs.
+- **The ending:** the crew land once four things are done: the beacon is lit, the Fuel Plant is making their return fuel, there's a home for six, and the Heart is explained (flight rules). The Heart is the last key, in the deep.
+
+---
+
+## 1. The pitch in one breath
+
+For eight years, robots built a town on Mars for us. They landed in waves, walked out across Aeolis Reach, and set up outposts, each with one job: a power farm, an ice mine, a fuel plant, a relay mast, a greenhouse, a science station, a vehicle yard. Each launch window the outposts sent home photos of lights coming on in empty rooms.
+
+Then, over a few weeks, they went quiet one by one.
+
+The crew had already left Earth. Now they're in orbit with nowhere to land. Someone has to go down alone, walk into a town built for people who never arrived, and find out what happened. That's you. You're still the first human on Mars.
+
+**The feeling we're after:** you're walking into a house that was built for you, finding it cold and dark, with the lights left half on. Not a disaster site: nobody died, because nobody was ever there. It's eerie and hopeful at the same time. Everything here was meant for you, so it's all yours to wake, fix or take apart.
+
+## 2. Why this fixes what's wrong today
+
+| Today | With the silent outposts |
+|---|---|
+| A storm scattered the cargo, which is why you hunt pallets: walking and fetching. | Human equipment is already here, placed on purpose in outposts with a job. You go to *places*, not to scattered boxes. |
+| The buggy, the rover, the walkers and the wrecks have thin reasons to exist. | Each one belongs to an outpost: the buggy is in the vehicle yard, a walker is stalled halfway to the ice mine, a hauler is still trying to drive its route. |
+| Exploring has few reasons beyond samples. | Every outpost is a place to reach, a fault to diagnose, a choice to make (restore it or strip it), and a piece of the mystery. |
+| The story (storm, fried beacon, magnetic Heart) is told, not found. | The story is *in* the outposts: their logs, what each was doing when it stopped, the order they went quiet. You find it out by going. |
+| The base grows from a single core. | Your network grows outward: each outpost you restore becomes a place you can live, work and resupply. You can spread out. |
+
+## 3. The outposts (a first list)
+
+Each outpost has **a job** (what it gives you once it's back), **a place** (what kind of ground and what getting there teaches), and **a failure** (what went wrong there, a small story of its own). Rough distances from your landing:
+
+| Outpost | Job once restored | Where, and what getting there teaches | How it failed (a first idea) |
+|---|---|---|---|
+| **The Depot** (landing field) | The start. Cargo stacks, the landing beacon, a dark hab module. | Right where you land. Teaches waking things up. | Ran its batteries flat waiting for orders that never came. Mostly fine. |
+| **The Power Farm** | Power for the network: a solar field and a small fission unit (like NASA's Kilopower). | Open plain, 1 km. Teaches diagnosis. | Dust buried the panels. The reactor went into safe mode and needs someone to clear the fault by hand. |
+| **The Relay Mast** | Radio range and the map: the orbiter can see what you see. Castle comes in clearer. | On a mesa top, 2 km. Teaches climbing and ropes. | The mast came down in a quake or wind. Its robot fell partway up the cliff. |
+| **The Ice Mine** | Water, the thing everything else needs. | At an ice scarp or in a cold hollow, 2–3 km. Teaches prospecting by instrument. | The drill rig froze in its own borehole. The hauler carrying its spare drill head is lost out in the dunes. |
+| **The Vehicle Yard** | The buggy, then the pressurised rover, plus repairs. | 1–2 km. Gets you further. | Its robots took the vehicles out on a job and never came back. |
+| **The Greenhouse** | Food, and seeds. | Sheltered lee, 3 km. | Its heater failed and everything froze. Some seeds survived in sealed storage. |
+| **The Fuel Plant** | Oxygen and methane from the air and the ice (like MOXIE, scaled up). The crew's way home, so the thing they need before they can come down. | Far side, 4+ km. Needs water and power first. | Shut itself down when the ice mine stopped. It's waiting for water, and for someone to restart it in the right order. |
+| **The Science Station** | The lab's big instruments, and the deep sensors. | Down in the Dry channel, an old lakebed. | Its seismometer and magnetometer saw something strange just before it stopped. A clue. |
+| **The Deep Station** | Last of all. | Inside the lava tube. | Nobody knows. It went quiet first. |
+
+**Robots everywhere.** Walkers, haulers, drill rigs, a printer arm, drones, little scouts. Some are dead, some half buried, some still running a loop they can't finish (a hauler driving the same route in circles, a drone that lands every hour to charge on a dead pad). Every robot you fix can work for you again.
+
+**Restore or strip.** At each outpost you choose. Restore it and it does its job for the network. Strip it for parts, materials and plans, and those go into what you build. Some outposts you can only part-restore until you've fixed another one (the fuel plant needs water and power).
+
+## 4. What the moment-to-moment play becomes
+
+You asked for the world to feel alive, with you living, working and surviving in it. You picked all four outside activities. With the outposts, they fit together like this:
+
+- **Prospecting by instrument:** finding the ice for the mine's new borehole, tracing the lost hauler from the dust it kicked up, sweeping a neutron counter, running a survey line.
+- **Climbing and route-finding:** ropes on any steep edge (the mesa for the relay, the channel wall for the science station, the tube skylight). Routes you rig stay, and GAR-Y uses them.
+- **Field engineering (the heart of it):** at each outpost you diagnose what's wrong. Read its log on a working display, follow the power cable, find the tripped breaker or the cracked part, decide what to fix with what you have, then bring it back up in the right order. In the spirit of Mark Watney: problems you find, understand and improvise around.
+- **Mars acting on you:** dust buries panels again, so outposts need looking after. Quakes open caves and topple masts, frost shows where ice is at dawn, and storm fronts come in. The network needs you, and Mars keeps changing the map.
+- **Living:** home is wherever you've restored. Sleep there, eat there, and see your little town's lights come on one by one at night. Each light is one you put back.
+
+## 5. How the opening could go (three sketches for the talk)
+
+**A. Wake the Depot (about 20 minutes).** On the way down you see the outposts from above, all dark. You land at the Depot. Step out; it's silent and dusty. Your first job is to get its power back: find the fault, clear the panels, reset the batteries. The lights come on, a robot stirs, and its hab module becomes your first home. In the morning, from its window, you can see the next outposts on the horizon.
+
+**B. GAR-Y finds you.** GAR-Y is the one scout that never stopped. For two years he's been out there alone, keeping himself charged and doing his rounds. He sees your lander come down and rolls up to it. He can't tell you what happened (his memory's patchy, so his logs come back as you go). He leads you to the Depot. You're not alone, and he's been waiting.
+
+**C. Land wide.** The descent throws you long and you come down near a smaller outpost, alone. You walk to the Depot across ground you don't know. More survival, more wonder, a longer start.
+
+These can mix: A with B is the most obvious.
+
+## 6. What happens to what's built
+
+**Keeps, and gets better reasons:**
+- the lander as lifepod;
+- walkers and base cores;
+- GAR-Y;
+- the buggy, the rover and the drone;
+- wrecks and salvage, and vehicle recovery;
+- the Print Shop and the Lab minigames;
+- the survey line, ropes, the pit and caves;
+- power and hull;
+- Castle and the crew in orbit;
+- the terrain and regions.
+
+**Changes:**
+- the pallets and the cargo manifest (equipment is in outposts now);
+- the Heart as the cause, which may stay, see the questions below;
+- the four goals become what the outposts give;
+- "choose home from three spots" may become "which outpost do you wake first".
+
+**Needs making:**
+- the outposts themselves: models, each with its own fault story;
+- the robots in their stuck states;
+- outpost logs on working displays (no text on models);
+- the restore-or-strip choice;
+- the network of restored places.
+
+**Clean-up afterwards:** the leftover old-opening hooks (`storm_drop`/`drop_field` lookups that now always find nothing), the cargo manifest, the pallet-6-style data, and the docs whose premise this replaces.
+
+## 7. Open questions for the talk
+
+1. **The crew:** still six in orbit waiting, with Castle as the near voice? Or no crew yet, and you're preparing for the next window?
+2. **Why they went quiet:** one cause behind it all (the Heart), a chain of failures (a dust storm cut power, the relay fell, each outpost failed its own way, the Heart only explains the strangest parts), or something human (a bad update sent from Earth)?
+3. **GAR-Y:** the survivor who finds you, packed in your lander, or found asleep at an outpost?
+4. **First home:** the Depot's own module, woken; Walker 1 carrying a core to a spot you choose; or your lander until you restore something?
+5. **Restore or strip:** your choice everywhere, or some outposts must be restored?
+6. **The ending:** the crew land once the Depot's beacon, the fuel plant and a home are ready? Does the mystery have to be solved first?
+7. **How many outposts:** 6–9 as listed, or fewer and bigger?
+
+---
+
+## 8. The outposts in detail (proposal for the second talk)
+
+### How the silence spread: a ripple, not a blackout
+
+From orbit, Earth logged each outpost's last call. Laid on the map in order, they spread **outward from one spot**, like a ripple. Nobody has noticed, because everyone blamed the dust storm. It's the first real clue to the Heart, and it's on your slate from day one: a list of last-heard times that you can lay on the Map yourself, once you think to.
+
+A first timeline, about three weeks, two years ago:
+
+| Day | What happened | Who went quiet |
+|---|---|---|
+| 0 | A solar storm. The Heart's field funnels its particles into the ground over the Reach (real science: auroras cluster over Mars's magnetised crust). Strong surges hit anything with long cables near the Heart. | **The Deep Station** in the lava tube, nearest the Heart. Its robots never come out, except one small scout. |
+| 2 | Odd quakes along the fissures: the young magma pocket stirring. | **The Seismic Station** records them, then a surge fries it. Its last log is the strangest data in the game. |
+| 5 | The regional dust storm arrives, and from then on it gets all the blame. | Solar power starts falling everywhere. |
+| 9 | A quake topples the **Relay Mast** on its mesa. | The outposts lose touch with each other and with Earth. Each one is now on its own. |
+| 9–20 | Each outpost, alone, fails its own way (below). Robots sent between outposts fix their position from the magnetic map; the Heart bends their paths, so they curve off and stall. | The rest, one by one. |
+| — | One outpost does everything right: it caches its samples, seals up and hibernates. | **The Lakebed Station**, the one that's waiting for you. |
+
+### The outposts: eight big ones
+
+For each: its job once restored, its place, what getting there teaches, how it failed, which goal team owns it, and what it adds to the Heart.
+
+**1. The Depot (the landing field) · ring 1, where you land**
+- **Job:** the crew's landing beacon (needed for the ending), cargo stacks of equipment and materials, and Walker 1 with its base core.
+- **Failure:** the batteries ran flat waiting for orders. The beacon's electronics were fried by the day-0 surge.
+- **Your first hour:** Walker 1 is stalled halfway out of its cradle. Fixing it is your first repair; then it carries the core to the home you choose.
+- **Team:** Humans (Mwangi).
+- **Heart:** the beacon was fried by a surge that shouldn't have been able to reach it. Small and deniable.
+
+**2. The Power Farm · ring 1, about 1 km out on the open plain**
+- **Job:** power for the network, and charge points for the rovers. A solar field plus a small fission unit like NASA's Kilopower.
+- **Failure:** dust buried the panels, and the reactor tripped into safe mode when its cooling loop iced. Clearing it is a hands-on restart, done in the right order.
+- **Teaches:** diagnosis: read the log, follow the cables, find the fault.
+- **Team:** Humans.
+
+**3. The Relay Mast · ring 2, a mesa top about 2 km out**
+- **Job:** radio and map range. The orbiter sees what you see, Castle comes through in canyons, and GAR-Y's link reaches further.
+- **Failure:** toppled in the day-9 quake. Its maintenance robot fell partway down the cliff and is still hanging on its line.
+- **Teaches:** climbing and ropes on any steep edge.
+- **Team:** Humans.
+- **Heart:** the quake.
+
+**4. The Ice Mine · ring 2, the ice scarp and a buried glacier**
+- **Job:** water, which everything else needs. It replaces the ice extractor.
+- **Failure:** the drill froze in its borehole when the power dipped. The hauler carrying its spare drill head steered by magnetic fix and curved away into the dunes.
+- **Teaches:** prospecting by instrument (a neutron counter to find the new borehole) and tracking the lost hauler.
+- **Team:** Climate (Rao): the ice cores are the climate record.
+- **Heart:** the hauler's curved track.
+
+**5. The Vehicle Yard · ring 1–2**
+- **Job:** the buggy, then the pressurised rover, and the garage.
+- **Failure:** its robots took the rover out to rescue the relay mast and got bogged in a ripple belt. The buggy was left on a dead charger.
+- **Teaches:** vehicle recovery (already built: splint, tow, spares).
+- **Team:** Humans.
+
+**6. The Greenhouse · ring 2, in a sheltered lee**
+- **Job:** food and seeds.
+- **Failure:** the heater starved and everything froze. Seeds in a sealed store survived.
+- **Teaches:** living. The base becomes somewhere to stay, not just a shelter.
+- **Team:** Humans, and Life (plants under Mars conditions).
+
+**7. The Fuel Plant · ring 3, the far side**
+- **Job:** oxygen and methane from the air and the ice (MOXIE scaled up). It's the crew's way home, so they can't land until it runs. In NASA's own plan, the return fuel is made before the crew arrive.
+- **Failure:** a clean, safe shutdown when the water stopped. It's intact, waiting for water, power and a restart in the right order.
+- **Teaches:** the network: this is the outpost that needs the others.
+- **Team:** Humans.
+
+**8. The Deep Station · the deep, inside the lava tube**
+- **Job:** the end. Its sensors finish the Heart's map.
+- **Failure:** the first to go, and nobody knows why. GAR-Y came out of here.
+- **Team:** all four.
+- **Heart:** this is it.
+
+### Plus the science stations (smaller, one per goal)
+
+These are instrument sites, not full outposts: a mast, a robot and a sealed box. Each team in orbit owns one, and restoring it gives that team's instruments and data. The four goals become places.
+
+- **Lakebed Station** (Life, Tupou), on the delta. It hibernated properly, so it's waiting for you. Its sealed sample cache holds a find that starts the Life thread.
+- **Ice Ridge weather network** (Climate, Rao): three masts. Restoring all three gives you storm warnings.
+- **Seismic Station** (Geology, Achterberg), by the fissures. Its last log is the Heart's loudest clue.
+- **A radiation and medical monitor** (Humans, Mwangi): could fold into the Depot.
+
+### Small robot stops, everywhere in between
+
+These are the life of the world between outposts. Each one is a minute's find, not a destination:
+- a hauler still driving its loop;
+- a drone that lands every hour on a dead pad;
+- a stalled walker facing the wrong way;
+- a line of survey stakes that runs off into nothing;
+- a robot buried to its axles in a ripple belt;
+- a printer arm that stopped halfway through a wall.
+
+You can fix them (then they work for you), strip them for parts, or read them (logs and clues).
+
+### GAR-Y's story in this version
+
+GAR-Y was the Deep Station's scout. He runs on a small nuclear battery like Curiosity's, so the dust never stopped him. He's the only robot that came out of the tube after day 0. The surge scrambled his memory: he knows his name and his patrol, but not what he saw. For two years he's kept the patrol going alone. Each outpost you restore lets him recover a piece of his log, and the last pieces are about the Heart. It's the most personal thread in the game, and it points to the ending.
+
+### Open questions for this round
+
+1. **How many outposts?** Eight big ones plus three or four science stations plus the robot stops, as above? Or fewer and bigger, or more?
+2. **The ripple of last calls as the first clue:** yes, or too easy?
+3. **GAR-Y from the Deep Station:** yes, or keep his origin simpler?
+4. **The four goals become the teams' stations** (each team owns a place you restore)? Or keep the goals scored from anything you do anywhere?
+
+---
+
+## 9. The opening, with the outposts in mind (proposal for the third talk)
+
+The decisions it builds on: you land near the Depot, GAR-Y finds you, and Walker 1 carries the core to the home you choose. It runs about 30–40 minutes, and every step is either a moment or a decision.
+
+1. **The descent (2 min).** You come in over the Reach low in the sun. Below are the outposts, all dark: panels in rows, a mast lying on a mesa, tracks that curve. One small light is moving out on the plain. The Depot's beacon is dead, so your lander's own cameras pick the spot (built).
+2. **Touchdown and the hatch (3 min).** The cabin, Castle's first words, the helmet, the vent and the first step (built). From the ramp the Depot is 200 m away: cargo stacks under dust, a dark module, and Walker 1 frozen halfway out of its cradle. Silence.
+3. **GAR-Y (2 min, held).** The moving light. A small robot crests the rise, stops, and looks at you for a long moment. A questioning chirp. He rolls up, circles you once, and parks at your side: the "I'm not alone" moment. Castle, quietly: "That's... one of the Deep Station's scouts. It's been out there two years."
+4. **Wake the Depot (8 min). A first diagnosis.** The Depot's display is dark. Follow its power cable to a panel string under dust, brush it clear, find the tripped breaker in the cabinet and reset it. The lights come on in a place built for people who never came. The display shows its last log and the mission's list of last-heard times (the ripple data, unremarked).
+5. **Fix Walker 1 (8 min). The first real repair.** One leg's actuator is seized and a relay is burnt out. The spare is in a Depot cargo stack, and GAR-Y helps lift the leg. It stands up.
+6. **Choose home (5–10 min).** Walker 1 carries the base core wherever you pick, within a short walk. The readings matter: sun, shelter, ice nearby, and how far it is to the Depot. GAR-Y runs a survey line on any spot you ask (the hidden soft patch from phase0 §2 still applies).
+7. **The fold and the first night (5 min).** The walker kneels and folds into the core, you do one fit-out pass, and the helmet comes off. Castle: "What's the view like?" You sleep in your own room.
+8. **Morning: free.** From the window: the Power Farm's panels glint 1 km off, the relay mast lies on its mesa, and GAR-Y is waiting outside. No markers. The Depot's list is on your slate. Every outpost is somewhere you could go.
+
+**What's built already:** the descent, the cabin, the hatch and first step, the GAR-Y "big moment" staging (the old pallet version can be adapted), the walker fold and fit-out, the survey line, power and hull.
+
+**What's new:** the Depot set (models), the power-cable diagnosis, the walker's leg repair, GAR-Y's arrival, and the "last-heard" list.
