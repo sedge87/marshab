@@ -89,3 +89,8 @@ The pit failures most likely date from the 29 Nov full pit model swap (§12: new
   - The slate's Cargo tab is hidden until the new opening brings the pallets back.
   - The 8 tests this broke are updated. The baseline run showed the other failures were already there (asset packs, build bar, Freedom landing, the start-and-chapter-one costs and others).
 
+- **4 (1 Dec):** the reason for coming is redesigned: the silent outposts (`docs/silent-outposts.md`, rounds 1–6 with the user). It replaces this stock-take's remaining order. Clean-up (phase 0) done:
+  - the old opening's leftovers in about fifteen scripts are gone;
+  - so are the slate's Cargo tab and the manifest data, and two orphan scripts;
+  - the old-environment tests are deleted;
+  - the remaining failures are filed by phase in `docs/test-triage-2026-12-01.md`.

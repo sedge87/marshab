@@ -1,5 +1,7 @@
 # Outpost One: Phase 0 assessment and first prototype
 
+> **1 Dec 2026: §2 (the first hour) is replaced by `docs/silent-outposts.md` §9.** The pit loop (§3), GAR-Y's spec (§4), ropes (§6) and the rehearsal ideas (§9) still stand where they don't disagree with it.
+
 *28 Nov 2026. Measured against the Master Rebuild Brief (27 Nov). Approved by the user on 28 Nov as the direction for the rebuild. This is an assessment only: no code, assets, terrain or missions have been changed. Where this doc disagrees with an older design doc about the opening, GAR-Y, kit, water or the rehearsal, this doc wins until the rebuild docs replace it. Real-technology claims are in `docs/nasa-technology-inspiration.md`.*
 
 ---

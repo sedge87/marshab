@@ -1,5 +1,7 @@
 # Outpost One: Mars, master design
 
+> **1 Dec 2026: the premise and the opening are replaced by `docs/silent-outposts.md`** (the silent outposts: robot-built outposts went quiet, you go down alone to find out why). It wins over §2 (premise, opening, cargo and pallets), §5 (where plans come from) and §7 (the story's shape, where they disagree). The Heart stays, as the cause behind the chain of failures.
+
 > **28 Nov 2026: `docs/phase0-assessment-2026-11-28.md` sets the direction for the opening rebuild and wins where this doc disagrees.** That covers the opening and its fetch steps, the sol-2 hold (cut), the rehearsal cause, GAR-Y, the field kit and water.
 
 *Decided with the user over one long session on 3 Nov 2026, after reading Charlie Cleveland's GDC 2019 talk "The Design of Subnautica" and Jesse Schell's "The Art of Game Design" (see `Game Design Documents/`). It replaces `docs/core-loop.md` as the master design. Where any other design doc disagrees, this one wins. Nothing is sacred: any existing system can change to serve this.*
