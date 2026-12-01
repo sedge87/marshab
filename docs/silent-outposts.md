@@ -322,3 +322,90 @@ Each phase ends playable from New Game. Models start as stand-ins, then get the 
 | **8. The Ice Mine** | Water from proven ice; retires the ice extractor. The lost hauler. | Uses phase 3. |
 | **9. Outposts as bases** | Wake a hab outpost as a base and build onto it. | Uses A4 several bases. |
 | **10. Onward** | The Vehicle Yard (vehicles exist), the Greenhouse, the science stations, the Fuel Plant, GAR-Y's memory logs, the magnetic head, the Deep Station and the ending. | Each its own short design pass first. |
+
+---
+
+## 13. Phase 1 rundown: the repair kit (for the user's go)
+
+### What it is
+
+"The repair kit" is not an item. It's the **shared set of hands-on pieces that every broken machine in the game is built from**: the Depot, Walker 1's leg, the Power Farm's reactor, a stalled hauler, a relay mast. Each outpost and robot is then mostly *data* (which parts it has, what's wrong, what order it restarts in), plus a model with named spots for its parts.
+
+We build it once, properly, and every outpost after that is quicker to make and plays the same way. It's the heart of the outside play you chose: **find it, work out the cause, fix it with your hands.**
+
+### How it plays, from your side
+
+A dead machine in the dust. Here's what you can do with it:
+
+1. **Read it.**
+   - Every machine has a small **working display**: the only place text appears (no lettering on models). When it's dead it's dark.
+   - Plug your **jump pack** in (a small battery on your belt) and it wakes long enough to show its **fault log**: the last lines it wrote before it stopped. For example: `BUS B UNDERVOLT · BRK 3 OPEN · ACT L2 NO RESPONSE · SAFE MODE`.
+   - Clues, not answers. You step up and press E, and the camera moves in to the screen, as at a Lab station.
+2. **Follow it.**
+   - **Cables** run where you can see them: panels to a combiner box, to the battery, to the cabinet, to the machine.
+   - Every **junction box** has a lamp: green means power gets this far, dark means it doesn't. Walk the line and find where it dies.
+   - A break is visible when you get close: a scorched joint, a cable a rock has cut, a connector shaken loose.
+3. **Open it.**
+   - **Access panels** unbolt (hold E). **Cabinets** swing open onto a row of **breakers**: chunky switches, each with a lamp.
+   - A tripped breaker sits down. Flip it, and if the fault behind it is still there, it trips again with a snap. That tells you something.
+4. **Fix it.**
+   - Inside are **parts in sockets**: a relay, a fuse, a controller board, an actuator, a seal, a cell. A bad part *looks* bad: scorched, frosted solid, cracked, or missing.
+   - Pull it (it's in your hands) and fit a good one.
+   - Spares come from:
+     - the Depot's stacks;
+     - **stripping another machine** (the same action: pull its part);
+     - the Print Shop, for simple parts.
+   - **Dust and frost** come off with a brush: hold E on a panel string, or on a frozen joint with the suit's hand heater.
+5. **Restart it, in the right order.**
+   - Machines come back in steps, and the display shows which step it's on.
+   - Example: isolate → reset the breaker → charge the battery → boot the controller → self-test → run.
+   - Get it wrong and it tells you (a breaker trips, the self-test fails and names the part). It never just says "no".
+6. **Safe it first.**
+   - Before you put your hands in a live cabinet, pull its main breaker. That's the real "lockout" habit.
+   - Skip it and you get a spark: a jolt, a dropped part, and a small glove leak to patch (the patch kit is built).
+   - It's one of the "minor hazards from your own choices". Never lethal.
+7. **Strip it instead.** Every part you can fit, you can also take. A machine you strip stays dead, and its parts become yours. That's how "restore or strip" works, with no separate menu.
+
+**What it never does:** quest markers, a checklist on screen, or a minigame that pauses the world. GAR-Y can shine his lamp where you're working. Your Notes react in your own voice, for example: *"The breaker's down. Something tripped it, and it'll trip again if I don't find what."*
+
+### The pieces being built
+
+| Piece | What it does | Reuses |
+|---|---|---|
+| **Machine** | The brain: its parts, cables, breakers, faults and restart steps, loaded from a data file (`data/machines/*.json`). Knows whether it's dead, readable, faulted, restarting or running. Saved. | The save system; `interaction_prompt`/`interact`. |
+| **Working display** | The screen on the machine. Dark, then woken by the jump pack, then live. Shows the fault log and the restart step. Camera move-in when you use it. | `lab_station_view.gd` (camera in, screen drawn in a SubViewport). |
+| **Cable runs and junction boxes** | Visible cables along the ground between parts, each junction with a live/dead lamp, and break spots. | `rope_sim`'s tube mesh for the cable look. |
+| **Cabinet and breakers** | Doors that open, switches you flip, lamps, re-tripping while a fault remains. | `core_panel.gd` (lamps, the panel look). |
+| **Access panels and part sockets** | Hold E to unbolt; parts in sockets you can pull or fit. Bad parts look bad. | `carried_find.gd` (carrying a part); the patch kit. |
+| **Jump pack** | A small belt battery in the field kit. Wakes a dead display for a minute; recharges at a base. | The field kit slots. |
+| **Brush and hand heater** | Clear dust from panels; thaw a frozen joint. | Hold-E patterns already in the game. |
+| **Safe-it-first spark** | Working in a live cabinet: a jolt, a dropped part, a glove leak. | The suit leak and patch. |
+| **Notes lines** | Your thoughts on what you're seeing. | `data/notes.json`. |
+
+### What you'll be able to try at the end of phase 1
+
+A **stand-in test rig** about 60 m from the lander in a new game, until the Depot replaces it in phase 2. It has:
+- a short solar string under dust;
+- a junction box with a cut cable;
+- a cabinet with a tripped breaker;
+- a stalled hauler with a burnt relay and a dead display.
+
+You can read it with the jump pack, follow the cable, fix the cut, find the relay, take a good one from the cabinet's spares (or strip the hauler's twin), restart it in order, and watch it drive.
+
+The models are simple stand-ins in the house palette. The real-look models come with each outpost.
+
+### Tests
+
+`repair_kit_test`, run headless, covers:
+- a dead display woken by the jump pack shows its log;
+- a junction lamp dies past a break;
+- a breaker re-trips until the fault's fixed;
+- swapping a part;
+- the restart order, including a wrong step;
+- the spark when it isn't safed;
+- stripping a part;
+- save and load mid-repair.
+
+### Size
+
+Medium to large: about 6–8 new scripts plus one data file per machine. It's the foundation for phases 2, 5, 7, 8 and 10.
