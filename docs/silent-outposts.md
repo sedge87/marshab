@@ -748,3 +748,74 @@ There are three ways to get a file.
 | 6 | corrupted downloads and second copies on robots |
 | 7 | Earth files, via the Relay |
 | 9 | new rooms needing salvaged parts |
+
+---
+
+## 16. Phase 3 rundown, revised: instruments without a new gadget (1 Dec, for the user's go)
+
+### Decided (1 Dec)
+
+- **No hand analyser.** This keeps the 28 Nov loadout review (a separate analyser would duplicate the Lab and GAR-Y) and supersedes §10's "one hand analyser with sensor heads". Its jobs move to kit you already carry:
+  - **The slate camera** gains lenses: Photo (as now), Spectrum, Scan and Signal. **It is raised straight from a key (C), never through the slate's menu.** The user: "they shouldn't have to open the slate as a menu to use it for this purpose".
+  - **The corer** carries the ice reading: a neutron counter in its probe (the real technique of DAN on Curiosity).
+  - GAR-Y keeps the deep survey lines.
+- **The field hammer is the hand-work multitool** (28 Nov), and **repairs need it in your hand**: brushing, splicing, prising panels, pulling and fitting parts. Its pick prises panels open, and its handle holds a brush and a splice kit.
+- **Minerals:** the water story first (minerals-and-finds §9 step 1): gypsum veins, jarosite, Fe/Mg and Al clays, carbonates, a salt pan, manganese oxide.
+- **Signals:** the mechanic is built now with one or two early sources; the Relay adds far pings in phase 7.
+- **The Depot pallets are the last, unloaded drop.** The final cargo lander came down after the outposts went quiet, so no robot ever unpacked it. Its spent descent stage lies near the pad. Once the Depot runs, its screen shows that drop's manifest, and each pallet has a reason:
+  1. Walker 1's spares, ordered when relay K4 first faulted;
+  2. food set down ahead for the first crew (you);
+  3. the crew field kit, which holds the corer's neutron counter.
+
+### How it plays
+
+- **C raises the slate as a camera, from anywhere outside or in.**
+  - R cycles the lens, the wheel zooms, E takes the reading, and C or Esc lowers it.
+  - The lens's name and its reading sit on the slate's screen in your hands. It's a working display, so text is fine there.
+  - **Photo:** as now; photos go to the Journal.
+  - **Spectrum:**
+    - Aim at a rock or an exposure and hold E.
+    - A spectrum draws in, with a rough answer, e.g. "sulfate · water-bearing?".
+    - A first read logs a lead; the Lab confirms it, as now.
+    - Spectra are real: each mineral shows its own dips, the same reference cards the Lab uses.
+  - **Scan:**
+    - Aim at a scannable object and walk round it.
+    - A ring on the slate fills where you've captured it, and the gaps show where to look again, high and low.
+    - A full ring gives a print file of its simple structural parts.
+    - Electronics inside are named as parts to salvage.
+    - The first scannable objects: the Depot's shelf rack, a pad post, the lander's stowage frame.
+  - **Signal:** a direction and a strength, with no marker. Turn until the strength peaks, then walk it up. Early sources: a lost survey drone's weak beacon out on the plains, and the pad posts' locator chips.
+- **The corer's neutron counter** comes once you've fitted it from the field-kit pallet. Hold the corer low (key 1) and it clicks, faster over buried ice, with a count on its little screen. Sweep, follow the count up, and core at the peak to prove it. Proven ice goes into the known-things record and onto the Map.
+- **The hammer at machines:** a repair prompt without the hammer in hand says "hammer out (2)". With it in hand, the hold-E jobs play as they do now.
+- **The last drop:**
+  - the three pallets under dust beside a spent descent stage;
+  - the manifest on the Depot's screen;
+  - Castle's line when you read it.
+
+### Pieces
+
+- `slate_camera.gd`: lenses, and the C key raising it directly.
+- Spectrum reads from `lab_reads.gd`'s truth.
+- The scan ring and the scannables list (a data file); new print files in `plans.json`.
+- The signal lens and its sources.
+- The corer's counter, from ice depth in the known-things and ice model.
+- The hammer gate in `machine_piece.gd`.
+- The drop:
+  - the descent stage (a stand-in until a model);
+  - the manifest on the Depot screen;
+  - the pallet contents.
+- **The water-story finds:**
+  - rock types and discoveries in `discoveries.json`;
+  - the four empty units filled;
+  - exposures placed (the vein and crust kits);
+  - Lab grains, cards, and the SO₂ and HCl oven traces;
+  - Journal pages for rungs 2–9.
+- Tests, plus a look tool for the camera lenses.
+
+### Build order
+
+1. Camera on C, lenses, the hammer gate, the last drop.
+2. The corer's counter.
+3. Spectrum and the water-story finds.
+4. Scan and print files.
+5. Signal.
