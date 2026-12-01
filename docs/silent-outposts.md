@@ -8,18 +8,35 @@
 - **The cause:** a chain of failures, with the Heart behind it. The details come once the outposts and their stories are worked out (§8).
 - **The crew:** six in orbit, waiting; Castle is the near voice.
 - **GAR-Y:** the survivor who finds you. He's been out there alone, and his memory comes back as you go.
-- **First home:** Walker 1 carries a base core to a spot you choose (as built today). The outposts are places you go and wake.
+- **First home:** *(revised in round 7, below)* Walker 1 carries your hab module to one of four surveyed pads. The outposts are places you go and wake.
 - **How many (round 2):** the eight big outposts, plus a science station for each goal team, plus robot stops in between. More can come later. It also explains the scrap strewn about.
 - **The ripple clue:** the last-heard times are on your slate from day one, and nobody points at the pattern. You find it yourself.
 - **GAR-Y's origin:** the Deep Station's scout. His memory comes back as you restore outposts, and the last pieces are about the Heart.
 - **The four goals:** each team owns a science station you restore. Samples and data still count wherever you collect them.
-- **The opening (round 3):** the §9 flow as written, about 30–40 minutes: descent, the Depot, GAR-Y, waking the Depot, fixing Walker 1, choosing home, the fold, the first night, then free on sol 2.
+- **The opening (round 3):** the §9 flow as written, about 30–40 minutes: descent, the Depot, GAR-Y, waking the Depot, fixing Walker 1, choosing home, the carry (was the fold; see round 7), the first night, then free on sol 2.
 - **GAR-Y finds you** right after you step out onto the ramp.
 - **Restore or strip:** your choice at every outpost and robot, except the vital ones (the Depot's beacon and the Fuel Plant). The world says why, through Castle and the logs.
 - **The ending:** the crew land once four things are done: the beacon is lit, the Fuel Plant is making their return fuel, there's a home for six, and the Heart is explained (flight rules). The Heart is the last key, in the deep.
 - **Outside play (round 4):** one hand analyser with sensor heads; repairs physical in the world; light upkeep; all four kinds of between-places play (§10).
 - **Fun drivers (round 5):** landmarks, place-only materials, signals, plans in pieces, sealed outposts, robots as the living world, the dark, beauty. Danger comes from Mars plus minor hazards from your own choices; robot threats are parked (§11).
 - **Spreading out and order (round 6):** some outposts become bases (the ones with a hab); a soft order set by Mars, not locked doors. The build plan is in §12.
+- **First home, near-future (round 7):** grounded in NASA practice, gamified where fun needs it.
+  - **Walker 1 is a one-job carrier, already loaded.** Before the silence it had lifted your hab module off its lander and was walking it to a surveyed pad. It froze mid-carry, and has stood holding your home for two years. After you repair it, it walks the module to the pad you choose, sets it down and steps out from under it. Then it goes back to the Depot as a cargo hauler. Nothing folds into a core.
+  - **The walker never powers your home.** The hab has its own solar array and batteries, and Walker 1 recharges at the Depot. That ends the battery puzzle.
+  - **The Depot has no hab module.** It is the landing pad, the cargo yard, the beacon and a small equipment shelter. So there's only one home, and no locked second door.
+  - **Four robot-surveyed pads, 100–600 m from the Depot.** Each has a clear trade-off, and one has changed since it was surveyed. This lets us design the first base well.
+  - **The first home never moves.**
+  - **Every walker is tied to its own ground.** A walker can only set modules down on the pads surveyed around its own outpost, within about 600 m, because it carries only that outpost's ground survey. A base far away needs a walker found at that outpost. The rest of how second bases work is decided later.
+  - **Building stays as it is** (the hab core plus the room builder), plus modules from outposts. There's no sci-fi habitat builder story. The rule of cool can beat strict realism.
+  - **Modes:** every mode plays the opening, the held moments can be skipped, and Creative turns harm off. **Stuck:** ask Castle for a nudge.
+  - **Sites:** proposed on a map for the user's approval. Some are hard to reach (a mesa, a cave, the deep), and one is very well hidden.
+
+**The NASA grounding (round 7):**
+- **Robots go first.** Cargo landers set down the habitat, power and the oxygen plant, and robots set them up before the crew arrive ([DRA 5.0](https://www.nasa.gov/pdf/373665main_NASA-SP-2009-566.pdf)).
+- **Habitats are moved once.** A heavy carrier takes the habitat from its lander out to a habitation zone away from the pad's blast ([Common Habitat surface transport](https://ntrs.nasa.gov/citations/20220018787)). Our distances are shorter, for play.
+- **Walking carriers are real.** JPL's [ATHLETE](https://www.jpl.nasa.gov/news/athlete-rover-steps-up-to-long-desert-trek) carried a habitat mock-up on its back. That's Walker 1.
+- **Long trips use a pressurised rover**: Artemis's [Habitable Mobility Platform](https://blogs.nasa.gov/artemis/2020/10/28/lunar-living-nasas-artemis-base-camp-concept/), for trips of up to 45 days. That's our HabRover.
+- GAR-Y is the one piece of tech allowed past the near future.
 
 ---
 
@@ -49,7 +66,7 @@ Each outpost has **a job** (what it gives you once it's back), **a place** (what
 
 | Outpost | Job once restored | Where, and what getting there teaches | How it failed (a first idea) |
 |---|---|---|---|
-| **The Depot** (landing field) | The start. Cargo stacks, the landing beacon, a dark hab module. | Right where you land. Teaches waking things up. | Ran its batteries flat waiting for orders that never came. Mostly fine. |
+| **The Depot** (landing field) | The start. The landing pad, cargo stacks, the landing beacon, and Walker 1 carrying your hab (round 7). | Right where you land. Teaches waking things up. | Ran its batteries flat waiting for orders that never came. Mostly fine. |
 | **The Power Farm** | Power for the network: a solar field and a small fission unit (like NASA's Kilopower). | Open plain, 1 km. Teaches diagnosis. | Dust buried the panels. The reactor went into safe mode and needs someone to clear the fault by hand. |
 | **The Relay Mast** | Radio range and the map: the orbiter can see what you see. Castle comes in clearer. | On a mesa top, 2 km. Teaches climbing and ropes. | The mast came down in a quake or wind. Its robot fell partway up the cliff. |
 | **The Ice Mine** | Water, the thing everything else needs. | At an ice scarp or in a cold hollow, 2–3 km. Teaches prospecting by instrument. | The drill rig froze in its own borehole. The hauler carrying its spare drill head is lost out in the dunes. |
@@ -146,9 +163,9 @@ A first timeline, about three weeks, two years ago:
 For each: its job once restored, its place, what getting there teaches, how it failed, which goal team owns it, and what it adds to the Heart.
 
 **1. The Depot (the landing field) · ring 1, where you land**
-- **Job:** the crew's landing beacon (needed for the ending), cargo stacks of equipment and materials, and Walker 1 with its base core.
+- **Job:** the landing pad and the crew's landing beacon (needed for the ending), cargo stacks of equipment and materials, a small equipment shelter, and Walker 1, the carrier for the hab modules. It has no hab module of its own (round 7).
 - **Failure:** the batteries ran flat waiting for orders. The beacon's electronics were fried by the day-0 surge.
-- **Your first hour:** Walker 1 is stalled halfway out of its cradle. Fixing it is your first repair; then it carries the core to the home you choose.
+- **Your first hour:** Walker 1 is frozen mid-carry with your hab module on its back. Fixing it is your first repair; then it carries the module to the surveyed pad you choose.
 - **Team:** Humans (Mwangi).
 - **Heart:** the beacon was fried by a surge that shouldn't have been able to reach it. Small and deniable.
 
@@ -232,6 +249,8 @@ GAR-Y was the Deep Station's scout. He runs on a small nuclear battery like Curi
 
 ## 9. The opening, with the outposts in mind (proposal for the third talk)
 
+*Beats 2 and 5–7 are revised by round 7: see §14 for the current version.*
+
 The decisions it builds on: you land near the Depot, GAR-Y finds you, and Walker 1 carries the core to the home you choose. It runs about 30–40 minutes, and every step is either a moment or a decision.
 
 1. **The descent (2 min).** You come in over the Reach low in the sun. Below are the outposts, all dark: panels in rows, a mast lying on a mesa, tracks that curve. One small light is moving out on the plain. The Depot's beacon is dead, so your lander's own cameras pick the spot (built).
@@ -295,7 +314,7 @@ The user asked what makes exploring fun in the games we admire and what we might
 ## 12. Spreading out, the order, and the build plan (round 6, 1 Dec)
 
 **Decided:**
-- **Some outposts become bases.** Outposts with a hab module (the Depot, the Greenhouse, the Vehicle Yard, the Fuel Plant) can be woken as a base: you sleep there, refill there, and build rooms onto it like your home. The Power Farm, the Relay and the Ice Mine are working sites, not homes. Walkers you find can still seed new bases anywhere.
+- **Some outposts become bases.** Outposts with a hab module (the Depot, the Greenhouse, the Vehicle Yard, the Fuel Plant) can be woken as a base: you sleep there, refill there, and build rooms onto it like your home. The Power Farm, the Relay and the Ice Mine are working sites, not homes. Walkers you find can seed new bases, but only on the pads surveyed around their own outpost (round 7).
 - **A soft order, set by Mars.** No locked doors; the land sets the order:
   - the Power Farm is a walk away;
   - the Relay needs ropes;
@@ -313,7 +332,7 @@ Each phase ends playable from New Game. Models start as stand-ins, then get the 
 |---|---|---|
 | **0. Clean-up** | Clear out the old opening's leftovers: the `storm_drop`/`drop_field` lookups in about ten scripts, the Cargo tab and manifest, the pallet-only items (the O2 cartridge and the cargo pallet's story). Sort the tests that were already failing (fix, or delete the ones for retired systems). Add "replaced by silent-outposts.md" pointers to the docs this replaces (master-design §2 and §7, phase0 §2, opening-days, opening-slice). | Small to medium. Nothing new; makes room. |
 | **1. The repair kit** | The shared physical-repair system every outpost uses: a working display that shows a fault log, cables you can follow, breakers, panels that open, swappable parts, a restart sequence, and "safe it first" (cut its power before you work on it). | The heart of outside play; built once, reused everywhere. |
-| **2. The Depot and the new opening** | §9 end to end: the descent over dark outposts, GAR-Y's arrival, waking the Depot, fixing Walker 1's leg, choosing home with readings that matter, the fold, the first night, and the last-heard list on the slate. | Stand-in Depot set. Then your hand-play. |
+| **2. The Depot and the new opening** | §9 end to end: the descent over dark outposts, GAR-Y's arrival, waking the Depot, fixing Walker 1's leg, choosing one of four pads, the carry and set-down (round 7), the first night, and the last-heard list on the slate. | Stand-in Depot set. Then your hand-play. |
 | **3. The hand analyser** | Ice and mineral heads, place-only materials across the regions, and signals you follow by strength. | Reopens `docs/minerals-and-finds.md`. |
 | **4. Ropes anywhere** | Hammer-test and rig on any steep edge, not just the pit. | Generalise `rope_routes` away from `pit_site`. |
 | **5. The Power Farm** | The first free outpost. Restore or strip; network power. | Proves the outpost loop. |
@@ -418,29 +437,32 @@ Medium to large: about 6–8 new scripts plus one data file per machine. It's th
 
 ---
 
-## 14. Phases 1+2 rundown: the repair kit, the Depot and the new opening (for the user's go)
+## 14. Phases 1+2 rundown: the repair kit, the Depot and the new opening (revised 1 Dec, round 7, for the user's go)
 
 ### What it is
 
-New Game becomes the silent-outposts opening from §9, end to end, built on the repair kit from §13. It takes about 30–40 minutes, from the descent to waking up free on sol 2. When it's done you can hand-play the whole start of the new game.
+New Game becomes the silent-outposts opening, end to end, built on the repair kit from §13. It takes about 30–40 minutes, from the descent to waking up free on sol 2. When it's done you can hand-play the whole start of the new game.
+
+**Changed in round 7:** Walker 1 is a one-job carrier that's already loaded with your hab. You choose one of four surveyed pads. Nothing folds into a core.
 
 ### How it plays, beat by beat
 
 **1. The descent (about 2 min).**
 - Castle and the crew talk you down, with new lines: no storm and no scattered cargo, just "they went quiet, and we don't know why".
 - Below you, the outposts are dark silhouettes on the plain and the mesas, with nothing lit. One small light is moving: GAR-Y's lamp.
-- The Depot's beacon is dead, so your lander's cameras show safe spots near the Depot and you choose one (the camera system is built).
+- The Depot's beacon is dead, so your lander's cameras show safe spots near the Depot pad and you choose one (the camera system is built).
 
 **2. Touchdown and the hatch (about 3 min).**
 - Built already: the cabin, the helmet (K), the vent and the first step.
 - From the ramp, the Depot is 150–300 m away:
+  - the landing pad;
   - cargo stacks under dust;
-  - a dark hab module;
   - the dead beacon mast;
-  - Walker 1, frozen halfway out of its cradle.
+  - the Depot's small equipment shelter, which holds the screen and the cabinet. It is not a hab.
+- Part-way out towards the pads, **Walker 1 stands frozen mid-stride with your hab module on its back.** It has been there two years. You don't need words to know something went wrong.
 - Then silence and wind.
 
-**3. GAR-Y finds you (held, about 25 s).**
+**3. GAR-Y finds you (held, about 25 s, skippable).**
 - The light crests the rise and stops. He looks at you for a long moment, then gives a questioning chirp.
 - He rolls up, circles you once and parks at your side. The view is held gently towards him, the HUD fades, and you can't walk for a moment.
 - Notes: *"I'm not alone out here."*
@@ -452,30 +474,78 @@ New Game becomes the silent-outposts opening from §9, end to end, built on the 
 - Follow its cable to the solar string. The junction lamps die partway along, and the array is buried in dust. Brush it clear.
 - Open the cabinet and pull the main breaker (safe it first). The tripped breaker snaps back down when you reset it, because the array is still shorted at a cracked connector you passed.
 - Fix that, reset the breaker, and the batteries start to charge.
-- The restart takes a minute: the Depot's lights come on one by one, the hab module's windows glow, and the screen goes live. Music.
-- The screen now shows the mission's **last-heard list**: each outpost and the day it went quiet, as dry data with nobody pointing at it.
+- The restart takes a minute: the pad lights, the yard lamps and the screen come on one by one. Music.
+- Out on the plain, Walker 1's status lamp blinks amber: the Depot's radio has reached it. The hab on its back stays dark, because it's still packed for travel.
+- The screen now shows the mission's **last-heard list**: each outpost and the day it went quiet, as dry data with nobody pointing at it. Walker 1 is on the list too. It stopped mid-carry on the same day as its neighbours.
 
 **5. Fix Walker 1 (about 8 min): your first real repair.**
-- Its screen (now powered from the Depot) shows `L2 ACTUATOR NO RESPONSE · RELAY K4 FAULT · HOLD`.
-- The left middle leg's actuator is frozen solid: thaw it with your hand heater.
-- Behind an access panel, relay K4 is scorched. The spare is in a Depot cargo stack: open it (cargo_pallet's latches), take the relay, fit it.
-- Restart in order: the controller first, then the leg test. It stands up out of its cradle. A big, heavy, slow moment.
+- Its screen (woken by the Depot's link, or by your jump pack) shows `L2 ACTUATOR NO RESPONSE · RELAY K4 FAULT · HOLD · DEST PAD C`.
+- **The left middle leg's actuator seized under the load** and is frozen solid. Thaw it with your hand heater.
+- Behind an access panel, relay K4 is scorched. The spare is in a Depot cargo stack: open it (cargo_pallet's latches), carry the relay out to the walker, and fit it.
+- Restart in order: the controller first, then the leg test. The frozen leg lifts, the body levels, and the hab sways once on its back. A big, heavy, slow moment.
 
-**6. Choose home (5–10 min).**
-- Walker 1 carries the base core wherever you choose within about 600 m. The readings matter (built: sun, night temperature, ice nearby, slope).
-- GAR-Y runs a survey line on any spot you ask (built). One tempting spot hides a soft patch.
+**6. Choose home (5–10 min): four surveyed pads.**
+- The robots surveyed four pads around the Depot, 100–600 m out, before the silence. Walker 1 only knows these: each walker carries just its own outpost's ground survey (see the decisions).
+- Each pad is hand-made with a clear trade-off. The working proposal, placed for real on the site map:
+
+| Pad | About | Good | Cost |
+|---|---|---|---|
+| **A · the ridge** | 400 m, west | The longest sun, and a view over the plain to the Power Farm | Wind and the coldest nights |
+| **B · the hollow** | 140 m, north-east | Sheltered and the warmest nights | Shorter days: the rim shades it morning and evening |
+| **C · the ice edge** | 500 m, north, at the frost hollow | Ice close by, so water is easy. The walker's own default (it was heading here) | Rougher ground around it, so it's a slower walk out |
+| **D · the far view** | 570 m, south-east, over the pit | A striking outlook and a cave mouth or scarp nearby, for the explorer | The longest walk from the Depot, so more work to reach |
+
+- **The changed pad is B, the hollow**: the nearest and warmest, so the most tempting. **One pad has changed since the robots surveyed it two years ago.** A quake crack or a soft patch has opened up, and only GAR-Y's survey line (built) shows it. You can still choose that pad: the module settles and leans a little, which becomes a small chore later. It's never a dead end.
+- Each pad shows the built readings when you stand on it: sun, night temperature, ice nearby, slope, and how far it is to the Depot.
 - Castle gives her honest opinion, never the answer.
+- Walker 1's log quietly names pad C. You're free to send it elsewhere.
 
-**7. The fold and the first night (about 5 min).**
-- The walker kneels and folds into the core (built), and you do one fit-out pass (built).
-- Helmet off. Castle: *"What's the view like?"*
+**7. The carry and the first night (about 5 min).**
+- You send Walker 1 (`walker.send_to`). It walks slowly, and you and GAR-Y walk alongside.
+- At the pad it lowers its body, sets the module down on its own feet and steps out from under it. The module unfolds its own solar array and wakes on its own batteries. The walker never powered your home.
+- Walker 1 turns and walks back to the Depot, where it will haul cargo later (a later phase).
+- One fit-out pass (built). Helmet off. Castle: *"What's the view like?"*
 - Sleep in your own room.
 
 **8. Sol 2 morning: free.**
 - From the window you can see the outposts' dark silhouettes on the horizon, with no markers. GAR-Y is waiting outside, and the last-heard list is on your slate.
 - The Depot's beacon is still dead: it needs a part from elsewhere (a later phase). It's your first "I'll need to find that" moment.
 
+### Modes and getting stuck
+
+- **Every mode plays the opening.**
+  - The held moments (GAR-Y's arrival and the walker standing) can be skipped with a held key.
+  - In **Creative**, harm is off: there's no spark or glove leak, and no suit drain.
+- **Stuck?** The slate's existing *Ask Castle what's next* / *Ask orbit* button (`pda_screen.gd`) gives a nudge about the current step, worded as a suggestion, never a marker.
+
+### Step 0: the site proposal (for the user's approval)
+
+The map is `docs/terrain/outpost-sites-proposal.png`. Coordinates are world metres; north is up. Every site is a proposal until the user approves it.
+
+| Site | Where | Reach |
+|---|---|---|
+| **Depot** | (−1350, 950), the plains home ground | You land here |
+| Pads A–D | 140–570 m around the Depot (table above) | A short walk |
+| **1 Power Farm** | (−550, 850), open plain about 800 m east, past the dry channel | Easy, a walk |
+| **2 Relay Mast** | the far mesa's top (300, 1500), 100 m up, about 1.8 km | Hard: a cliff climb or the long ramp |
+| **3 Ice Mine** | the ice scarp (−1450, −1240), beside the ice cave mouth, about 2.2 km north | Medium: you need to know where the ice is |
+| **4 Vehicle Yard** | the west plains (−2300, 900), past the west ridge pass | Easy |
+| **5 Greenhouse** | inside the fresh crater (−380, 2180), out of the wind | Hard: over the crater rim |
+| **6 Fuel Plant** | the east lava plain (1500, 1500), the far side, about 2.9 km | Medium: needs the rover |
+| **7 Deep Station** | the heart's chamber in the deep (2895, 225), reached through the lava tube from its mouth (1850, 1800) | Underground, the end |
+| **Seismic Station** | on a ledge inside the main fissure (2165, 355) | Hard: ropes down the fissure wall |
+| **Weather masts** (3) | the glacier mesa's top, the lone pinnacle, the north scarp | Medium: three climbs |
+| **Lakebed Station** | deep in the canyon cave (−1200, −2294), about 170 m below the plain, on the old lake floor | **Very well hidden.** It never went quiet (it's hibernating), so the last-heard list shows the name but no place. You find it by following its faint ping. |
+| Medical monitor | folded into the Depot | No separate site |
+
 ### The pieces being built
+
+**Step 0: the site proposal.** A map of the region showing:
+- the Depot and its 4 pads;
+- the 7 other outposts (some hard to reach, and one very well hidden);
+- the science stations.
+
+You approve it before any site goes into code.
 
 **The repair kit (§13), now with real machines:**
 - the machine brain and its data files;
@@ -489,56 +559,77 @@ New Game becomes the silent-outposts opening from §9, end to end, built on the 
 - Notes lines.
 
 **The Depot (stand-in models in house colours, with real-look models after your hand-play):**
-- a cargo stack row (reuses `cargo_pallet.gd`, the model you kept);
-- the hab module (a stand-in for now);
-- the solar string, the cabinet and the junction boxes;
-- the beacon mast (dead);
-- Walker 1's cradle;
-- the Depot's lights.
+- the landing pad;
+- a cargo stack row (reuses `cargo_pallet.gd`);
+- the small equipment shelter with its screen and cabinet;
+- the solar string and the junction boxes;
+- the dead beacon mast;
+- the yard lights.
 
-**Walker 1** (the full-scale model is in already): it starts stalled in its cradle, with two faults defined as repair-kit data. Its stand-up animation reuses the walk and stand states it already has.
+**Walker 1** (the full-scale model is in already):
+- It starts stalled mid-stride, carrying the hab module on its back (a stand-in module until the real-look pass), with two faults defined as repair-kit data.
+- **Carry and set-down** replace the fold in the new opening: walk, lower, release, step out, walk home.
+- `set_fold` stays for older saves only. Refolds are off for the first home.
 
-**GAR-Y's arrival:** a new arrival scene. It reuses his unfold and pathfinding and the held-view "big moment" staging (rebuilt; the old pallet version was deleted).
+**The pads:** a small data file (position, readings and the trade-off line) plus a ground marker for each pad, the robots' old survey stakes. One pad carries the changed-ground flag.
 
-**The descent:** new crew lines (data/orbiter_crew.json), the dark outpost silhouettes, GAR-Y's moving light, and safe spots limited to near the Depot.
+**GAR-Y's arrival:** a new arrival scene. It reuses his unfold and pathfinding and the held-view "big moment" staging.
 
-**The outposts on the horizon:** dark stand-in silhouettes at each of the other seven outposts' sites, so there are landmarks from day one. Their sites are chosen on the region map in this phase. The real outposts replace them one by one in later phases.
+**The descent:** new crew lines (`data/orbiter_crew.json`), the dark outpost silhouettes, GAR-Y's moving light, and safe spots limited to near the Depot pad.
 
-**Castle's radio for the opening:** a new `data/radio/outposts_opening.txt` with a handful of short calls. No voice recordings yet; they're captions until the voices are regenerated.
+**The outposts on the horizon:** dark stand-in silhouettes at the approved sites, so there are landmarks from day one.
+
+**Castle's radio for the opening:** a new `data/radio/outposts_opening.txt` with a handful of short calls, as captions until the voices are regenerated.
 
 **The last-heard list:** a slate page, in the Radio app.
 
-**Saving:** a new `opening_version` (5, "outposts"), plus each machine's repair state.
+**Saving:**
+- a new `opening_version` (5, "outposts");
+- each machine's repair state;
+- the walker's carry state;
+- the chosen pad.
 
 ### What's reused, so it isn't rebuilt
 
 - the lander, the cabin and the hatch;
 - the descent's safe-spot cameras;
-- GAR-Y's follow, pathfinding and fold;
-- Walker 1's model, its walking, `send_to` and fold;
+- GAR-Y's follow and pathfinding;
+- Walker 1's model, its walking and `send_to`;
 - the site readings (`region_map.site_check`);
 - the survey line;
+- the fit-out pass;
 - power and hull;
 - the patch kit;
 - the Notes system;
-- Castle's radio scripting;
-- the Lab station's camera move-in;
+- Castle's radio scripting and the Ask button;
+- the Lab station's camera move-in (`lab_station_view.gd`);
 - the cargo pallet's latches.
 
 ### Tests
 
 - **`repair_kit_test`:** the §13 list.
-- **`outposts_opening_test`:** a headless run through the whole opening. Descent → GAR-Y arrives → the Depot woken (including the breaker that re-trips) → the walker repaired and standing → home chosen → fold → sleep → free on sol 2. Then saved and loaded mid-way.
+- **`outposts_opening_test`:** a headless run through the whole opening:
+  1. descent;
+  2. GAR-Y arrives;
+  3. the Depot is woken, including the breaker that re-trips;
+  4. the walker is repaired and standing;
+  5. a pad is chosen, and the changed pad is flagged by the survey line;
+  6. the carry and set-down;
+  7. sleep;
+  8. free on sol 2.
+
+  It also saves and loads mid-repair and mid-carry.
 
 ### Size and order
 
 Large: the biggest phase so far. It will be built in this order, committing at each step:
-1. the repair kit pieces;
-2. the Depot and its power fault;
-3. Walker 1's faults;
-4. GAR-Y's arrival;
-5. the descent, the silhouettes and the radio;
-6. choosing home, the night and sol 2;
-7. the full test.
+1. the site map approved (no code);
+2. the repair kit pieces;
+3. the Depot and its power fault;
+4. Walker 1's faults, the carry and the set-down;
+5. GAR-Y's arrival;
+6. the descent, the silhouettes and the radio;
+7. the pads, the night and sol 2;
+8. the full test.
 
-Your hand-play comes after step 7.
+Your hand-play comes after step 8.
