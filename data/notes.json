@@ -113,9 +113,9 @@
     },
     "not_alone": {
       "stages": {
-        "start": "I'm not alone out here."
+        "start": "I'm not alone out here. A scout rover, one of the Deep Station's. Two years on its own, and it came straight to me."
       },
-      "journal": "Not alone out here after all. GAR-Y sticks so close it bumps my boots."
+      "journal": "GAR-Y found me on my first walk."
     },
     "water": {
       "stages": {

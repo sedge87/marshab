@@ -32,7 +32,7 @@ func _initialize() -> void:
 		var near := INF
 		for id in zones: near = minf(near, at.distance_to(Vector2(float(zones[id].centre[0]), float(zones[id].centre[1]))))
 		_check(near <= 501.0, "the entry lands near a zone (%.0f m)" % near)
-		_check(str(PICKER.evaluate(at).level) == "green", "with plenty of room for a base")
+		_check(str(PICKER.evaluate(at).level) != "red", "with room to land (the outposts landing area by the Depot)")
 	# The cameras' safe spots.
 	var descent: Node3D = DESCENT.new()
 	descent.centre = MENU.entry_area(rng)

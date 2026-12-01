@@ -1282,14 +1282,25 @@ var _skip_descent := false
 ## down from what the lander's cameras see (scripts/descent.gd). Creative
 ## keeps the map.
 func _arrives() -> bool:
-	return MHChapterOne.new_rules() and MHGame.game_mode != "creative" and MHSiteTerrain.shape() == "region"
+	# Every mode plays the silent-outposts opening (docs/silent-outposts.md §14), Creative too.
+	return MHChapterOne.new_rules() and MHSiteTerrain.shape() == "region"
+
+## The silent-outposts landing area (data/outposts.json "landing"): you come
+## down 130-350 m from the Depot, never on it. {centre: Vector2, radius, keep_off, depot}.
+static func outposts_landing() -> Dictionary:
+	var data: Dictionary = load("res://scripts/outposts_opening.gd").load_data()
+	var landing: Dictionary = data.get("landing", {})
+	if not landing.has("centre"): return {}
+	return {"centre": Vector2(float(landing.centre[0]), float(landing.centre[1])), "radius": float(landing.get("radius", 110.0)),
+		"keep_off": float(landing.get("keep_off", 140.0)), "depot": Vector2(float(data.depot.at[0]), float(data.depot.at[1]))}
 
 ## Where the entry carries you (A6, docs/opening-days.md): always the plains
 ## round home (region.json "home"; docs/terrain-design.md §1). You steer the
 ## rest in the descent, up to DESCENT_SCRIPT.HOME_RADIUS from it. The crater
 ## floor and the riverbed are no longer landing sites.
 static func entry_area(_rng: RandomNumberGenerator = null) -> Vector2:
-	return home_centre()
+	var landing := outposts_landing()
+	return landing.centre if not landing.is_empty() else home_centre()
 
 ## Home's centre on the region, region metres.
 static func home_centre() -> Vector2:
@@ -1307,9 +1318,9 @@ func _arrival_screen() -> void:
 	_place(MHStyle.display("Arrival", 64), Vector2(120, 120))
 	# The home area (A6): the plains round home, the circle you can steer in,
 	# its landmarks and the orbit report. Nothing here moves.
-	var home := home_centre()
+	var home := entry_area()
 	var picker := REGION_LANDING_PICKER_SCRIPT.new()
-	picker.home_view(home, DESCENT_SCRIPT.HOME_RADIUS)
+	picker.home_view(home, _descent_radius())
 	picker.position = Vector2(120, 230)
 	picker.custom_minimum_size = Vector2(640, 640)
 	picker.size = Vector2(640, 640)
@@ -1321,9 +1332,9 @@ func _arrival_screen() -> void:
 	col.add_child(MHStyle.eyebrow("%s · %s" % [MHGame.site_name(), str(MHGame.GAME_MODES.get(MHGame.game_mode, ""))], MHStyle.accent))
 	col.add_child(MHStyle.title("Seven months out", 28))
 	for text in [
-		"The cargo went ahead of you, to the plains. Its walkers were to gather the pallets and build the base, and you'd land beside it.",
-		"Halfway through your cruise a dust storm swallowed the Reach. The walkers and the cargo beacons went quiet.",
-		"The landing beacon is silent, so you'll come down by eye. Steer anywhere inside the circle: near the frost hollow for water, out on the open plain for sun. Or let the autopilot choose."]:
+		"Robots went ahead of you, years ahead: outposts across the Reach, a Depot full of cargo, and Walker 1 to carry your hab to its pad.",
+		"Two years ago they went quiet, one by one. Nothing has answered since, and nobody knows why.",
+		"The Depot's beacon is dead, so you'll come down by eye beside it. Steer inside the circle; the lander's cameras will mark safe ground. Or let the autopilot choose."]:
 		var line := MHStyle.body(text, 17)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(line)
@@ -1351,7 +1362,7 @@ func _arrival_screen() -> void:
 		rng.randomize()
 		_landing_area = entry_area(rng)
 		if _skip_descent:
-			var near := MHBaseSite.nearest_valid(_landing_area.x, _landing_area.y, DESCENT_SCRIPT.HOME_RADIUS, DESCENT_SCRIPT.LANDER_HALF if _arrives() else 60.0)
+			var near := MHBaseSite.nearest_valid(_landing_area.x, _landing_area.y, _descent_radius(), DESCENT_SCRIPT.LANDER_HALF if _arrives() else 60.0)
 			_found_base(near if not is_inf(near.x) else _landing_area)
 		else: show_screen("descent"))
 	bar.add_child(land)
@@ -1360,14 +1371,21 @@ func _arrival_screen() -> void:
 func _descent_screen() -> void:
 	var descent := DESCENT_SCRIPT.new()
 	# A story game steers inside the home circle; Creative's map keeps its oval.
-	var half: Vector2 = Vector2.ONE * DESCENT_SCRIPT.HOME_RADIUS if _arrives() else DESCENT_SCRIPT.OVAL
+	var half: Vector2 = Vector2.ONE * _descent_radius() if _arrives() else DESCENT_SCRIPT.OVAL
 	descent.setup(camera, environment, _landing_area, half)
+	var landing := outposts_landing()
+	if _arrives() and not landing.is_empty(): descent.outposts(landing.depot, float(landing.keep_off))
 	descent.finished.connect(func(touchdown: Vector2) -> void:
 		descent.queue_free()
 		# Never ticks "Skip the descent" for you: it stays as you left it
 		# (docs/game-modes.md, off by default; opening review, 8 Nov).
 		_found_base(touchdown))
 	backdrop.add_child(descent)
+
+## How far you can steer: the outposts landing circle, or the old home circle.
+func _descent_radius() -> float:
+	var landing := outposts_landing()
+	return float(landing.radius) if not landing.is_empty() else DESCENT_SCRIPT.HOME_RADIUS
 
 ## Found the base where the lander touched down (region metres) and load the world there.
 func _found_base(touchdown: Vector2) -> void:

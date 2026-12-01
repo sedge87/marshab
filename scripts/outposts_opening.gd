@@ -33,6 +33,14 @@ var library := false            # downloaded the Depot's library
 var depot_ran := false
 var pad := ""                   # the pad chosen ("A".."D")
 var home_down := false
+var gary_arrived := false       # GAR-Y found you (beat 3)
+var _out_for := 0.0             # seconds since your first step
+var _gary_moment := -1.0        # the held look at GAR-Y: seconds in, or -1
+var _skip_held := 0.0
+const GARY_AFTER := 22.0        # seconds after the first step: his light crests the rise
+const GARY_FROM := 120.0        # metres out
+const GARY_NEAR := 7.0          # close enough: the held look
+const GARY_HOLD := 6.0          # seconds of it (skippable: hold Space)
 var _walker_pieces: Array = []
 var _ration_stack: Node
 var _check := 0.0
@@ -56,6 +64,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	depot_ran = bool(saved.get("depot_ran", depot_power.running))
 	pad = str(saved.get("pad", ""))
 	home_down = bool(saved.get("home_down", false))
+	gary_arrived = bool(saved.get("gary_arrived", false))
 	MHRepairKit.load_state(saved.get("kit", {}) as Dictionary)
 	depot_power.ran.connect(_depot_running)
 	walker_power.ran.connect(_walker_standing)
@@ -64,7 +73,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 func export_state() -> Dictionary:
 	return {"machines": {"depot_power": depot_power.export_state(), "walker_one": walker_power.export_state()},
 		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "depot_ran": depot_ran,
-		"pad": pad, "home_down": home_down, "kit": MHRepairKit.export_state()}
+		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "kit": MHRepairKit.export_state()}
 
 # ---------- where things are ----------
 
@@ -114,6 +123,7 @@ func _build_depot() -> void:
 	depot.global_position = at
 	depot.rotation.y = deg_to_rad(float(data.depot.get("yaw_deg", 0.0)))
 	depot.setup(self, depot_power, opened)
+	_build_silhouettes()
 
 ## Called once the world has its Walker 1 (scripts/mars_world.gd).
 func attach_walker(w: Node3D) -> void:
@@ -180,6 +190,7 @@ func _process(delta: float) -> void:
 	depot_power.tick(delta)
 	walker_power.external_power = depot_power.running
 	walker_power.tick(delta)
+	_gary_tick(delta)
 	_check -= delta
 	if _check > 0.0: return
 	_check = .5
@@ -205,11 +216,74 @@ func _process(delta: float) -> void:
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
+# ---------- GAR-Y finds you (beat 3) ----------
+
+func _gary_tick(delta: float) -> void:
+	if _gary_moment >= 0.0:
+		_hold_on_gary(delta)
+		return
+	if gary_arrived: return
+	var player := world.get("player") as Node3D
+	var step: Node = world.get("first_step")
+	if player == null or step == null or not bool(step.get("done")) or player.has_meta("first_step"): return
+	_out_for += delta
+	if _out_for > 6.0:
+		var radio: Node = world.get("radio")
+		if radio != null: radio.ring("oo_landed")
+	var g := world.get("scout_rover") as Node3D
+	if g == null and _out_for >= GARY_AFTER: g = gary_comes()
+	if g != null and _flat(g.global_position, player.global_position) < GARY_NEAR: _start_gary_moment()
+
+## His light crests the rise, about 120 m out, east (the Deep Station's way);
+## he follows you from here (scripts/companion_rover.gd).
+func gary_comes() -> Node3D:
+	var player := world.get("player") as Node3D
+	if player == null or not world.has_method("meet_gary"): return null
+	var best := Vector3.INF
+	for k in 8:
+		var a := -PI * .25 + PI * .5 * float(k) / 7.0
+		var p := player.global_position + Vector3(cos(a), 0, sin(a)) * GARY_FROM
+		p.y = MHSiteTerrain.height(p.x, p.z)
+		if is_inf(best.x) or p.y > best.y: best = p   # the highest ground: he comes over a rise
+	var g: Node3D = world.meet_gary(best + Vector3.UP * .3)
+	if g != null and g.has_method("_say"): g._say("curious")
+	return g
+
+func _start_gary_moment() -> void:
+	gary_arrived = true
+	_gary_moment = 0.0
+	_skip_held = 0.0
+	var player := world.get("player") as Node3D
+	if player != null: player.set_meta("ui_freeze", true)
+	var g := world.get("scout_rover") as Node3D
+	if g != null and g.has_method("_say"): g._say("curious")
+
+func _hold_on_gary(delta: float) -> void:
+	_gary_moment += delta
+	var player := world.get("player") as Node3D
+	var g := world.get("scout_rover") as Node3D
+	if player != null and g != null:
+		var to := g.global_position - player.global_position
+		player.rotation.y = lerp_angle(player.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 1.6))
+	if g != null and _gary_moment > 2.5 and _gary_moment - delta <= 2.5 and g.has_method("_say"): g._say("happy")
+	_skip_held = _skip_held + delta if Input.is_key_pressed(KEY_SPACE) else 0.0
+	if _gary_moment >= GARY_HOLD or _skip_held > .6: _end_gary_moment()
+
+func _end_gary_moment() -> void:
+	_gary_moment = -1.0
+	var player := world.get("player") as Node3D
+	if player != null: player.set_meta("ui_freeze", world.get("monitor") != null)
+	var notes: Node = world.get("notes")
+	if notes != null: notes.think("not_alone")
+	var radio: Node = world.get("radio")
+	if radio != null: radio.ring("oo_gary")
+
 func _depot_running() -> void:
 	if depot_ran: return
 	depot_ran = true
 	MHAudio.sfx("ui_confirm", -2.0)
 	MHNotices.post("valid", "The Depot's running", "Yard lights, batteries charging. Its link to Walker 1 is holding.", "", 1)
+	_ring("oo_depot_running")
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.think("depot", "running")
@@ -221,6 +295,7 @@ func _walker_standing() -> void:
 	w.state = "ready"
 	MHAudio.sfx_at("mode_build", w, -2.0, .5)
 	MHNotices.post("valid", "Walker 1's standing", "Its screen wants a pad. Four were surveyed round the Depot.", "", 1)
+	_ring("oo_walker_standing")
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.answer("walker_frozen")
@@ -355,6 +430,7 @@ func _home_set_down() -> void:
 		if is_instance_valid(p): p.queue_free()
 	_walker_pieces.clear()
 	MHNotices.post("valid", "Home's down", "Your hab's on pad %s for good. Walker 1's heading back to the Depot to haul cargo." % pad, "", 1)
+	_ring("oo_home_down")
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.think("home_down")
@@ -397,3 +473,77 @@ func take_rations() -> bool:
 	MHAudio.sfx("place", -6.0)
 	MHNotices.post("valid", "Rations", "%d packs in your pockets: %d left in the stack." % [n, rations_left], "log")
 	return true
+
+func _ring(section: String) -> void:
+	var radio: Node = world.get("radio")
+	if radio != null: radio.ring(section)
+
+# ---------- the outposts, dark on the horizon ----------
+
+## A dark stand-in for an outpost (data/outposts.json "shape"), full size,
+## for landmarks from day one and the descent's view; null for "none". Real
+## outposts replace these as each one is built (later phases).
+static func silhouette(shape: String) -> Node3D:
+	if shape == "none" or shape.is_empty(): return null
+	var root := StaticBody3D.new()
+	root.name = "Outpost_" + shape
+	var parts: Array = []   # [kind, size/radius..., position, rotation]
+	match shape:
+		"mast":
+			parts = [["cyl", .22, 14.0, Vector3(0, 7, 0)], ["box", Vector3(1.2, .8, 1.2), Vector3(0, 14.2, 0)], ["box", Vector3(2.0, 1.2, 1.4), Vector3(1.6, .6, 0)]]
+		"plant":
+			parts = [["box", Vector3(14, 6, 9), Vector3(0, 3, 0)], ["cyl", 3.0, 9.0, Vector3(11, 4.5, -2)], ["cyl", 3.0, 9.0, Vector3(11, 4.5, 5)], ["cyl", .6, 16.0, Vector3(-5, 8, -3)], ["box", Vector3(6, 3, 6), Vector3(-10, 1.5, 4)]]
+		"fallen_mast":
+			parts = [["box", Vector3(3, 2, 3), Vector3(0, 1, 0)], ["cyl", .4, 34.0, Vector3(16, .8, 3), Vector3(0, .2, PI * .5)], ["box", Vector3(2.4, 1.2, 2.4), Vector3(33, 1.0, 6.5)]]
+		"array":
+			for row in 6:
+				for col in 3: parts.append(["box", Vector3(18, .12, 3.2), Vector3((col - 1) * 20.0, 1.6, (row - 2.5) * 7.0), Vector3(deg_to_rad(-22), 0, 0)])
+			parts.append(["box", Vector3(5, 3, 4), Vector3(-34, 1.5, 0)])
+		"dome":
+			parts = [["dome", 11.0, Vector3.ZERO], ["box", Vector3(6, 3.5, 5), Vector3(13, 1.75, 0)]]
+		"rig":
+			parts = [["box", Vector3(4, 20, 4), Vector3(0, 10, 0)], ["box", Vector3(10, 5, 8), Vector3(7, 2.5, 0)], ["cyl", 2.5, 6.0, Vector3(-6, 3, 4)]]
+		"sheds":
+			parts = [["box", Vector3(14, 6, 10), Vector3(0, 3, 0)], ["box", Vector3(14, 6, 10), Vector3(17, 3, 0)], ["box", Vector3(10, 4, 8), Vector3(8, 2, 15)]]
+		"depot":
+			parts = [["cyl", 7.0, .3, Vector3(0, .15, 0)], ["box", Vector3(4, 2.8, 3), Vector3(12, 1.4, 0)], ["cyl", .12, 9.0, Vector3(-10, 4.5, -5)]]
+		_: return null
+	for p in parts:
+		match str(p[0]):
+			"box":
+				var at: Vector3 = p[2]
+				var rot: Vector3 = p[3] if p.size() > 3 else Vector3.ZERO
+				MHStandIn.box(root, p[1], at, "graphite", rot)
+				var shape_node := MHStandIn.collider(root, p[1], at)
+				shape_node.rotation = rot
+			"cyl":
+				var at: Vector3 = p[3]
+				var rot: Vector3 = p[4] if p.size() > 4 else Vector3.ZERO
+				MHStandIn.cylinder(root, float(p[1]), float(p[2]), at, "graphite", rot)
+				var shape_node := MHStandIn.collider(root, Vector3(float(p[1]) * 2.0, float(p[2]), float(p[1]) * 2.0), at)
+				shape_node.rotation = rot
+			"dome":
+				var at: Vector3 = p[2]
+				var mi := MeshInstance3D.new()
+				var sphere := SphereMesh.new()
+				sphere.radius = float(p[1])
+				sphere.height = float(p[1])
+				sphere.is_hemisphere = true
+				mi.mesh = sphere
+				mi.material_override = MHStandIn.mat("glass")
+				mi.position = at
+				root.add_child(mi)
+				MHStandIn.collider(root, Vector3(float(p[1]) * 1.6, float(p[1]) * .9, float(p[1]) * 1.6), at + Vector3(0, float(p[1]) * .45, 0))
+	return root
+
+var _silhouettes: Array = []
+
+func _build_silhouettes() -> void:
+	for o in data.get("outposts", []):
+		if bool(o.get("hidden", false)) or str(o.id) == "depot": continue
+		var shape := silhouette(str(o.get("shape", "none")))
+		if shape == null: continue
+		world.add_child(shape)
+		shape.global_position = to_world(o.at)
+		shape.rotation.y = float(hash(str(o.id)) % 628) / 100.0
+		_silhouettes.append(shape)

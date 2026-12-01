@@ -35,6 +35,18 @@ func _initialize() -> void:
 	_check(not world.gary_met and world.scout_rover == null, "GAR-Y isn't met yet")
 	var w = world.walker
 	_check(w != null and bool(w.carrier) and str(w.state) == "stalled", "Walker 1: a carrier, frozen (%s)" % (str(w.state) if w != null else "none"))
+	# GAR-Y finds you: his light over a rise about 120 m out; he follows you in.
+	var g = op.gary_comes()
+	_check(g != null and world.gary_met, "GAR-Y comes")
+	if g != null:
+		var off: float = Vector2(g.global_position.x - world.player.global_position.x, g.global_position.z - world.player.global_position.z).length()
+		_check(off > 100.0 and off < 140.0, "about 120 m out (%.0f m)" % off)
+		world.first_step.done = true
+		g.global_position = world.player.global_position + Vector3(4, 0, 0)
+		for i in 5: await process_frame
+		_check(op.gary_arrived and bool(world.player.get_meta("ui_freeze", false)), "close: the held look at him")
+		op._end_gary_moment()
+		_check(not bool(world.player.get_meta("ui_freeze", false)) and world.notes.is_open("not_alone"), "then you're free, and not alone")
 	var stall: Vector3 = op.walker_stall_spot()
 	_check(Vector2(w.global_position.x - stall.x, w.global_position.z - stall.z).length() < 1.0, "at its stall spot")
 	var depot_at: Vector3 = op.depot_spot()
@@ -62,6 +74,11 @@ func _initialize() -> void:
 	for i in 3: await process_frame
 	_check(op.walker_power.display_powered(), "its link lights Walker 1's screen")
 	_check(op.last_heard().size() >= 10 and str(op.last_heard()[0]).contains("SOL -70"), "the last-heard list, newest first (%s)" % str(op.last_heard().slice(0, 2)))
+	var slate = load("res://scripts/pda_screen.gd").new()
+	slate.world = world
+	var tab_ids: Array = slate.tabs("radio").map(func(t): return str(t[0]))
+	_check(tab_ids.has("heard"), "the slate's Radio app has the last-heard page (%s)" % str(tab_ids))
+	slate.free()
 	op.download_library()
 	_check(op.library and MHChapterOne.known.has("core_heavy_power") and MHChapterOne.known.has("core_lab_services"), "the library downloaded: its print files known")
 	# The cargo: the good relay and the rations.
@@ -112,5 +129,15 @@ func _initialize() -> void:
 	var third = await _world(saved)
 	_check(third.outposts.depot_power.state_of("array") == "good" and not third.outposts.depot_power.running, "loaded mid-repair: the array's brushed, the Depot's still off")
 	_check(str(third.walker.state) == "stalled", "and Walker 1's still frozen")
+	# The silhouettes and the descent's view.
+	var opening = load("res://scripts/outposts_opening.gd")
+	for shape in ["mast", "plant", "fallen_mast", "array", "dome", "rig", "sheds", "depot"]:
+		var n = opening.silhouette(shape)
+		_check(n != null and n.get_child_count() > 1, "a %s silhouette" % shape)
+		if n != null: n.free()
+	var menu = load("res://scripts/main_menu.gd")
+	var landing: Dictionary = menu.outposts_landing()
+	_check(not landing.is_empty() and menu.entry_area().distance_to(landing.centre) < 1.0, "the descent aims at the landing area by the Depot")
+	_check(landing.centre.distance_to(landing.depot) - float(landing.radius) > 100.0, "the landing circle stays off the Depot")
 	print("outposts_opening_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures > 0 else 0)

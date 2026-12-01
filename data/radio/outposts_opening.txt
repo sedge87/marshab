@@ -1,0 +1,34 @@
+# The silent-outposts opening (docs/silent-outposts.md §14; scripts/outposts_opening.gd).
+# Castle, short and dry: honest opinions, never the answer. Captions until the
+# voices are generated: python tools/generate_voice.py --missing --only=oo_
+
+~ oo_landed
+Castellanos: You're down. Good landing. The Depot should be right there, lit up and talking. It isn't. [ID:oo_landed_01]
+Castellanos: Nothing's answered us in two years. They just went quiet, one by one. We don't know why. [ID:oo_landed_02]
+=> END
+
+~ oo_gary
+Castellanos: That's... one of the Deep Station's scouts. It's been out there two years. [ID:oo_gary_01]
+- Looks like it's coming with me.
+	Castellanos: Then you've got company. Be nice to it. [ID:oo_gary_02a]
+- It found me.
+	Castellanos: It did. I'd like to know what it's been doing all this time. [ID:oo_gary_02b]
+=> END
+
+~ oo_depot_running
+Castellanos: I've got the Depot's telemetry. First thing from the surface in two years. Well done. [ID:oo_depot_01]
+Castellanos: And Walker 1's on its link, holding. It's waiting for you. [ID:oo_depot_02]
+=> END
+
+~ oo_walker_standing
+Castellanos: It's standing. That's your hab on its back, all of it. Where it goes is your call. [ID:oo_walker_01]
+Castellanos: Honest opinion? The hollow's warm and close, but I'd want someone to look at the ground first. Your scout can read it. [ID:oo_walker_02]
+=> END
+
+~ oo_home_down
+Castellanos: It's down. You've got a roof. What's the view like? [ID:oo_home_01]
+- Better than I thought.
+	Castellanos: Good. Get some sleep in it. [ID:oo_home_02a]
+- Empty. Dark outposts on every horizon.
+	Castellanos: We'll fill it in. One at a time. Sleep first. [ID:oo_home_02b]
+=> END

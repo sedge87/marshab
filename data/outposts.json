@@ -1,7 +1,7 @@
 {
   "_about": "The silent outposts (docs/silent-outposts.md §8, §14, §15; the site map docs/terrain/outpost-sites-proposal.png). Positions are region metres (scripts/region_map.gd origin turns them into world metres). 'quiet' is the sol each one last reported, counted back from your landing (sol 1): the ripple outward from the Heart, there to be noticed, never pointed out.",
   "depot": {"at": [-1350, 950], "yaw_deg": 20},
-  "landing": {"centre": [-1410, 1180], "radius": 110, "keep_off": 140},
+  "landing": {"centre": [-1560, 1040], "radius": 90, "keep_off": 140},
   "walker": {"at": [-1385, 760], "dest": "C", "quiet": -707, "quiet_time": "16:52"},
   "pads": [
     {"id": "A", "name": "the ridge", "at": [-1740, 1050], "good": "the longest sun, and a view over the plain", "cost": "wind, and the coldest nights"},

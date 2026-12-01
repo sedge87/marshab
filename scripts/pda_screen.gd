@@ -155,8 +155,27 @@ func tabs(page: String) -> Array:
 		"base":
 			var kit: bool = world != null and world.get("field_kit") != null and int(world.get("opening_version")) >= 3
 			return [["base", "Base", "gauge"]] + ([["kit", "Kit", "wrench"]] if kit else [])
-		"radio": return [["messages", "Messages", "satellite"], ["discoveries", "Discoveries", "sparkles"], ["samples", "Samples", "flask-conical"], ["log", "Log", "clock"]]
+		"radio":
+			var heard: Array = [["heard", "Heard", "clock"]] if _last_heard_known() else []
+			return [["messages", "Messages", "satellite"], ["discoveries", "Discoveries", "sparkles"], ["samples", "Samples", "flask-conical"]] + heard + [["log", "Log", "clock"]]
 	return []
+
+## The silent-outposts opening: the Depot's last-heard list, once it's running
+## (scripts/outposts_opening.gd).
+func _last_heard_known() -> bool:
+	var op: Node = world.get("outposts") if world != null else null
+	return op != null and bool(op.get("depot_ran"))
+
+## Every outpost's last report, newest first: dry data, nobody pointing at it.
+func _heard_page() -> Control:
+	var page := MHStyle.vbox(12)
+	page.add_child(MHStyle.eyebrow("LAST HEARD · FROM THE DEPOT'S LOG", MHStyle.accent, 13))
+	page.add_child(MHStyle.body("Each outpost's last report, newest first. Sols are counted back from your landing.", 16, MHStyle.TEXT_MUTED))
+	var op: Node = world.get("outposts") if world != null else null
+	if op == null: return page
+	for line in op.last_heard():
+		page.add_child(MHStyle.mono(str(line), 17, MHStyle.TEXT_PRIMARY))
+	return page
 
 ## A page's header: its tabs on the left, what it's for on the right.
 func _page_head(page: String) -> Control:
@@ -192,7 +211,9 @@ func _rebuild() -> void:
 		"map": body = _map_page() if tab == "map" else (_lines_page() if tab == "lines" else _site_page())
 		"base": body = _kit_page() if tab == "kit" else _base_page()
 		"radio":
-			if tab == "log":
+			if tab == "heard":
+				body = _heard_page()
+			elif tab == "log":
 				body = _log_page()
 				MHNotices.seen("log")
 			elif tab == "samples":

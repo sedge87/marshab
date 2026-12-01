@@ -81,13 +81,52 @@ const SAFE_SPOTS := 3
 const SAFE_APART := 140.0                 # metres between the cameras' safe spots
 var _safe: Array = []                     # [{at: Vector2 (site metres), tag, ring, label}]
 
+## The silent-outposts opening (docs/silent-outposts.md §14 beat 1): the Depot
+## (region metres) the safe spots keep off, the outposts dark below, and
+## one small light moving east of the Depot: GAR-Y's lamp.
+var _depot := Vector2.INF
+var _keep_off := 140.0
+var _gary_light: OmniLight3D
+func outposts(depot: Vector2, keep_off: float) -> void:
+	_depot = depot
+	_keep_off = keep_off
+
+func _build_outposts() -> void:
+	var opening: Script = load("res://scripts/outposts_opening.gd")
+	var data: Dictionary = opening.load_data()
+	for o in data.get("outposts", []):
+		if bool(o.get("hidden", false)): continue
+		var region := Vector2(float(o.at[0]), float(o.at[1]))
+		var at := region - centre
+		var shape: Node3D = opening.silhouette(str(o.get("shape", "none")))
+		if shape == null: continue
+		add_child(shape)
+		shape.position = Vector3(at.x, MHSiteTerrain.height(at.x, at.y), at.y)
+	var depot_at := _depot - centre
+	var shape: Node3D = opening.silhouette("depot")
+	add_child(shape)
+	shape.position = Vector3(depot_at.x, MHSiteTerrain.height(depot_at.x, depot_at.y), depot_at.y)
+	_gary_light = OmniLight3D.new()
+	_gary_light.light_color = Color("#FFD9A0")
+	_gary_light.light_energy = 6.0
+	_gary_light.omni_range = 18.0
+	add_child(_gary_light)
+
+func _move_gary_light() -> void:
+	if _gary_light == null: return
+	var base := _depot - centre + Vector2(220.0, -40.0)
+	var p := base + Vector2(cos(_clock * .05), sin(_clock * .05)) * 40.0
+	_gary_light.position = Vector3(p.x, MHSiteTerrain.height(p.x, p.y) + 1.5, p.y)
+
+var _clock := 0.0
+
 ## camera and environment are the main menu's; at is the oval's centre (region metres).
 func setup(menu_camera: Camera3D, menu_environment: Node, at: Vector2, half := OVAL) -> void:
 	camera = menu_camera
 	environment = menu_environment
 	centre = at
 	oval = half
-	if is_equal_approx(half.x, HOME_RADIUS): site_half = LANDER_HALF
+	if is_equal_approx(half.x, HOME_RADIUS) or half.x < 300.0: site_half = LANDER_HALF
 	# A new game's names on voices start here: the crew are introduced on the way down.
 	MHAudio.named = {}
 	MHAudio.named_from_descent = true
@@ -109,12 +148,15 @@ func _ready() -> void:
 	add_child(_hazards)
 	_hazards.visible = false
 	_load_radio()
+	if not is_inf(_depot.x): _build_outposts()
 	_build_hud()
 	camera.fov = 60.0
 	_place_lander(Vector2(-oval.x * .8, 0.0))
 
 func _process(delta: float) -> void:
 	_t += delta
+	_clock += delta
+	_move_gary_light()
 	if Input.is_key_pressed(KEY_ESCAPE):
 		_skip_t += delta
 		if _skip_t >= SKIP_HOLD and phase != "done":
@@ -397,6 +439,8 @@ func _update_hud() -> void:
 ## (region_landing_picker.gd report). Fly the landing point to one.
 func _find_safe_spots() -> void:
 	var spots: Array = PICKER.evaluate(centre).spots
+	# The silent-outposts opening: never on the Depot itself.
+	if not is_inf(_depot.x): spots = spots.filter(func(p): return (p as Vector2).distance_to(_depot) >= _keep_off)
 	var chosen: Array = []
 	if not spots.is_empty(): chosen.append(spots[0])
 	while chosen.size() < SAFE_SPOTS:
