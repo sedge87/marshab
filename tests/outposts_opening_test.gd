@@ -1,12 +1,16 @@
 extends SceneTree
 
-# The silent-outposts opening (opening version 5; docs/silent-outposts.md
-# §14): a new game by the dark Depot; GAR-Y not met yet; Walker 1 frozen
-# mid-carry at its stall spot with the hab on its back. Wake the Depot's
-# power, open its cargo (the good relay, the ration stack), download its
-# library; repair Walker 1 on the Depot's link; choose a pad on its screen;
-# it carries the hab there, sets it down for good, and walks back to the
-# Depot. Saved and loaded mid-repair and mid-carry.
+# The silent-outposts opening end to end (opening version 5;
+# docs/silent-outposts.md §14): a new game by the dark Depot, no lander
+# rations; GAR-Y comes over a rise and finds you (the held look); the pad
+# posts and pad B's changed ground on a survey line; the Depot's screen woken
+# by the jump pack, its cabinet, the breaker that re-trips, the spark (none in
+# Creative), the Depot running, the last-heard list on the slate, the library;
+# the cargo (the good relay, the ration stack); Walker 1 repaired on the
+# Depot's link and standing; a pad chosen; the carry and set-down for good;
+# no refold; the grow cabinet, rations home, sol 2; no plans on timers; the
+# silhouettes; the descent's landing circle and safe spots off the yard.
+# Saved and loaded mid-repair and mid-carry.
 # Run with: godot --headless --path . --script res://tests/outposts_opening_test.gd
 var failures := 0
 
@@ -67,10 +71,35 @@ func _initialize() -> void:
 	var display = op.depot.pieces.display
 	_check(str(display.interaction_prompt().get("primary", "")).contains("jump pack"), "the dead display offers the jump pack")
 	_check(str(w.interaction_prompt().label).contains("hab module"), "Walker 1's prompt: the hab on its back (%s)" % str(w.interaction_prompt().label))
+	# Hands on: the jump pack wakes the dead display and its screen opens.
+	var charges := MHRepairKit.jump_charges
+	_check(display.interact() and MHRepairKit.jump_charges == charges - 1 and d.display_state() == "woken", "the jump pack wakes the Depot's screen")
+	_check(world.monitor != null, "its screen opens close up")
+	if world.monitor != null:
+		world.monitor.close_now()
+		for i in 40: await process_frame
+	_check(world.monitor == null and not bool(world.player.get_meta("ui_freeze", false)), "and you step back")
+	# The breakers are behind the cabinet's door.
+	var cabinet = op.depot.pieces.cabinet
+	var brk2 = op.depot.pieces.brk2
+	_check(not brk2.interact(), "BRK 2 can't be reached with the cabinet shut")
+	_check(cabinet.interact() and cabinet.door_open, "open the cabinet")
 	# Mid-repair save: the array brushed.
 	d.mend("array")
 	var saved: Dictionary = world.current_state()
 	_check(saved.has("outposts") and int(saved.opening_days.version) == 5, "the save carries the opening")
+	# The breaker re-trips while the connector's still cracked.
+	_check(brk2.interact() and not bool(d.breakers.brk2) and d.last_trip == "brk2", "BRK 2 trips again: the connector's still faulted")
+	# The spark: working the live connector bites (not in Creative).
+	var conn = op.depot.pieces.conn
+	world.suit.leak = false
+	conn._spark()
+	_check(bool(world.suit.leak), "a live part bites: a glove leak")
+	world.suit.leak = false
+	MHGame.game_mode = "creative"
+	conn._spark()
+	_check(not bool(world.suit.leak), "Creative: no harm")
+	MHGame.game_mode = "survival"
 	# Wake the Depot.
 	d.flip("main")
 	d.mend("conn")
@@ -176,5 +205,17 @@ func _initialize() -> void:
 	var landing: Dictionary = menu.outposts_landing()
 	_check(not landing.is_empty() and menu.entry_area().distance_to(landing.centre) < 1.0, "the descent aims at the landing area by the Depot")
 	_check(landing.centre.distance_to(landing.depot) - float(landing.radius) > 100.0, "the landing circle stays off the Depot")
+	# The descent's cameras mark safe spots, none on the Depot's yard.
+	var descent = load("res://scripts/descent.gd").new()
+	descent.centre = landing.centre
+	descent.outposts(landing.depot, float(landing.keep_off))
+	var hud := CanvasLayer.new()
+	hud.add_child(Control.new())
+	descent._hud = hud
+	descent.add_child(hud)
+	descent._find_safe_spots()
+	_check(descent._safe.size() >= 1, "the cameras mark safe spots by the Depot (%d)" % descent._safe.size())
+	_check(descent._safe.all(func(sp): return ((sp.at as Vector2) + landing.centre).distance_to(landing.depot) >= float(landing.keep_off)), "none on the Depot's yard")
+	descent.free()
 	print("outposts_opening_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures > 0 else 0)
