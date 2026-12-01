@@ -22,6 +22,7 @@ var pieces: Dictionary = {}    # pid -> piece
 var pallets: Dictionary = {}   # id -> cargo_pallet
 var _lamps: Array = []         # yard lights
 var _beacon_lamp: MeshInstance3D
+var _pad_top := -INF            # the landing pad's surface height
 
 ## One pallet's "drop" (scripts/cargo_pallet.gd asks its drop for the world,
 ## what's inside, and tells it when it opens).
@@ -46,7 +47,9 @@ func setup(target_opening: Node, target_machine: MHMachine, opened: Array) -> vo
 ## A point `local` metres from the Depot's middle (its yaw applied), on the ground.
 func ground(local: Vector3) -> Vector3:
 	var p := global_transform * Vector3(local.x, 0, local.z)
-	return Vector3(p.x, MHSiteTerrain.height(p.x, p.z) + local.y, p.z)
+	var h := MHSiteTerrain.height(p.x, p.z)
+	if Vector2(local.x, local.z).length() < PAD_RADIUS and _pad_top > -INF: h = maxf(h, _pad_top)   # on the pad
+	return Vector3(p.x, h + local.y, p.z)
 
 func _put(node: Node3D, local: Vector3, yaw := 0.0) -> Node3D:
 	add_child(node)
@@ -60,31 +63,10 @@ func _ground_at(x: float, z: float) -> float:
 # ---------- the yard ----------
 
 func _build_yard() -> void:
-	# The landing pad: a flat printed disc the cargo landers came down on.
-	var pad := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 7.0
-	disc.bottom_radius = 7.2
-	disc.height = .3
-	disc.radial_segments = 32
-	pad.mesh = disc
-	pad.material_override = MHStandIn.mat("frame")
-	_put(pad, Vector3(0, .05, 0))
-	# The equipment shelter.
-	var shelter := StaticBody3D.new()
-	shelter.name = "Shelter"
-	_put(shelter, Vector3(12, 0, 0))
-	MHStandIn.box(shelter, Vector3(4.0, 2.8, 3.0), Vector3(0, 1.4, 0), "shell")
-	MHStandIn.box(shelter, Vector3(4.3, .15, 3.3), Vector3(0, 2.85, 0), "frame")
-	MHStandIn.collider(shelter, Vector3(4.0, 2.8, 3.0), Vector3(0, 1.4, 0))
-	# The beacon mast: dead, its lamp dark.
-	var mast := StaticBody3D.new()
-	mast.name = "Beacon"
-	_put(mast, Vector3(-10, 0, -5))
-	MHStandIn.cylinder(mast, .12, 9.0, Vector3(0, 4.5, 0), "frame")
-	MHStandIn.box(mast, Vector3(.6, .6, .6), Vector3(0, 9.2, 0), "graphite")
-	_beacon_lamp = MHStandIn.lamp(mast, Vector3(0, 9.6, 0), .12)
-	MHStandIn.collider(mast, Vector3(.4, 9.0, .4), Vector3(0, 4.5, 0))
+	# The landing pad and its beacon (assets/models/chunk2/landing_pad_and_beacon.glb):
+	# built and whole, just powered down, as the robots left it. Its printed
+	# berm takes up the ground's slope, so the pad sits level and never floats.
+	_build_pad()
 	# Yard lamps: dark until it runs.
 	for at in [Vector3(-9, 0, 9), Vector3(9, 0, 9), Vector3(-9, 0, -9), Vector3(9, 0, -9)]:
 		var post := Node3D.new()
@@ -99,6 +81,84 @@ func _build_yard() -> void:
 		light.visible = false
 		post.add_child(light)
 		_lamps.append([head, light])
+
+const PAD_MODEL := "res://assets/models/chunk2/landing_pad_and_beacon.glb"
+const PAD_RADIUS := 9.0          # the model's pad, flat to flat about 18 m
+const PAD_YAW := PI              # its beacon to the yard's north-west, clear of the shelter
+
+func _build_pad() -> void:
+	# Level it: the berm's top a little above the ground's middle height, so
+	# the high side's edge just meets the dust and the low side shows berm.
+	var lo := INF
+	var hi := -INF
+	var sum := 0.0
+	var n := 0
+	for r in [0.0, 3.0, 6.0, PAD_RADIUS]:
+		for a in 16:
+			var p: Vector3 = global_transform * (Vector3.FORWARD.rotated(Vector3.UP, a * TAU / 16.0) * r)
+			var h := MHSiteTerrain.height(p.x, p.z)
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+			sum += h
+			n += 1
+	var level := lerpf(sum / n, hi, .5)
+	_pad_top = level + .3
+	var site := Node3D.new()
+	site.name = "LandingPad"
+	add_child(site)
+	site.global_position = Vector3(global_position.x, level, global_position.z)
+	site.rotation.y = rotation.y + PAD_YAW
+	# The berm: printed regolith under the pad, down into the ground.
+	var berm := MeshInstance3D.new()
+	var drum := CylinderMesh.new()
+	drum.top_radius = PAD_RADIUS + .25
+	drum.bottom_radius = PAD_RADIUS + 1.2
+	drum.height = level - lo + .6
+	drum.radial_segments = 40
+	berm.mesh = drum
+	berm.material_override = MHStandIn.mat("ground_rock")
+	site.add_child(berm)
+	berm.position.y = -drum.height * .5 + .02
+	var body := StaticBody3D.new()
+	body.name = "PadBody"
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = PAD_RADIUS + .25
+	cyl.height = drum.height + .3
+	shape.shape = cyl
+	shape.position.y = -drum.height * .5 + .17
+	body.add_child(shape)
+	site.add_child(body)
+	var model := (load(PAD_MODEL) as PackedScene).instantiate() as Node3D
+	site.add_child(model)
+	# As the robots left it: pad built, mast upright on its repaired lead, every lamp out.
+	var kit := model.find_child("SurveyKit", true, false) as Node3D
+	if kit != null: kit.visible = false
+	var mast := model.find_child("BeaconTilt", true, false) as Node3D
+	if mast != null: mast.rotation.x = 0.0
+	for broken in ["BrokenLead", "BrokenMastTail"]:
+		var b := model.find_child(broken, true, false) as Node3D
+		if b != null: b.visible = false
+	var lead := model.find_child("RepairedLead", true, false) as Node3D
+	if lead != null:
+		lead.visible = true
+		lead.scale = Vector3.ONE
+	_beacon_lamp = model.find_child("BeaconLens_lamp_amber", true, false) as MeshInstance3D
+	_set_lens(model.find_child("PadGuideLenses_lamp_white", true, false) as MeshInstance3D, false)
+	_set_lens(_beacon_lamp, false)
+
+## A lens on the pad model, lit or dark.
+static func _set_lens(lens: MeshInstance3D, lit: bool) -> void:
+	if lens == null: return
+	var m := lens.material_override as StandardMaterial3D
+	if m == null:
+		var source := lens.get_active_material(0) as StandardMaterial3D
+		if source == null: return
+		m = source.duplicate() as StandardMaterial3D
+		lens.material_override = m
+	m.emission_enabled = lit
+	m.emission = Color("#ffba58")
+	m.emission_energy_multiplier = 1.65 if lit else 0.0
 
 # ---------- its power: display, cabinet, breakers, the string and its cable ----------
 
@@ -170,4 +230,4 @@ func _refresh() -> void:
 	for pair in _lamps:
 		MHStandIn.set_lamp(pair[0], "amber" if on else "off")
 		(pair[1] as OmniLight3D).visible = on
-	MHStandIn.set_lamp(_beacon_lamp, "off")   # its own module's faulted: a job for later
+	_set_lens(_beacon_lamp, false)   # its own module's faulted: a job for later
