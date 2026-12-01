@@ -32,3 +32,7 @@ Castellanos: It's down. You've got a roof. What's the view like? [ID:oo_home_01]
 - Empty. Dark outposts on every horizon.
 	Castellanos: We'll fill it in. One at a time. Sleep first. [ID:oo_home_02b]
 => END
+
+~ oo_sol_two
+Castellanos: Morning, Outpost One. Sol 2. Nobody's writing you a list today. Look around, tell me what you find. [ID:oo_sol2_01]
+=> END

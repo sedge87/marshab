@@ -728,10 +728,13 @@ static func tick(hours: float, builder: Object) -> Array:
 	# A5: the Workshop's smelters turn stored rock (or spare regolith) into metal.
 	out.append_array(MHMaterials.tick(hours, builder, powered))
 	# Recycling tops the feedstock up from what the crew throw away (habitat_waste.gd).
-	# Plans Mission Control sends on a given sol.
+	# Plans Mission Control sends on a given sol. Not in the silent-outposts
+	# opening (version 5): plans are print files you find (silent-outposts §15).
 	var sol := floori(now / 24.0) + 1
+	var game_world: Variant = builder.get("world") if builder != null else null
+	var timers := game_world == null or int(game_world.get("opening_version")) < 5
 	for event in ["sol_10", "sol_30"]:
-		if sol >= int(event.trim_prefix("sol_")):
+		if timers and sol >= int(event.trim_prefix("sol_")):
 			for learned in learn_after(event): out.append(_plan_message(learned))
 	out.append_array(_check_steps(builder, sim, last, hours, now))
 	out.append_array(_check_stores(sim, crew, now))

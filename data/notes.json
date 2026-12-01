@@ -341,6 +341,18 @@
         "start": "The Depot's last-heard list. Every outpost went quiet at a different time, weeks apart. I wonder if there's a pattern."
       },
       "journal": "Every outpost went quiet on a different sol."
+    },
+    "first_night": {
+      "stages": {
+        "start": "My own room. My own bed. The dark outposts are still out there, but tonight there's a roof."
+      },
+      "journal": "First night in the hab."
+    },
+    "sol_two": {
+      "stages": {
+        "start": "Sol 2. Nobody telling me where to go. The Depot's beacon is still dead: it needs a part from somewhere else. And all those outposts, quiet on different days."
+      },
+      "journal": "Sol 2: free, with a list of silent places."
     }
   }
 }

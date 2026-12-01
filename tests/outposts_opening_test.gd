@@ -33,6 +33,16 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_check(not world.gary_met and world.scout_rover == null, "GAR-Y isn't met yet")
+	_check(int(world.lifepod.rations) == 0, "no lander rations: the Depot's stack replaces them")
+	# The pads: survey posts with their readings; the changed one shows only on a survey line.
+	_check(op._pad_posts.size() == 4 and str(op.pad_reading("A")).contains("m to the Depot"), "four pad posts with readings (%s)" % str(op.pad_reading("A")).replace("
+", " | "))
+	_check(not op.changed_seen("B") and not str(op.pad_reading("B")).contains("soft ground"), "pad B looks fine until a line crosses it")
+	var patch: Vector2 = op._soft_patch()
+	_check(world._survey.void_at(patch) > .8 and world._survey.void_at(patch + Vector2(40, 0)) < .3, "the survey line reads the soft patch hollow")
+	world._survey.lines.append({"a": [patch.x - 20.0, patch.y], "b": [patch.x + 20.0, patch.y], "kind": "test", "readings": [], "verdict": "void"})
+	_check(op.changed_seen("B") and str(op.pad_reading("B")).contains("soft ground"), "a line across it: pad B's changed ground shows")
+	world._survey.lines.pop_back()
 	var w = world.walker
 	_check(w != null and bool(w.carrier) and str(w.state) == "stalled", "Walker 1: a carrier, frozen (%s)" % (str(w.state) if w != null else "none"))
 	# GAR-Y finds you: his light over a rise about 120 m out; he follows you in.
@@ -115,6 +125,33 @@ func _initialize() -> void:
 	_check(bool(w._going_back), "Walker 1 walks back to the Depot")
 	w.refold()
 	_check(str(w.state) == "done", "the carrier never refolds")
+	# Home: the grow cabinet, rations stowed, sol 2.
+	var cab = op.cabinet
+	_check(cab != null and world.builder.is_inside(cab.global_position + Vector3(0, 1, 0)), "the grow cabinet's inside the hab")
+	if cab != null:
+		cab.grow(20.0)
+		_check(cab.meals >= 1, "greens ripen in about 20 hours")
+		world.body.fed_hours = 30.0
+		_check(cab.interact() and float(world.body.fed_hours) < 1.0, "pick and eat them: fed")
+	world.player.global_position = cab.global_position + cab.global_basis.z * -1.5 + Vector3.UP * .2 if cab != null else world.player.global_position
+	var on_shelf := int(world.lifepod.rations)
+	world.lifepod.rations_carried = 6
+	op._home_tick(world.player.global_position, world.notes)
+	_check(int(world.lifepod.rations) == on_shelf + 6 and int(world.lifepod.rations_carried) == 0, "rations carried home go on the shelf (%d)" % int(world.lifepod.rations))
+	world.builder.simulation().hours_run = 30.0
+	MHGame.sol_hour = 7.0
+	op._home_tick(world.player.global_position, world.notes)
+	_check(op.sol_two and world.notes.is_open("sol_two"), "sol 2 at home: free")
+	MHChapterOne.tick(1.0, world.builder)
+	var timed := false
+	for id in MHChapterOne.plans_data().plans:
+		if str(MHChapterOne.plans_data().plans[id].get("after", "")) in ["sol_10", "sol_30"] and MHChapterOne.known.has(id): timed = true
+	world.builder.simulation().hours_run = 24.0 * 31.0
+	MHChapterOne.tick(1.0, world.builder)
+	for id in MHChapterOne.plans_data().plans:
+		if str(MHChapterOne.plans_data().plans[id].get("after", "")) in ["sol_10", "sol_30"] and MHChapterOne.known.has(id): timed = true
+	_check(not timed, "no plans arrive on timers")
+	world.builder.simulation().hours_run = 30.0
 	var after: Dictionary = world.current_state()
 	world.queue_free()
 	for i in 5: await process_frame

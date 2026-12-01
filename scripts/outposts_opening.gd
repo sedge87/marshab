@@ -37,6 +37,12 @@ var gary_arrived := false       # GAR-Y found you (beat 3)
 var _out_for := 0.0             # seconds since your first step
 var _gary_moment := -1.0        # the held look at GAR-Y: seconds in, or -1
 var _skip_held := 0.0
+var cabinet: Node3D             # the hab's grow cabinet (scripts/grow_cabinet.gd), once it's down
+var _cabinet_state := {}
+var sol_two := false            # woke on sol 2 at home
+var _pad_posts: Dictionary = {}
+const GROW_CABINET := preload("res://scripts/grow_cabinet.gd")
+const SOFT_RADIUS := 9.0        # the changed pad's soft patch
 const GARY_AFTER := 22.0        # seconds after the first step: his light crests the rise
 const GARY_FROM := 120.0        # metres out
 const GARY_NEAR := 7.0          # close enough: the held look
@@ -65,6 +71,11 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	pad = str(saved.get("pad", ""))
 	home_down = bool(saved.get("home_down", false))
 	gary_arrived = bool(saved.get("gary_arrived", false))
+	sol_two = bool(saved.get("sol_two", false))
+	_cabinet_state = saved.get("cabinet", {}) as Dictionary
+	# The Depot's ration stack replaces the lander's two packs (round 8).
+	var pod: Node = world.get("lifepod")
+	if pod != null and saved.is_empty(): pod.rations = 0
 	MHRepairKit.load_state(saved.get("kit", {}) as Dictionary)
 	depot_power.ran.connect(_depot_running)
 	walker_power.ran.connect(_walker_standing)
@@ -73,7 +84,8 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 func export_state() -> Dictionary:
 	return {"machines": {"depot_power": depot_power.export_state(), "walker_one": walker_power.export_state()},
 		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "depot_ran": depot_ran,
-		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "kit": MHRepairKit.export_state()}
+		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two,
+		"cabinet": cabinet.export_state() if cabinet != null and is_instance_valid(cabinet) else _cabinet_state, "kit": MHRepairKit.export_state()}
 
 # ---------- where things are ----------
 
@@ -124,9 +136,11 @@ func _build_depot() -> void:
 	depot.rotation.y = deg_to_rad(float(data.depot.get("yaw_deg", 0.0)))
 	depot.setup(self, depot_power, opened)
 	_build_silhouettes()
+	_build_pads()
 
 ## Called once the world has its Walker 1 (scripts/mars_world.gd).
 func attach_walker(w: Node3D) -> void:
+	if home_down: _place_cabinet.call_deferred()
 	if w == null: return
 	if not w.set_down.is_connected(_home_set_down): w.set_down.connect(_home_set_down)
 	if str(w.state) in ["stalled", "ready"]: _build_walker_pieces(w)
@@ -200,6 +214,7 @@ func _process(delta: float) -> void:
 	var notes: Node = world.get("notes")
 	if notes == null: return
 	if not depot_ran and _flat(you, depot_spot()) < NEAR_DEPOT: notes.think("depot")
+	_home_tick(you, notes)
 	var w := _walker()
 	if w != null and str(w.state) == "stalled":
 		var far := _flat(you, w.global_position)
@@ -426,6 +441,9 @@ func _place(builder: Node, kind: String, cells: Array, dir: Vector2i, base := "w
 
 func _home_set_down() -> void:
 	home_down = true
+	_place_cabinet()
+	if pad == _changed_pad():
+		MHNotices.post("warn", "It settled", "The hab sank a little on the soft side as the walker let go. It leans, just slightly. Something to shore up later.", "log")
 	for p in _walker_pieces:
 		if is_instance_valid(p): p.queue_free()
 	_walker_pieces.clear()
@@ -547,3 +565,142 @@ func _build_silhouettes() -> void:
 		shape.global_position = to_world(o.at)
 		shape.rotation.y = float(hash(str(o.id)) % 628) / 100.0
 		_silhouettes.append(shape)
+
+# ---------- the pads ----------
+
+## The robots' old survey stakes at each pad: four corner stakes and a post
+## with the survey plate. At the post you read the ground (region_map.site_check).
+func _build_pads() -> void:
+	for p in pads():
+		var id := str(p.id)
+		var at := to_world(p.at)
+		var post := PadPost.new()
+		post.opening = self
+		post.id = id
+		post.name = "Pad_" + id
+		world.add_child(post)
+		post.global_position = at
+		MHStandIn.cylinder(post, .05, 1.4, Vector3(0, .7, 0), "frame")
+		MHStandIn.box(post, Vector3(.3, .22, .03), Vector3(0, 1.3, -.06), "shell")
+		MHStandIn.collider(post, Vector3(.3, 1.4, .3), Vector3(0, .7, 0))
+		for corner in [Vector2(-9, -9), Vector2(9, -9), Vector2(-9, 9), Vector2(9, 9)]:
+			var stake := Node3D.new()
+			post.add_child(stake)
+			var c := Vector3(at.x + corner.x, 0, at.z + corner.y)
+			stake.global_position = Vector3(c.x, MHSiteTerrain.height(c.x, c.z), c.z)
+			MHStandIn.cylinder(stake, .03, .6, Vector3(0, .3, 0), "orange")
+		_pad_posts[id] = post
+
+class PadPost extends StaticBody3D:
+	var opening: Node
+	var id := ""
+	func _ready() -> void:
+		set_meta("interaction_target", self)
+	func interaction_prompt() -> Dictionary:
+		return {"label": opening.pad_reading(id)}
+	func interact(_actor: Node = null) -> bool:
+		return false
+
+func _pad(id: String) -> Dictionary:
+	for p in pads():
+		if str(p.id) == id: return p
+	return {}
+
+func _changed_pad() -> String:
+	for p in pads():
+		if bool(p.get("changed", false)): return str(p.id)
+	return ""
+
+## What the post and the ground say: the trade-off, the readings, how far
+## to the Depot, and (once a survey line has crossed it) the changed ground.
+func pad_reading(id: String) -> String:
+	var p := _pad(id)
+	if p.is_empty(): return ""
+	var at := to_world(p.at)
+	var text := "Pad %s · %s · %d m to the Depot" % [id, str(p.name), roundi(_flat(at, depot_spot()))]
+	var map: Node = world.get("region_map")
+	if map != null and map.has_method("site_check"): text += "\n" + str(map.site_check(Vector2(at.x, at.z)).words)
+	text += "\nGood: %s · Cost: %s" % [str(p.good), str(p.cost)]
+	if id == pad and home_down: text += "\nHome."
+	elif changed_seen(id): text += "\nThe survey line reads soft ground under one corner: it's changed since the robots surveyed it."
+	return text
+
+## The changed pad's soft patch centre, world metres (x, z).
+func _soft_patch() -> Vector2:
+	var id := _changed_pad()
+	if id.is_empty(): return Vector2.INF
+	var at := to_world(_pad(id).at)
+	return Vector2(at.x + 5.0, at.z - 4.0)
+
+## The soft patch under the changed pad, as the survey line reads it (0-1).
+func soft_ground(p: Vector2) -> float:
+	var patch := _soft_patch()
+	if is_inf(patch.x): return 0.0
+	return 1.0 - smoothstep(SOFT_RADIUS * .5, SOFT_RADIUS, p.distance_to(patch))
+
+## Has a survey line crossed the changed pad's soft patch?
+func changed_seen(id: String) -> bool:
+	if id != _changed_pad(): return false
+	var line: Node = world.get("_survey")
+	var patch := _soft_patch()
+	if line == null or is_inf(patch.x): return false
+	for l in line.lines:
+		var a := Vector2(float(l.a[0]), float(l.a[1]))
+		var b := Vector2(float(l.b[0]), float(l.b[1]))
+		var ab := b - a
+		var t := 0.0 if ab.length_squared() < .001 else clampf((patch - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		if patch.distance_to(a + ab * t) < SOFT_RADIUS: return true
+	return false
+
+# ---------- home: the grow cabinet, rations, the first night, sol 2 ----------
+
+## The grow cabinet stands at the core's far end from the airlock, facing in.
+func _place_cabinet() -> void:
+	if cabinet != null and is_instance_valid(cabinet): return
+	var builder: Node = world.get("builder")
+	if builder == null: return
+	var core: Dictionary = BUILD_RULES.module_zone(builder, "w1")
+	if core.is_empty(): return
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for c in core.cells:
+		lo = Vector2(minf(lo.x, c.x), minf(lo.y, c.y))
+		hi = Vector2(maxf(hi.x, c.x), maxf(hi.y, c.y))
+	var cell := float(builder.CELL)
+	var centre := (lo + hi) * .5 * cell
+	var long_z := (hi.y - lo.y) >= (hi.x - lo.x)
+	var half := ((hi.y - lo.y) if long_z else (hi.x - lo.x)) * .5 * cell + cell * .5
+	var dir: Vector2i = core.get("door_direction", Vector2i(0, 1))
+	var away := Vector2(0, -signf(dir.y) if dir.y != 0 else -1.0) if long_z else Vector2(-signf(dir.x) if dir.x != 0 else -1.0, 0)
+	var spot := centre + away * (half - .8)
+	var floor_y := float(core.get("y", builder.habitat_base_y))
+	cabinet = GROW_CABINET.new()
+	world.add_child(cabinet)
+	cabinet.setup(world, _cabinet_state)
+	cabinet.global_position = Vector3(spot.x, floor_y, spot.y)
+	cabinet.rotation.y = atan2(away.x, away.y)   # its front (-Z) faces into the room
+
+func _home_tick(you: Vector3, notes: Node) -> void:
+	if not home_down: return
+	var builder: Node = world.get("builder")
+	var inside: bool = builder != null and builder.is_inside(you)
+	var pod: Node = world.get("lifepod")
+	# Rations you carried home go on the grow cabinet's shelf.
+	if inside and pod != null and int(pod.rations_carried) > 0:
+		pod.rations += int(pod.rations_carried)
+		MHNotices.post("valid", "Rations stowed", "%d packs on the shelf by the grow cabinet: %d in all." % [int(pod.rations_carried), int(pod.rations)], "log")
+		pod.rations_carried = 0
+		MHAudio.sfx("place", -6.0)
+	var hour := MHGame.sol_hour
+	if inside and (hour >= 19.0 or hour < 5.0): notes.think("first_night")
+	# Sol 2: you wake at home, free. GAR-Y waits outside.
+	if not sol_two and int(notes.call("_sol")) >= 2 and hour >= 6.0 and hour < 12.0:
+		sol_two = true
+		notes.answer("first_night")
+		notes.think("sol_two")
+		_ring("oo_sol_two")
+		var g := world.get("scout_rover") as Node3D
+		var at := pad_spot(pad)
+		if g != null and not is_inf(at.x) and g.has_method("wait_at"):
+			var out := at + (depot_spot() - at).normalized() * 12.0
+			g.wait_at(Vector3(out.x, MHSiteTerrain.height(out.x, out.z), out.z), at)

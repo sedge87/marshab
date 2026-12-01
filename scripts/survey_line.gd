@@ -84,6 +84,10 @@ func void_at(p: Vector2) -> float:
 			strength = maxf(strength, 1.0 - smoothstep(TUBE_IN, TUBE_OUT, d))
 	var pit := _pit_centre()
 	if not is_inf(pit.x): strength = maxf(strength, 1.0 - smoothstep(PIT_IN, PIT_OUT, p.distance_to(pit)))
+	# The silent-outposts opening: the pad whose ground has changed since the
+	# robots surveyed it (scripts/outposts_opening.gd soft_ground).
+	var op: Node = world.get("outposts") if world != null else null
+	if op != null: strength = maxf(strength, float(op.soft_ground(p)))
 	return strength
 
 ## One reading: the ground plus a little noise that's the same every time.
