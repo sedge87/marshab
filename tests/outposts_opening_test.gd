@@ -33,6 +33,15 @@ func _initialize() -> void:
 	var world = await _world()
 	var op = world.outposts
 	_check(world.opening_version == 5 and op != null, "a new game plays the outposts opening (version %d)" % world.opening_version)
+	# You come to strapped into the landing seat; Castle's call wakes you.
+	var wake = root.get_tree().get_first_node_in_group("wake_up")
+	_check(wake != null and bool(world.player.get_meta("strapped", false)), "you wake strapped into the landing seat")
+	_check(world.radio._sections.has("oo_wake"), "Castle's wake-up call is written")
+	await create_timer(3.5).timeout
+	_check(world.radio.playing == "oo_wake" or world.radio.queue.has("oo_wake") or world.radio.heard.has("oo_wake"), "her call comes through the static")
+	if wake != null:
+		wake.unbuckle()
+		_check(not world.player.has_meta("strapped"), "E: unbuckled, the cabin's yours")
 	if op == null:
 		quit(1)
 		return

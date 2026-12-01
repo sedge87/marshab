@@ -219,9 +219,25 @@ func _final(delta: float) -> void:
 		_call("contact", true)
 
 func _touchdown(_delta: float) -> void:
+	if not is_inf(_depot.x):
+		# The silent-outposts opening: no beacon for the last metres, so it
+		# comes down hard. A jolt, and you black out mid-call (scripts/wake_up.gd
+		# brings you round in the seat).
+		if not _jolted:
+			_jolted = true
+			_camera_rest = camera.global_position
+			MHAudio.sfx("suit_clamp", 4.0, .5)
+			MHAudio.sfx("suit_alarm", -6.0)
+		var shake := maxf(0.0, 1.0 - _t / .7) * 1.6
+		camera.global_position = _camera_rest + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake
+		_fade.color.a = clampf((_t - .35) / .45, 0.0, 1.0)
+		if _t > 4.2: _finish(_locked + centre)
+		return
 	# Hold on the dust while the call ends in static (orb_descent_contact).
 	_fade.color.a = clampf((_t - 3.4) / 1.6, 0.0, 1.0)
 	if _t > 5.2: _finish(_locked + centre)
+var _jolted := false
+var _camera_rest := Vector3.ZERO
 
 # ---------- the radio ----------
 

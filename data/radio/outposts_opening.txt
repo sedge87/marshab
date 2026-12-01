@@ -2,8 +2,38 @@
 # Castle, short and dry: honest opinions, never the answer. Captions until the
 # voices are generated: python tools/generate_voice.py --missing --only=oo_
 
+# Coming to in the landing seat (scripts/wake_up.gd). The first lines and the
+# replies are the old day-1 wake-up's recordings; nothing waits on her.
+~ oo_wake
+Castellanos: Outpost One, orbit. Outpost One, do you read me? [ID:d1_relock_01]
+Castellanos: If you can hear me, answer on the comms. Your suit's talk switch. Anything. [ID:d1_relock_01c]
+hold
+nudge Castellanos: Come on. Come on, talk to me. [ID:d1_relock_01b]
+nudge Castellanos: Outpost One, please. Just key the mic. Give me a click, anything. [ID:d1_relock_01d]
+nudge Castellanos: Outpost One, orbit. Still listening. I'm not going anywhere. [ID:d1_relock_01e]
+- Outpost One. I read you.
+	set answered
+- I'm here. I'm alive.
+	set answered
+	set alive
+Castellanos: Oh, thank God. There you are. We lost you right at touchdown. Ninety seconds of static. [ID:d1_relock_c1_02]
+Castellanos: No beacon for the last few metres, so the computer put you down hard. The legs took it. By your suit, so did you. [ID:oo_wake_hard]
+- I'm down. I'm fine.
+	set calm
+	Castellanos: Good. Give me a second to breathe. [ID:d1_relock_c1_03a]
+- That was rougher than the sims.
+	set honest
+	Castellanos: It looked it. And you still put it down on flat ground. [ID:d1_relock_c1_03b]
+- Is everyone up there okay?
+	set kind
+	Castellanos: You're asking us? Yes. Rao's gone a funny colour, but yes. [ID:d1_relock_c1_03c]
+?! has_slate Castellanos: Your suit says you were out cold for a few minutes. Take it slow. Unclip when you're ready, and grab your slate off the console. [ID:d1_relock_c1_04]
+? has_slate Castellanos: Your suit says you were out cold for a few minutes. Take it slow. [ID:d1_relock_r2_04s]
+Castellanos: When you're ready, the Depot's a couple of hundred metres out. Go and have a look at it for me. [ID:oo_wake_depot]
+=> END
+
 ~ oo_landed
-Castellanos: You're down. Good landing. The Depot should be right there, lit up and talking. It isn't. [ID:oo_landed_01]
+Castellanos: There's the Depot. It should be lit up and talking to us. It isn't. [ID:oo_landed_01b]
 Castellanos: Nothing's answered us in two years. They just went quiet, one by one. We don't know why. [ID:oo_landed_02]
 => END
 

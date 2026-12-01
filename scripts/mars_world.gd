@@ -139,6 +139,7 @@ const OUTPOSTS_OPENING := 5
 ## What a new game plays: the main menu sets OUTPOSTS_OPENING; tests keep the old "land, then free".
 static var new_game_opening := NO_OPENING   # the main menu picks OUTPOSTS_OPENING for a new game
 const OUTPOSTS := preload("res://scripts/outposts_opening.gd")
+const WAKE_UP := preload("res://scripts/wake_up.gd")
 var outposts: Node     # scripts/outposts_opening.gd (version 5 games)
 var _outposts_state := {}
 var opening_version := NO_OPENING
@@ -683,8 +684,15 @@ func _begin_lander_intro() -> void:
 		return
 	_intro_stage = "inside"
 	explore_hud.set_minimal(true)
+	# The silent-outposts opening: you come to strapped into the landing seat
+	# after a hard touchdown; Castle's call wakes you (scripts/wake_up.gd).
+	# The slate lights when you unbuckle.
+	var waking := MHChapterOne.new_rules() and opening_version == OUTPOSTS_OPENING
+	if waking:
+		var wake: CanvasLayer = WAKE_UP.new()
+		wake.setup(self)
+		add_child(wake)
 	# The hatch vents first, and the first step is a moment (16 Nov).
-	var waking := false
 	if MHChapterOne.new_rules():
 		lander.first_open_vent = true
 		if first_step != null: first_step.arm()
