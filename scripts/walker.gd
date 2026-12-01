@@ -94,6 +94,18 @@ var _seal_fx: Node3D
 const DECK_SCRIPT := preload("res://scripts/walker_deck.gd")
 var _deck: Node3D                # v3: the dawn ride's deck screen and set-down (scripts/walker_deck.gd)
 
+## The silent-outposts opening (version 5, docs/silent-outposts.md §14 round
+## 7): a one-job carrier. It froze mid-carry with your hab module on its back
+## (its faults are the repair kit's, scripts/outposts_opening.gd); repaired,
+## it walks the module to the surveyed pad you choose, sets it down, steps
+## out from under it and walks back to the Depot to haul cargo. It never
+## folds, and the home it set down never moves.
+var carrier := false
+signal set_down
+var depot_spot := Vector3.INF     # where it walks back to (the Depot)
+var _going_back := false
+const CARRY_SPEED := 1.4          # m/s: a slow, heavy walk you can keep up with
+
 var world: Node
 var base_id := "w1"              # its base's id (A4): Walker n seeds base "wn"
 var walker_name := NAME
@@ -171,6 +183,9 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	world = target_world
 	base_id = str(saved.get("base_id", base_id))
 	walker_name = str(saved.get("name", walker_name))
+	carrier = bool(saved.get("carrier", carrier))
+	depot_spot = _vec(saved.get("depot_spot", []))
+	_going_back = bool(saved.get("going_back", false))
 	_build()
 	state = str(saved.get("state", "stalled"))
 	kit_given = bool(saved.get("kit_given", state == "done"))
@@ -201,6 +216,9 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	for p in saved.get("shots", []): shots[str(p)] = true
 	if marked and state == "coming": _show_mark.call_deferred()
 	if state in ["carrying", "lowering"]: _finish_set_down.call_deferred(false)
+	elif state == "done" and carrier:
+		_module.visible = false
+		_module_shape.disabled = true
 	elif state == "done": _module.visible = false; _module_shape.disabled = true; _fold(1.0)
 	if _v3() and base_id == "w1":
 		_deck = DECK_SCRIPT.new()
@@ -234,7 +252,7 @@ func _choose() -> Vector3:
 	return best
 
 func _v3() -> bool:
-	return int(world.get("opening_version")) >= 3
+	return not carrier and int(world.get("opening_version")) >= 3
 
 ## Where the power module plugs in (scripts/power_module.gd): the model's
 ## PowerSocket marker in its berth on the left side (its -Z out of the socket).
@@ -661,6 +679,12 @@ func take_photo() -> void:
 # ---------- the fault: lost, not broken ----------
 
 func interaction_prompt() -> Dictionary:
+	if carrier:
+		match state:
+			"stalled": return {"label": walker_name + " · frozen mid-stride, your hab module on its back"}
+			"ready", "parked": return {"label": walker_name + " · standing, your hab on its back · choose a pad on its screen"}
+			"carrying", "lowering": return {"label": walker_name + " · carrying your hab to its pad"}
+			"done": return {"label": walker_name + (" · walking back to the Depot" if _going_back else " · at the Depot, hauling cargo")}
 	if _v3():
 		match state:
 			"stalled": return {"label": NAME + " · dead: its battery's flat · power socket on its side"}
@@ -960,8 +984,12 @@ func _process(delta: float) -> void:
 			var metres := hours * travel_per_hour()
 			if _can_move() and metres > 0.0 and _drive(spot, delta, INF, metres / maxf(delta, .0001)): _arrive()
 		"carrying":
-			if _can_move() and _drive(target, delta, target_yaw): _start_lowering()
+			if _can_move() and _drive(target, delta, target_yaw, CARRY_SPEED if carrier else SPEED): _start_lowering()
 		"lowering": _lower(delta)
+		"done":
+			# The carrier, its job done: back to the Depot.
+			if carrier and _going_back and not is_inf(depot_spot.x) and _can_move() and _drive(depot_spot, delta, INF, CARRY_SPEED * 1.5):
+				_going_back = false
 	_last_hour = MHGame.sol_hour
 	_run_ladder(delta)
 	if _getting_off and ladder_out >= 1.0: _step_off()
@@ -1007,6 +1035,7 @@ func ladder_prompt() -> Dictionary:
 func _ladder_wanted() -> bool:
 	if _getting_off: return true
 	if _deck != null and riding and state == "ready": return false   # v3: packed while you ride and steer
+	if carrier and state == "done" and _going_back: return false   # walking back to the Depot
 	if state in ["stalled", "parked", "done", "ready"]: return true
 	return _waiting and not riding
 
@@ -1205,7 +1234,7 @@ func _look() -> void:
 	# 22 Nov playtest: the close-up thought (its lamp, its seat and screen)
 	# came at 500 m. From far off you only get what you could make out; the
 	# detail comes when you're near enough to read it, and looking.
-	elif seen and state == "stalled" and far < SEE_CLOSE and _in_sight(you):
+	elif seen and state == "stalled" and not carrier and far < SEE_CLOSE and _in_sight(you):
 		var notes_now: Node = world.get("notes")
 		if notes_now != null: notes_now.think("walker_seen", "close")
 	if not seen and tracks_laid and near_tracks(you):
@@ -1273,7 +1302,11 @@ func _finish_set_down(animate := true) -> void:
 	if _module != null: _module.visible = false
 	_module_shape.disabled = true
 	_cable_length(0.0)
-	if animate and is_inside_tree():
+	if carrier:
+		# It steps out from under the module and walks back to the Depot.
+		_going_back = true
+		if animate and is_inside_tree(): MHAudio.sfx_at("mode_build", self, -4.0, .4)
+	elif animate and is_inside_tree():
 		MHAudio.sfx_at("mode_build", self, -4.0, .4)
 		create_tween().tween_method(_fold, 0.0, 1.0, FOLD_SECONDS).set_trans(Tween.TRANS_SINE)
 	else: _fold(1.0)
@@ -1289,6 +1322,9 @@ func _finish_set_down(animate := true) -> void:
 	_bring_cargo()
 	if not MHChapterOne.known.has("ice_drill"): MHChapterOne.known["ice_drill"] = "module"
 	MHChapterOne.learn_after("module_down")
+	if carrier:
+		set_down.emit()   # the silent-outposts opening takes it from here
+		return
 	var notes: Node = world.get("notes")
 	if _v3():
 		# Scene 7: nothing to plug in; the power module's already running it.
@@ -1452,7 +1488,7 @@ func _step_legs(delta: float, heading: Vector3) -> void:
 
 ## Refolded (scripts/core_panel.gd): it stands up where its core was, ready.
 func refold() -> void:
-	if state != "done": return
+	if state != "done" or carrier: return   # the carrier's home never moves (round 7)
 	var builder: Node = world.builder
 	var core: Dictionary = BUILD_RULES.module_zone(builder, base_id)
 	if not core.is_empty():
@@ -1490,6 +1526,7 @@ func travel_per_hour() -> float:
 ## Why it can't go to a spot (site metres; "" when it can): ground you've
 ## explored, flat enough, and clear of the other bases.
 func spot_reason(at: Vector2) -> String:
+	if carrier: return "%s only knows its outpost's surveyed pads: choose one on its screen" % walker_name
 	if state != "ready": return "%s isn't free to walk" % walker_name
 	var builder: Node = world.builder
 	var known: Node = world.get("known")
@@ -1541,5 +1578,5 @@ func _arrive() -> void:
 	if radio != null and base_id == "w1" and not kit_given: radio.ring("d4_arrived")
 
 func export_state() -> Dictionary:
-	return {"base_id": base_id, "name": walker_name, "kit_given": kit_given, "spot": _arr(spot), "state": state, "at": _arr(global_position), "yaw": rotation.y, "home": _arr(home), "target": _arr(target), "target_yaw": target_yaw,
+	return {"carrier": carrier, "depot_spot": _arr(depot_spot), "going_back": _going_back, "base_id": base_id, "name": walker_name, "kit_given": kit_given, "spot": _arr(spot), "state": state, "at": _arr(global_position), "yaw": rotation.y, "home": _arr(home), "target": _arr(target), "target_yaw": target_yaw,
 		"marked": marked, "fault_found": fault_found, "shots": shots.keys(), "calibrated": calibrated, "nav_sight": nav_sight_done, "seen": seen, "tracks": tracks_laid, "sent": sent, "text_left": _text_left, "first_night": first_night}

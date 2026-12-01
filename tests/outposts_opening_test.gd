@@ -1,0 +1,116 @@
+extends SceneTree
+
+# The silent-outposts opening (opening version 5; docs/silent-outposts.md
+# §14): a new game by the dark Depot; GAR-Y not met yet; Walker 1 frozen
+# mid-carry at its stall spot with the hab on its back. Wake the Depot's
+# power, open its cargo (the good relay, the ration stack), download its
+# library; repair Walker 1 on the Depot's link; choose a pad on its screen;
+# it carries the hab there, sets it down for good, and walks back to the
+# Depot. Saved and loaded mid-repair and mid-carry.
+# Run with: godot --headless --path . --script res://tests/outposts_opening_test.gd
+var failures := 0
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		print("FAIL ", what)
+
+func _world(saved := {}) -> Node:
+	MHGame.site_id = "region"; MHGame.game_mode = "survival"; MHGame.pending_save_state = saved; MHGame.landing_target = Vector2.INF
+	MHGame.pit_prototype = false
+	if saved.is_empty(): MHChapterOne.reset()
+	var world = load("res://scenes/mars_world.tscn").instantiate()
+	root.add_child(world)
+	for i in 30: await process_frame
+	return world
+
+func _initialize() -> void:
+	load("res://scripts/mars_world.gd").new_game_opening = 5
+	var world = await _world()
+	var op = world.outposts
+	_check(world.opening_version == 5 and op != null, "a new game plays the outposts opening (version %d)" % world.opening_version)
+	if op == null:
+		quit(1)
+		return
+	_check(not world.gary_met and world.scout_rover == null, "GAR-Y isn't met yet")
+	var w = world.walker
+	_check(w != null and bool(w.carrier) and str(w.state) == "stalled", "Walker 1: a carrier, frozen (%s)" % (str(w.state) if w != null else "none"))
+	var stall: Vector3 = op.walker_stall_spot()
+	_check(Vector2(w.global_position.x - stall.x, w.global_position.z - stall.z).length() < 1.0, "at its stall spot")
+	var depot_at: Vector3 = op.depot_spot()
+	_check(op.depot != null and op.depot.pieces.size() >= 8 and op.depot.pallets.size() == 3, "the Depot's pieces and cargo are there")
+	var d: MHMachine = op.depot_power
+	_check(not d.running and not op.walker_power.display_powered(), "dark: the Depot's off, Walker 1's screen has no link")
+	# The prompts read.
+	var display = op.depot.pieces.display
+	_check(str(display.interaction_prompt().get("primary", "")).contains("jump pack"), "the dead display offers the jump pack")
+	_check(str(w.interaction_prompt().label).contains("hab module"), "Walker 1's prompt: the hab on its back (%s)" % str(w.interaction_prompt().label))
+	# Mid-repair save: the array brushed.
+	d.mend("array")
+	var saved: Dictionary = world.current_state()
+	_check(saved.has("outposts") and int(saved.opening_days.version) == 5, "the save carries the opening")
+	# Wake the Depot.
+	d.flip("main")
+	d.mend("conn")
+	d.flip("main")
+	d.flip("brk2")
+	d.tick(.1)
+	d.tick(13.0)
+	d.press()
+	d.press()
+	_check(d.running and op.depot_ran, "the Depot runs")
+	for i in 3: await process_frame
+	_check(op.walker_power.display_powered(), "its link lights Walker 1's screen")
+	_check(op.last_heard().size() >= 10 and str(op.last_heard()[0]).contains("SOL -70"), "the last-heard list, newest first (%s)" % str(op.last_heard().slice(0, 2)))
+	op.download_library()
+	_check(op.library and MHChapterOne.known.has("core_heavy_power") and MHChapterOne.known.has("core_lab_services"), "the library downloaded: its print files known")
+	# The cargo: the good relay and the rations.
+	op.depot.pallets.spares.open(false)
+	_check(MHRepairKit.has_part("relay"), "the spares pallet: a good relay in your pocket")
+	op.depot.pallets.rations.open(false)
+	var stack = op.ration_stack()
+	var carried := int(world.lifepod.rations_carried)
+	_check(stack != null and stack.interact(), "the ration stack: take some")
+	_check(int(world.lifepod.rations_carried) == carried + 6 and op.rations_left == 24, "six packs in your pockets, 24 left")
+	# Walker 1's faults.
+	var wm: MHMachine = op.walker_power
+	wm.set_state("panel_l2", "open")
+	wm.flip("main")
+	MHRepairKit.add_part(wm.pull("relay_k4"))
+	if MHRepairKit.take_part("relay"): wm.fit("relay_k4", "relay")
+	wm.mend("actuator_l2")
+	wm.flip("main")
+	wm.press(); wm.press(); wm.press()
+	_check(wm.running and str(w.state) == "ready", "repaired: Walker 1 stands (%s)" % str(w.state))
+	_check(op.walker_menu().size() == 4, "its screen offers the four pads")
+	# Choose pad A.
+	_check(op.choose_pad("A") and str(w.state) == "carrying", "pad A chosen: it carries the hab (%s)" % str(w.state))
+	var mid_carry: Dictionary = world.current_state()
+	# Most of the way there.
+	w.global_position = w.target + Vector3(0, 0, 2.0)
+	for i in 120: await process_frame
+	var t := 0
+	while str(w.state) != "done" and t < 1200:
+		await process_frame
+		t += 1
+	_check(str(w.state) == "done" and op.home_down, "set down: home's down (%s)" % str(w.state))
+	_check(world.module_life != null, "its life support starts")
+	_check(bool(w._going_back), "Walker 1 walks back to the Depot")
+	w.refold()
+	_check(str(w.state) == "done", "the carrier never refolds")
+	var after: Dictionary = world.current_state()
+	world.queue_free()
+	for i in 5: await process_frame
+	# Loaded mid-carry: it's down at the pad.
+	var again = await _world(mid_carry)
+	_check(again.outposts != null and again.walker != null and bool(again.walker.carrier), "loaded mid-carry: the opening and the carrier are back")
+	for i in 10: await process_frame
+	_check(str(again.walker.state) == "done", "loaded mid-carry: it's down (%s)" % str(again.walker.state))
+	_check(again.outposts.depot_power.running and again.outposts.library, "the Depot's still running, the library still downloaded")
+	again.queue_free()
+	for i in 5: await process_frame
+	var third = await _world(saved)
+	_check(third.outposts.depot_power.state_of("array") == "good" and not third.outposts.depot_power.running, "loaded mid-repair: the array's brushed, the Depot's still off")
+	_check(str(third.walker.state) == "stalled", "and Walker 1's still frozen")
+	print("outposts_opening_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
+	quit(1 if failures > 0 else 0)

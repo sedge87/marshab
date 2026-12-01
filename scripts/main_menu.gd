@@ -1377,6 +1377,9 @@ func _found_base(touchdown: Vector2) -> void:
 	MHGame.cargo_at = _landing_area - touchdown   # site metres from the base
 	MHGame.landing_target = Vector2.INF            # the lander sets down on the pad's centre
 	MHChapterOne.reset()
+	# Every new story game plays the silent-outposts opening (docs/silent-outposts.md §14).
+	var world_script = load("res://scripts/mars_world.gd")
+	world_script.new_game_opening = world_script.OUTPOSTS_OPENING if MHChapterOne.new_rules() else world_script.NO_OPENING
 	environment.rebuild_site()   # the backdrop behind the loading screen: the new base
 	show_screen("loading")
 

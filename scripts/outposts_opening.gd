@@ -1,0 +1,399 @@
+extends Node3D
+
+## The silent-outposts opening (opening version 5; docs/silent-outposts.md
+## §14, rounds 7 and 8): you land beside the Depot, dark since sol -707.
+## Wake its power with the repair kit (scripts/machine.gd, machine_piece.gd),
+## download its library, then go out to Walker 1, frozen mid-carry with your
+## hab module on its back (a frozen leg, a scorched relay; its screen runs on
+## the Depot's link). Repaired, it stands, you choose one of four surveyed
+## pads on its screen, and it walks the hab there, sets it down and walks
+## back to the Depot (scripts/walker.gd carrier mode). Home never moves.
+##
+## Saved under "outposts" in the game save. Data: data/outposts.json,
+## data/machines/depot_power.json and walker_one.json.
+
+const DATA_PATH := "res://data/outposts.json"
+const DEPOT := preload("res://scripts/depot.gd")
+const PIECE := preload("res://scripts/machine_piece.gd")
+const VIEW := preload("res://scripts/machine_view.gd")
+const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const BUILD_RULES := preload("res://scripts/build_rules.gd")
+const RATIONS_PER_TRIP := 6     # packs you can carry back at once
+const NEAR_DEPOT := 60.0
+const NEAR_WALKER := 40.0
+
+var world: Node
+var data: Dictionary = {}
+var depot_power: MHMachine
+var walker_power: MHMachine
+var depot: Node3D               # scripts/depot.gd
+var opened: Array = []          # Depot pallets opened
+var rations_left := 0
+var library := false            # downloaded the Depot's library
+var depot_ran := false
+var pad := ""                   # the pad chosen ("A".."D")
+var home_down := false
+var _walker_pieces: Array = []
+var _ration_stack: Node
+var _check := 0.0
+
+static func load_data() -> Dictionary:
+	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
+	if f == null: return {}
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary else {}
+
+func setup(target_world: Node, saved: Dictionary) -> void:
+	world = target_world
+	name = "OutpostsOpening"
+	data = load_data()
+	var machines: Dictionary = saved.get("machines", {})
+	depot_power = MHMachine.make("depot_power", machines.get("depot_power", {}))
+	walker_power = MHMachine.make("walker_one", machines.get("walker_one", {}))
+	opened = (saved.get("opened", []) as Array).duplicate()
+	rations_left = int(saved.get("rations_left", int(data.get("rations", 30))))
+	library = bool(saved.get("library", false))
+	depot_ran = bool(saved.get("depot_ran", depot_power.running))
+	pad = str(saved.get("pad", ""))
+	home_down = bool(saved.get("home_down", false))
+	MHRepairKit.load_state(saved.get("kit", {}) as Dictionary)
+	depot_power.ran.connect(_depot_running)
+	walker_power.ran.connect(_walker_standing)
+	_build_depot()
+
+func export_state() -> Dictionary:
+	return {"machines": {"depot_power": depot_power.export_state(), "walker_one": walker_power.export_state()},
+		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "depot_ran": depot_ran,
+		"pad": pad, "home_down": home_down, "kit": MHRepairKit.export_state()}
+
+# ---------- where things are ----------
+
+## Region metres (data/outposts.json) to world metres, on the ground.
+func to_world(r: Variant) -> Vector3:
+	var o := Vector2.ZERO
+	var map: Node = world.get("region_map")
+	if map != null: o = map.origin()
+	var x := float(r[0]) - o.x
+	var z := float(r[1]) - o.y
+	return Vector3(x, MHSiteTerrain.height(x, z), z)
+
+func depot_spot() -> Vector3:
+	return to_world(data.depot.at)
+
+## Where Walker 1 waits back at the Depot (beside its pad, off the cargo).
+func depot_walker_spot() -> Vector3:
+	return depot.ground(Vector3(-22, 0, -14)) if depot != null else depot_spot()
+
+func walker_stall_spot() -> Vector3:
+	return to_world(data.walker.at)
+
+func pads() -> Array:
+	return data.get("pads", []) as Array
+
+func pad_spot(id: String) -> Vector3:
+	for p in pads():
+		if str(p.id) == id: return to_world(p.at)
+	return Vector3.INF
+
+## Walker 1's saved state for a new game: frozen mid-carry at its stall spot,
+## facing its pad, the hab module on its back.
+func new_walker_state() -> Dictionary:
+	var at := walker_stall_spot()
+	var dest := pad_spot(str(data.walker.get("dest", "C")))
+	var yaw := atan2(-(dest.x - at.x), -(dest.z - at.z)) if not is_inf(dest.x) else 0.0
+	var home := depot_walker_spot()
+	return {"state": "stalled", "carrier": true, "seen": true, "calibrated": true, "base_id": "w1", "name": "Walker 1",
+		"at": [at.x, at.y, at.z], "yaw": yaw, "depot_spot": [home.x, home.y, home.z]}
+
+# ---------- the Depot ----------
+
+func _build_depot() -> void:
+	depot = DEPOT.new()
+	world.add_child(depot)
+	var at := depot_spot()
+	depot.global_position = at
+	depot.rotation.y = deg_to_rad(float(data.depot.get("yaw_deg", 0.0)))
+	depot.setup(self, depot_power, opened)
+
+## Called once the world has its Walker 1 (scripts/mars_world.gd).
+func attach_walker(w: Node3D) -> void:
+	if w == null: return
+	if not w.set_down.is_connected(_home_set_down): w.set_down.connect(_home_set_down)
+	if str(w.state) in ["stalled", "ready"]: _build_walker_pieces(w)
+
+func _walker() -> Node3D:
+	return world.get("walker") as Node3D
+
+## Walker 1's faults as pieces: the frozen leg (on its left middle knee), the
+## access panel and relay K4 behind it, and a service screen and breaker
+## cabinet on the ground by its left side (its link to the Depot).
+func _build_walker_pieces(w: Node3D) -> void:
+	for p in _walker_pieces:
+		if is_instance_valid(p): p.queue_free()
+	_walker_pieces.clear()
+	var knee_at := w.to_global(Vector3(-7.7, 2.2, 0))
+	var knees: Array = w.get("_knees")
+	if knees.size() > 1 and knees[1] != null: knee_at = (knees[1] as Node3D).global_position
+	var joint: Node3D = PIECE.new()
+	joint.setup(world, walker_power, "actuator_l2", "joint")
+	w.add_child(joint)
+	joint.global_position = knee_at
+	_walker_pieces.append(joint)
+	# The panel faces out from its left side (a piece faces -Z: turn it to -X).
+	var panel: Node3D = PIECE.new()
+	panel.setup(world, walker_power, "panel_l2", "panel")
+	w.add_child(panel)
+	panel.position = w.to_local(knee_at) + Vector3(-.4, -.9, 1.4)
+	panel.rotation.y = PI * .5
+	_walker_pieces.append(panel)
+	var socket: Node3D = PIECE.new()
+	socket.setup(world, walker_power, "relay_k4", "socket")
+	w.add_child(socket)
+	socket.position = panel.position + Vector3(.18, 0, -.35)
+	socket.rotation.y = PI * .5
+	_walker_pieces.append(socket)
+	# On the ground by its left side: its service screen and breaker cabinet.
+	var side := w.global_basis.x.normalized() * -9.5
+	var screen_at := w.global_position + side + w.global_basis.z.normalized() * -2.0
+	var display: Node3D = PIECE.new()
+	display.setup(world, walker_power, "display", "display")
+	world.add_child(display)
+	display.global_position = Vector3(screen_at.x, MHSiteTerrain.height(screen_at.x, screen_at.z), screen_at.z)
+	display.rotation.y = w.rotation.y - PI * .5
+	display.on_screen = func(p: Node) -> void: open_walker_screen(p)
+	_walker_pieces.append(display)
+	var cab_at := screen_at + w.global_basis.z.normalized() * 1.6
+	var cabinet: Node3D = PIECE.new()
+	cabinet.setup(world, walker_power, "cabinet", "cabinet")
+	world.add_child(cabinet)
+	cabinet.global_position = Vector3(cab_at.x, MHSiteTerrain.height(cab_at.x, cab_at.z), cab_at.z)
+	cabinet.rotation.y = w.rotation.y - PI * .5
+	_walker_pieces.append(cabinet)
+	var breaker: Node3D = PIECE.new()
+	breaker.setup(world, walker_power, "main", "breaker")
+	cabinet.add_child(breaker)
+	breaker.position = Vector3(0, .95, -.12)
+	breaker.cabinet = cabinet
+	_walker_pieces.append(breaker)
+
+func _process(delta: float) -> void:
+	depot_power.tick(delta)
+	walker_power.external_power = depot_power.running
+	walker_power.tick(delta)
+	_check -= delta
+	if _check > 0.0: return
+	_check = .5
+	var player := world.get("player") as Node3D
+	if player == null: return
+	var you := player.global_position
+	var notes: Node = world.get("notes")
+	if notes == null: return
+	if not depot_ran and _flat(you, depot_spot()) < NEAR_DEPOT: notes.think("depot")
+	var w := _walker()
+	if w != null and str(w.state) == "stalled":
+		var far := _flat(you, w.global_position)
+		if far < 300.0: notes.think("walker_frozen")
+		if far < NEAR_WALKER: notes.think("walker_frozen", "close")
+	# The jump pack tops up wherever there's power: at the running Depot, or home.
+	if MHRepairKit.jump_charges < MHRepairKit.JUMP_CHARGES:
+		var at_depot := depot_power.running and _flat(you, depot_spot()) < 25.0
+		var builder: Node = world.get("builder")
+		var at_home: bool = home_down and builder != null and builder.is_inside(you)
+		if (at_depot or at_home) and MHRepairKit.recharge():
+			MHNotices.post("valid", "Jump pack charged", "Three charges again.", "log")
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+func _depot_running() -> void:
+	if depot_ran: return
+	depot_ran = true
+	MHAudio.sfx("ui_confirm", -2.0)
+	MHNotices.post("valid", "The Depot's running", "Yard lights, batteries charging. Its link to Walker 1 is holding.", "", 1)
+	var notes: Node = world.get("notes")
+	if notes != null:
+		notes.think("depot", "running")
+		notes.answer("depot")
+
+func _walker_standing() -> void:
+	var w := _walker()
+	if w == null or str(w.state) != "stalled": return
+	w.state = "ready"
+	MHAudio.sfx_at("mode_build", w, -2.0, .5)
+	MHNotices.post("valid", "Walker 1's standing", "Its screen wants a pad. Four were surveyed round the Depot.", "", 1)
+	var notes: Node = world.get("notes")
+	if notes != null:
+		notes.answer("walker_frozen")
+		notes.think("choose_pad")
+
+# ---------- the screens ----------
+
+func _open(piece: Node, machine: MHMachine, menu: Callable, lines: Callable) -> void:
+	if world.has_method("_open_live_view") and world.get("player") != null:
+		world._open_live_view(VIEW.new().setup(world, piece, machine, menu, lines))
+
+func open_depot_screen(piece: Node) -> void:
+	_open(piece, depot_power, depot_menu, depot_lines)
+
+func open_walker_screen(piece: Node) -> void:
+	_open(piece, walker_power, walker_menu, walker_lines)
+
+var _show_heard := false
+
+func depot_menu() -> Array:
+	if not depot_power.running: return []
+	var out: Array = []
+	out.append({"label": "Hide the last-heard list" if _show_heard else "Last heard from the outposts", "run": func() -> void:
+		_show_heard = not _show_heard
+		if _show_heard:
+			var notes: Node = world.get("notes")
+			if notes != null: notes.think("last_heard")})
+	out.append({"label": "Library downloaded" if library else "Download the library", "off": library, "run": download_library})
+	return out
+
+## The last-heard list: every outpost's last report, newest first.
+func last_heard() -> Array:
+	var rows: Array = []
+	for o in data.get("outposts", []):
+		if bool(o.get("hidden", false)) or bool(o.get("hibernating", false)): continue
+		rows.append(o)
+	rows.sort_custom(func(a, b): return int(a.quiet) > int(b.quiet))
+	var out: Array = []
+	for o in rows: out.append("%s · SOL %d · %s" % [str(o.name).to_upper(), int(o.quiet), str(o.get("quiet_time", ""))])
+	return out
+
+func depot_lines() -> Array:
+	if not _show_heard or not depot_power.running: return []
+	return ["", "LAST HEARD"] + last_heard()
+
+## The Depot's library, plugged in with the slate cable: the day-1 basics
+## (§15): Quarters, Storage, Workshop and Lab are the base's own; this adds
+## its print files (heavy power, lab services, the grow cabinet).
+func download_library() -> void:
+	if library or not depot_power.running: return
+	library = true
+	var learned := MHChapterOne.learn_after("depot_library")
+	MHAudio.sfx("ui_confirm", -4.0)
+	var names: Array = []
+	for id in learned: names.append(MHChapterOne.label(str(id)))
+	MHNotices.post("valid", "Library downloaded", "The Depot's print files are on the slate%s." % ((": " + ", ".join(names)) if not names.is_empty() else ""), "log")
+
+func walker_menu() -> Array:
+	var w := _walker()
+	if w == null or not walker_power.running or str(w.state) != "ready": return []
+	var out: Array = []
+	var from := depot_spot()
+	for p in pads():
+		var id := str(p.id)
+		var at := to_world(p.at)
+		out.append({"label": "Pad %s · %s · %d m from the Depot" % [id, str(p.name), roundi(_flat(at, from))], "run": func() -> void: choose_pad(id)})
+	return out
+
+func walker_lines() -> Array:
+	var w := _walker()
+	if w == null or not walker_power.running or str(w.state) != "ready": return []
+	var out: Array = ["", "SURVEYED PADS"]
+	for p in pads():
+		out.append("%s · %s · %s" % [str(p.id), str(p.good).to_upper(), str(p.cost).to_upper()])
+	return out
+
+# ---------- the pad and the set-down ----------
+
+## Send Walker 1 with the hab to pad `id`: the core and its airlock go in the
+## plan there, the airlock facing the Depot, and it walks.
+func choose_pad(id: String) -> bool:
+	var w := _walker()
+	var builder: Node = world.get("builder")
+	var at := pad_spot(id)
+	if w == null or builder == null or is_inf(at.x) or str(w.state) != "ready": return false
+	pad = id
+	var toward := depot_spot() - at
+	var dir := Vector2i(signi(roundi(toward.x)), 0) if absf(toward.x) > absf(toward.z) else Vector2i(0, signi(roundi(toward.z)))
+	if dir == Vector2i.ZERO: dir = Vector2i(0, 1)
+	var cell := float(builder.CELL)
+	var centre := Vector2i(roundi(at.x / cell), roundi(at.z / cell))
+	var size: Vector2i = BUILD_RULES.MODULE_CELLS if dir.y != 0 else Vector2i(BUILD_RULES.MODULE_CELLS.y, BUILD_RULES.MODULE_CELLS.x)
+	var start := centre - Vector2i(size.x / 2, size.y / 2)
+	var cells: Array = []
+	for x in size.x:
+		for z in size.y: cells.append(start + Vector2i(x, z))
+	var mid := Vector2i(start.x + (size.x - 1) / 2, start.y + (size.y - 1) / 2)
+	var airlock := Vector2i(start.x + size.x if dir.x > 0 else (start.x - 1 if dir.x < 0 else mid.x),
+		start.y + size.y if dir.y > 0 else (start.y - 1 if dir.y < 0 else mid.y))
+	var middle := Vector2.ZERO
+	for c in cells: middle += Vector2(c.x, c.y) * cell
+	middle /= float(cells.size())
+	w.state = "parked"
+	builder.found_base(str(w.base_id), middle)
+	builder.airlock_direction = dir
+	var core := _place(builder, "general", cells, dir, str(w.base_id))
+	core["carried"] = true
+	core["cost"] = 0
+	_place(builder, "airlock", [airlock], dir, str(w.base_id))
+	builder.set("_history", [])   # set down for good: undo never takes it back
+	builder._rebuild()
+	w.deliver(core)
+	MHAudio.sfx("place", -4.0)
+	var notes: Node = world.get("notes")
+	if notes != null: notes.answer("choose_pad")
+	MHNotices.post("info", "Walker 1's walking", "To pad %s with your hab. It's a slow walk: keep up, or meet it there." % id, "", 1)
+	var view: Node = world.get("monitor")
+	if view != null and view.has_method("close_now"): view.close_now()
+	for p in _walker_pieces:
+		if is_instance_valid(p) and not w.is_ancestor_of(p): p.queue_free()
+	return true
+
+func _place(builder: Node, kind: String, cells: Array, dir: Vector2i, base := "w1") -> Dictionary:
+	if builder.zones.is_empty(): builder.habitat_base_y = builder._proposed_base_y(cells)
+	var zone := {"kind": kind, "cells": cells, "door_direction": dir, "cost": 0, "base": base}
+	builder.zones.append(zone)
+	return zone
+
+func _home_set_down() -> void:
+	home_down = true
+	for p in _walker_pieces:
+		if is_instance_valid(p): p.queue_free()
+	_walker_pieces.clear()
+	MHNotices.post("valid", "Home's down", "Your hab's on pad %s for good. Walker 1's heading back to the Depot to haul cargo." % pad, "", 1)
+	var notes: Node = world.get("notes")
+	if notes != null:
+		notes.think("home_down")
+		notes.answer("home_down")
+
+# ---------- the Depot's cargo ----------
+
+func pallet_opened(id: String) -> void:
+	if opened.has(id): return
+	opened.append(id)
+	match id:
+		"spares":
+			MHRepairKit.add_part("relay")
+			MHNotices.post("info", "Spares", "A good relay, sealed in its bag. In your pocket.", "log")
+		"rations":
+			MHNotices.post("info", "Rations", "A stack of %d ration packs: about a fortnight's food." % rations_left, "log")
+
+## The ration stack in the open pallet: take a few at a time.
+func ration_stack() -> Node:
+	if rations_left <= 0: return null
+	if _ration_stack == null or not is_instance_valid(_ration_stack):
+		_ration_stack = RationStack.new()
+		_ration_stack.opening = self
+		add_child(_ration_stack)
+	return _ration_stack
+
+class RationStack extends Node:
+	var opening: Node
+	func interaction_prompt() -> Dictionary:
+		return {"label": "Ration stack · %d packs" % int(opening.rations_left), "primary": "Take %d" % mini(int(opening.RATIONS_PER_TRIP), int(opening.rations_left))}
+	func interact(_actor: Node = null) -> bool:
+		return opening.take_rations()
+
+func take_rations() -> bool:
+	if rations_left <= 0: return false
+	var n := mini(RATIONS_PER_TRIP, rations_left)
+	rations_left -= n
+	var pod: Node = world.get("lifepod")
+	if pod != null: pod.pocket_rations(n)
+	MHAudio.sfx("place", -6.0)
+	MHNotices.post("valid", "Rations", "%d packs in your pockets: %d left in the stack." % [n, rations_left], "log")
+	return true

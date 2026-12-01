@@ -291,6 +291,56 @@
         "start": "Warmer here. No frost on the rock. And the compass has given up on north: the pull's straight down. Something down there."
       },
       "journal": "Past the choke the rock is warm, and the compass points down."
+    },
+    "depot": {
+      "stages": {
+        "start": "The Depot. It should be lit up and talking to me. It's dark, and nothing's answering. Power first, I think.",
+        "running": "The Depot's running. Lights in the yard. Strange how much better that feels."
+      },
+      "journal": "Woke the Depot: a buried solar string, a cracked connector and a tripping breaker."
+    },
+    "jump_pack": {
+      "stages": {
+        "start": "The jump pack on my belt wakes a dead screen for a minute or so. Three charges. It tops up at home, or anywhere with power."
+      },
+      "journal": "The jump pack: enough to read a dead machine's last log."
+    },
+    "breaker_trips": {
+      "stages": {
+        "start": "It won't hold. A protective breaker trips when something on its line is faulted. Find the fault first, then close it."
+      },
+      "journal": "A breaker that keeps tripping is telling me something on the line's broken."
+    },
+    "safe_it_first": {
+      "stages": {
+        "start": "That was live. Stupid. Open the main breaker before I put my hands on anything, every time. And patch the glove."
+      },
+      "journal": "Safe it first: the main breaker open before I touch anything."
+    },
+    "walker_frozen": {
+      "stages": {
+        "start": "Walker 1, frozen mid-stride with my hab on its back. It was walking it out to a pad when everything went quiet. Its screen's dead without the Depot's link.",
+        "close": "One leg locked solid, frosted over. And its screen will want power from the Depot before it tells me anything."
+      },
+      "journal": "Walker 1 froze mid-carry, my hab on its back: a frozen leg and a scorched relay."
+    },
+    "choose_pad": {
+      "stages": {
+        "start": "It's standing. It wants a pad: four were surveyed round the Depot. Each one's a trade. Wherever it sets the hab down, that's home for good."
+      },
+      "journal": "Chose where home goes."
+    },
+    "home_down": {
+      "stages": {
+        "start": "Home's down. A roof, air, a grow cabinet and a bed. Walker 1's heading back to the Depot to haul cargo."
+      },
+      "journal": "Walker 1 set my hab down on its pad."
+    },
+    "last_heard": {
+      "stages": {
+        "start": "The Depot's last-heard list. Every outpost went quiet at a different time, weeks apart. I wonder if there's a pattern."
+      },
+      "journal": "Every outpost went quiet on a different sol."
     }
   }
 }

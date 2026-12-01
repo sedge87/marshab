@@ -133,6 +133,14 @@ var _radio_state := {}
 ## Walker 1 are there and working, and you're free. The new opening (phase0
 ## assessment §2) will take its place. The field kit's slots gate from 3 up.
 const NO_OPENING := 4
+## The silent-outposts opening (docs/silent-outposts.md §14): land by the dark
+## Depot, wake it, repair Walker 1, choose a pad (scripts/outposts_opening.gd).
+const OUTPOSTS_OPENING := 5
+## What a new game plays: the main menu sets OUTPOSTS_OPENING; tests keep the old "land, then free".
+static var new_game_opening := NO_OPENING   # the main menu picks OUTPOSTS_OPENING for a new game
+const OUTPOSTS := preload("res://scripts/outposts_opening.gd")
+var outposts: Node     # scripts/outposts_opening.gd (version 5 games)
+var _outposts_state := {}
 var opening_version := NO_OPENING
 var replies: Node        # scripts/replies.gd: your short replies to ARDEN and the texts
 var _replies_state := {}
@@ -305,13 +313,17 @@ func _ready() -> void:
 	# Land, then free (1 Dec): Walker 1 stands ready beside the lander and GAR-Y
 	# is out with you. The lifepod keeps the lander's food, water and bench.
 	if MHChapterOne.new_rules() and not MHChapterOne.crates_landing and lander != null:
-		opening_version = int(_saved_opening_version) if _saved_opening_version > 0 else NO_OPENING
+		opening_version = int(_saved_opening_version) if _saved_opening_version > 0 else new_game_opening
 		first_step = FIRST_STEP.new()
 		first_step.setup(self, _first_step_state)
 		add_child(first_step)
 		lifepod = LIFEPOD.new()
 		add_child(lifepod)
 		lifepod.setup(self, _lifepod_state)
+		if opening_version == OUTPOSTS_OPENING:
+			outposts = OUTPOSTS.new()
+			add_child(outposts)
+			outposts.setup(self, _outposts_state)
 		for id in _walkers_state:
 			var more: Node3D = add_walker(str(id), Vector3.INF, _walkers_state[id] as Dictionary)
 			if str(more.state) == "done": start_core(str(id))
@@ -321,8 +333,11 @@ func _ready() -> void:
 			walker.setup(self, _walker_state)
 			walkers[str(walker.base_id)] = walker
 			if str(walker.state) == "done": start_core(str(walker.base_id))
-		if not walkers.has("w1"): walkers["w1"] = add_walker("w1", _walker_one_spot())
+		if not walkers.has("w1"):
+			if outposts != null: walkers["w1"] = add_walker("w1", Vector3.INF, outposts.new_walker_state())
+			else: walkers["w1"] = add_walker("w1", _walker_one_spot())
 		walker = walkers["w1"]
+		if outposts != null: outposts.attach_walker(walker)
 		_survey = SURVEY_LINE.new()
 		add_child(_survey)
 		_survey.setup(self, null, _survey_state)
@@ -867,7 +882,7 @@ func _spawn_scout_rover(meeting := false) -> void:
 	# Revamp games: GAR-Y is out in the field until you meet it.
 	if not meeting:
 		var saved: Dictionary = MHGame.pending_save_state
-		gary_met = bool(saved.get("gary_met", true)) if not saved.is_empty() else true   # land, then free: he's with you
+		gary_met = bool(saved.get("gary_met", true)) if not saved.is_empty() else new_game_opening != OUTPOSTS_OPENING   # land, then free: he's with you; the outposts opening: he finds you
 		if not gary_met: return
 	var rover_scene := load(SCOUT_ROVER_SCENE_PATH) as PackedScene
 	if rover_scene == null:
@@ -1490,6 +1505,7 @@ func current_state() -> Dictionary:
 		"lifepod": lifepod.export_state() if lifepod != null else {},
 		"walker": walker.export_state() if walker != null else {},
 		"opening_days": {"version": opening_version},
+		"outposts": outposts.export_state() if outposts != null else _outposts_state,
 		"survey_line": _survey.export_state() if _survey != null else _survey_state,
 		"module_life": module_life.export_state() if module_life != null else {},
 		"field_kit": field_kit.export_state() if field_kit != null else {},
@@ -1618,6 +1634,7 @@ func _restore_pending_habitat() -> void:
 	_lifepod_state = state.get("lifepod", {}) as Dictionary
 	_walker_state = state.get("walker", {}) as Dictionary
 	_saved_opening_version = int((state.get("opening_days", {}) as Dictionary).get("version", 1))
+	_outposts_state = state.get("outposts", {}) as Dictionary
 	_survey_state = state.get("survey_line", {}) as Dictionary
 	_module_life_state = state.get("module_life", {}) as Dictionary
 	_cores_state = (state.get("cores", {}) as Dictionary).duplicate(true)

@@ -1,7 +1,7 @@
 {
   "_about": "The Depot's power (docs/silent-outposts.md §14 beat 4). Scripts: scripts/machine.gd (logic), scripts/depot.gd (where each piece stands).",
   "name": "Depot power",
-  "log": ["BUS UNDERVOLT", "BRK 2 OPEN", "ARRAY 0%", "LAST CONTACT · SOL -702"],
+  "log": ["BUS UNDERVOLT", "BRK 2 OPEN", "ARRAY 0%", "LAST CONTACT · SOL -707"],
   "chain": ["array", "main", "j1", "conn", "j2", "brk2"],
   "parts": {
     "array": {"kind": "array", "state": "dusty", "label": "Solar string"},
