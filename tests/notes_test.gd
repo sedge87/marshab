@@ -35,8 +35,7 @@ func _initialize() -> void:
 	_check(not notes.is_open("air") and not notes.is_open("sunset") and not notes.is_open("parachute"), "touchdown is quiet: no thoughts piled up (%s)" % str(notes.thoughts()))
 	# The beats after the slate (timers in the game; straight through here).
 	notes.think("air")
-	world.storm_drop.parachute_thought()
-	_check(notes.is_open("air") and notes.is_open("parachute") and not notes.is_open("sunset"), "then the cabin air and the parachute; the sunset waits (%s)" % str(notes.thoughts()))
+	_check(notes.is_open("air") and not notes.is_open("sunset"), "then the cabin air; the sunset waits (%s)" % str(notes.thoughts()))
 	var touchdown_hour := MHGame.sol_hour
 	var inside_at: Vector3 = world.player.global_position
 	world.player.global_position = world.lander.global_position + Vector3(0, 0, 20)   # outside: ARDEN's not heard
@@ -59,7 +58,6 @@ func _initialize() -> void:
 		page.free()
 
 	# Out of order: you find the pallet without ever thinking about it.
-	_check(notes.is_open("parachute") and notes.text_of(notes.open[notes._find("parachute")]).contains(" of the hatch") and not notes.text_of(notes.open[notes._find("parachute")]).contains("{"), "a thought takes its fills (the ridge's direction)")
 	notes.think("parachute", "open")
 	_check(notes.stage("parachute") == "open", "a thought changes when you act")
 	var sol: int = notes._sol()
@@ -98,7 +96,6 @@ func _initialize() -> void:
 	var sunrise := float(cycle.get("sunrise_hour", 5.0))
 	world.day_night.set_hour(sunset + 1.0)
 	notes._check = 0.0
-	if world.get("opening_days") != null: world.opening_days._check = 0.0
 	for i in 3: await process_frame
 	_check(not notes.is_open("power"), "after dark, still no battery worry")
 	# The opening days have "bed" instead (tests/opening_days_test.gd); past them, rest is offered.

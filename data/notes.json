@@ -52,9 +52,9 @@
     },
     "walker_home": {
       "stages": {
-        "start": "Walker 1's knelt by the lander for the night. Tomorrow I ride it out and find a spot for home."
+        "start": "Walker 1's parked by the lander with the module. Now, where do I want to live? Somewhere I've walked, flat, with room to grow."
       },
-      "journal": ""
+      "journal": "Chose where the core goes. Watched the walker lower it."
     },
     "kit_crates": {
       "stages": {
@@ -80,12 +80,6 @@
         "start": "Cold in here. Life support's on the wall switch: Warm, if the battery can spare it. Low, if it can't."
       },
       "journal": "Warm again. I'd forgotten how much I like my fingers."
-    },
-    "chutes": {
-      "stages": {
-        "start": "From up here I can see two more parachutes. One off to the {a}, one to the {b}. One at a time, though: the suit's air won't stretch to both and back."
-      },
-      "journal": "Two more parachutes from the ridge, and both pallets found."
     },
     "power_pallet": {
       "stages": {
@@ -122,12 +116,6 @@
         "start": "I'm not alone out here."
       },
       "journal": "Not alone out here after all. GAR-Y sticks so close it bumps my boots."
-    },
-    "tapping": {
-      "stages": {
-        "start": "Something is tapping on the hull outside the hatch. Something small, and patient."
-      },
-      "journal": "There was something tapping on the hull when I came round. It was GAR-Y."
     },
     "water": {
       "stages": {
@@ -230,12 +218,6 @@
       },
       "journal": "Pallets 1 and 2's cargo is waiting by the lander, ready for the module."
     },
-    "walker_home": {
-      "stages": {
-        "start": "Walker 1's parked by the lander with the module. Now, where do I want to live? Somewhere I've walked, flat, with room to grow."
-      },
-      "journal": "Chose where the core goes. Watched the walker lower it."
-    },
     "module_plans": {
       "stages": {
         "start": "The module came with its plans, an ice extractor among them. GAR-Y's radar can find ice near the module; core it, and drill there. The ice wall's too far to pipe in, for now. The iron needs a smelter; not yet."
@@ -271,36 +253,6 @@
         "start": "The module's running on its own battery and a strip of roof solar. Fine by day, but it won't see out a heated night. Pallet 2's solar blanket would keep it going: it goes on the socket outside."
       },
       "journal": "Moved the solar blanket over to the module's socket. It holds the night now."
-    },
-    "cradle_empty": {
-      "stages": {
-        "start": "A pallet, open and empty. The latches were undone from inside. Small tracks lead off from it: six wheels, close together."
-      },
-      "journal": "Pallet 4 was empty when I found it, opened from the inside. Whatever was in it let itself out in the storm."
-    },
-    "pad_wrong": {
-      "stages": {
-        "start": "That's not right. The mast's leaning, and the ground... it's dropped."
-      },
-      "journal": "The pad looked fine from the plain. Up close the beacon leaned, its foot was in a fresh crack, and the ground had dropped a hand's width."
-    },
-    "pad_connector": {
-      "stages": {
-        "start": "The lead's not unplugged, it's torn. The connector's sheared off in the socket. Tape won't fix that."
-      },
-      "journal": "The beacon's power connector was sheared off in its socket. It needs a new one, printed."
-    },
-    "pit_down": {
-      "stages": {
-        "start": "Ten metres down, at least. And the far wall goes back under, towards the pad."
-      },
-      "journal": "Looked down into the Collapse pit. Its wall is undercut: the hollow runs back under the ground, towards the pad."
-    },
-    "pit_edge": {
-      "stages": {
-        "start": "The edge is crumbling under my boots. Not one step closer."
-      },
-      "journal": ""
     },
     "tube_dark": {
       "stages": {

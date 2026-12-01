@@ -74,6 +74,10 @@ static var accent := SAFETY_ORANGE
 static func accent_hover() -> Color: return accent.lightened(0.14)
 static func accent_press() -> Color: return accent.darkened(0.16)
 static func tint(colour: Color, alpha := 0.16) -> Color: return Color(colour, alpha)
+## A compass word for a flat offset (site metres, -z north): "north-east".
+static func direction_word(offset: Vector3) -> String:
+	var bearing := wrapf(rad_to_deg(atan2(offset.x, -offset.z)), 0.0, 360.0)
+	return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][roundi(bearing / 45.0) % 8]
 
 static func tone_colour(tone: String) -> Color:
 	match tone:

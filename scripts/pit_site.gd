@@ -612,55 +612,6 @@ func _build_sky_ice() -> void:
 	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(view)
 
-## A pale dust skirt round the rim, fading out over a few metres.
-func _build_skirt(at := Vector2.INF, size := Vector2.ZERO, node_name := "DustSkirt") -> void:
-	if is_inf(at.x): at = centre
-	if size == Vector2.ZERO: size = radius
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps := 48
-	var rings := [1.04, 1.25, 1.6]
-	var alpha := [.5, .3, 0.0]
-	var grid: Array = []
-	for i in steps + 1:
-		var a := TAU * i / steps
-		var row: Array = []
-		for k in rings.size():
-			var q: Vector2 = at + Vector2(cos(a) * size.x, sin(a) * size.y) * rings[k]
-			row.append(Vector3(q.x, MHSiteTerrain.height(q.x, q.y) + .04, q.y))
-		grid.append(row)
-	for i in steps:
-		for k in rings.size() - 1:
-			var corners := [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]
-			for tri in [[0, 2, 1], [0, 3, 2]]:
-				for c in tri:
-					var corner: Array = corners[c]
-					st.set_color(Color(1, 1, 1, alpha[corner[1]]))
-					st.add_vertex(grid[corner[0]][corner[1]])
-	var view := MeshInstance3D.new()
-	view.name = node_name
-	view.mesh = st.commit()
-	var material := StandardMaterial3D.new()
-	material.resource_name = "dust_skirt"
-	material.albedo_color = Color("#E2C8A8")
-	material.vertex_color_use_as_albedo = false
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	material.roughness = 1.0
-	view.material_override = material
-	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Alpha from the vertex colour, colour from the material.
-	material.set("albedo_color", Color("#E2C8A8"))
-	var shader_material := ShaderMaterial.new()
-	shader_material.shader = _skirt_shader()
-	view.material_override = shader_material
-	add_child(view)
-
-static func _skirt_shader() -> Shader:
-	var shader := Shader.new()
-	shader.code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_never;\nuniform vec3 dust : source_color = vec3(0.886, 0.784, 0.659);\nvoid fragment() { ALBEDO = dust; ALPHA = COLOR.a; ROUGHNESS = 1.0; }\n"
-	return shader
-
 # ---------- the full pit model (§12) ----------
 
 func _load_bake(path: String) -> bool:

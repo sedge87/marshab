@@ -8,7 +8,6 @@ const MISSION_CONTROL_LINK := preload("res://scripts/mission_control_link.gd")
 const GAR_Y_ORDERS := preload("res://scripts/gar_y_orders.gd")
 const SLEEP := preload("res://scripts/sleep.gd")
 const SLATE_CRADLE := preload("res://scripts/slate_cradle.gd")
-const WAKE_UP := preload("res://scripts/wake_up.gd")
 const ORBITER_SKY := preload("res://scripts/orbiter_sky.gd")
 const FIRST_STEP := preload("res://scripts/first_step.gd")
 ## Seconds after touchdown that the text from orbit lights the slate.
@@ -19,15 +18,10 @@ const CABIN_LIFE := preload("res://scripts/lander_cabin_life.gd")
 const BODY := preload("res://scripts/body.gd")
 const KNOWN := preload("res://scripts/known_things.gd")
 const NOTES := preload("res://scripts/notes.gd")
-const STORM_DROP := preload("res://scripts/storm_drop.gd")
-const DROP_FIELD := preload("res://scripts/drop_field.gd")
 const PIT_SITE := preload("res://scripts/pit_site.gd")
 const ROPE_ROUTES := preload("res://scripts/rope_routes.gd")
 const RESCUE_REACH := preload("res://scripts/rescue_reach.gd")
 const LIFEPOD := preload("res://scripts/lifepod.gd")
-const OPENING_DAYS := preload("res://scripts/opening_days.gd")
-const OPENING_SLICE := preload("res://scripts/opening_slice.gd")   # version 3 (docs/opening-slice.md)
-const CREW_PRESENCE := preload("res://scripts/crew_presence.gd")   # the crew around you in the slice
 const WALKER := preload("res://scripts/walker.gd")
 const MODULE_LIFE := preload("res://scripts/module_life.gd")
 const DESCENT_SEEN := 450.0   # metres round the landing the descent cameras saw
@@ -95,9 +89,6 @@ var known: Node        # scripts/known_things.gd: what you, GAR-Y and Earth know
 var _known_state := {}
 var notes: Node        # scripts/notes.gd: your inner voice, the slate's Notes app
 var _notes_state := {}
-var storm_drop: Node3D  # scripts/storm_drop.gd: the parachute ridge, pallet 1 and the debris trail
-var _drop_state := {}
-var drop_field: Node3D  # scripts/drop_field.gd: pallets 2-4 round the landing, the field tools, GAR-Y's sunset
 var lifepod: Node3D     # scripts/lifepod.gd: the lifepod days (water, threads, salvage, the tiny printer)
 var walker: Node3D      # scripts/walker.gd: Walker 1 and the General Module (step 3c)
 var _walker_state := {}
@@ -109,7 +100,6 @@ var cores: Dictionary = {}
 var _cores_state := {}
 var walkers: Dictionary = {}
 var _walkers_state := {}
-var _field_state := {}
 var pit_site: Node3D  # scripts/pit_site.gd: the Collapse pit's overhang, ice band and what the hammer and GAR-Y find there
 var _pit_state := {}
 const PLAYTEST_CHECKLIST := preload("res://scripts/playtest_checklist.gd")
@@ -123,8 +113,13 @@ var _pit_fresh := false   # a new Pit prototype game: place you by the pit (once
 var _first_step_state := {}
 var first_step: Node             # the first step on Mars and its boot print (scripts/first_step.gd)
 var _lifepod_state := {}
-var opening_days: Node   # scripts/opening_days.gd: the first days, each ending with sleep
-var _days_state := {}
+var _saved_opening_version := 0   # 0: a new game
+const SURVEY_LINE := preload("res://scripts/survey_line.gd")
+var _survey: Node                 # survey lines (scripts/survey_line.gd), GAR-Y reading the ground
+var _survey_state := {}
+## The old scripted opening (opening_days.gd, opening_slice.gd) is gone (1 Dec;
+## tag v0.4-old-opening). Kept null so callers that ask after it see "no opening".
+var opening_days: Node = null
 ## GAR-Y is met at its pallet (or finds you) in revamp games; it's there from
 ## the start otherwise.
 var gary_met := true
@@ -132,12 +127,13 @@ var orbiter_texts: Node  # scripts/orbiter_texts.gd: the orbiter crew's texts an
 const REPLIES := preload("res://scripts/replies.gd")
 const RADIO := preload("res://scripts/radio.gd")
 var radio: Node        # scripts/radio.gd: Castellanos and you (docs/radio.md)
-var crew_presence: Node  # scripts/crew_presence.gd: reactive calls, hints, Ask orbit, the open channel (slice only)
 var _radio_state := {}
-## Which opening this game plays: 2 is the guided days of docs/opening-days.md
-## (8 Nov redesign: no GAR-Y before day 2, Castellanos on the radio, story
-## time); 1 is the first version, kept for older saves.
-var opening_version := 1
+## Which opening this game played. 1-3 were the old scripted openings (removed
+## 1 Dec, tag v0.4-old-opening); a new game is NO_OPENING: you land, GAR-Y and
+## Walker 1 are there and working, and you're free. The new opening (phase0
+## assessment §2) will take its place. The field kit's slots gate from 3 up.
+const NO_OPENING := 4
+var opening_version := NO_OPENING
 var replies: Node        # scripts/replies.gd: your short replies to ARDEN and the texts
 var _replies_state := {}
 var _texts_state := {}
@@ -306,33 +302,34 @@ func _ready() -> void:
 	notes = NOTES.new()
 	add_child(notes)
 	notes.setup(self, _notes_state, _start_in_lander)
-	# The storm's cargo, for a new game on the revamp's rules (no old crates).
+	# Land, then free (1 Dec): Walker 1 stands ready beside the lander and GAR-Y
+	# is out with you. The lifepod keeps the lander's food, water and bench.
 	if MHChapterOne.new_rules() and not MHChapterOne.crates_landing and lander != null:
-		opening_version = int(_days_state.get("version", OPENING_DAYS.new_games_version if _start_in_lander else 1))
-		storm_drop = STORM_DROP.new()
-		add_child(storm_drop)
-		storm_drop.setup(self, _drop_state)
-		drop_field = DROP_FIELD.new()
-		add_child(drop_field)
-		drop_field.setup(self, _field_state)
+		opening_version = int(_saved_opening_version) if _saved_opening_version > 0 else NO_OPENING
 		first_step = FIRST_STEP.new()
 		first_step.setup(self, _first_step_state)
 		add_child(first_step)
 		lifepod = LIFEPOD.new()
 		add_child(lifepod)
 		lifepod.setup(self, _lifepod_state)
-		walker = WALKER.new()
-		add_child(walker)
-		walker.setup(self, _walker_state)
-		walkers[str(walker.base_id)] = walker
-		if str(walker.state) == "done": start_core(str(walker.base_id))
 		for id in _walkers_state:
-			if walkers.has(str(id)): continue
 			var more: Node3D = add_walker(str(id), Vector3.INF, _walkers_state[id] as Dictionary)
 			if str(more.state) == "done": start_core(str(id))
-		opening_days = OPENING_SLICE.new() if opening_version >= 3 else OPENING_DAYS.new()
-		add_child(opening_days)
-		opening_days.setup(self, _days_state)
+		if not _walker_state.is_empty() and not walkers.has("w1"):
+			walker = WALKER.new()
+			add_child(walker)
+			walker.setup(self, _walker_state)
+			walkers[str(walker.base_id)] = walker
+			if str(walker.state) == "done": start_core(str(walker.base_id))
+		if not walkers.has("w1"): walkers["w1"] = add_walker("w1", _walker_one_spot())
+		walker = walkers["w1"]
+		_survey = SURVEY_LINE.new()
+		add_child(_survey)
+		_survey.setup(self, null, _survey_state)
+		if _start_in_lander:
+			# Your field kit from touchdown: corer and scoop, hammer, survey stakes.
+			MHChapterOne.has_corer = true
+			MHChapterOne.has_hammer = true
 	if not MHSiteTerrain.region_zone().is_empty():
 		pit_site = PIT_SITE.new()
 		pit_site.setup(self, _pit_state)
@@ -344,6 +341,7 @@ func _ready() -> void:
 	rope_routes = ROPE_ROUTES.new()
 	rope_routes.setup(self, _ropes_state)
 	add_child(rope_routes)
+	if _start_in_lander and MHChapterOne.new_rules() and rope_routes.ropes == 0 and rope_routes.anchors == 0: rope_routes.add_line_kit()   # and one line kit
 	rescue_reach = RESCUE_REACH.new()
 	rescue_reach.setup(self, _reach_state)
 	add_child(rescue_reach)
@@ -355,24 +353,10 @@ func _ready() -> void:
 		radio = RADIO.new()
 		add_child(radio)
 		radio.setup(self, _radio_state)
-		if opening_days != null: opening_days.radio_ready()
-		if opening_days != null and opening_days.get_script() == OPENING_SLICE:
-			crew_presence = CREW_PRESENCE.new()
-			add_child(crew_presence)
-			crew_presence.setup(self)
 	if MHChapterOne.new_rules():
 		orbiter_texts = ORBITER_TEXTS.new()
 		add_child(orbiter_texts)
 		orbiter_texts.setup(self, _texts_state)
-		# Castellanos's first text (the one near voice, systems brief §10e+):
-		# Rao's photo of the parachute, waiting when you land.
-		if storm_drop != null and _start_in_lander:
-			var dir: String = storm_drop.direction_word(storm_drop.ridge - lander.global_position)
-			var metres := roundi(Vector2(storm_drop.ridge.x - lander.global_position.x, storm_drop.ridge.z - lander.global_position.z).length() / 50.0) * 50
-			if opening_version >= 2:
-				orbiter_texts.send("parachute_photo_v2", "castellanos", "Rao's photo from this pass: your first parachute, on the high ground about %d m %s of you. Pallet 1." % [metres, dir], "parachute")
-			else:
-				orbiter_texts.send("parachute_photo", "castellanos", "Rao caught it on this pass. Your first parachute, on the high ground about %d m %s of you. Pallet 1, life support for the base. Go and get it. Eleven more came down somewhere; we're looking." % [metres, dir], "parachute")
 	gar_y_orders = GAR_Y_ORDERS.new()
 	add_child(gar_y_orders)
 	gar_y_orders.setup(self)
@@ -650,11 +634,6 @@ func _land_lander() -> void:
 		_landing_miss = landed.distance_to(MHGame.landing_target)
 		lander.place_at(landed)
 	MHGame.landing_target = Vector2.INF
-	# A new game whose descent spotted the first parachute: the hatch faces it.
-	if saved.is_empty() and not is_inf(MHGame.spotted_chute.x):
-		var origin := Vector2(float(MHGame.base_site.get("centre", [0, 0])[0]), float(MHGame.base_site.get("centre", [0, 0])[1]))
-		var chute := Vector2(MHGame.spotted_chute.x, MHGame.spotted_chute.z) - origin
-		lander.place_at(Vector2(lander.global_position.x, lander.global_position.z), chute)
 
 ## How much danger you're in, 0 to 1, for the score (MHAudio.danger): only
 ## out on the ground in the suit. Low oxygen, past the turn-back point, a
@@ -689,14 +668,9 @@ func _begin_lander_intro() -> void:
 		return
 	_intro_stage = "inside"
 	explore_hud.set_minimal(true)
-	# 15 Nov playtest: a story game starts out cold in the landing seat; Castle's
-	# call wakes you and the slate lights when she asks for it (scripts/wake_up.gd).
-	var waking := MHChapterOne.new_rules() and opening_version >= 2
-	if waking:
-		var wake := WAKE_UP.new()
-		wake.setup(self)
-		add_child(wake)
-		# 16 Nov: the hatch vents first, and the first step is a moment.
+	# The hatch vents first, and the first step is a moment (16 Nov).
+	var waking := false
+	if MHChapterOne.new_rules():
 		lander.first_open_vent = true
 		if first_step != null: first_step.arm()
 	# What the lander's cameras saw coming down is sharp on the Map (master-design §2).
@@ -708,10 +682,6 @@ func _begin_lander_intro() -> void:
 	# down, ARDEN explains the lander, then "air", then "parachute"
 	# (_after_slate). The sunset wish waits for the afternoon (scripts/notes.gd).
 	if not waking: get_tree().create_timer(SLATE_LIGHTS_AT).timeout.connect(_slate_lights_up)
-	# The link dropped at touchdown (scripts/descent.gd): ARDEN says why, after
-	# the static has died away. A skipped descent hears it too.
-	if MHChapterOne.new_rules() and opening_version < 2:
-		get_tree().create_timer(4.0).timeout.connect(func() -> void: MHAudio.voice("link_lost"))
 	if pda != null: pda.lowered.connect(_after_slate, CONNECT_ONE_SHOT)
 	if pda != null and replies != null: pda.lowered.connect(replies.slate_lowered)
 	get_tree().create_timer(2.5 if not MHChapterOne.new_rules() else SLATE_LIGHTS_AT + 2.5).timeout.connect(func() -> void:
@@ -719,15 +689,29 @@ func _begin_lander_intro() -> void:
 			if pda != null and not pda.received: explore_hud.show_equipment_note("Touchdown", "Your slate is lighting up on the console. Look at it and press E to pick it up.")
 			else: explore_hud.show_equipment_note("Touchdown", "You've landed on Mars. When you're ready, look at the hatch and press E to open it."))
 
+## Where Walker 1 stands at touchdown: beside the lander, off the ramp's
+## line, on the flattest ground near there.
+func _walker_one_spot() -> Vector3:
+	var best := Vector3.INF
+	var best_slope := INF
+	var ramp: Vector3 = lander.ramp_foot(6.0)
+	for k in 12:
+		var a := TAU * k / 12.0
+		var q := Vector2(lander.global_position.x, lander.global_position.z) + Vector2(cos(a), sin(a)) * 16.0
+		if Vector2(ramp.x, ramp.z).distance_to(q) < 9.0: continue
+		var slope := 0.0
+		for o in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+			slope = maxf(slope, absf(MHSiteTerrain.height(q.x + o.x, q.y + o.y) - MHSiteTerrain.height(q.x, q.y)))
+		if slope < best_slope:
+			best_slope = slope
+			best = Vector3(q.x, MHSiteTerrain.height(q.x, q.y), q.y)
+	return best
+
 ## The opening's three parts (docs/master-design.md §2; a working idea, never
 ## shown): 1 Down (sol 1), 2 the lifepod days (sol 2 until the walker moves),
 ## 3 Walker 1 (until the General Module's down), then 4.
 func opening_part() -> int:
-	if walker == null or str(walker.state) == "done" or bool(walker.kit_given): return 4   # no walker (Creative, older saves): past the opening
-	if lifepod != null and bool(lifepod.walker_moved): return 3
-	if notes != null and int(notes.call("_sol")) >= 2: return 2
-	if opening_days != null and int(opening_days.nights) >= 1: return 2   # woke from the first night
-	return 1
+	return 4   # the old scripted opening is gone (1 Dec): always past it
 
 ## A new sol's card, once you're up and it's morning: "SOL 2".
 func _check_sol_card() -> void:
@@ -772,25 +756,10 @@ func _place_slate() -> void:
 func _after_slate() -> void:
 	if _after_slate_done: return
 	_after_slate_done = true
-	if MHChapterOne.new_rules() and opening_version >= 2:
-		# Version 2: the slate's first look; Castle talks you through the photo,
-		# the suit and the first job (data/radio/day1.txt d1_slate, which has
-		# "do think air" and "do parachute"). The hatch waits for it.
-		get_tree().create_timer(1.0).timeout.connect(func() -> void: if radio != null: radio.ring("d1_slate"))
-		# 16 Nov: K seals the helmet next (scripts/suit.gd suit_up).
+	if MHChapterOne.new_rules():
+		# K seals the helmet (scripts/suit.gd suit_up); then the hatch.
 		get_tree().create_timer(5.0).timeout.connect(func() -> void:
 			if _intro_stage == "inside" and suit != null and not bool(suit.seal_checked) and not bool(suit.helmet): MHNotices.hint("Helmet", "Press K to seal your helmet."))
-		return
-	elif MHChapterOne.new_rules():
-		get_tree().create_timer(2.0).timeout.connect(func() -> void:
-			MHAudio.voice("lander_brief")
-			if replies != null: replies.offer_voice("lander_brief"))
-	get_tree().create_timer(9.0).timeout.connect(func() -> void:
-		if notes != null and not notes.is_open("air") and not notes.is_settled("air"): notes.think("air"))
-	get_tree().create_timer(16.0).timeout.connect(_parachute_beat)
-
-func _parachute_beat() -> void:
-	if storm_drop != null and is_instance_valid(storm_drop): storm_drop.parachute_thought()
 
 ## Ten seconds in: the text from orbit lights the slate up, and ARDEN says where it is.
 func _slate_lights_up() -> void:
@@ -828,10 +797,7 @@ func _update_lander_intro() -> void:
 		elif pda != null and not pda.received: pda.hand_over(false)
 		# The suit checks its seals and shows you on the wrist pad (scripts/suit.gd).
 		if suit != null: suit.seal_check()
-		# The hatch open: the opening's beats go on, and the parachute's in view
-		# (16 Nov: a first step still to come brings it, with Castle's d1_first_step).
 		_after_slate()
-		if first_step == null or not bool(first_step.armed) or bool(first_step.done): _parachute_beat()
 	elif _intro_stage == "open" and not lander.cabin_contains(player.global_position):
 		_intro_stage = "done"
 		if pda != null: pda.received = true   # however they got out (a save, a skipped intro)
@@ -901,7 +867,7 @@ func _spawn_scout_rover(meeting := false) -> void:
 	# Revamp games: GAR-Y is out in the field until you meet it.
 	if not meeting:
 		var saved: Dictionary = MHGame.pending_save_state
-		gary_met = bool(saved.get("gary_met", true)) if not saved.is_empty() else not (MHChapterOne.new_rules() and not MHChapterOne.crates_landing)
+		gary_met = bool(saved.get("gary_met", true)) if not saved.is_empty() else true   # land, then free: he's with you
 		if not gary_met: return
 	var rover_scene := load(SCOUT_ROVER_SCENE_PATH) as PackedScene
 	if rover_scene == null:
@@ -1516,8 +1482,6 @@ func current_state() -> Dictionary:
 		"trail": region_map.trail if region_map != null else PackedVector2Array(),
 		"known": known.export_state() if known != null else {},
 		"notes": notes.export_state() if notes != null else {},
-		"storm_drop": storm_drop.export_state() if storm_drop != null else {},
-		"drop_field": drop_field.export_state() if drop_field != null else {},
 		"pit_site": pit_site.export_state() if pit_site != null else _pit_state,
 		"playtest_checklist": playtest_checklist.export_state() if playtest_checklist != null else _checklist_state,
 		"rope_routes": rope_routes.export_state() if rope_routes != null else _ropes_state,
@@ -1525,7 +1489,8 @@ func current_state() -> Dictionary:
 		"first_step": first_step.export_state() if first_step != null else {},
 		"lifepod": lifepod.export_state() if lifepod != null else {},
 		"walker": walker.export_state() if walker != null else {},
-		"opening_days": opening_days.export_state() if opening_days != null else {},
+		"opening_days": {"version": opening_version},
+		"survey_line": _survey.export_state() if _survey != null else _survey_state,
 		"module_life": module_life.export_state() if module_life != null else {},
 		"field_kit": field_kit.export_state() if field_kit != null else {},
 		"cores": _export_cores(),
@@ -1643,8 +1608,6 @@ func _restore_pending_habitat() -> void:
 	_body_state = state.get("body", {}) as Dictionary
 	_known_state = state.get("known", {}) as Dictionary
 	_notes_state = state.get("notes", {}) as Dictionary
-	_drop_state = state.get("storm_drop", {}) as Dictionary
-	_field_state = state.get("drop_field", {}) as Dictionary
 	_pit_state = state.get("pit_site", {}) as Dictionary
 	_checklist_state = state.get("playtest_checklist", {}) as Dictionary
 	_ropes_state = state.get("rope_routes", {}) as Dictionary
@@ -1654,7 +1617,8 @@ func _restore_pending_habitat() -> void:
 	_first_step_state = state.get("first_step", {}) as Dictionary
 	_lifepod_state = state.get("lifepod", {}) as Dictionary
 	_walker_state = state.get("walker", {}) as Dictionary
-	_days_state = state.get("opening_days", {}) as Dictionary
+	_saved_opening_version = int((state.get("opening_days", {}) as Dictionary).get("version", 1))
+	_survey_state = state.get("survey_line", {}) as Dictionary
 	_module_life_state = state.get("module_life", {}) as Dictionary
 	_cores_state = (state.get("cores", {}) as Dictionary).duplicate(true)
 	_walkers_state = (state.get("walkers", {}) as Dictionary).duplicate(true)

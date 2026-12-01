@@ -638,7 +638,7 @@ func _orbiter_text() -> void:
 	var lander: Vector3 = world.lander.global_position
 	var offset := global_position - lander
 	var km := Vector2(offset.x, offset.z).length() / 1000.0
-	var dir: String = preload("res://scripts/storm_drop.gd").direction_word(offset)
+	var dir: String = MHStyle.direction_word(offset)
 	texts.send("walker_photo", "castellanos", "Rao followed your tracks on this pass. They end at a walker, %.1f km %s of you, stopped. That's Walker 1, with the base's core on board. Its fault lamp's on. It's on your Map." % [km, dir], "walker")
 
 ## Straight down from orbit, soft, like the parachute's (scripts/storm_drop.gd).
@@ -1219,7 +1219,7 @@ func _look() -> void:
 		var notes: Node = world.get("notes")
 		if notes != null: notes.think("tracks")
 		var radio: Node = world.get("radio")
-		if radio != null and int(world.get("opening_version")) >= 2: radio.ring("d3_tracks")
+		if radio != null and int(world.get("opening_version")) in [2, 3]: radio.ring("d3_tracks")
 		var known: Node = world.get("known")
 		if known != null: known.finish("walker_tracks_start")
 	if state == "done" and not first_night: _night_check(you)
@@ -1309,7 +1309,7 @@ func _finish_set_down(animate := true) -> void:
 		if drop != null and drop.cartridge != null and str(drop.cartridge.where) == "ground": notes.think("module_air", "staged")
 	MHNotices.post("info", "The core is down", "It's cold and dark. Plug the air cartridge into its outside socket and lay the solar blanket beside it.", "", 1)
 	var radio: Node = world.get("radio")
-	if radio != null and int(world.get("opening_version")) >= 2: radio.ring("d4_down")
+	if radio != null and int(world.get("opening_version")) in [2, 3]: radio.ring("d4_down")
 
 ## A6: it picked up your staged cargo at the lander on its way. If home's
 ## away from the lander, the air cartridge and power pack come down by the core.

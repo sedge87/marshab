@@ -31,7 +31,9 @@ var _windows: Array = []           # [pane, material]
 var _cleaned := {}                 # devil node id -> array keys it has cleaned
 var _indoors := false
 const MAX_TRACKS := 16
-const CHUNK_FOUR := preload("res://scripts/chunk_four.gd")
+# The Dry channel's two crossings (region metres; from the retired chunk 4).
+const CROSSING_NORTH := Vector2(-890.2, 1055.5)
+const CROSSING_SOUTH := Vector2(-872.8, 1450.3)
 
 var world: Node
 var site := ""
@@ -208,14 +210,17 @@ func _set_fog(amount: float, lift := 0.0) -> void:
 		(layer.material_override as ShaderMaterial).set_shader_parameter("density", thick)
 		layer.position.y = float(_fog_heights[i]) + lift
 
-# ---------- the Dry channel's crossings (chunk 4) ----------
+# ---------- the Dry channel's crossings ----------
 
-## Dust at the two crossings (docs/opening-slice.md Scene 20): visual only. The
+## Dust at the two crossings: visual only. The
 ## north crossing's open and funnels the afternoon wind, so it clouds; the
 ## south one's banked and sheltered, so it barely does. Three fog layers at
 ## each, on the same shader as the canyon cloud and the ice fog.
 func _build_channel_dust() -> void:
-	var crossings: Dictionary = CHUNK_FOUR.crossings_site()
+	var zone: Dictionary = TERRAIN.region_zone()
+	if zone.is_empty(): return
+	var centre := Vector2(float(zone.centre[0]), float(zone.centre[1]))
+	var crossings := {"north": CROSSING_NORTH - centre, "south": CROSSING_SOUTH - centre}
 	if crossings.is_empty() or not _dust.is_empty(): return
 	var shader := Shader.new()
 	shader.code = FOG_SHADER

@@ -78,5 +78,14 @@ The pit failures most likely date from the 29 Nov full pit model swap (§12: new
   - the Lab bench's built-in instruments.
 
   The Lab and the Print Shop now run on real power: the old habitat sim, or any base core's battery (`MHChapterOne.cores_powered`), instead of "always powered".
-- **Knowingly broken:** `opening_slice_test`'s chunk-2 pit fall (the pad_site lip fall is retired), the next thing to go with the old opening. `_build_skirt` in pit_site.gd is now unused; it goes in the same clean-up.
+- **3 (1 Dec):** the old opening is gone (archived as tag `v0.4-old-opening`). A new game is "land, then free": you start in the lander with no story beats; GAR-Y is met and beside the ramp; Walker 1 stands ready on the flattest ground about 16 m out, off the ramp; your field kit holds the corer, hammer, survey stakes and patch kit; you have one line kit; and the survey lines read the real pit and caves (`tests/new_game_test.gd`). Removed:
+  - the slice, the guided days and chunks 3–4;
+  - the storm drop and drop field (pallets, parachute, field tools);
+  - the GAR-Y snag and meeting, pad site, hitch bracket, spares crate, crew presence, wake-up and stake bundle;
+  - their radio days, notes, tests and look tools.
+
+  Kept: the lander and descent, the lifepod cabin, the Walker fold and fit-out, the cargo pallet model, GAR-Y unfolding, Castle's radio and orbiter texts, and the survey line. New games save `opening_version` 4 (`NO_OPENING`); older saves keep their own version.
+  - The patch kit no longer waits on pallet 3, so hull leaks and the HabRover's cab can be patched again.
+  - The slate's Cargo tab is hidden until the new opening brings the pallets back.
+  - The 8 tests this broke are updated. The baseline run showed the other failures were already there (asset packs, build bar, Freedom landing, the start-and-chapter-one costs and others).
 

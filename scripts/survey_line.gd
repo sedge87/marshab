@@ -11,9 +11,9 @@ extends Node
 ## ground along the line, and at the Collapse pit a line close to the lip
 ## reads clearly while one further back is mush.
 ##
-## The ground's void is a model, not a scan of the terrain: a buried tube
-## from the pit, under the planned pad and on past it, plus the undercut all
-## round the pit (scripts/pad_site.gd says where those are). Every line is
+## The ground's void is a model, not a scan of the terrain: the region's
+## buried tubes (scripts/caves.gd centrelines), plus the undercut all round
+## the Collapse pit (scripts/pit_site.gd). Every line is
 ## saved, and the slate's Map page has a Lines tab with each profile.
 
 signal line_done(line: Dictionary)
@@ -23,7 +23,6 @@ const FIELD_KIT := preload("res://scripts/field_kit.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const STAKE_MODEL := "res://assets/models/chunk2/survey_stake.glb"
 const STAKE_SUNK := .12       # pushed this far into the ground
-const BUNDLE := preload("res://scripts/stake_bundle.gd")
 const AHEAD := 1.1            # m in front of you a stake goes in
 const MIN_LENGTH := 8.0
 const MAX_LENGTH := 60.0
@@ -33,7 +32,6 @@ const MAX_READINGS := 32
 const STUCK_SECONDS := 40.0   # GAR-Y makes no headway this long: the rest is unresolved
 const VOID := .5              # a reading this strong is a void
 const FAINT := .25
-const PAD_REACH := 7.0        # a line within this of the pad's centre crosses it
 const PIT_REACH := 22.0       # within this of the pit's centre, it's a line at the pit
 const PIT_KEEP := 9.5         # GAR-Y won't run a line closer than this to the pit's centre
 const TUBE_IN := 4.5
@@ -43,7 +41,6 @@ const PIT_OUT := 22.0
 const SHOW_FOR := 14.0        # seconds the profile stays on screen after a run
 
 var world: Node
-var pad: Node                 # scripts/pad_site.gd: where the pad, the pit and the void are
 var lines: Array = []         # [{a: [x,z], b: [x,z], kind, readings: [float, -1 = no reading], verdict}]
 var first := Vector3.INF      # the first stake of the line being laid
 var running := {}             # the line GAR-Y is driving, while it runs
@@ -60,9 +57,8 @@ var _via: Array = []          # waypoints round the pit on the way to the start
 var bundle_taken := false     # the stakes bundle out of the stores pallet
 var _bundle: Node
 
-func setup(target_world: Node, target_pad: Node, saved: Dictionary) -> void:
+func setup(target_world: Node, _unused: Node, saved: Dictionary) -> void:
 	world = target_world
-	pad = target_pad
 	name = "SurveyLine"
 	add_to_group("survey_line")
 	lines = (saved.get("lines", []) as Array).duplicate(true)
@@ -73,34 +69,20 @@ func setup(target_world: Node, target_pad: Node, saved: Dictionary) -> void:
 func export_state() -> Dictionary:
 	return {"lines": lines.duplicate(true), "bundle_taken": bundle_taken}
 
-## The stakes come in the stores pallet (pallet 1): a bundle you take out by hand.
+## The stakes are in your kit from touchdown (1 Dec: the stores-pallet bundle went with the old opening).
 func have_stakes() -> bool:
-	var drop: Node = world.get("storm_drop")
-	if drop == null or drop.pallet == null: return true
-	return bundle_taken
-
-## Once the stores pallet's open, the bundle lies across its open top.
-func _place_bundle() -> void:
-	if bundle_taken or (_bundle != null and is_instance_valid(_bundle)): return
-	var drop: Node = world.get("storm_drop")
-	if drop == null or drop.pallet == null or not bool(drop.pallet.opened): return
-	var pallet: Node3D = drop.pallet
-	var at := Transform3D(pallet.global_basis, pallet.global_transform * Vector3(0.0, pallet.SIZE.y - .06, .12))
-	_bundle = BUNDLE.new()
-	_bundle.setup(self, at)
-	_bundle.taken.connect(func() -> void: bundle_taken = true)
+	return true
 
 # ---------- the ground ----------
 
 ## How strongly the ground at a point (site metres) reads as hollow, 0–1.
 func void_at(p: Vector2) -> float:
-	if pad == null: return 0.0
 	var strength := 0.0
-	var path: Array = pad.void_path()
-	for i in path.size() - 1:
-		var d := _to_segment(p, path[i], path[i + 1])
-		strength = maxf(strength, 1.0 - smoothstep(TUBE_IN, TUBE_OUT, d))
-	var pit: Vector2 = pad.pit_centre()
+	for path in _void_paths():
+		for i in (path as Array).size() - 1:
+			var d := _to_segment(p, path[i], path[i + 1])
+			strength = maxf(strength, 1.0 - smoothstep(TUBE_IN, TUBE_OUT, d))
+	var pit := _pit_centre()
 	if not is_inf(pit.x): strength = maxf(strength, 1.0 - smoothstep(PIT_IN, PIT_OUT, p.distance_to(pit)))
 	return strength
 
@@ -115,14 +97,24 @@ static func _to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var t := 0.0 if ab.length_squared() < .001 else clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 	return p.distance_to(a + ab * t)
 
-## What a line is of: "pad" (it crosses the planned pad), "pit" (by the
-## Collapse pit) or "line".
+## The buried tubes under the region (scripts/caves.gd): each centreline,
+## site metres. GAR-Y's radar reads them as hollow ground.
+func _void_paths() -> Array:
+	var out: Array = []
+	for cave in MHCaves.caves():
+		var line: Array = []
+		for q in (cave.points as PackedVector3Array): line.append(Vector2(q.x, q.z))
+		out.append(line)
+	return out
+
+## The Collapse pit's middle (scripts/pit_site.gd), or INF.
+func _pit_centre() -> Vector2:
+	var pit: Node = world.get("pit_site") if world != null else null
+	return pit.centre if pit != null and is_instance_valid(pit) else Vector2.INF
+
+## What a line is of: "pit" (by the Collapse pit) or "line".
 func kind_of(a: Vector2, b: Vector2) -> String:
-	var four: Node = get_tree().get_first_node_in_group("chunk_four") if is_inside_tree() else null
-	if four != null and bool(four.near_bench(a, b)): return "bench"   # chunk 4: a line at the bench
-	if pad == null: return "line"
-	if _to_segment(pad.centre_2d(), a, b) <= PAD_REACH: return "pad"
-	var pit: Vector2 = pad.pit_centre()
+	var pit := _pit_centre()
 	if not is_inf(pit.x) and _to_segment(pit, a, b) <= PIT_REACH: return "pit"
 	return "line"
 
@@ -162,13 +154,8 @@ func far_reason(at: Vector3) -> String:
 	var length := Vector2(at.x - first.x, at.z - first.z).length()
 	if length < MIN_LENGTH: return "Too short: walk further from the first stake"
 	if length > MAX_LENGTH: return "Too long: GAR-Y reads up to %d m at a time" % int(MAX_LENGTH)
-	if pad != null:
-		var pit: Vector2 = pad.pit_centre()
-		if not is_inf(pit.x) and _to_segment(pit, Vector2(first.x, first.z), Vector2(at.x, at.z)) < PIT_KEEP: return "That line runs over the edge: GAR-Y can't drive it"
-	var four: Node = get_tree().get_first_node_in_group("chunk_four") if is_inside_tree() else null
-	if four != null and bool(four.near_bench(Vector2(first.x, first.z), Vector2(at.x, at.z))):
-		var c3: Node = four.call("_chunk3")
-		if c3 == null or not bool(c3.sled_fitted()): return "That deep needs the sled on GAR-Y's hitch"
+	var pit := _pit_centre()
+	if not is_inf(pit.x) and _to_segment(pit, Vector2(first.x, first.z), Vector2(at.x, at.z)) < PIT_KEEP: return "That line runs over the edge: GAR-Y can't drive it"
 	return ""
 
 ## A line is GAR-Y reading the ground between two stakes: no line until it's
@@ -195,7 +182,6 @@ func prompt_text() -> String:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if not bundle_taken and int(_clock * 2.0) != int((_clock - delta) * 2.0): _place_bundle()
 	var down := MHInput.held("use") and not world.get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var press := down and not _was_down
 	_was_down = down
@@ -347,8 +333,7 @@ func _start_run() -> void:
 
 ## Waypoints round the pit if the way from `from` to `to` would cross it.
 func _detour(from: Vector2, to: Vector2) -> Array:
-	if pad == null: return []
-	var pit: Vector2 = pad.pit_centre()
+	var pit := _pit_centre()
 	if is_inf(pit.x) or _to_segment(pit, from, to) > PIT_KEEP + 3.0: return []
 	var along := (to - from).normalized()
 	var side := Vector2(-along.y, along.x)

@@ -125,7 +125,7 @@ func caption(found: Array) -> String:
 	var metres := Vector2(offset.x, offset.z).length()
 	var far := "%d m" % (roundi(metres / 10.0) * 10) if metres < 1000.0 else "%.1f km" % (metres / 1000.0)
 	if metres < 30.0: return "Sol %d · %s · by the lander" % [_sol(), what]
-	return "Sol %d · %s · %s %s" % [_sol(), what, far, preload("res://scripts/storm_drop.gd").direction_word(offset)]
+	return "Sol %d · %s · %s %s" % [_sol(), what, far, MHStyle.direction_word(offset)]
 
 # ---------- taking it ----------
 

@@ -3,8 +3,9 @@ extends Node3D
 ## The base radio (chunk 3, docs/assets-chunk3-review.md §4): dressing, and a
 ## second way to call orbit from inside. The calls themselves come over
 ## suit comms anywhere (scripts/radio.gd); this set's lamp pulses while a
-## call's on air and idles otherwise. E makes the ready call, the same as
-## the slate's button (scripts/opening_slice.gd ready_call). Model:
+## call's on air and idles otherwise. (E made the old opening's ready call;
+## with that opening gone, 1 Dec, an opening that offers ready_call() can
+## use it again.) Model:
 ## assets/models/chunk3/base_radio.glb (front lid, handset, call key, lamp).
 
 const MHPalette := preload("res://scripts/mh_palette.gd")

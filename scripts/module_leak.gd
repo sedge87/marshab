@@ -110,12 +110,13 @@ func _process(delta: float) -> void:
 func interaction_prompt() -> Dictionary:
 	var field: Node = life.world.get("drop_field")
 	var label: String = {"seam": "Creaking seam", "crack": "Cracked panel"}.get(kind, "Hissing seam")
-	if field != null and bool(field.tools): return {"label": label, "primary": "Patch it"}
+	# The patch kit is in your field kit from touchdown (1 Dec); an old save's pallet 3 still gates it.
+	if field == null or bool(field.tools): return {"label": label, "primary": "Patch it"}
 	return {"label": label + " · it needs a patch kit"}
 
 func interact(_actor: Node = null) -> bool:
 	var field: Node = life.world.get("drop_field")
-	if field == null or not bool(field.tools): return false
+	if field != null and not bool(field.tools): return false
 	if kind == "day4": life.patched()
 	else: life.patch_leak(self)
 	return true

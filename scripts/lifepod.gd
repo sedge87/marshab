@@ -22,12 +22,10 @@ extends Node3D
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const MHResources := preload("res://scripts/mh_resources.gd")
 const SITE := preload("res://scripts/thread_site.gd")
-const DROP_FIELD := preload("res://scripts/drop_field.gd")
 const FIND := preload("res://scripts/carried_find.gd")
 const SALVAGE := preload("res://scripts/salvage_piece.gd")
 const BENCH := preload("res://scripts/lifepod_bench.gd")
 const RATION_CRATE := preload("res://scripts/ration_crate.gd")
-const SPARES_CRATE := preload("res://scripts/spares_crate.gd")
 const START_RATIONS := 2        # from the descent: a sol's food (step 4a)
 const PALLET_RATIONS := 10      # pallet 1's: about five sols, two a sol
 ## [kind, nearest, furthest, the ground it wants]
@@ -183,7 +181,7 @@ func _near_ice(nearest: float, furthest: float, taken: Array = [], field: Node =
 			var bearing: float = field._bearing(Vector3(chip.x, 0.0, chip.y))
 			var crowded := false
 			for k in taken.size():
-				var apart: float = NEAR_DROP_DEG if k < drop_sites else DROP_FIELD.APART_DEG
+				var apart: float = NEAR_DROP_DEG if k < drop_sites else 50.0
 				if absf(angle_difference(float(taken[k]), bearing)) < deg_to_rad(apart): crowded = true
 			if crowded: continue
 		var miss := absf(away - aim)

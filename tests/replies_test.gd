@@ -3,8 +3,6 @@ extends SceneTree
 # Short replies (scripts/replies.gd, data/replies.json; systems-and-items §10e):
 # - ARDEN's lander brief offers replies once it's spoken; saying you'll go
 #   takes up the air thought in your own words, first in Notes;
-# - Castellanos's parachute text waits until you've had the slate up, then
-#   offers replies; asking a question brings her answer on the next pass;
 # - silence is an answer: the thought still comes, in its usual words;
 # - keys 1-3 pick; what's answered is saved.
 # godot --headless --path . --script res://tests/replies_test.gd
@@ -33,28 +31,10 @@ func _until_shown(r: Node) -> bool:
 	return false
 
 func _initialize() -> void:
-	load("res://scripts/opening_days.gd").new_games_version = 1   # the first opening (version 2: tests/guided_days_test.gd)
 	var world = await _new_world()
 	var r: Node = world.replies
 	var notes: Node = world.notes
 	_check(r != null, "the world has replies")
-	# The parachute text is waiting from touchdown: not until you've seen it.
-	_check(world.orbiter_texts.has("parachute_photo") and r._queue.any(func(q): return str(q.id) == "parachute_photo"), "the parachute text wants an answer")
-	MHAudio.hush()
-	r._process(.1)
-	_check(not r.showing(), "not before you've had the slate up")
-	r.slate_lowered()
-	_check(_until_shown(r) and str(r._shown.id) == "parachute_photo", "slate down: the replies come up")
-	_check(r._rows[0].visible and str(r._rows[0].text).begins_with("1"), "numbered, keys 1-3")
-	var key := InputEventKey.new()
-	key.keycode = KEY_2
-	key.pressed = true
-	r._input(key)
-	_check(int(r.answered.get("parachute_photo", -9)) == 1 and r._you.visible and str(r._you.text).begins_with("You:"), "2 picks the second; your line shows, written")
-	_check(notes.is_open("parachute") and str(notes.thoughts()[0].id) == "parachute", "the parachute thought comes first in Notes")
-	r._process(r.ANSWER_AFTER + 1.0)
-	_check(world.orbiter_texts.has("parachute_photo_answer"), "Castellanos answers on the next pass")
-
 	# ARDEN's brief: you say you'll go.
 	r._said_left = 0.0
 	r._gap = 0.0
@@ -80,7 +60,7 @@ func _initialize() -> void:
 	world.queue_free()
 	await process_frame
 	var again = await _new_world(state)
-	_check(again.replies.answered.has("parachute_photo") and again.replies.answered.has("lander_brief"), "what you answered is saved")
+	_check(again.replies.answered.has("lander_brief"), "what you answered is saved")
 	var said: Array = again.notes.thoughts().filter(func(t): return str(t.id) == "air")
 	_check(not said.is_empty() and str(said[0].text).begins_with("The lander's mine"), "and your words stay in Notes")
 	again.queue_free()

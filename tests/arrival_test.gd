@@ -7,8 +7,7 @@ extends SceneTree
 # - the Map starts with what the cameras saw coming down; beyond it, an
 #   opaque coarse survey;
 # - ARDEN's touchdown brief exists, voiced;
-# - the slate's Cargo app lists 12 pallets and 3 walkers, pallet 1 going from
-#   seen to recovered.
+# (The Cargo manifest went with the old opening's pallets, 1 Dec.)
 # godot --headless --path . --script res://tests/arrival_test.gd
 const MENU := preload("res://scripts/main_menu.gd")
 const PICKER := preload("res://scripts/region_landing_picker.gd")
@@ -65,20 +64,10 @@ func _initialize() -> void:
 	_check(px.a > .99 and px.r > .02, "unexplored is opaque survey, not black (%s)" % px)
 	var lines = JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_lines.json"))
 	_check((lines.habitat as Dictionary).has("lander_brief") and FileAccess.file_exists("res://assets/audio/voice/lander_brief_0.wav"), "ARDEN's touchdown brief is written and voiced")
-	var screen: Control = world.pda.screen
-	_check(screen.tabs("base").any(func(t): return str(t[0]) == "cargo"), "the slate has Cargo (a tab on Base)")
-	var data: Dictionary = screen._manifest_data()
-	_check((data.pallets as Array).size() == 12 and (data.walkers as Array).size() == 3, "12 pallets and 3 walkers on the manifest")
-	var first: Dictionary = data.pallets[0]
-	_check(screen.cargo_state(first) == "seen", "pallet 1: seen (the orbiter's photo) at the start (%s)" % screen.cargo_state(first))
-	world.storm_drop.pallet.open(false)
-	await process_frame
-	_check(screen.cargo_state(first) == "recovered", "opened: recovered")
-	_check(screen.cargo_state(data.pallets[4]) == "missing", "the rest: no signal")
-	_check(screen._cargo_page() != null, "the page draws")
+	# The Cargo manifest went with the old opening's pallets (1 Dec); the new opening brings it back.
 	world.queue_free()
 	await process_frame
-	if failures == 0: print("Arrival test passed: the entry near a zone on good ground; the cameras' tagged safe spots; the Map clear round the landing and coarse survey beyond; ARDEN's brief; the Cargo manifest.")
+	if failures == 0: print("Arrival test passed: the entry near a zone on good ground; the cameras' tagged safe spots; the Map clear round the landing and coarse survey beyond; ARDEN's brief.")
 	quit(1 if failures > 0 else 0)
 
 func MHSiteTerrain_meta() -> Dictionary:

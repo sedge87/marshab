@@ -1914,8 +1914,8 @@ func hull_event(what: String) -> void:
 ## A field patch seals the leak and gives some hull back; the Garage mends it fully.
 func patch_hull() -> bool:
 	var field := _drop_field()
-	if field == null or not bool(field.get("tools")):
-		_refuse("You need the patch kit (from Pallet 3) to seal the hull.")
+	if field != null and not bool(field.get("tools")):   # no drop field (1 Dec): the kit's yours from touchdown
+		_refuse("You need the patch kit to seal the hull.")
 		return false
 	hull = maxf(HULL_LEAK_AT, minf(HULL_PATCH_TO, hull + HULL_PATCH))
 	MHAudio.sfx("place", -4.0)

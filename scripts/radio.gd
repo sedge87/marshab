@@ -1,7 +1,7 @@
 extends Node
 
 ## The radio: Castellanos and you (docs/radio.md). Calls are written in plain
-## text in data/radio/*.txt, one file per guided day plus radio.txt, so the
+## text in data/radio/*.txt (the old opening's day and slice files went 1 Dec), so the
 ## lines can be edited without touching code:
 ##
 ##   # a comment
@@ -80,11 +80,6 @@ var _waited: Dictionary = {}     # section -> seconds in the queue
 var _call_from := Vector3.INF    # where you were when this call began
 
 static var _parsed: Dictionary = {}
-## Which opening's calls load (22 Nov, docs/opening-slice.md): "days" is the
-## old guided chapters (data/radio/day*.txt); "slice" swaps them for
-## data/radio/slice/*.txt. Everything else in data/radio/ loads for both.
-static var opening_set := "days"
-static var _parsed_set := ""
 
 func setup(target_world: Node, saved: Dictionary) -> void:
 	world = target_world
@@ -146,15 +141,10 @@ func export_state() -> Dictionary:
 
 ## Every section in every file under data/radio/.
 static func sections() -> Dictionary:
-	if not _parsed.is_empty() and _parsed_set == opening_set: return _parsed
+	if not _parsed.is_empty(): return _parsed
 	_parsed = {}
-	_parsed_set = opening_set
 	var files: Array = []
-	for file in _txt_files(FOLDER):
-		if opening_set == "slice" and str(file).begins_with("day"): continue
-		files.append(FOLDER + str(file))
-	if opening_set == "slice":
-		for file in _txt_files(FOLDER + "slice/"): files.append(FOLDER + "slice/" + str(file))
+	for file in _txt_files(FOLDER): files.append(FOLDER + str(file))
 	for path in files: parse_into(_parsed, FileAccess.get_file_as_string(str(path)))
 	return _parsed
 
@@ -338,7 +328,7 @@ func call_orbit() -> bool:
 	queue.push_front(section)
 	return true
 
-## The open channel (data/radio/slice/open_channel.txt): the crew talking to
+## The open channel (oc_ sections; its file went with the old opening): the crew talking to
 ## each other, overheard. No call beep, and captioned as the open channel.
 static func overheard(section: String) -> bool:
 	return section.begins_with("oc_")

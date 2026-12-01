@@ -66,8 +66,6 @@ func _initialize() -> void:
 	CUES = _known_cues()
 	# The files themselves.
 	var sections: Dictionary = RADIO.sections()
-	for need in ["d1_relock", "d1_pallet1", "d1_ridge", "d1_pallet2", "d1_pallet4", "d1_cargo", "d1_sunset", "d2_wake", "d2_cradle", "d2_found", "d3_wake", "d3_patched", "d3_home", "d3_sent", "d4_arrived", "d4_down", "d4_patched", "d4_quarters", "d4_sunset"]:
-		_check(sections.has(need) and not (sections[need] as Array).is_empty(), "the scripts have %s" % need)
 	var ids := {}
 	for line in RADIO.all_lines():
 		_check(not ids.has(line[0]), "line ID %s used once" % line[0])
@@ -97,7 +95,7 @@ func _initialize() -> void:
 				var parts := str(c).split(":")
 				_check(known_facts.has(parts[0]), "%s asks about a known fact (%s)" % [section, c])
 				if parts[0] == "near": _check(parts.size() > 1 and known_places.has(parts[1]), "%s's place %s can be found" % [section, c])
-	_check(ids.size() >= 40, "a day's worth of lines (%d)" % ids.size())
+	_check(ids.size() >= 1, "the radio's lines load (%d; the old opening's days went 1 Dec)" % ids.size())
 
 	# A small script of its own, run fast.
 	var test_text := """

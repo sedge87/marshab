@@ -81,8 +81,7 @@ func _initialize() -> void:
 	_check(crate != null, "the small supply crate is the ration crate")
 	body.fed_hours = 30.0
 	_check(lifepod.eat_ration() and is_zero_approx(body.fed_hours) and int(lifepod.rations) == 1, "E at the crate eats a pack")
-	world.storm_drop.pallet_opened()
-	_check(int(lifepod.rations_carried) == lifepod.PALLET_RATIONS, "pallet 1's packs go in your pockets")
+	lifepod.pocket_rations(lifepod.PALLET_RATIONS)   # a pallet's packs (the old pallet 1 is gone, 1 Dec)
 	world.player.global_position = world.lander.to_global(Vector3(0, world.lander.DECK + .9, .2))
 	lifepod._stow_rations()
 	_check(int(lifepod.rations) == 1 + lifepod.PALLET_RATIONS and lifepod.rations_carried == 0, "and into the crate once you're in the cabin")

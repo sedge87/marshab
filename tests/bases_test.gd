@@ -139,6 +139,8 @@ func _initialize() -> void:
 	var ok_spot: Vector2 = MHBaseSite.nearest_valid(region.x, region.y, 300.0, 24.0)
 	_check(not is_inf(ok_spot.x), "there's a spot a few hundred metres out")
 	var spot: Vector2 = ok_spot - known.origin
+	# Walker 1 has made the home base (a new game starts with it ready by the lander, 1 Dec).
+	if world.walkers.has("w1"): world.walkers["w1"].state = "done"
 	var w2: Node3D = world.add_walker("w2", lander + Vector3(30.0, 0, 30.0))
 	_check(w2 != null and w2.state == "ready" and w2.base_id == "w2", "a second walker, ready")
 	_check(w2.spot_reason(spot).begins_with("Only ground you've explored"), "not to ground you haven't explored")
@@ -170,7 +172,6 @@ func _initialize() -> void:
 	_check(cracks >= 1 and float(life2.core.hull_pct) < 65.0, "quakes knock the hull and crack panels (%d cracks, hull %d%%)" % [cracks, roundi(life2.core.hull_pct)])
 	var saved: Dictionary = life2.export_state()
 	_check((saved.hull_leaks as Array).size() == life2.hull_leaks.size(), "open leaks are saved")
-	world.drop_field.tools = true
 	var leak_node: Node = life2._leak_nodes[0]
 	_check(str(leak_node.interaction_prompt().get("primary", "")) == "Patch it", "with the patch kit, E patches it (%s)" % str(leak_node.interaction_prompt()))
 	var hull_before := float(life2.core.hull_pct)
