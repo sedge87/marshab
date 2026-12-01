@@ -67,6 +67,8 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	opened = (saved.get("opened", []) as Array).duplicate()
 	rations_left = int(saved.get("rations_left", int(data.get("rations", 30))))
 	library = bool(saved.get("library", false))
+	manifest_read = bool(saved.get("manifest_read", false))
+	drone_card = bool(saved.get("drone_card", false))
 	depot_ran = bool(saved.get("depot_ran", depot_power.running))
 	pad = str(saved.get("pad", ""))
 	home_down = bool(saved.get("home_down", false))
@@ -83,7 +85,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 
 func export_state() -> Dictionary:
 	return {"machines": {"depot_power": depot_power.export_state(), "walker_one": walker_power.export_state()},
-		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "depot_ran": depot_ran,
+		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "manifest_read": manifest_read, "drone_card": drone_card, "depot_ran": depot_ran,
 		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two,
 		"cabinet": cabinet.export_state() if cabinet != null and is_instance_valid(cabinet) else _cabinet_state, "kit": MHRepairKit.export_state()}
 
@@ -137,6 +139,7 @@ func _build_depot() -> void:
 	depot.setup(self, depot_power, opened)
 	_build_silhouettes()
 	_build_pads()
+	_build_lost_drone()
 
 ## Called once the world has its Walker 1 (scripts/mars_world.gd).
 func attach_walker(w: Node3D) -> void:
@@ -352,6 +355,17 @@ func open_walker_screen(piece: Node) -> void:
 	_open(piece, walker_power, walker_menu, walker_lines)
 
 var _show_heard := false
+var _show_manifest := false
+var manifest_read := false      # saved: Castle's line has been and gone
+
+## The last drop (phase 3): landed after the outposts went quiet, never unpacked.
+const MANIFEST := [
+	"LAST DROP · CARGO LANDER 7 · LANDED SOL -688",
+	"STATUS: NOT UNLOADED · NO ROBOT ANSWERED",
+	"1 · WALKER 1 SPARES · RELAY K4 · ORDERED SOL -741 (K4 FAULT)",
+	"2 · RATIONS · 30 PACKS · FOR THE FIRST CREW",
+	"3 · CREW FIELD KIT · LINERS · TAPE · NEUTRON COUNTER",
+]
 
 func depot_menu() -> Array:
 	if not depot_power.running: return []
@@ -361,8 +375,18 @@ func depot_menu() -> Array:
 		if _show_heard:
 			var notes: Node = world.get("notes")
 			if notes != null: notes.think("last_heard")})
+	out.append({"label": "Hide the manifest" if _show_manifest else "The last drop's manifest", "run": func() -> void:
+		_show_manifest = not _show_manifest
+		if _show_manifest: _read_manifest()})
 	out.append({"label": "Library downloaded" if library else "Download the library", "off": library, "run": download_library})
 	return out
+
+func _read_manifest() -> void:
+	if manifest_read: return
+	manifest_read = true
+	_ring("oo_manifest")
+	var notes: Node = world.get("notes")
+	if notes != null: notes.think("last_drop")
 
 ## The last-heard list: every outpost's last report, newest first.
 func last_heard() -> Array:
@@ -376,8 +400,11 @@ func last_heard() -> Array:
 	return out
 
 func depot_lines() -> Array:
-	if not _show_heard or not depot_power.running: return []
-	return ["", "LAST HEARD"] + last_heard()
+	if not depot_power.running: return []
+	var out: Array = []
+	if _show_manifest: out += [""] + MANIFEST
+	if _show_heard: out += ["", "LAST HEARD"] + last_heard()
+	return out
 
 ## The Depot's library, plugged in with the slate cable: the day-1 basics
 ## (§15): Quarters, Storage, Workshop and Lab are the base's own; this adds
@@ -487,7 +514,11 @@ func pallet_opened(id: String) -> void:
 			MHRepairKit.add_part("relay")
 			MHNotices.post("info", "Spares", "A good relay, sealed in its bag. In your pocket.", "log")
 		"rations":
-			MHNotices.post("info", "Rations", "A stack of %d ration packs: about a fortnight's food." % rations_left, "log")
+			MHNotices.post("info", "Rations", "A stack of %d ration packs: about a fortnight's food, set down ahead for the first crew." % rations_left, "log")
+		"kit":
+			MHNotices.post("info", "Crew field kit", "Tie-downs, spare liners, a tape roll, and a small neutron counter for the corer's probe.", "log")
+			var counter: Node = world.get("corer_counter")
+			if counter != null: counter.fit()
 
 ## The ration stack in the open pallet: take a few at a time.
 func ration_stack() -> Node:
@@ -606,6 +637,17 @@ func _build_pads() -> void:
 		MHStandIn.cylinder(post, .05, 1.4, Vector3(0, .7, 0), "frame")
 		MHStandIn.box(post, Vector3(.3, .22, .03), Vector3(0, 1.3, -.06), "shell")
 		MHStandIn.collider(post, Vector3(.3, 1.4, .3), Vector3(0, .7, 0))
+		# Its locator chip: weak, for the Signal lens (scripts/slate_lens.gd).
+		var chips: Dictionary = data.get("pad_chips", {})
+		post.add_to_group("signal_source")
+		post.set_meta("signal_id", "pad_" + id)
+		post.set_meta("signal_name", "Pad %s's locator chip" % id)
+		post.set_meta("signal_power", float(chips.get("power_dbm", -52.0)))
+		post.set_meta("signal_range", float(chips.get("range_m", 380.0)))
+		# A simple frame to scan.
+		post.add_to_group("scannable")
+		post.set_meta("scan_id", "pad_post")
+		post.set_meta("scan_name", "Pad survey post")
 		for corner in [Vector2(-9, -9), Vector2(9, -9), Vector2(-9, 9), Vector2(9, 9)]:
 			var stake := Node3D.new()
 			post.add_child(stake)
@@ -613,6 +655,65 @@ func _build_pads() -> void:
 			stake.global_position = Vector3(c.x, MHSiteTerrain.height(c.x, c.z), c.z)
 			MHStandIn.cylinder(stake, .03, .6, Vector3(0, .3, 0), "orange")
 		_pad_posts[id] = post
+
+# ---------- the lost survey drone (phase 3) ----------
+
+var drone_card := false         # saved: its data card's in your pocket
+
+## A robots' survey drone that came down out on the plain. Its locator still
+## pings: the Signal lens's first far source. Stand-in until its model.
+func _build_lost_drone() -> void:
+	var spec: Dictionary = data.get("lost_drone", {})
+	if spec.is_empty(): return
+	var wreck := LostDrone.new()
+	wreck.opening = self
+	wreck.name = "LostDrone"
+	world.add_child(wreck)
+	wreck.global_position = to_world(spec.at)
+	wreck.rotation = Vector3(deg_to_rad(9.0), .8, deg_to_rad(-14.0))
+	MHStandIn.box(wreck, Vector3(.5, .14, .5), Vector3(0, .12, 0), "white_painted")    # the body
+	for k in 4:   # rotor arms, one snapped
+		var a := k * TAU / 4.0 + PI / 4.0
+		var arm := Vector3(cos(a), 0, sin(a))
+		var length := .32 if k == 1 else .55
+		MHStandIn.box(wreck, Vector3(length, .03, .04), arm * (.25 + length * .5) + Vector3(0, .14, 0), "frame", Vector3(0, -a, 0))
+		if k != 1: MHStandIn.cylinder(wreck, .2, .02, arm * (.25 + length) + Vector3(0, .17, 0), "graphite")
+	MHStandIn.box(wreck, Vector3(.12, .06, .12), Vector3(0, .22, 0), "dark_alloy")   # the sensor head
+	var lamp := MHStandIn.lamp(wreck, Vector3(.18, .2, .18), .03)
+	MHStandIn.set_lamp(lamp, "off" if drone_card else "amber")
+	wreck.lamp = lamp
+	MHStandIn.collider(wreck, Vector3(1.1, .3, 1.1), Vector3(0, .15, 0))
+	wreck.add_to_group("signal_source")
+	wreck.set_meta("signal_id", "lost_drone")
+	wreck.set_meta("signal_name", "A survey drone's locator")
+	wreck.set_meta("signal_power", float(spec.get("power_dbm", -36.0)))
+	wreck.set_meta("signal_range", float(spec.get("range_m", 1600.0)))
+	wreck.set_meta("signal_off", drone_card)
+
+class LostDrone extends StaticBody3D:
+	var opening: Node
+	var lamp: MeshInstance3D
+	func _ready() -> void:
+		set_meta("interaction_target", self)
+	func interaction_prompt() -> Dictionary:
+		if bool(opening.drone_card): return {"label": "Survey drone · down on the plain · its card's in your pocket"}
+		return {"label": "Survey drone · down on the plain · a rotor arm snapped · its locator still blinking", "primary": "Pull its data card"}
+	func interact(_actor: Node = null) -> bool:
+		return opening.take_drone_card(self)
+	func signal_found() -> void:
+		var notes: Node = opening.world.get("notes")
+		if notes != null: notes.think("lost_drone")
+
+func take_drone_card(wreck: Node) -> bool:
+	if drone_card: return false
+	drone_card = true
+	wreck.set_meta("signal_off", true)
+	if wreck.get("lamp") != null: MHStandIn.set_lamp(wreck.lamp, "off")
+	MHAudio.sfx("remove", -4.0)
+	MHNotices.post("valid", "Drone's data card", "Its last flight log, in your pocket: it was surveying for the Depot when it went quiet on sol -702, five sols after the Depot itself. Its locator's off now.", "log")
+	var notes: Node = world.get("notes")
+	if notes != null: notes.answer("lost_drone")
+	return true
 
 class PadPost extends StaticBody3D:
 	var opening: Node

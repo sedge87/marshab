@@ -92,8 +92,13 @@ func _target() -> Vector3:
 	for node in [world.lander] + (world.cargo_landers as Array):
 		if node != null and Vector2(node.global_position.x - at.x, node.global_position.z - at.z).length() < KEEP_CLEAR_M: return Vector3.INF
 	if not world.builder.zones.is_empty() and world.builder.call("_zone_at_point", Vector2(at.x, at.z)).size() > 0: return Vector3.INF
-	if not ICE_KNOWLEDGE.surveyed(ICE_KNOWLEDGE.samples(get_tree()), Vector2(at.x, at.z)) and not _bench_ok(at): return Vector3.INF
+	if not ICE_KNOWLEDGE.surveyed(ICE_KNOWLEDGE.samples(get_tree()), Vector2(at.x, at.z)) and not _bench_ok(at) and not _counter_ok(at): return Vector3.INF
 	return at
+
+## Phase 3: a dip on the corer's neutron counter is reason enough to core.
+func _counter_ok(at: Vector3) -> bool:
+	var counter: Node = world.get("corer_counter")
+	return counter != null and bool(counter.fitted) and counter.allows_core(Vector2(at.x, at.z))
 
 ## Chunk 4: Kai's optional core at the bench (the bench line is the survey).
 func _bench_ok(at: Vector3) -> bool:
@@ -110,7 +115,9 @@ func why_not() -> String:
 	if bool(player.get_meta("driving", false)) or bool(player.get_meta("riding", false)) or player._any_build_mode_active(): return ""
 	if world.builder.is_inside(player.global_position) or world.lander.cabin_contains(player.global_position): return ""
 	var at := player.global_position - player.global_transform.basis.z * 1.2
-	if ICE_KNOWLEDGE.surveyed(ICE_KNOWLEDGE.samples(get_tree()), Vector2(at.x, at.z)): return ""
+	if ICE_KNOWLEDGE.surveyed(ICE_KNOWLEDGE.samples(get_tree()), Vector2(at.x, at.z)) or _counter_ok(at): return ""
+	var counter: Node = world.get("corer_counter")
+	if counter != null and bool(counter.fitted): return "No reason to core here · walk with the corer out until its count dips"
 	var stakes := get_tree().get_first_node_in_group("survey_stakes")
 	var nearest: Dictionary = stakes.call("nearest", Vector2(at.x, at.z)) if stakes != null else {}
 	if nearest.is_empty(): return "Not surveyed · hold G: Survey zone, or G on the map (Tab)"

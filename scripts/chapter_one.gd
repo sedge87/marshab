@@ -413,6 +413,7 @@ static func plan_hint(id: String) -> String:
 	if plan_source(id) == "discovered":
 		return {"ice": "Plan: find ice (GAR-Y's survey, then a core)", "water": "Plan: test the ice extractor's water",
 			"oxygen": "Plan: make enough water to split", "food": "Plan: wash regolith of perchlorate"}.get(after, "Plan: a discovery")
+	if after.begins_with("scan:"): return "Plan: scan one with the slate (hold C, Scan) and walk round it"
 	if after.begins_with("partial:"): return "Plan: Tupou sends it when the Lab can't fully read a find"
 	if after.begins_with("discovery:"): return "Plan: %s sends it after a find" % str(plan(id).get("owner", "Mission Control"))
 	match after:

@@ -108,3 +108,9 @@ Castellanos: Bring some rations home from the Depot, and get some sleep. Tomorro
 ~ oo_ask_free
 Castellanos: Nobody's writing you a list. If it were me, I'd start with the last-heard list on your slate. [ID:oo_ask_free_01]
 => END
+
+# Phase 3: the last drop's manifest, read on the Depot's screen.
+~ oo_manifest
+Castellanos: Lander Seven. That was the last drop. It came down after they'd all gone quiet, and nobody ever unpacked it. [ID:oo_manifest_01]
+Castellanos: Walker spares, food for you, your field kit. Somebody planned ahead. Shame it was for robots that stopped listening. [ID:oo_manifest_02]
+=> END

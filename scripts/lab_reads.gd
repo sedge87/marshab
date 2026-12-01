@@ -17,6 +17,8 @@ const AUTO_Q := .4                 # a station on its own: a rough read
 const LAYERED_ROCKS := ["sandstone", "mudstone", "conglomerate", "gypsum"]
 const LAYERED_UNITS := ["canyon_layers", "mound_sulfates", "crater_lakebed", "delta_clays"]
 const YEARS_PER_CYCLE := 120000.0  # Mars's tilt cycle, roughly
+## Rocks the oven reads too (phase 3, the water story): their gases tell them apart.
+const OVEN_ROCKS := ["gypsum", "jarosite", "siderite", "mg_carbonate", "chloride", "mn_oxide", "fe_clay", "clay", "mudstone"]
 
 ## Marks for the Map from reads (proven ice): [{id, kind, at (region m), name}].
 static var pending_marks: Array = []
@@ -31,7 +33,7 @@ static func instruments(station: String, record: Dictionary) -> Array:
 		"rock_saw": return ["core"] if kind == "ice_core" or layered(record) else []
 		"microscope_station": return ["micro"] if kind in ["rock", "regolith"] else []
 		"spectrometer": return ["spectrum"]
-		"bake_oven": return ["oven"] if kind in ["ice_core", "regolith"] else []
+		"bake_oven": return ["oven"] if kind in ["ice_core", "regolith"] or (kind == "rock" and OVEN_ROCKS.has(str(record.get("rock", "")))) else []
 	return []
 
 static func make_game(id: String, record: Dictionary) -> Control:
@@ -75,6 +77,14 @@ static func truth(record: Dictionary) -> Dictionary:
 		"clay", "mudstone": out.minerals = {"clay": .65, "plagioclase": .2, "pyroxene": .15}; out.origin = "rock altered by water, long ago"
 		"magnetic_vein": out.minerals = {"glass": .5, "pyroxene": .3, "plagioclase": .2}; out.origin = "glassy lava thick with magnetite, and still faintly warm: nothing in it explains the warmth"
 		"regolith": out.minerals = {"plagioclase": .3, "pyroxene": .3, "glass": .2, "olivine": .1, "clay": .1}; out.origin = "broken-down basalt and ash, with a little clay from old water"
+		# Phase 3, the water story: each teaches one idea (docs/minerals-and-finds.md §7).
+		"gypsum": out.minerals = {"clay": .2, "glass": .5, "plagioclase": .3}; out.origin = "a white mineral left by water moving through cracks, after the rock had formed"
+		"jarosite": out.minerals = {"clay": .3, "glass": .4, "plagioclase": .3}; out.origin = "sand cemented by a yellow mineral that only forms in acid water"
+		"fe_clay": out.minerals = {"clay": .7, "plagioclase": .15, "pyroxene": .15}; out.origin = "mud altered by gentle, neutral water, like a pond's"
+		"siderite": out.minerals = {"clay": .2, "glass": .3, "plagioclase": .3, "pyroxene": .2}; out.origin = "layers cemented by an iron carbonate: air and water turned to stone"
+		"mg_carbonate": out.minerals = {"olivine": .35, "clay": .25, "pyroxene": .2, "glass": .2}; out.origin = "olivine altered by water into carbonate: old air, locked in stone"
+		"chloride": out.minerals = {"glass": .6, "clay": .2, "plagioclase": .2}; out.origin = "salt cubes left by the last water to dry in a basin"
+		"mn_oxide": out.minerals = {"glass": .4, "plagioclase": .3, "pyroxene": .3}; out.origin = "dark manganese oxide filling cracks: it only forms with oxygen in the water"
 		_: out.minerals = {"plagioclase": .35, "pyroxene": .35, "glass": .15, "olivine": .15}; out.origin = "volcanic rock, weathered"
 	# The spectrum's mix.
 	match kind:
@@ -92,6 +102,12 @@ static func truth(record: Dictionary) -> Dictionary:
 				"mineral_crust": out.mix = {"gypsum": .4, "perchlorate": .3, "dust": .3}
 				"olivine": out.mix = {"olivine": .5, "basalt": .3, "dust": .2}
 				"magnetic_vein": out.mix = {"magnetite": .5, "basalt": .3, "pyroxene": .2}
+				"jarosite": out.mix = {"jarosite": .55, "dust": .3, "clay": .15}
+				"fe_clay": out.mix = {"fe_clay": .6, "basalt": .2, "dust": .2}
+				"siderite": out.mix = {"siderite": .45, "basalt": .3, "dust": .25}
+				"mg_carbonate": out.mix = {"carbonate": .45, "olivine": .35, "dust": .2}
+				"chloride": out.mix = {"chloride": .7, "dust": .3}
+				"mn_oxide": out.mix = {"mn_oxide": .5, "basalt": .3, "dust": .2}
 				"meteorite": out.mix = {"magnetite": .4, "olivine": .3, "pyroxene": .3}
 				"fresh_basalt": out.mix = {"basalt": .5, "pyroxene": .3, "olivine": .2}
 				"dusty": out.mix = {"dust": .5, "basalt": .35, "pyroxene": .15}
@@ -101,7 +117,7 @@ static func truth(record: Dictionary) -> Dictionary:
 	# time): what's in it, then plausible others for its kind, shuffled.
 	var decoys: Array = {"ice_core": ["co2_frost", "clay", "perchlorate", "gypsum", "basalt", "carbonate"],
 		"regolith": ["olivine", "pyroxene", "gypsum", "ice", "sulfur", "carbonate", "magnetite"]}.get(kind,
-		["olivine", "pyroxene", "hematite", "gypsum", "sulfur", "perchlorate", "carbonate", "clay", "magnetite", "dust", "basalt"])
+		["olivine", "pyroxene", "hematite", "gypsum", "sulfur", "perchlorate", "carbonate", "clay", "magnetite", "dust", "basalt", "jarosite", "fe_clay", "siderite", "chloride"])
 	var refs: Array = (out.mix as Dictionary).keys()
 	refs.sort_custom(func(a, b): return float(out.mix[a]) > float(out.mix[b]))
 	refs = refs.slice(0, 5)
@@ -125,6 +141,15 @@ static func truth(record: Dictionary) -> Dictionary:
 		peaks.append({"gas": "bound_water", "t": 310.0, "h": .3, "w": 40.0})
 		peaks.append({"gas": "perchlorate", "t": 460.0, "h": .4, "w": 32.0})
 		peaks.append({"gas": "carbonate", "t": 740.0, "h": .2, "w": 40.0})
+	elif kind == "rock":
+		match rock:
+			"gypsum": peaks = [{"gas": "bound_water", "t": 160.0, "h": .5, "w": 30.0}, {"gas": "sulfate", "t": 880.0, "h": .4, "w": 40.0}]
+			"jarosite": peaks = [{"gas": "bound_water", "t": 400.0, "h": .35, "w": 35.0}, {"gas": "sulfate", "t": 700.0, "h": .5, "w": 40.0}]
+			"siderite": peaks = [{"gas": "carbonate", "t": 500.0, "h": .45, "w": 40.0}]
+			"mg_carbonate": peaks = [{"gas": "carbonate", "t": 650.0, "h": .45, "w": 40.0}]
+			"mn_oxide": peaks = [{"gas": "mn_oxide", "t": 500.0, "h": .4, "w": 32.0}]
+			"fe_clay", "clay", "mudstone": peaks = [{"gas": "bound_water", "t": 330.0, "h": .35, "w": 40.0}]
+			"chloride": peaks = []   # nothing comes off: read the blank
 	out.peaks = peaks
 	return out
 
@@ -228,6 +253,10 @@ static func messages(record: Dictionary, changed: Array, hours: float) -> Array:
 				elif kind == "ice_core" and q >= .55:
 					text += " No perchlorate: melt it and it's fit to drink."
 					why = "No perchlorate: fit to drink"
+				if gases.has("sulfate"): text += " Sulfur dioxide: a sulfate, left by water."
+				if gases.has("mn_oxide"): text += " Oxygen with no chlorine beside it: not perchlorate. A manganese oxide, which needs oxygen in the water to form."
+				if gases.has("carbonate") and kind == "rock": text += " Carbon dioxide: a carbonate. The heat it came off at says which."
+				if kind == "rock" and gases.is_empty() and q >= .55 and str(record.get("rock", "")) == "chloride": text = "Nothing came off at all. A salt that holds no water and no oxygen: chloride."
 				if gases.has("organic"):
 					text += " And a faint organic trace. Not life, not on its own, but Earth will want to know."
 					why += " · an organic trace: Earth will want to know"

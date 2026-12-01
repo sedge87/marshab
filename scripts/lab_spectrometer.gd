@@ -14,7 +14,8 @@ extends "res://scripts/lab_instrument.gd"
 const COMPONENTS := ["ice", "salty_ice", "clay", "co2_frost", "basalt", "dust"]   # when a sample names none
 const NAMES := {"ice": "Water ice", "salty_ice": "Salty ice", "clay": "Clay", "co2_frost": "CO2 frost", "basalt": "Basalt", "dust": "Red dust",
 	"hematite": "Hematite", "olivine": "Olivine", "pyroxene": "Pyroxene", "gypsum": "Gypsum", "perchlorate": "Perchlorate salt",
-	"carbonate": "Carbonate", "sulfur": "Sulfur", "magnetite": "Magnetite"}
+	"carbonate": "Carbonate", "sulfur": "Sulfur", "magnetite": "Magnetite",
+	"jarosite": "Jarosite", "fe_clay": "Fe/Mg clay", "siderite": "Siderite", "chloride": "Chloride salt", "mn_oxide": "Manganese oxide"}
 # 29 Nov playtest: the same six every time. Each sample now brings its own
 # six (lab_reads.gd truth "refs"): what's really in it and plausible others.
 var refs: Array = COMPONENTS
@@ -87,6 +88,16 @@ static func reference(id: String, l: float) -> float:
 		"carbonate": return .6 - _dip(l, 2.33, .04, .3) - _dip(l, 2.52, .04, .3)
 		"sulfur": return .15 + .65 * smoothstep(.42, .52, l) - .02 * l
 		"magnetite": return .06 + .01 * l
+		# Phase 3, the water story (docs/minerals-and-finds.md): jarosite's sharp
+		# 2.27 dip with iron at 0.92; Fe/Mg smectite at 2.29 (the Al clay above
+		# is at 2.21); siderite's iron dip near 1 µm with the carbonate pair;
+		# chloride almost featureless in the near infrared (found from orbit in
+		# thermal infrared, really); manganese oxide dark and flat.
+		"jarosite": return .3 + .25 * smoothstep(.45, .75, l) - _dip(l, .92, .08, .08) - _dip(l, 1.47, .03, .1) - _dip(l, 1.85, .03, .12) - _dip(l, 2.27, .025, .25)
+		"fe_clay": return .5 + .08 * smoothstep(.5, 1.0, l) - _dip(l, 1.41, .025, .15) - _dip(l, 1.91, .035, .22) - _dip(l, 2.29, .03, .16)
+		"siderite": return .4 - _dip(l, 1.05, .25, .12) - _dip(l, 2.33, .04, .25) - _dip(l, 2.53, .04, .25)
+		"chloride": return .62 + .04 * smoothstep(.5, 1.5, l)
+		"mn_oxide": return .07 + .01 * l
 	return 0.0
 
 static func mix(shares: Dictionary, l: float) -> float:

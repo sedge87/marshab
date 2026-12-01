@@ -54,6 +54,8 @@ var survey_stakes: Node3D   # scripts/survey_stakes.gd (chapter one): GAR-Y's re
 var sample_tools: Node   # step 5: scoop, rock chips, the sample case
 var journal_keeper: Node   # step 5: J, the bunk's notebook, sketches
 var slate_camera: Node     # the slate's Camera app: photos into the journal
+var slate_lens: Node       # C: the slate as a camera with lenses (phase 3, scripts/slate_lens.gd)
+var corer_counter: Node    # the corer's neutron counter (phase 3, scripts/corer_counter.gd)
 var _chapter_check := 0.0
 var _chapter_hours := -1.0
 const LANDING_PICKER_SCRIPT := preload("res://scripts/landing_picker.gd")
@@ -144,6 +146,8 @@ var outposts: Node     # scripts/outposts_opening.gd (version 5 games)
 var _outposts_state := {}
 var footprints: Node    # scripts/footprints.gd: boot prints and wheel tracks
 var _footprints_state := {}
+var _lens_state := {}
+var _counter_state := {}
 var opening_version := NO_OPENING
 var replies: Node        # scripts/replies.gd: your short replies to ARDEN and the texts
 var _replies_state := {}
@@ -397,6 +401,10 @@ func _ready() -> void:
 		add_child(journal_keeper)
 		slate_camera = SLATE_CAMERA.new().setup(self)
 		add_child(slate_camera)
+		slate_lens = preload("res://scripts/slate_lens.gd").new().setup(self, _lens_state)
+		add_child(slate_lens)
+		corer_counter = preload("res://scripts/corer_counter.gd").new().setup(self, _counter_state)
+		add_child(corer_counter)
 	if str(_tutorial_state.get("mode", "off")) == "full" and not MHGame.showcase:
 		tutorial = TUTORIAL_SCRIPT.new()
 		tutorial.setup(self, _tutorial_state)
@@ -1521,6 +1529,8 @@ func current_state() -> Dictionary:
 		"opening_days": {"version": opening_version},
 		"outposts": outposts.export_state() if outposts != null else _outposts_state,
 		"footprints": footprints.export_state() if footprints != null else _footprints_state,
+		"lens": slate_lens.export_state() if slate_lens != null else _lens_state,
+		"corer_counter": corer_counter.export_state() if corer_counter != null else _counter_state,
 		"survey_line": _survey.export_state() if _survey != null else _survey_state,
 		"module_life": module_life.export_state() if module_life != null else {},
 		"field_kit": field_kit.export_state() if field_kit != null else {},
@@ -1651,6 +1661,8 @@ func _restore_pending_habitat() -> void:
 	_saved_opening_version = int((state.get("opening_days", {}) as Dictionary).get("version", 1))
 	_outposts_state = state.get("outposts", {}) as Dictionary
 	_footprints_state = state.get("footprints", {}) as Dictionary
+	_lens_state = state.get("lens", {}) as Dictionary
+	_counter_state = state.get("corer_counter", {}) as Dictionary
 	_survey_state = state.get("survey_line", {}) as Dictionary
 	_module_life_state = state.get("module_life", {}) as Dictionary
 	_cores_state = (state.get("cores", {}) as Dictionary).duplicate(true)

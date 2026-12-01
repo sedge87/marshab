@@ -769,6 +769,7 @@ func _show_caption(who: String, text: String, note: String, seconds: float, radi
 
 func _building() -> bool:
 	var world := get_tree().get_first_node_in_group("habitat_world") if is_inside_tree() else null
+	if world != null and world.get("slate_lens") != null and bool(world.slate_lens.up): return true   # the slate held as a camera: out from under it
 	return world != null and world.get("builder") != null and (bool(world.builder.build_mode) or (world.get("interior_builder") != null and bool(world.interior_builder.active)))
 
 ## Bottom centre while walking about; bottom left above the build bar while building.

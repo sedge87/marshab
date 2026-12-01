@@ -5,8 +5,13 @@ extends Node3D
 ## after the hand-play): its landing pad, an equipment shelter with the
 ## working display and the breaker cabinet, a solar string about 50 m out
 ## with its cable, two junction boxes and the cracked connector, a dead
-## beacon mast, yard lamps that light once it runs, and three cargo pallets
-## (spares with the good relay, the ration stack, and one to strip).
+## beacon mast, yard lamps that light once it runs, and three cargo pallets.
+## Phase 3 (§16): the pallets are the LAST drop, landed after the outposts went
+## quiet, so no robot ever unpacked them; its spent descent stage lies off the
+## pad. Each has a reason, on the manifest (the Depot's screen): Walker 1's
+## spares (ordered when relay K4 first faulted), food set down ahead for the
+## first crew, and the crew field kit with the corer's neutron counter. The
+## yard's shelf rack and lamp posts are scannable (data/scannables.json).
 ## The power logic is data/machines/depot_power.json (scripts/machine.gd);
 ## the opening's flow is scripts/outposts_opening.gd.
 
@@ -197,12 +202,22 @@ func _build_power() -> void:
 # ---------- the cargo ----------
 
 const CARGO := [
-	{"id": "spares", "label": "Depot cargo 1", "at": Vector3(-3.0, 0, 3.0)},
-	{"id": "rations", "label": "Depot cargo 2", "at": Vector3(-1.0, 0, 4.4)},
-	{"id": "parts", "label": "Depot cargo 3", "at": Vector3(1.4, 0, 3.6)},
+	{"id": "spares", "label": "Last drop · pallet 1", "at": Vector3(-3.0, 0, 3.0)},
+	{"id": "rations", "label": "Last drop · pallet 2", "at": Vector3(-1.0, 0, 4.4)},
+	{"id": "kit", "label": "Last drop · pallet 3", "at": Vector3(1.4, 0, 3.6)},
 ]
+const DESCENT_STAGE_AT := Vector3(-24.0, 0, 14.0)   # off the pad, where it flew clear and came down
+const RACK_AT := Vector3(8.4, 0, 3.2)               # by the shelter
+
 
 func _build_cargo(opened: Array) -> void:
+	_build_descent_stage()
+	_build_rack()
+	for i in _lamps.size():   # the yard lamp posts: simple frames to scan
+		var post: Node3D = (_lamps[i][0] as Node).get_parent()
+		post.add_to_group("scannable")
+		post.set_meta("scan_id", "yard_lamp")
+		post.set_meta("scan_name", "Yard lamp post")
 	for spec in CARGO:
 		var drop := PalletDrop.new()
 		drop.world = world
@@ -214,6 +229,67 @@ func _build_cargo(opened: Array) -> void:
 		_put(pallet, spec.at, randf_range(-.3, .3))
 		pallet.setup(drop, opened.has(spec.id), str(spec.label))
 		pallets[spec.id] = pallet
+
+## The last drop's spent descent stage (a stand-in until its model): a squat
+## ring frame on four legs, four engine bells under it, empty tanks, scorched
+## ground round it. It came down a little off the pad and leans on a crushed leg.
+func _build_descent_stage() -> void:
+	var stage := DescentStage.new()
+	stage.name = "DescentStage"
+	_put(stage, DESCENT_STAGE_AT, .6)
+	stage.rotation.z = deg_to_rad(4.0)
+	var scorch := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 5.5
+	disc.bottom_radius = 5.5
+	disc.height = .02
+	scorch.mesh = disc
+	var soot := StandardMaterial3D.new()
+	soot.albedo_color = Color(.12, .08, .06, .55)
+	soot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	soot.roughness = 1.0
+	scorch.material_override = soot
+	scorch.position = Vector3(0, .03, 0)
+	stage.add_child(scorch)
+	MHStandIn.cylinder(stage, 1.7, .55, Vector3(0, 1.35, 0), "frame")       # the deck ring
+	MHStandIn.box(stage, Vector3(2.6, .12, 2.6), Vector3(0, 1.66, 0), "dark_alloy")   # the cargo deck, empty
+	for k in 2:   # the tanks, spent
+		MHStandIn.cylinder(stage, .55, 1.1, Vector3(-.75 + 1.5 * k, .85, .9), "white_painted")
+	for k in 4:
+		var a := k * TAU / 4.0 + PI / 4.0
+		var out := Vector3(cos(a), 0, sin(a))
+		MHStandIn.cylinder(stage, .26, .5, out * .7 + Vector3(0, .8, 0), "graphite")   # engine bells
+		var leg := Node3D.new()
+		stage.add_child(leg)
+		leg.position = out * 1.6 + Vector3(0, 1.2, 0)
+		leg.rotation = Vector3(0, -a, deg_to_rad(28.0) * (1.0 if k != 2 else .4))   # one leg crushed
+		MHStandIn.cylinder(leg, .06, 1.5, Vector3(.35, -.6, 0), "frame")
+		MHStandIn.cylinder(stage, .28, .06, out * 2.35 + Vector3(0, .03, 0), "frame")   # foot pads
+	MHStandIn.collider(stage, Vector3(3.6, 1.9, 3.6), Vector3(0, .95, 0))
+
+class DescentStage extends StaticBody3D:
+	func _ready() -> void:
+		set_meta("interaction_target", self)
+	func interaction_prompt() -> Dictionary:
+		return {"label": "Spent descent stage · the last drop's · tanks empty, a leg crushed"}
+	func interact(_actor: Node = null) -> bool:
+		return false
+
+## The yard's shelf rack (stand-in): a low steel rack, robot-printed, waist
+## high so its top can be looked down on (the Scan lens needs every side).
+func _build_rack() -> void:
+	var rack := StaticBody3D.new()
+	rack.name = "ShelfRack"
+	_put(rack, RACK_AT, PI * .5)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			MHStandIn.box(rack, Vector3(.06, .9, .06), Vector3(sx * .7, .45, sz * .3), "frame")
+	for y in [.12, .5, .88]:
+		MHStandIn.box(rack, Vector3(1.46, .04, .66), Vector3(0, y, 0), "dark_alloy")
+	MHStandIn.collider(rack, Vector3(1.5, .9, .7), Vector3(0, .45, 0))
+	rack.add_to_group("scannable")
+	rack.set_meta("scan_id", "depot_rack")
+	rack.set_meta("scan_name", "Shelf rack")
 
 ## What lies in an open pallet that you can take (the ration stack), or null.
 func inside_of(id: String) -> Node:

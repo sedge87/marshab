@@ -49,6 +49,14 @@ var _camera := false      # the Camera app: the mouse looks round, a click takes
 ## the 3D screen is (it's square to the camera then): sharp, and still the slate.
 var _crisp_layer: CanvasLayer
 var _crisp: TextureRect
+## Phase 3 (docs/silent-outposts.md §16): C raises it as a camera with lenses
+## (scripts/slate_lens.gd), held lower, in the bottom half of the view, its
+## glass a live view ahead with the lens's reading over it. Not the menu.
+var lens_mode := false
+var _lens: Node
+var _lens_page: Control
+const LENS_FILL := .4        # of the view's height, by the screen, held as a camera
+const LENS_LOW := .2         # its middle this far below the view's middle (share of the view's height)
 
 func setup(target_world: Node) -> MHPda:
 	world = target_world
@@ -142,7 +150,7 @@ func can_open() -> bool:
 	var player: Node = world.player
 	if bool(player.get_meta("driving", false)) or bool(player.get_meta("ui_freeze", false)) or player._any_build_mode_active(): return false
 	if world.get("interior_builder") != null and bool(world.interior_builder.active): return false
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"   # tests: no mouse
 
 ## The lander start (docs/pda.md §8): ARDEN passes the slate over once you've
 ## had a moment to take in the cabin. It lifts into view on Goals; lowering it
@@ -194,12 +202,43 @@ func open(app := "") -> void:
 func show_keys() -> bool:
 	return hint_uses < HINT_TIMES
 
+## Up as a camera on the lens page (scripts/slate_lens.gd). False if it can't come up.
+func open_lens(lens_node: Node) -> bool:
+	if is_open or not can_open(): return false
+	_lens = lens_node
+	if _lens_page == null:
+		_lens_page = lens_node.make_page()
+		_view.add_child(_lens_page)
+	_lens_page.visible = true
+	screen.visible = false
+	is_open = true
+	lens_mode = true
+	_camera = true
+	_mouse_before = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	world.player.set_meta("slate_up", true)
+	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	MHAudio.sfx("suit_beep", -16.0)
+	return true
+
 func camera_mode(on: bool) -> void:
 	_camera = on
 	if is_open: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
 
 func close() -> void:
 	if not is_open: return
+	if lens_mode:
+		is_open = false
+		lens_mode = false
+		_camera = false
+		if _lens_page != null: _lens_page.visible = false
+		screen.visible = true
+		Input.mouse_mode = _mouse_before
+		world.player.set_meta("slate_up", false)
+		world.player.set_meta("slate_still", false)
+		MHAudio.sfx("ui_back", -14.0)
+		if _lens != null: _lens.lowered()
+		return
 	is_open = false
 	_handing = false
 	hint_uses += 1
@@ -217,7 +256,7 @@ func close() -> void:
 func _process(delta: float) -> void:
 	# Dropped if something else takes over: a rescue, sleep, a cutscene, pause.
 	if is_open and (get_tree().paused or bool(world.player.get_meta("driving", false)) or bool(world.player.get_meta("ui_freeze", false))): close()
-	if is_open: world.player.set_meta("slate_still", bool(screen.typing()))   # typing a note: stand still
+	if is_open and not lens_mode: world.player.set_meta("slate_still", bool(screen.typing()))   # typing a note: stand still
 	raised = move_toward(raised, 1.0 if is_open else 0.0, delta * SPEED)
 	visible = raised > 0.0
 	if not visible:
@@ -225,8 +264,16 @@ func _process(delta: float) -> void:
 		return
 	var t := ease(raised, -2.0)
 	var at := Vector3(0, -.004, -_raised_distance())
+	var held := Basis.IDENTITY
+	if lens_mode:
+		# Held low as a camera: smaller in the view, in its bottom half, tipped to face your eyes.
+		var camera := get_parent() as Camera3D
+		var half := tan(deg_to_rad(camera.fov if camera != null else 72.0) / 2.0)
+		var d := SCREEN.y / (LENS_FILL * 2.0 * half)
+		at = Vector3(0, -LENS_LOW * 2.0 * d * half, -d)
+		held = Basis(Vector3.RIGHT, -atan2(-at.y, d))
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-50.0)) * Basis(Vector3.FORWARD, deg_to_rad(8.0))
-	_slate.transform = Transform3D(tilt.slerp(Basis.IDENTITY, t), (at + DROP).lerp(at, t))
+	_slate.transform = Transform3D(tilt.slerp(held, t), (at + DROP).lerp(at, t))
 	_dim.position = Vector3(0, 0, at.z - .03)
 	_dim_material.albedo_color.a = (DIM * .2 if _camera else DIM) * t
 	_place_crisp()
@@ -256,6 +303,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_open: return
+	if lens_mode:
+		# The lens takes its keys and clicks; walking and the mouse's look pass through.
+		if _lens != null and _lens.handle(event): get_viewport().set_input_as_handled()
+		return
 	# The gamepad: View or B puts it down, LB/RB turn the page, A on the camera takes the picture.
 	if event is InputEventJoypadButton:
 		if MHInput.pressed(event, "slate") or MHInput.pressed(event, "cancel"): close()

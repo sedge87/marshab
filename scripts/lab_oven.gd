@@ -17,18 +17,25 @@ extends "res://scripts/lab_instrument.gd"
 const LOW := -60.0
 const HIGH := 1000.0
 const GRAPH := Rect2(60, 90, 620, 380)
-const LABELS := {"water": "Water", "bound_water": "Water from clay and salts", "perchlorate": "Oxygen: perchlorate", "carbonate": "CO2: carbonate", "organic": "Organic trace"}
-const ORDER := ["water", "bound_water", "perchlorate", "carbonate", "organic"]
-const KEY_NAMES := {"water": "Water ice", "bound_water": "Water from clay/salts", "perchlorate": "Oxygen: perchlorate", "carbonate": "CO2: carbonate", "organic": "CO2 with oxygen: organic burned"}
+## Phase 3, the water story (docs/minerals-and-finds.md §9): two more traces,
+## SO2 (mass 64) from sulfates (gypsum, jarosite) and HCl (mass 36), which
+## perchlorate gives off beside its oxygen. Oxygen with no HCl beside it is a
+## manganese oxide's (a real SAM trick). Carbonates give CO2 at a heat that
+## says which: siderite lowest, magnesium middle, calcium hottest.
+const LABELS := {"water": "Water", "bound_water": "Water from clay and salts", "perchlorate": "Oxygen: perchlorate", "carbonate": "CO2: carbonate", "organic": "Organic trace", "sulfate": "SO2: sulfate", "mn_oxide": "Oxygen: manganese oxide"}
+const ORDER := ["water", "bound_water", "perchlorate", "carbonate", "organic", "sulfate", "mn_oxide"]
+const KEY_NAMES := {"water": "Water ice", "bound_water": "Water from clay/salts", "perchlorate": "Oxygen: perchlorate", "carbonate": "CO2: carbonate", "organic": "CO2 with oxygen: organic burned", "sulfate": "SO2: sulfate", "mn_oxide": "Oxygen, no HCl: Mn oxide"}
 const TRACES := [{"mass": 18, "name": "water", "gases": ["water", "bound_water"]},
-	{"mass": 32, "name": "oxygen", "gases": ["perchlorate"]},
-	{"mass": 44, "name": "CO2", "gases": ["carbonate", "organic"]}]
+	{"mass": 32, "name": "oxygen", "gases": ["perchlorate", "mn_oxide"]},
+	{"mass": 36, "name": "HCl", "gases": ["perchlorate"]},
+	{"mass": 44, "name": "CO2", "gases": ["carbonate", "organic"]},
+	{"mass": 64, "name": "SO2", "gases": ["sulfate"]}]
 const RAMPS := [{"name": "slow", "rate": 10.0, "secs": 8.0}, {"name": "medium", "rate": 35.0, "secs": 5.0}, {"name": "fast", "rate": 120.0, "secs": 3.0}]
 
 var phase := "ramp"              # "ramp", "bake", then "read"
 var ramp := 1                    # index into RAMPS
 var temperature := LOW
-var traces: Array = [[], [], []] # per trace: [Vector2(T, signal)]
+var traces: Array = [[], [], [], [], []] # per trace: [Vector2(T, signal)]
 var labels := {}                 # gas -> the temperature you labelled it at
 var wrong := 0
 var cursor := 200.0
@@ -40,8 +47,8 @@ func _init() -> void:
 	title = "Bake-out oven · evolved gas"
 	goal = "What's locked in the sample: water ice, water held in clay and salts, oxygen from perchlorate salts, carbon dioxide from carbonates, maybe a burnt organic. The oven heats it while a mass spectrometer watches each gas; each source gives off its gas at its own temperature."
 	how = ["Pick the heating rate (1/2/3 or W/S, Enter). Slow: sharp humps but faint ones can vanish in the noise. Fast: tall humps, but broad, shifted hotter, and close ones merge.",
-		"The bake runs on its own (Space skips to the end). Three traces: mass 18 is water, 32 oxygen, 44 carbon dioxide.",
-		"Move the cursor along the temperature (mouse or A/D) to a hump and say what made it with 1–5. Use the card on the right: which trace it's on, and how hot.",
+		"The bake runs on its own (Space skips to the end). Five traces: mass 18 is water, 32 oxygen, 36 hydrogen chloride, 44 carbon dioxide, 64 sulfur dioxide.",
+		"Move the cursor along the temperature (mouse or A/D) to a hump and say what made it with 1–7. Use the card on the right: which trace it's on, and how hot.",
 		"Enter when you've labelled every hump. Labelling flat trace counts against you."]
 	good = "Every hump named right and nothing invented. A medium rate reads most samples cleanly."
 	headline = "What gases are locked in the sample, and so what's in it."
@@ -51,7 +58,7 @@ func _init() -> void:
 func _begin() -> void:
 	phase = "ramp"
 	temperature = LOW
-	traces = [[], [], []]
+	traces = [[], [], [], [], []]
 	labels = {}
 	wrong = 0
 	cursor = 200.0
@@ -74,12 +81,11 @@ func signal_at(i: int, t: float) -> float:
 	var total := 0.0
 	for peak in truth.get("peaks", []):
 		var gas := str(peak.gas)
-		var on := _trace_of(gas) == i
-		# A burnt organic shows as CO2 but also takes a little of the oxygen.
-		if gas == "organic" and i == 1: on = false
+		var on: bool = gas in TRACES[i].gases
 		if not on: continue
 		var s := shown(peak)
-		total += float(s.h) * exp(-pow((t - float(s.t)) / float(s.w), 2.0) * .5)
+		var share := .6 if gas == "perchlorate" and int(TRACES[i].mass) == 36 else 1.0   # its HCl, beside the oxygen
+		total += share * float(s.h) * exp(-pow((t - float(s.t)) / float(s.w), 2.0) * .5)
 	return total
 
 func start_bake() -> void:
@@ -93,12 +99,12 @@ func _finish_bake() -> void:
 	while temperature < HIGH: _sample(minf(temperature + 4.0, HIGH))
 	phase = "read"
 	cursor = 200.0
-	hint = "Mouse or A/D: move along the temperature · 1–5: what made the hump here · Enter: done"
+	hint = "Mouse or A/D: move along the temperature · 1–7: what made the hump here · Enter: done"
 
 func _sample(t: float) -> void:
 	temperature = t
 	var noise := .03 + (.025 if cracked else 0.0)
-	for i in 3: (traces[i] as Array).append(Vector2(t, signal_at(i, t) + rng.randfn(0.0, noise)))
+	for i in TRACES.size(): (traces[i] as Array).append(Vector2(t, signal_at(i, t) + rng.randfn(0.0, noise)))
 
 func handle(event: InputEvent) -> bool:
 	if not running: return false
@@ -129,7 +135,7 @@ func handle(event: InputEvent) -> bool:
 			if key == KEY_SPACE: _finish_bake()
 			else: return false
 		"read":
-			if key >= KEY_1 and key <= KEY_5:
+			if key >= KEY_1 and key < KEY_1 + ORDER.size():
 				push_button(ORDER[key - KEY_1])
 				_label(ORDER[key - KEY_1])
 			elif key in [KEY_ENTER, KEY_KP_ENTER]:
@@ -183,13 +189,13 @@ func step(delta: float) -> void:
 func tone() -> Dictionary:
 	if not running or phase != "bake": return {"hz": 70.0, "amp": 0.0, "noise": 0.0}
 	var gas := 0.0
-	for i in 3: gas += signal_at(i, temperature)
+	for i in TRACES.size(): gas += signal_at(i, temperature)
 	return {"hz": 70.0 + _rate() * .6, "amp": .06 + .06 * _rate() / 120.0, "noise": clampf(gas * .2, 0.0, .3)}
 
 func _score() -> void:
 	var peaks: Array = truth.get("peaks", [])
 	var found: Array = ORDER.filter(func(g): return labels.has(g))
-	var q := float(found.size()) / maxf(1.0, peaks.size()) - .1 * wrong
+	var q := (float(found.size()) / maxf(1.0, peaks.size()) if not peaks.is_empty() else 1.0) - .1 * wrong   # nothing to find: an empty read is right
 	end_try(q, {"gases": found, "of": peaks.size(), "ramp": str(RAMPS[ramp].name), "wrong": wrong})
 
 func summary(result: Dictionary) -> String:
@@ -205,12 +211,12 @@ func _x(t: float) -> float:
 	return GRAPH.position.x + (clampf(t, LOW, HIGH) - LOW) / (HIGH - LOW) * GRAPH.size.x
 
 func _paint() -> void:
-	var band_h := GRAPH.size.y / 3.0
+	var band_h := GRAPH.size.y / float(TRACES.size())
 	for t in [0, 200, 400, 600, 800, 1000]:
 		draw_line(Vector2(_x(t), GRAPH.position.y), Vector2(_x(t), GRAPH.end.y), Color("#1d2e35"), 1.0)
 		centred("%d °C" % t, Vector2(_x(t), GRAPH.end.y + 22), 14, MUTED)
-	var colours := [CYAN, GOOD, AMBER]
-	for i in 3:
+	var colours := [CYAN, GOOD, Color("#c7a7ff"), AMBER, Color("#e8d26a")]
+	for i in TRACES.size():
 		var top := GRAPH.position.y + i * band_h
 		draw_rect(Rect2(GRAPH.position.x, top + 2, GRAPH.size.x, band_h - 4), Color("#0f1b20"))
 		text("%d  %s" % [TRACES[i].mass, TRACES[i].name], Vector2(GRAPH.position.x + 8, top + 20), 14, colours[i])
@@ -244,13 +250,13 @@ func _paint() -> void:
 		return
 	text("OVEN  %d °C" % roundi(temperature) if phase == "bake" else "WHAT MADE IT", Vector2(x, 110), 18, TEXT)
 	# Plain ranges, each on two lines (29 Nov playtest: "~300 °C" read as minus 300).
-	var card := [["18", "Water ice", "water trace, below 150 °C"], ["18", "Water from clay or salts", "water trace, 250–400 °C"], ["32", "Perchlorate", "oxygen trace, 400–600 °C"], ["44", "Carbonate", "CO2 trace, above 700 °C"], ["44", "Burnt organic", "CO2 trace, at the same heat as oxygen"]]
+	var card := [[0, "Water ice", "water, below 100 °C"], [0, "Water from clay or salts", "water, 150–400 °C"], [1, "Perchlorate", "oxygen 400–600 °C, with HCl"], [3, "Carbonate", "CO2: iron 450–550, Mg 600+, Ca 750+"], [3, "Burnt organic", "CO2 at the same heat as oxygen"], [4, "Sulfate", "SO2, above 600 °C"], [1, "Manganese oxide", "oxygen near 500 °C, no HCl"]]
 	for k in card.size():
-		var y := 145.0 + k * 46.0
+		var y := 140.0 + k * 34.0
 		var down: bool = _pushed == str(ORDER[k]) and _pushed_left > 0.0
 		keycap(str(k + 1), Vector2(x - 4, y - 15), down)
 		text(str(card[k][1]), Vector2(x + 26, y), 16, GOOD if labels.has(ORDER[k]) else TEXT)
-		text(str(card[k][2]), Vector2(x + 24, y + 19), 13, colours[0 if card[k][0] == "18" else (1 if card[k][0] == "32" else 2)])
+		text(str(card[k][2]), Vector2(x + 24, y + 15), 12, colours[int(card[k][0])])
 	text("Ramp: %s" % RAMPS[ramp].name, Vector2(x, 395), 15, MUTED)
 	text("Labelled: %d" % labels.size(), Vector2(x, 420), 15, TEXT)
 	if phase == "bake" and running: motor(Vector2(x + 150, 400), true, "skip", "Space")

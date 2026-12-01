@@ -25,5 +25,7 @@
     {"id": "lakebed", "name": "Lakebed Station", "at": [-1200, -2294], "shape": "none", "quiet": 0, "hibernating": true, "hidden": true, "science": true}
   ],
   "rations": 30,
-  "library": ["core_heavy_power", "core_lab_services", "grow_cabinet"]
+  "library": ["core_heavy_power", "core_lab_services", "grow_cabinet"],
+  "lost_drone": {"_about": "Phase 3 (docs/silent-outposts.md §16): a robots' survey drone that came down on the plain; its locator still pings, weakly. The Signal lens's first far source.", "at": [-1880, 640], "power_dbm": -36, "range_m": 1600},
+  "pad_chips": {"_about": "The pad survey posts' locator chips: weak, short range.", "power_dbm": -52, "range_m": 380}
 }

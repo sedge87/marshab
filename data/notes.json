@@ -353,6 +353,54 @@
         "start": "Sol 2. Nobody telling me where to go. The Depot's beacon is still dead: it needs a part from somewhere else. And all those outposts, quiet on different days."
       },
       "journal": "Sol 2: free, with a list of silent places."
+    },
+    "last_drop": {
+      "stages": {
+        "start": "The last drop came down after everything had gone quiet. Nobody unpacked it. Spares for Walker 1, food for me, a field kit. Somebody on Earth was still planning when the robots had stopped answering."
+      },
+      "journal": "The Depot's pallets are the last drop, never unloaded."
+    },
+    "neutron_counter": {
+      "stages": {
+        "start": "The counter in the corer's probe clicks with neutrons coming up out of the ground. Buried ice soaks them up, so over ice it should go quiet. Fewer clicks means water. Hold the corer out and walk."
+      },
+      "journal": "The corer counts neutrons: fewer over buried ice."
+    },
+    "neutron_dip": {
+      "stages": {
+        "start": "The count dropped there. If that's ice and not just noise, it'll stay low when I sweep back over it. Then core at the bottom of the dip."
+      },
+      "journal": "Found a dip on the counter."
+    },
+    "spectrum_lens": {
+      "stages": {
+        "start": "Held steady on a rock, the slate's Spectrum lens averages the noise away until the dips show. It's only a field read. The Lab says for sure, but now I know which rocks are worth chipping."
+      },
+      "journal": "The slate can read a rock's spectrum in the field."
+    },
+    "water_story": {
+      "stages": {
+        "start": "That's not basalt. That reads like something water left behind. Water ran here once, through these rocks. I'd like to know what kind of water."
+      },
+      "journal": "Rocks out here that only water could make."
+    },
+    "scan_lens": {
+      "stages": {
+        "start": "Walk round something and the slate builds its shape. Simple frames come out as print files. Whatever's inside, the boards and motors, I'll have to salvage."
+      },
+      "journal": "Scanned a frame into a print file."
+    },
+    "signal_lens": {
+      "stages": {
+        "start": "The Signal lens doesn't point. Turn slowly, watch where the hump grows, and walk that way. Closer, the attenuator clicks down and the hump narrows."
+      },
+      "journal": "Learned to walk a signal up."
+    },
+    "lost_drone": {
+      "stages": {
+        "start": "Something out on the plain is still pinging, weakly. A robot's locator? Hold C for the Signal lens and turn until it peaks."
+      },
+      "journal": "Found the survey drone that went down on the plain."
     }
   }
 }

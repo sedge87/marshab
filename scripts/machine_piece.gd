@@ -15,6 +15,7 @@ const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const REACH := 3.2
 const SOLAR_MODEL := preload("res://assets/showcase_modules/mh_solar_array.glb")
 const WEATHER_WEAR := preload("res://scripts/weather_wear.gd")
+const FIELD_KIT := preload("res://scripts/field_kit.gd")
 const SOLAR_DUST := .8          # a buried string's dust on the cells' overlay
 const SOLAR_PANELS := 4
 const SOLAR_GAP := 3.1
@@ -209,6 +210,9 @@ func interaction_prompt() -> Dictionary:
 	if job.is_empty():
 		if kind == "socket" and machine.state_of(pid) == "missing": return {"label": text + " · it takes a " + str(machine.part(pid).get("part", "part")).replace("_", " ")}
 		return {"label": text}
+	# Phase 3: the field hammer is the hand-work multitool. Its pick prises
+	# panels, its handle holds the brush and the splice kit: hand jobs need it out.
+	if not _hammer_out(): return {"label": text + " · hammer out (2)"}
 	var verb: String = MHRepairKit.VERBS.get(job, "Work on it")
 	if job == "pull" and machine.state_of(pid) == "good": verb = "Pull the part (strip it)"
 	if _job == job and _held > 0.0: verb += "…"
@@ -225,11 +229,17 @@ func interact(_actor: Node = null) -> bool:
 		"breaker": return _flip()
 	var job := _job_here()
 	if job.is_empty(): return false
+	if not _hammer_out():
+		MHAudio.sfx("invalid", -8.0)
+		return false
 	_job = job
 	_held = 0.0
 	_sparked = false
 	set_process(true)
 	return true
+
+func _hammer_out() -> bool:
+	return FIELD_KIT.holding_in(world, "hammer")
 
 ## Up close to the screen (scripts/machine_view.gd). A dead one: the jump
 ## pack's leads and dial are done there, by hand.

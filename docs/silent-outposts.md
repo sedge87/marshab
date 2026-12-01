@@ -819,3 +819,23 @@ There are three ways to get a file.
 3. Spectrum and the water-story finds.
 4. Scan and print files.
 5. Signal.
+
+### As built (2 Dec, for the playtest)
+
+All five steps are in; `tests/phase3_test.gd` passes, and `tools/lens_look.gd` renders the lenses and the counter. Not hand-played.
+
+- **The slate as a camera** (`scripts/slate_lens.gd`, page drawn by `scripts/slate_lens_page.gd`): tap C raises the slate low in view on the last lens; hold C for the wheel (Photo up, Spectrum right, Scan down, Signal left); R steps lens; C or Esc lowers. The glass shows the live feed at 1.3×, readouts as strips over it. Radio captions move bottom-left while it's up. Saved under "lens".
+- **Spectrum:** hold E on a rock, exposure or bare ground; the trace settles out of noise in about 3 s, the dashed reference shows what it matches, and a hedged word strip names it ("SULFATE · WATER-BEARING?"). Off target, it says so. A read logs a lead for the Lab.
+- **Scan:** hold E while walking round a scannable object; each face fills with mesh lines as it's seen; four sides plus the top closes it into a print file ("scanned" source in the Print Shop). Scannable now: the Depot's shelf rack (spare-parts rack), the yard lamp posts (high-light post), the pad posts (camera mast).
+- **Signal:** a bar plot by heading as you turn, dBm and a 10 dB attenuator; a marked heading goes on the compass as SIG. Sources now: the pad chips and the lost drone (about 2 km out). Within 6 m it's found.
+- **The corer's neutron counter** (`scripts/corer_counter.gd`): fitted from the "kit" pallet; hold the corer out (1) and a small LCD sits low right with the count, a strip chart and a crackle; the count falls over coreable ice. A dip lets you core there without GAR-Y's survey.
+- **Hammer gate:** machine repairs need the hammer out (2).
+- **The last drop:** the three pallets are now "Last drop · pallet 1/2/3" (spares, rations, field kit); the manifest is on the Depot screen with Castle's two lines; a descent-stage stand-in lies 25 m off.
+- **Water-story finds:** jarosite, iron clay, siderite, Mg carbonate, chloride and Mn oxide, with Lab spectrometer curves, oven peaks (new SO₂ and HCl traces) and discovery entries with "means" and "wonder" lines; four new units carry them.
+
+Gaps, still to do:
+- the water-story exposures are not placed in the world yet (they show only where the unit rocks already fall);
+- no microscope grains for gypsum or salt cubes;
+- the Journal doesn't show the means/wonder lines yet;
+- stand-in models: the descent stage, the shelf rack and the lost drone;
+- no voice files for the manifest lines yet (`tools/generate_voice.py --missing --only=oo_manifest`).

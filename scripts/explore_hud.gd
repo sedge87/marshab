@@ -615,6 +615,9 @@ func compass_markers(heading := INF) -> Array:
 	var out: Array = []
 	_compass.show_distance = bool(MHGame.setting("compass_distance"))
 	if bool(MHGame.setting("compass_home")): _home_markers(out)
+	# The heading you marked from the slate's Signal lens (scripts/slate_lens.gd).
+	var lens := get_tree().get_first_node_in_group("slate_lens")
+	if lens != null: out.append_array(lens.compass_markers(player.global_position))
 	# Your pins, finds and places you know (scripts/known_things.gd), as Settings choose.
 	var known := get_tree().get_first_node_in_group("known_things")
 	if known != null:

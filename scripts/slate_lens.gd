@@ -1,0 +1,715 @@
+extends Node
+
+## The slate's lenses (docs/silent-outposts.md §16, phase 3): the slate held
+## low in front of you as a camera, its glass showing the live view ahead
+## (a little magnified) with each lens's reading in a strip over it. No hand
+## analyser: its jobs are the slate camera's lenses and the corer's counter.
+##
+## C straight from walking about, never through the slate's menu:
+## - tap C: the slate comes up on the lens you used last; tap again lowers it;
+## - hold C: the lens wheel over the live view; nudge the mouse at a lens and
+##   let go of C to open it;
+## - R: the next lens; Esc or Tab: lower it.
+## E (or a click) works the lens:
+## - Photo: the slate camera's shutter (scripts/slate_camera.gd), as before.
+## - Spectrum: hold E on a rock and the trace settles out of the noise as it
+##   averages; swing off and it starts again. Done, the nearest reference
+##   card lands on it with a rough name, and a lead is logged for the Lab.
+## - Scan: E starts and stops. Walk round a scannable object: tracked points
+##   stick to the sides you've captured, and the little model in the corner
+##   closes its holes. Whole, it's a print file (data/scannables.json).
+## - Signal: turn on the spot and strength plots against heading; walk the
+##   peak up. E marks the heading on the compass.
+## No bars, no rings: the reading getting better is the progress.
+## The page it draws on is scripts/slate_lens_page.gd. Saved under "lens".
+
+const LENS_PAGE := preload("res://scripts/slate_lens_page.gd")
+const LAB_READS := preload("res://scripts/lab_reads.gd")
+const SPECTRUM := preload("res://scripts/lab_spectrometer.gd")
+const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const SCANNABLES_PATH := "res://data/scannables.json"
+
+const LENSES := ["photo", "spectrum", "scan", "signal"]
+const NAMES := {"photo": "PHOTO", "spectrum": "SPECTRUM", "scan": "SCAN", "signal": "SIGNAL"}
+const HOLD_FOR_WHEEL := .22      # s: C held this long shows the wheel
+const WHEEL_PICK := 40.0         # mouse travel (px) before a lens lights
+const FEED_ZOOM := 1.3           # the glass is a little magnified
+
+# Spectrum
+const SPEC_BINS := 120
+const SPEC_REACH := 30.0
+const SPEC_LOOKS := 90           # looks to settle (30 a second: about 3 s)
+const SPEC_NOISE := .2
+# Scan
+const SCAN_FACES := 5            # four sides and the top (or, for tall things, the top seen from close below)
+const SCAN_NEED := .7            # s a face has to stay in view to be captured
+const SCAN_NEAR := .5
+const SCAN_FAR := 9.0
+const SCAN_AIM := 14.0           # degrees off the middle of the view
+# Signal
+const SIG_BINS := 72
+const SIG_FLOOR := -120.0        # dBm: the receiver's noise floor
+const SIG_SPAN := 60.0           # dB the plot shows above the floor (less the attenuator)
+const SIG_FOUND_M := 6.0
+const SIG_RESET_M := 25.0        # walk this far and the old plot is cleared
+
+var world: Node
+var lens := "photo"              # the last one used
+var up := false                  # raised as a camera
+var wheel := false               # the lens wheel's showing
+var wheel_pick := Vector2.ZERO
+var page: Control
+var _c_down := -1.0              # when C went down (s), or -1
+var _c_was_up := false           # C went down with the slate already up
+var _e_held := false
+var _clock := 0.0
+
+# ---------- what's been learned (saved) ----------
+var spec_reads: Dictionary = {}  # rock key -> {rock, words, sol}
+var scanned: Dictionary = {}     # scannable id -> sol
+var coverage: Dictionary = {}    # scannable id -> [s per face]
+var signal_mark := -1.0          # a compass bearing marked from the signal's peak, or -1
+var heard: Dictionary = {}       # signal source id -> true once stood on
+
+func setup(target_world: Node, saved: Dictionary) -> Node:
+	world = target_world
+	name = "SlateLens"
+	add_to_group("slate_lens")
+	lens = str(saved.get("lens", "photo"))
+	if not LENSES.has(lens): lens = "photo"
+	spec_reads = (saved.get("spec_reads", {}) as Dictionary).duplicate(true)
+	scanned = (saved.get("scanned", {}) as Dictionary).duplicate(true)
+	coverage = (saved.get("coverage", {}) as Dictionary).duplicate(true)
+	signal_mark = float(saved.get("signal_mark", -1.0))
+	heard = (saved.get("heard", {}) as Dictionary).duplicate(true)
+	_spec_reset()
+	_sig_reset()
+	return self
+
+func export_state() -> Dictionary:
+	return {"lens": lens, "spec_reads": spec_reads.duplicate(true), "scanned": scanned.duplicate(true), "coverage": coverage.duplicate(true), "signal_mark": signal_mark, "heard": heard.duplicate(true)}
+
+func _pda() -> Node:
+	return world.get("pda") if world != null else null
+
+func _camera() -> Node:
+	return world.get("slate_camera") if world != null else null
+
+func _eye() -> Camera3D:
+	return world.player.get_node_or_null("Head/Camera3D") as Camera3D if world != null and world.get("player") != null else null
+
+func _hours() -> float:
+	return float(world.builder.simulation().hours_run) if world.get("builder") != null else 0.0
+
+func _sol() -> int:
+	return floori(_hours() / 24.0) + 1
+
+func _think(id: String, stage := "start") -> void:
+	var notes: Node = world.get("notes")
+	if notes != null: notes.think(id, stage)
+
+# ---------- up and down ----------
+
+## Whether the slate can come up as a camera now (as the slate itself).
+func can_raise() -> bool:
+	var pda := _pda()
+	return pda != null and not bool(pda.is_open) and pda.can_open()
+
+func raise(which := "") -> void:
+	var pda := _pda()
+	if pda == null: return
+	if not which.is_empty(): lens = which
+	if not up:
+		if not pda.open_lens(self): return
+		up = true
+	_enter(lens)
+
+func lower() -> void:
+	if not up: return
+	var pda := _pda()
+	if pda != null and bool(pda.get("lens_mode")): pda.close()
+	else: lowered()
+
+## The slate went down (pda.close calls this in lens mode).
+func lowered() -> void:
+	if not up: return
+	up = false
+	wheel = false
+	_leave(lens)
+	_e_held = false
+
+func choose(which: String) -> void:
+	if not LENSES.has(which) or which == lens: return
+	_leave(lens)
+	lens = which
+	_enter(lens)
+	MHAudio.sfx("ui_click", -10.0, 0.0)
+
+func next_lens(step := 1) -> void:
+	choose(LENSES[posmod(LENSES.find(lens) + step, LENSES.size())])
+
+func _enter(which: String) -> void:
+	var camera := _camera()
+	if camera != null:
+		camera.viewfinder()
+		camera.zoom = FEED_ZOOM
+	match which:
+		"spectrum": _spec_reset()
+		"scan": _scan_stop()
+		"signal": _sig_reset()
+	if page != null: page.lens_changed()
+
+func _leave(which: String) -> void:
+	match which:
+		"scan": _scan_stop()
+	if not up:
+		var camera := _camera()
+		if camera != null: camera.stop_viewfinder()
+
+## Whether a lens has nothing to read yet (shown dim on the wheel).
+func dim(which: String) -> bool:
+	if which == "signal": return _sources_in_range().is_empty()
+	return false
+
+## The page drawn on the slate's glass in lens mode.
+func make_page() -> Control:
+	page = LENS_PAGE.new()
+	page.lens_node = self
+	return page
+
+# ---------- keys ----------
+
+## C from walking about (the slate isn't up yet).
+func _unhandled_input(event: InputEvent) -> void:
+	if up or not (event is InputEventKey) or (event as InputEventKey).echo: return
+	if not MHInput.pressed(event, "camera_view"): return
+	if not can_raise(): return
+	_c_down = _clock
+	_c_was_up = false
+	get_viewport().set_input_as_handled()
+
+## Everything while the slate's up as a camera (scripts/pda.gd routes it here).
+## True when it's used (the mouse's look passes through otherwise).
+func handle(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if key.echo: return true
+		if MHInput.pressed(event, "camera_view"):
+			_c_down = _clock
+			_c_was_up = true
+			return true
+		if (key.physical_keycode == KEY_C or key.keycode == KEY_C) and not key.pressed:
+			_c_released()
+			return true
+		if key.pressed and (key.keycode == KEY_ESCAPE or key.keycode == KEY_TAB):
+			lower()
+			return true
+		if key.pressed and (key.physical_keycode == KEY_R or key.keycode == KEY_R):
+			next_lens(-1 if key.shift_pressed else 1)
+			return true
+		if key.physical_keycode == KEY_E or key.keycode == KEY_E:
+			_use(key.pressed)
+			return true
+		return false   # walking keys: the player polls them
+	if event is InputEventMouseMotion and wheel:
+		wheel_pick += (event as InputEventMouseMotion).relative
+		if wheel_pick.length() > 140.0: wheel_pick = wheel_pick.normalized() * 140.0
+		return true
+	if event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		if button.button_index == MOUSE_BUTTON_LEFT:
+			_use(button.pressed)
+			return true
+		if button.button_index == MOUSE_BUTTON_RIGHT and button.pressed:
+			lower()
+			return true
+		if button.pressed and lens == "photo" and _camera() != null:
+			if button.button_index == MOUSE_BUTTON_WHEEL_UP: _camera().zoom_by(1); return true
+			if button.button_index == MOUSE_BUTTON_WHEEL_DOWN: _camera().zoom = maxf(FEED_ZOOM, float(_camera().zoom) / 1.25); return true
+		return button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]
+	if event is InputEventJoypadButton:
+		if MHInput.pressed(event, "cancel"): lower()
+		elif MHInput.pressed(event, "page_next"): next_lens(1)
+		elif MHInput.pressed(event, "page_prev"): next_lens(-1)
+		elif (event as InputEventJoypadButton).button_index == JOY_BUTTON_A: _use((event as InputEventJoypadButton).pressed)
+		return true
+	return false
+
+## The hovered lens on the wheel ("" when the mouse hasn't moved far).
+func wheel_hover() -> String:
+	if wheel_pick.length() < WHEEL_PICK: return ""
+	var angle := wheel_pick.angle()   # 0 right, PI/2 down
+	# Photo up, Spectrum right, Scan down, Signal left.
+	var index := posmod(roundi((angle + PI / 2.0) / (PI / 2.0)), 4)
+	var which: String = LENSES[index]
+	return "" if dim(which) else which
+
+func _c_released() -> void:
+	if _c_down < 0.0: return
+	var held := _clock - _c_down
+	_c_down = -1.0
+	if wheel:
+		var pick := wheel_hover()
+		wheel = false
+		if not pick.is_empty(): choose(pick)
+		if page != null: page.lens_changed()
+		return
+	if held < HOLD_FOR_WHEEL:
+		if _c_was_up: lower()
+		elif not up: raise()
+
+var _listen := 0.0
+
+func _process(delta: float) -> void:
+	_clock += delta
+	# Now and then: something faint in reach that you haven't found yet
+	# comes to mind (a thought, never a marker).
+	_listen -= delta
+	if _listen <= 0.0 and world != null and world.get("player") != null:
+		_listen = 3.0
+		for source in _sources_in_range():
+			if str(source.id) == "lost_drone" and not heard.has("lost_drone"): _think("lost_drone")
+	# C let go while walking (the key-up isn't routed anywhere else).
+	if _c_down >= 0.0 and not up and not Input.is_physical_key_pressed(KEY_C):
+		_c_released()
+	# Held long enough: the wheel (raising the slate first if it's down).
+	if _c_down >= 0.0 and not wheel and _clock - _c_down >= HOLD_FOR_WHEEL and Input.is_physical_key_pressed(KEY_C):
+		if not up:
+			if not can_raise():
+				_c_down = -1.0
+				return
+			raise()
+			_c_was_up = true   # its own release must not lower it again
+		wheel = true
+		wheel_pick = Vector2.ZERO
+		MHAudio.sfx("ui_click", -14.0, 0.0)
+	if up and _pda() != null and not bool(_pda().is_open): lowered()
+	if not up: return
+	if wheel: return
+	match lens:
+		"spectrum": _spec_tick(delta)
+		"scan": _scan_tick(delta)
+		"signal": _sig_tick(delta)
+
+func _use(pressed: bool) -> void:
+	_e_held = pressed
+	if wheel: return
+	match lens:
+		"photo":
+			if pressed and _camera() != null and _camera().can_take(): _camera().take()
+		"scan":
+			if pressed: _scan_toggle()
+		"signal":
+			if pressed: _sig_mark()
+
+# ---------- what you're aimed at ----------
+
+## The first thing the middle of the view hits within `reach`: {point, normal, collider} or {}.
+func _aim_hit(reach: float) -> Dictionary:
+	var eye := _eye()
+	if eye == null: return {}
+	var from := eye.global_position
+	var query := PhysicsRayQueryParameters3D.create(from, from - eye.global_basis.z * reach)
+	query.exclude = [world.player.get_rid()]
+	return world.player.get_world_3d().direct_space_state.intersect_ray(query)
+
+# ---------- Spectrum ----------
+
+var spec_target := {}            # {key, rock, kind, point}
+var spec_sum := PackedFloat32Array()
+var spec_looks := 0
+var spec_done := false
+var spec_off := 0.0              # the aim mark stays amber this long after you swung off
+var spec_words := ""
+var spec_ref := ""               # the reference card that landed on it
+var _spec_tick_left := 0.0
+var _rng := RandomNumberGenerator.new()
+
+func _spec_reset() -> void:
+	spec_sum = PackedFloat32Array()
+	spec_sum.resize(SPEC_BINS)
+	spec_sum.fill(0.0)
+	spec_looks = 0
+	spec_done = false
+	spec_words = ""
+	spec_ref = ""
+
+static func wavelength(i: int) -> float:
+	return lerpf(.45, 2.55, float(i) / (SPEC_BINS - 1))
+
+## What's under the aim mark: a rock (the site's rocks, a story's placed
+## exposure, a cave wall) or the dusty ground. {} if nothing in reach.
+func spec_aimed() -> Dictionary:
+	var hit := _aim_hit(SPEC_REACH)
+	if hit.is_empty(): return {}
+	var p: Vector3 = hit.position
+	var tools: Node = world.get("sample_tools")
+	var rocks: Array = tools.get("_rocks") if tools != null and tools.get("_rocks") != null else []
+	var cave := MHCaves.cave_at(p)
+	if not cave.is_empty() and (hit.normal as Vector3).y < .7:
+		return {"key": "%s:%d,%d" % [cave.id, roundi(p.x / 3.0), roundi(p.z / 3.0)], "rock": MHSamples.rock_at(p), "kind": "rock", "point": p}
+	var at := Vector2(p.x, p.z)
+	for placed in MHSamples.placed_rocks:
+		if (placed[0] as Vector2).distance_to(at) <= float(placed[1]) + .4:
+			return {"key": MHSamples.rock_key(placed[0]), "rock": str(placed[2]), "kind": "rock", "point": p}
+	var best: Array = []
+	var best_gap := INF
+	for rock in rocks:
+		var gap := (rock[0] as Vector2).distance_to(at)
+		if gap < float(rock[1]) * 1.3 + .4 and gap < best_gap:
+			best = rock
+			best_gap = gap
+	if not best.is_empty():
+		var point: Vector2 = best[0]
+		var on := Vector3(point.x, MHSiteTerrain.height(point.x, point.y), point.y)
+		return {"key": MHSamples.rock_key(point), "rock": MHSamples.rock_at(on), "kind": "rock", "point": p}
+	# The ground itself: the dust, which reads the same anywhere.
+	if (hit.normal as Vector3).y > .6 and hit.collider != null and not (hit.collider as Node).has_method("interaction_prompt"):
+		return {"key": "ground", "rock": "", "kind": "regolith", "point": p}
+	return {}
+
+## The real reflectance of what's aimed at (the Lab's truth: the same shapes
+## its spectrometer reads).
+static func spectrum_truth(target: Dictionary) -> PackedFloat32Array:
+	var record := {"id": 0, "kind": str(target.get("kind", "rock")), "rock": str(target.get("rock", "basalt")), "unit": ""}
+	var mix: Dictionary = LAB_READS.truth(record).get("mix", {"dust": 1.0})
+	var out := PackedFloat32Array()
+	out.resize(SPEC_BINS)
+	for i in SPEC_BINS: out[i] = SPECTRUM.mix(mix, wavelength(i))
+	return out
+
+## The averaged trace so far (empty before the first look).
+func spec_trace() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if spec_looks <= 0: return out
+	out.resize(SPEC_BINS)
+	for i in SPEC_BINS: out[i] = spec_sum[i] / float(spec_looks)
+	return out
+
+## The reference card's own curve, once one has landed.
+func spec_ref_curve() -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if spec_ref.is_empty(): return out
+	out.resize(SPEC_BINS)
+	for i in SPEC_BINS: out[i] = SPECTRUM.mix(spec_mix_of(spec_target), wavelength(i))
+	return out
+
+static func spec_mix_of(target: Dictionary) -> Dictionary:
+	var record := {"id": 0, "kind": str(target.get("kind", "rock")), "rock": str(target.get("rock", "basalt")), "unit": ""}
+	return LAB_READS.truth(record).get("mix", {"dust": 1.0})
+
+## The rough name: the strongest component that isn't dust, as a field read.
+const SPEC_WORDS := {
+	"gypsum": "SULFATE · WATER-BEARING?", "jarosite": "IRON SULFATE · ACID WATER?",
+	"clay": "AL CLAY · WATER-ALTERED?", "fe_clay": "FE/MG CLAY · GENTLE WATER?",
+	"carbonate": "CARBONATE?", "siderite": "IRON CARBONATE?", "chloride": "ALMOST NOTHING · SALT?",
+	"mn_oxide": "DARK, NO DIPS · OXIDE?", "hematite": "IRON OXIDE · HAEMATITE?",
+	"olivine": "OLIVINE-RICH · DRY SINCE", "pyroxene": "BASALTIC · PYROXENE", "basalt": "BASALTIC · PYROXENE",
+	"perchlorate": "HYDRATED SALT?", "sulfur": "YELLOW EDGE · SULFUR?", "magnetite": "DARK, FLAT · METALLIC?",
+	"ice": "WATER ICE", "salty_ice": "SALTY ICE", "dust": "DUST · IRON OXIDE"}
+
+static func spec_answer(target: Dictionary) -> Array:
+	var mix := spec_mix_of(target)
+	var keys: Array = mix.keys()
+	keys.sort_custom(func(a, b): return float(mix[a]) > float(mix[b]))
+	var main := "dust"
+	for k in keys:
+		if str(k) != "dust" or keys.size() == 1:
+			main = str(k)
+			break
+	return [main, str(SPEC_WORDS.get(main, "UNKNOWN"))]
+
+func _spec_tick(delta: float) -> void:
+	spec_off = maxf(0.0, spec_off - delta)
+	var aimed := spec_aimed()
+	if not _e_held:
+		# Let go: the trace stays as it is (a finished one stays up).
+		if not aimed.is_empty() and spec_target.get("key", "") != aimed.get("key", "") and not spec_done: spec_target = aimed
+		return
+	if aimed.is_empty() or (not spec_target.is_empty() and str(aimed.key) != str(spec_target.get("key", ""))):
+		# Swung off: start again on whatever it's on now.
+		if spec_looks > 0 and not spec_done: spec_off = .6
+		_spec_reset()
+		spec_target = aimed
+		return
+	if spec_target.is_empty(): spec_target = aimed
+	if spec_done: return
+	_spec_tick_left -= delta
+	var truth := spectrum_truth(spec_target)
+	while _spec_tick_left <= 0.0:
+		_spec_tick_left += 1.0 / 30.0
+		for i in SPEC_BINS: spec_sum[i] += truth[i] + _rng.randfn(0.0, SPEC_NOISE)
+		spec_looks += 1
+	if spec_looks >= SPEC_LOOKS: _spec_finish()
+
+func _spec_finish() -> void:
+	spec_done = true
+	var answer := spec_answer(spec_target)
+	spec_ref = str(answer[0])
+	spec_words = str(answer[1])
+	MHAudio.sfx("ui_confirm", -10.0, 0.0)
+	var key := str(spec_target.get("key", ""))
+	var fresh := not spec_reads.has(key)
+	spec_reads[key] = {"rock": str(spec_target.get("rock", "")), "words": spec_words, "sol": _sol()}
+	_think("spectrum_lens")
+	if str(spec_target.kind) != "rock": return
+	# A lead for the Lab: the discovery this rock would be.
+	var rock := str(spec_target.rock)
+	for d in MHSamples.discoveries():
+		if str(d.get("rock", "")) != rock: continue
+		var id := str(d.id)
+		if MHSamples.found.has(id) or MHSamples.leads.has(id) or str(d.get("lead", "")).is_empty(): break
+		MHSamples.leads[id] = _hours()
+		MHNotices.post("info", "A lead for the Lab", "%s · chip a sample and the Lab can confirm it." % str(d.lead), "log")
+		break
+	if fresh and ["gypsum", "jarosite", "fe_clay", "clay", "siderite", "mg_carbonate", "chloride", "mn_oxide"].has(rock): _think("water_story")
+
+# ---------- Scan ----------
+
+var scanning := false
+var scan_target: Node3D
+var scan_fresh := {}             # face index -> s since captured (the points pop in)
+var _scan_box := {}              # node instance id -> AABB in the node's own space
+var _scan_points := {}           # node instance id -> [[Vector3 local, face]]
+
+static func scannables_data() -> Dictionary:
+	var f := FileAccess.open(SCANNABLES_PATH, FileAccess.READ)
+	if f == null: return {}
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	return (d as Dictionary).get("objects", {}) if d is Dictionary else {}
+
+func _scan_toggle() -> void:
+	scanning = not scanning
+	MHAudio.sfx("ui_click", -8.0, 0.0)
+	if not scanning: scan_target = null
+
+func _scan_stop() -> void:
+	scanning = false
+	scan_target = null
+
+## The scannable nearest the middle of the view, in range, or null.
+func scan_aimed() -> Node3D:
+	var eye := _eye()
+	if eye == null: return null
+	var look := -eye.global_basis.z
+	var best: Node3D = null
+	var best_angle := SCAN_AIM
+	for node in get_tree().get_nodes_in_group("scannable"):
+		var n := node as Node3D
+		if n == null or not n.is_visible_in_tree(): continue
+		var centre := scan_centre(n)
+		var d := eye.global_position.distance_to(centre)
+		if d < SCAN_NEAR or d > SCAN_FAR: continue
+		# Aimed at its middle or at its top (looking down on it, or up at a tall one's head).
+		var box := scan_box(n)
+		var top_at: Vector3 = n.global_transform * Vector3(box.get_center().x, box.end.y, box.get_center().z)
+		var angle := minf(rad_to_deg(look.angle_to((centre - eye.global_position).normalized())), rad_to_deg(look.angle_to((top_at - eye.global_position).normalized())))
+		if angle < best_angle:
+			best_angle = angle
+			best = n
+	return best
+
+## The object's box in its own space, from its meshes (cached).
+func scan_box(n: Node3D) -> AABB:
+	var id := n.get_instance_id()
+	if _scan_box.has(id): return _scan_box[id]
+	var box := AABB()
+	var first := true
+	var inv := n.global_transform.affine_inverse()
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mesh := m as MeshInstance3D
+		if mesh.mesh == null: continue
+		var local: AABB = (inv * mesh.global_transform) * mesh.get_aabb()
+		box = local if first else box.merge(local)
+		first = false
+	if first: box = AABB(Vector3(-.5, 0, -.5), Vector3(1, 1, 1))
+	_scan_box[id] = box
+	return box
+
+func scan_centre(n: Node3D) -> Vector3:
+	return n.global_transform * scan_box(n).get_center()
+
+## Which face you see it from: 0–3 the sides (+x, +z, -x, -z in its own
+## space), 4 the top. The top needs you looking down on it from above, or,
+## for one taller than you, looking steeply up at its head from close under.
+func _scan_face(n: Node3D, eye: Camera3D) -> int:
+	var box := scan_box(n)
+	var local := n.global_transform.affine_inverse() * eye.global_position
+	var top_at: Vector3 = n.global_transform * Vector3(box.get_center().x, box.end.y, box.get_center().z)
+	var to_top := top_at - eye.global_position
+	var elevation := rad_to_deg(asin(clampf(to_top.normalized().y, -1.0, 1.0)))
+	var look := -eye.global_basis.z
+	if rad_to_deg(look.angle_to(to_top.normalized())) < 22.0:
+		if eye.global_position.y > top_at.y + .05 and elevation < -8.0: return 4
+		if eye.global_position.y < top_at.y and elevation > 50.0: return 4
+	var rel := Vector2(local.x - box.get_center().x, local.z - box.get_center().z)
+	var a := rel.angle()
+	return posmod(roundi(a / (PI / 2.0)), 4)
+
+func faces(id: String) -> Array:
+	if not coverage.has(id):
+		var zeros: Array = []
+		zeros.resize(SCAN_FACES)
+		zeros.fill(0.0)
+		coverage[id] = zeros
+	return coverage[id]
+
+func face_done(id: String, face: int) -> bool:
+	return float(faces(id)[face]) >= SCAN_NEED
+
+func _scan_tick(delta: float) -> void:
+	for k in scan_fresh.keys(): scan_fresh[k] = float(scan_fresh[k]) + delta
+	if not scanning: return
+	var eye := _eye()
+	scan_target = scan_aimed()
+	if scan_target == null or eye == null: return
+	var id := str(scan_target.get_meta("scan_id", scan_target.name))
+	if scanned.has(id): return
+	var face := _scan_face(scan_target, eye)
+	var have: Array = faces(id)
+	var was := float(have[face]) >= SCAN_NEED
+	have[face] = float(have[face]) + delta
+	if not was and float(have[face]) >= SCAN_NEED:
+		scan_fresh[face] = 0.0
+		MHAudio.sfx("ui_click", -14.0, 0.0)
+	if have.all(func(v): return float(v) >= SCAN_NEED): _scan_finish(id)
+
+func _scan_finish(id: String) -> void:
+	scanned[id] = _sol()
+	scanning = false
+	var spec: Dictionary = scannables_data().get(id, {})
+	MHAudio.sfx("ui_confirm", -6.0, 0.0)
+	var learned := MHChapterOne.learn_after("scan:" + id)
+	var what := str(spec.get("name", id.capitalize()))
+	var parts: Array = spec.get("parts", [])
+	var text := "%s: a print file for its frame." % what
+	if not learned.is_empty(): text = "%s · print file: %s." % [what, ", ".join(learned.map(func(p): return MHChapterOne.label(str(p))))]
+	if not parts.is_empty(): text += " Inside: %s (salvage, not printed)." % ", ".join(parts)
+	MHNotices.post("valid", "Scanned", text, "log")
+	_think("scan_lens")
+
+## For the page: tracked points on the captured faces, in world space, with
+## each face's age (s since captured). [[Vector3, face, fresh]]
+func scan_points(n: Node3D) -> Array:
+	var id := n.get_instance_id()
+	if not _scan_points.has(id):
+		var box := scan_box(n)
+		var pts: Array = []
+		var r := RandomNumberGenerator.new()
+		r.seed = id
+		for face in SCAN_FACES:
+			for k in 26:
+				var u := r.randf()
+				var v := r.randf()
+				var p := box.position
+				match face:
+					0: p += Vector3(box.size.x, v * box.size.y, u * box.size.z)
+					1: p += Vector3(u * box.size.x, v * box.size.y, box.size.z)
+					2: p += Vector3(0, v * box.size.y, u * box.size.z)
+					3: p += Vector3(u * box.size.x, v * box.size.y, 0)
+					4: p += Vector3(u * box.size.x, box.size.y, v * box.size.z)
+				pts.append([p, face])
+		_scan_points[id] = pts
+	var out: Array = []
+	var sid := str(n.get_meta("scan_id", n.name))
+	for entry in _scan_points[id]:
+		var face: int = entry[1]
+		if face_done(sid, face) or scanned.has(sid): out.append([n.global_transform * (entry[0] as Vector3), face, float(scan_fresh.get(face, 9.0))])
+	return out
+
+## The box's eight corners, in world space (for the mesh lines).
+func scan_corners(n: Node3D) -> Array:
+	var box := scan_box(n)
+	var out: Array = []
+	for i in 8: out.append(n.global_transform * box.get_endpoint(i))
+	return out
+
+# ---------- Signal ----------
+
+var sig_plot := PackedFloat32Array()   # dBm per heading bin, or -999 not yet heard
+var sig_att := 0                       # dB the attenuator's taken off (0, 10, 20, 30)
+var sig_now := SIG_FLOOR
+var sig_heading := 0.0
+var _sig_from := Vector3.INF
+
+func _sig_reset() -> void:
+	sig_plot = PackedFloat32Array()
+	sig_plot.resize(SIG_BINS)
+	sig_plot.fill(-999.0)
+	_sig_from = Vector3.INF
+
+## Every beacon still talking, in reach: [{id, name, at, power, range}].
+func _sources_in_range() -> Array:
+	var out: Array = []
+	var you: Vector3 = world.player.global_position if world != null and world.get("player") != null else Vector3.ZERO
+	for node in get_tree().get_nodes_in_group("signal_source"):
+		var n := node as Node3D
+		if n == null or bool(n.get_meta("signal_off", false)): continue
+		var reach := float(n.get_meta("signal_range", 800.0))
+		if Vector2(n.global_position.x - you.x, n.global_position.z - you.z).length() > reach: continue
+		out.append({"id": str(n.get_meta("signal_id", n.name)), "name": str(n.get_meta("signal_name", "Beacon")), "at": n.global_position, "power": float(n.get_meta("signal_power", -20.0)), "range": reach, "node": n})
+	return out
+
+## Strength (dBm) facing `heading` (compass degrees) from `you`: each source's
+## power less the spreading loss, times the slate's directional antenna.
+func strength(you: Vector3, heading: float) -> float:
+	var total := pow(10.0, SIG_FLOOR / 10.0)
+	for s in _sources_in_range():
+		var off: Vector3 = (s.at as Vector3) - you
+		var d := maxf(1.0, Vector2(off.x, off.z).length())
+		var bearing := wrapf(rad_to_deg(atan2(off.x, -off.z)), 0.0, 360.0)
+		var miss := absf(wrapf(bearing - heading, -180.0, 180.0))
+		# A patch antenna: about 25° to its half-power points, -20 dB at the back;
+		# stood right on it the pattern doesn't matter.
+		var gain := -20.0 * (1.0 - exp(-pow(miss / 32.0, 2.0)))
+		if d < SIG_FOUND_M * 2.0: gain *= d / (SIG_FOUND_M * 2.0)
+		var dbm := float(s.power) - 20.0 * log(d) / log(10.0) + gain
+		total += pow(10.0, dbm / 10.0)
+	return 10.0 * log(total) / log(10.0)
+
+func compass_heading() -> float:
+	var eye := _eye()
+	if eye == null: return 0.0
+	var look := -eye.global_basis.z
+	return wrapf(rad_to_deg(atan2(look.x, -look.z)), 0.0, 360.0)
+
+func _sig_tick(_delta: float) -> void:
+	var you: Vector3 = world.player.global_position
+	if _sig_from == Vector3.INF or Vector2(you.x - _sig_from.x, you.z - _sig_from.z).length() > SIG_RESET_M:
+		sig_plot.fill(-999.0)
+		_sig_from = you
+	sig_heading = compass_heading()
+	sig_now = strength(you, sig_heading) + _rng.randfn(0.0, .8)
+	var bin := posmod(roundi(sig_heading / (360.0 / SIG_BINS)), SIG_BINS)
+	sig_plot[bin] = sig_now
+	# Topped out: the attenuator clicks down a step.
+	var top := SIG_FLOOR + SIG_SPAN + sig_att
+	if sig_now > top - 2.0 and sig_att < 30:
+		sig_att += 10
+		MHAudio.sfx("ui_click", -10.0, 0.0)
+	# Stood on a source: strong all round.
+	for s in _sources_in_range():
+		var off: Vector3 = (s.at as Vector3) - you
+		if Vector2(off.x, off.z).length() < SIG_FOUND_M and not heard.has(str(s.id)):
+			heard[str(s.id)] = _sol()
+			MHAudio.sfx("ui_confirm", -6.0, 0.0)
+			MHNotices.post("valid", "On it", "%s: strong at every heading. It's right here." % str(s.name), "log")
+			var n: Node = s.node
+			if n != null and n.has_method("signal_found"): n.signal_found()
+
+func _sig_mark() -> void:
+	if _sources_in_range().is_empty(): return
+	# The heading with the strongest reading on the plot.
+	var best := -1
+	for i in SIG_BINS:
+		if sig_plot[i] > -900.0 and (best < 0 or sig_plot[i] > sig_plot[best]): best = i
+	if best < 0: return
+	signal_mark = best * (360.0 / SIG_BINS)
+	MHAudio.sfx("place", -8.0)
+	MHNotices.post("info", "Heading marked", "The peak's at %d°: on your compass as SIG." % roundi(signal_mark), "log")
+	_think("signal_lens")
+
+## For the compass (scripts/explore_hud.gd): the heading you marked.
+func compass_markers(_you: Vector3) -> Array:
+	if signal_mark < 0.0: return []
+	return [{"bearing": signal_mark, "label": "SIG", "always": true, "distance": -1.0}]   # a heading, not a place: no distance

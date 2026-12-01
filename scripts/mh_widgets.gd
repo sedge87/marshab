@@ -193,7 +193,7 @@ class Compass extends Control:
 			var facing := absf(mx - size.x * .5) < size.x * .06
 			var text_m := str(marker.label)
 			var metres := float(marker.distance)
-			if show_distance and (tracked or facing): text_m += (" · %.1f km" % (metres / 1000.0)) if metres >= 1000.0 else (" · %d m" % roundi(metres))
+			if show_distance and metres >= 0.0 and (tracked or facing): text_m += (" · %.1f km" % (metres / 1000.0)) if metres >= 1000.0 else (" · %d m" % roundi(metres))
 			if int(p.more) > 0: text_m += "  +%d" % int(p.more)
 			draw_string(font, Vector2(mx + r + 4, 43), text_m, HORIZONTAL_ALIGNMENT_LEFT, -1, 13 if tracked else 12, Color(MHStyle.INK_100, 1.0 if tracked else .8))
 
