@@ -1,0 +1,20 @@
+{
+  "_about": "Walker 1, frozen mid-carry with your hab on its back (docs/silent-outposts.md §14 beat 5). Its screen runs on the Depot's link (powered_by).",
+  "name": "Walker 1",
+  "log": ["L2 ACTUATOR NO RESPONSE", "RELAY K4 FAULT", "HOLD · DEST PAD C", "LOAD · HAB MODULE"],
+  "powered_by": "depot_power",
+  "parts": {
+    "actuator_l2": {"kind": "joint", "state": "frozen", "label": "Left middle leg actuator"},
+    "panel_l2": {"kind": "panel", "state": "shut", "label": "Leg access panel"},
+    "relay_k4": {"kind": "socket", "part": "relay", "state": "bad", "label": "Relay K4", "behind": "panel_l2", "live": true}
+  },
+  "breakers": {
+    "main": {"label": "MAIN", "closed": true, "main": true}
+  },
+  "restart": [
+    {"id": "boot", "label": "Boot the controller", "press": true},
+    {"id": "legs", "label": "Leg test", "press": true, "test": true},
+    {"id": "stand", "label": "Stand up", "press": true}
+  ],
+  "running_lines": ["LEGS · OK", "LOAD · HAB MODULE · SECURE", "DEST · CHOOSE A PAD"]
+}

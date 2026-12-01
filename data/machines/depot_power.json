@@ -1,0 +1,23 @@
+{
+  "_about": "The Depot's power (docs/silent-outposts.md §14 beat 4). Scripts: scripts/machine.gd (logic), scripts/depot.gd (where each piece stands).",
+  "name": "Depot power",
+  "log": ["BUS UNDERVOLT", "BRK 2 OPEN", "ARRAY 0%", "LAST CONTACT · SOL -702"],
+  "chain": ["array", "main", "j1", "conn", "j2", "brk2"],
+  "parts": {
+    "array": {"kind": "array", "state": "dusty", "label": "Solar string"},
+    "j1": {"kind": "junction", "state": "good", "label": "Junction box"},
+    "conn": {"kind": "connector", "state": "cracked", "label": "Array connector", "live": true},
+    "j2": {"kind": "junction", "state": "good", "label": "Junction box"}
+  },
+  "breakers": {
+    "main": {"label": "MAIN", "closed": true, "main": true},
+    "brk2": {"label": "BRK 2", "closed": false, "trips_on": ["conn"]}
+  },
+  "restart": [
+    {"id": "bus", "label": "Power through to the bus", "bus": true},
+    {"id": "charge", "label": "Charge the batteries", "bus": true, "seconds": 12},
+    {"id": "boot", "label": "Boot the controller", "press": true},
+    {"id": "start", "label": "Start the Depot", "press": true, "test": true}
+  ],
+  "running_lines": ["BATTERY · CHARGING", "YARD LIGHTS · ON", "BEACON · NO RESPONSE · MODULE FAULT", "LINK · WALKER 1 · HOLDING"]
+}

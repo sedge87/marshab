@@ -1,0 +1,295 @@
+extends StaticBody3D
+
+## One piece of a broken machine you can put your hands on (the repair kit,
+## docs/silent-outposts.md §13): its display, its cabinet and breakers, a
+## junction box and its lamp, a dusty array, a cracked connector, a frozen
+## joint, an access panel, a part in its socket. Its stand-in shape is built
+## here from its kind (real-look models come later and keep these pieces as
+## named spots). The machine's logic is scripts/machine.gd.
+##
+## Hand jobs are hold-E (brush, heat, splice, pull, fit, unbolt), slower
+## hungry or tired. A job on a live part (machine.live_at) bites: a spark, a
+## jolt, and a small glove leak to patch. Safe it first: pull the main breaker.
+
+const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const REACH := 3.2
+
+var machine: MHMachine
+var pid := ""          # the part or breaker id; "display" or "cabinet" for those
+var kind := ""
+var world: Node
+var on_screen: Callable   # opens the machine's screen (scripts/machine_view.gd), set by the owner
+var cabinet: Node      # a breaker's cabinet (its door must be open)
+var door_open := false # a cabinet's door
+var _lamp: MeshInstance3D
+var _look: Node3D
+var _door: Node3D
+var _job := ""
+var _held := 0.0
+var _sparked := false
+var _screen_mesh: MeshInstance3D
+
+func setup(target_world: Node, target_machine: MHMachine, piece_id: String, piece_kind: String) -> Node3D:
+	world = target_world
+	machine = target_machine
+	pid = piece_id
+	kind = piece_kind
+	name = "%s_%s" % [machine.id, pid]
+	add_to_group("machine_piece")
+	set_meta("interaction_target", self)
+	_look = Node3D.new()
+	_look.name = "Look"
+	add_child(_look)
+	_build()
+	machine.changed.connect(_refresh)
+	_refresh()
+	return self
+
+# ---------- the stand-in shapes ----------
+
+func _build() -> void:
+	match kind:
+		"display":
+			MHStandIn.box(_look, Vector3(.7, 1.3, .25), Vector3(0, .65, 0), "frame")
+			_screen_mesh = MHStandIn.box(_look, Vector3(.56, .36, .02), Vector3(0, 1.05, -.13), "glass")
+			MHStandIn.collider(self, Vector3(.7, 1.4, .3), Vector3(0, .7, 0))
+		"cabinet":
+			MHStandIn.box(_look, Vector3(1.0, 1.5, .5), Vector3(0, .75, 0), "shell")
+			_door = Node3D.new()
+			_door.name = "DoorHinge"
+			_door.position = Vector3(-.5, 0, -.26)
+			_look.add_child(_door)
+			MHStandIn.box(_door, Vector3(1.0, 1.4, .04), Vector3(.5, .75, 0), "shell")
+			MHStandIn.box(_door, Vector3(.08, .2, .06), Vector3(.88, .8, -.04), "graphite")
+			MHStandIn.collider(self, Vector3(1.0, 1.5, .55), Vector3(0, .75, 0))
+		"breaker":
+			MHStandIn.box(_look, Vector3(.16, .26, .1), Vector3.ZERO, "graphite")
+			MHStandIn.box(_look, Vector3(.06, .12, .1), Vector3(0, .05, -.06), "orange")
+			_lamp = MHStandIn.lamp(_look, Vector3(0, .17, -.05), .03)
+			MHStandIn.collider(self, Vector3(.2, .32, .16))
+		"junction":
+			MHStandIn.box(_look, Vector3(.45, .35, .25), Vector3(0, .25, 0), "shell")
+			MHStandIn.box(_look, Vector3(.08, .5, .08), Vector3(0, .0, 0), "frame")
+			_lamp = MHStandIn.lamp(_look, Vector3(0, .5, 0), .07)
+			MHStandIn.collider(self, Vector3(.5, .6, .3), Vector3(0, .3, 0))
+		"array":
+			for i in 4:
+				var x := (i - 1.5) * 2.1
+				MHStandIn.box(_look, Vector3(2.0, .05, 1.2), Vector3(x, 1.0, 0), "glass", Vector3(deg_to_rad(-25), 0, 0))
+				MHStandIn.box(_look, Vector3(.08, 1.0, .08), Vector3(x, .5, .2), "frame")
+			var dust := MHStandIn.box(_look, Vector3(8.4, .02, 1.22), Vector3(0, 1.035, 0), "shell", Vector3(deg_to_rad(-25), 0, 0))
+			dust.name = "Dust"
+			MHStandIn.collider(self, Vector3(8.6, 1.2, 1.4), Vector3(0, .8, 0))
+		"connector":
+			MHStandIn.cylinder(_look, .07, .3, Vector3(0, .1, 0), "graphite", Vector3(0, 0, PI * .5))
+			MHStandIn.box(_look, Vector3(.05, .05, .05), Vector3(.05, .17, 0), "orange").name = "Crack"
+			MHStandIn.collider(self, Vector3(.6, .4, .6), Vector3(0, .2, 0))
+		"joint":
+			MHStandIn.cylinder(_look, .35, .5, Vector3.ZERO, "graphite", Vector3(0, 0, PI * .5))
+			var frost := MHStandIn.cylinder(_look, .37, .52, Vector3.ZERO, "white", Vector3(0, 0, PI * .5))
+			frost.name = "Frost"
+			MHStandIn.collider(self, Vector3(.8, .8, .8))
+		"panel":
+			_door = Node3D.new()
+			_door.name = "PanelHinge"
+			_look.add_child(_door)
+			MHStandIn.box(_door, Vector3(.7, .5, .04), Vector3(.35, 0, 0), "frame")
+			MHStandIn.collider(self, Vector3(.75, .55, .2), Vector3(.35, 0, 0))
+		"socket":
+			MHStandIn.box(_look, Vector3(.3, .3, .1), Vector3.ZERO, "graphite")
+			var p := MHStandIn.box(_look, Vector3(.16, .16, .1), Vector3(0, 0, -.08), "metal")
+			p.name = "Part"
+			MHStandIn.collider(self, Vector3(.4, .4, .3))
+
+## Lamps, dust, frost and doors follow the machine.
+func _refresh() -> void:
+	if machine == null: return
+	match kind:
+		"display":
+			if _screen_mesh != null:
+				match machine.display_state():
+					"live": _screen_mesh.material_override = MHStandIn.glow(Color(.3, .85, .6) if machine.running else Color(.95, .7, .3), 1.2)
+					"woken": _screen_mesh.material_override = MHStandIn.glow(Color(.6, .5, .3), .6)
+					_: _screen_mesh.material_override = MHStandIn.mat("glass")
+		"breaker":
+			var closed := bool(machine.breakers.get(pid, false))
+			MHStandIn.set_lamp(_lamp, "green" if closed else ("red" if machine.last_trip == pid else "off"))
+			var lever := _look.get_child(1) as Node3D
+			if lever != null: lever.position.y = .05 if closed else -.05
+		"junction":
+			MHStandIn.set_lamp(_lamp, "green" if machine.powered_at(pid) else "off")
+		"array":
+			var dust := _look.get_node_or_null("Dust") as Node3D
+			if dust != null: dust.visible = machine.state_of(pid) == "dusty"
+		"connector":
+			var crack := _look.get_node_or_null("Crack") as Node3D
+			if crack != null: crack.visible = machine.state_of(pid) == "cracked"
+		"joint":
+			var frost := _look.get_node_or_null("Frost") as Node3D
+			if frost != null: frost.visible = machine.state_of(pid) == "frozen"
+		"panel":
+			if _door != null: _door.rotation.y = deg_to_rad(-100.0) if machine.state_of(pid) == "open" else 0.0
+		"socket":
+			var p := _look.get_node_or_null("Part") as MeshInstance3D
+			if p != null:
+				p.visible = machine.state_of(pid) != "missing"
+				p.material_override = MHStandIn.mat("graphite" if machine.state_of(pid) == "bad" else "metal")
+
+# ---------- what you can do here ----------
+
+func _job_here() -> String:
+	match kind:
+		"array", "connector", "joint": return machine.fix_for(pid)
+		"panel": return "panel" if machine.state_of(pid) != "open" else ""
+		"socket":
+			if not machine.reachable(pid): return ""
+			if machine.state_of(pid) == "missing": return "fit" if MHRepairKit.has_part(str(machine.part(pid).get("part", pid))) else ""
+			return "pull"
+	return ""
+
+func interaction_prompt() -> Dictionary:
+	if machine == null: return {}
+	match kind:
+		"display":
+			match machine.display_state():
+				"dark":
+					if MHRepairKit.jump_charges > 0: return {"label": machine.name + " · its screen's dark", "primary": "Plug in the jump pack (%d left)" % MHRepairKit.jump_charges}
+					return {"label": machine.name + " · its screen's dark · the jump pack's flat (it charges at home)"}
+				"woken": return {"label": machine.name + " · its last log, on the jump pack", "primary": "Read it"}
+			return {"label": machine.name + " · " + ("running" if machine.running else "on"), "primary": "Use the screen"}
+		"cabinet":
+			return {"label": machine.name + " · cabinet", "primary": "Close it" if door_open else "Open it"}
+		"breaker":
+			if cabinet != null and not bool(cabinet.door_open): return {"label": "Inside the cabinet"}
+			var spec: Dictionary = machine.data.breakers.get(pid, {})
+			var closed := bool(machine.breakers.get(pid, false))
+			var what := "%s · %s" % [str(spec.get("label", pid)), "closed" if closed else ("tripped" if machine.last_trip == pid else "open")]
+			if bool(spec.get("main", false)): what += " · the main breaker: open it before working on anything"
+			return {"label": what, "primary": "Open it" if closed else "Close it"}
+		"junction":
+			return {"label": "Junction box · its lamp's " + ("lit: power gets this far" if machine.powered_at(pid) else "dark: no power this far")}
+	var job := _job_here()
+	var text := machine.label(pid)
+	match machine.state_of(pid):
+		"dusty": text += " · buried in dust"
+		"frozen": text += " · frosted solid"
+		"cracked": text += " · cracked, scorched at the break"
+		"bad": text += " · scorched"
+		"missing": text += " · empty socket"
+		"open": text += " · open"
+	if kind == "socket" and not machine.reachable(pid): text += " · behind the access panel"
+	if job.is_empty():
+		if kind == "socket" and machine.state_of(pid) == "missing": return {"label": text + " · it takes a " + str(machine.part(pid).get("part", "part")).replace("_", " ")}
+		return {"label": text}
+	var verb: String = MHRepairKit.VERBS.get(job, "Work on it")
+	if job == "pull" and machine.state_of(pid) == "good": verb = "Pull the part (strip it)"
+	if _job == job and _held > 0.0: verb += "…"
+	return {"label": text, "primary": "Hold: " + verb}
+
+func interact(_actor: Node = null) -> bool:
+	match kind:
+		"display": return _use_display()
+		"cabinet":
+			door_open = not door_open
+			if _door != null: create_tween().tween_property(_door, "rotation:y", deg_to_rad(-110.0) if door_open else 0.0, .5).set_trans(Tween.TRANS_SINE)
+			MHAudio.sfx_at("door_open" if door_open else "door_close", self, -6.0, .9)
+			return true
+		"breaker": return _flip()
+	var job := _job_here()
+	if job.is_empty(): return false
+	_job = job
+	_held = 0.0
+	_sparked = false
+	set_process(true)
+	return true
+
+func _use_display() -> bool:
+	if machine.display_state() == "dark":
+		if not MHRepairKit.use_jump():
+			MHAudio.sfx("invalid", -6.0)
+			return false
+		machine.wake()
+		MHAudio.sfx_at("suit_clamp", self, -4.0, 1.0)
+		_think("jump_pack")
+	if on_screen.is_valid(): on_screen.call(self)
+	return true
+
+func _flip() -> bool:
+	if cabinet != null and not bool(cabinet.door_open): return false
+	var result := machine.flip(pid)
+	match result:
+		"tripped":
+			MHAudio.sfx_at("suit_clamp", self, 0.0, .6)
+			MHAudio.sfx("warn", -8.0)
+			MHNotices.post("warn", "It tripped", "%s snapped open again. Something on the line's still faulted." % str(machine.data.breakers[pid].get("label", pid)), "log")
+			_think("breaker_trips")
+		"closed": MHAudio.sfx_at("suit_clamp", self, -4.0, .8)
+		"opened": MHAudio.sfx_at("suit_clamp", self, -4.0, .7)
+	return result != ""
+
+func _process(delta: float) -> void:
+	if _job.is_empty():
+		set_process(false)
+		return
+	var player := world.get("player") as Node3D if world != null else null
+	var still := Input.is_key_pressed(KEY_E) and player != null and player.global_position.distance_to(global_position) < REACH + 1.0
+	if not still:
+		_job = ""
+		_held = 0.0
+		return
+	_held += delta * float(player.get_meta("hands_speed", 1.0))
+	# A live part bites half a second in (the safe-it-first habit).
+	if not _sparked and _held > .5 and machine.live_at(pid):
+		_sparked = true
+		_spark()
+		_job = ""
+		_held = 0.0
+		return
+	if _held >= float(MHRepairKit.HOLD.get(_job, 2.0)): _finish(_job)
+
+func _finish(job: String) -> void:
+	_job = ""
+	_held = 0.0
+	match job:
+		"brush", "splice":
+			machine.mend(pid)
+			MHAudio.sfx_at("place", self, -4.0, .6)
+		"heat":
+			var suit: Node = world.get("suit")
+			if suit != null: suit.power = maxf(0.0, float(suit.power) - MHRepairKit.HEATER_POWER)
+			machine.mend(pid)
+			MHAudio.sfx_at("suit_fill", self, -6.0, .6)
+		"panel":
+			machine.set_state(pid, "open")
+			MHAudio.sfx_at("suit_clamp", self, -2.0, .6)
+		"pull":
+			var got := machine.pull(pid)
+			if not got.is_empty():
+				MHRepairKit.add_part(got)
+				MHAudio.sfx_at("remove", self, -4.0, .6)
+				MHNotices.post("info", "In your pocket", MHRepairKit.part_label(got) + ".", "log")
+		"fit":
+			var want := str(machine.part(pid).get("part", pid))
+			if MHRepairKit.take_part(want) and machine.fit(pid, want):
+				MHAudio.sfx_at("place", self, -2.0, .6)
+				MHNotices.post("valid", "Fitted", "A good %s in %s." % [want.replace("_", " "), machine.label(pid)], "log")
+	_refresh()
+
+## A live part bit you: a jolt, the job dropped, and a small leak in the glove.
+func _spark() -> void:
+	MHAudio.sfx_at("suit_clamp", self, 2.0, 1.0)
+	MHAudio.sfx("suit_alarm", -6.0)
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(.7, .85, 1.0)
+	flash.light_energy = 6.0
+	flash.omni_range = 3.0
+	add_child(flash)
+	create_tween().tween_property(flash, "light_energy", 0.0, .25).finished.connect(flash.queue_free)
+	var suit: Node = world.get("suit")
+	if suit != null and MHGame.game_mode != "creative": suit.leak = true
+	MHNotices.post("warn", "Spark", "It was live. A jolt up your arm, and the glove's seal took a knock: a small leak." if MHGame.game_mode != "creative" else "It was live: a jolt up your arm.", "log")
+	_think("safe_it_first")
+
+func _think(id: String) -> void:
+	var notes: Node = world.get("notes") if world != null else null
+	if notes != null: notes.think(id)

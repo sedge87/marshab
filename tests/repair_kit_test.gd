@@ -1,0 +1,88 @@
+extends SceneTree
+
+# The repair kit's logic (scripts/machine.gd, scripts/repair_kit.gd;
+# docs/silent-outposts.md §13), on the Depot's power and Walker 1:
+# - a dead display is dark; the jump pack wakes it to show its log;
+# - the junction lamps die past a break (dusty array, then a cracked connector);
+# - a protective breaker trips again until its fault's fixed;
+# - working a live part bites unless the main breaker's open (safe it first);
+# - swapping a part; the restart order, a wrong step, and the self-test
+#   naming a bad part; running;
+# - a machine powered by another one (Walker 1 on the Depot's link);
+# - stripping a part stops it; save and load mid-repair.
+var failures := 0
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		print("FAIL ", what)
+
+func _initialize() -> void:
+	MHRepairKit.reset()
+	var depot := MHMachine.make("depot_power")
+	_check(not depot.data.is_empty(), "the Depot's data file loads")
+	_check(depot.display_state() == "dark" and depot.screen_lines().is_empty(), "dead: its display is dark")
+	_check(MHRepairKit.use_jump() and depot.wake() and depot.display_state() == "woken", "the jump pack wakes it")
+	_check(MHRepairKit.jump_charges == MHRepairKit.JUMP_CHARGES - 1, "a jump-pack charge used")
+	_check(str(depot.screen_lines()).contains("BUS UNDERVOLT"), "the woken display shows its last log (%s)" % str(depot.screen_lines()))
+	depot.tick(61.0)
+	_check(depot.display_state() == "dark", "the wake runs out after a minute")
+	# Following the cable: the array's buried, so nothing's lit.
+	_check(not depot.powered_at("j1") and not depot.powered_at("j2"), "no lamps with the array under dust")
+	# The breaker closes while there's no power to trip it; it'll trip later.
+	_check(depot.flip("brk2") == "closed", "BRK 2 closes while there's no power")
+	_check(depot.live_at("conn") == false, "the cracked connector isn't live while the array's dusty")
+	_check(depot.mend("array") and depot.powered_at("j1") and not depot.powered_at("j2"), "array brushed: the first lamp lights, the one past the break stays dark")
+	_check(not bool(depot.breakers.brk2) and depot.last_trip == "brk2", "power reaches the fault: BRK 2 trips")
+	_check(depot.flip("brk2") == "tripped", "and trips again when you close it")
+	# Safe it first.
+	_check(depot.live_at("conn"), "the cracked connector is live now")
+	_check(depot.flip("main") == "opened" and depot.safed() and not depot.live_at("conn"), "the main breaker open: safe to work")
+	_check(depot.mend("conn"), "the connector spliced")
+	_check(depot.flip("main") == "closed" and depot.powered_at("j2"), "main closed: power past the splice")
+	_check(not depot.bus_live(), "not live with BRK 2 still open")
+	_check(depot.press() == "", "nothing to press before the bus is live")
+	_check(depot.flip("brk2") == "closed" and depot.bus_live(), "BRK 2 holds now: the bus is live")
+	_check(depot.display_state() == "live", "the display's live")
+	depot.tick(.1)
+	_check(depot.step == 1, "the bus step passes on its own (%d)" % depot.step)
+	_check(depot.press() == "", "the charge step isn't pressed")
+	depot.tick(13.0)
+	_check(depot.step == 2, "the batteries charged (%d)" % depot.step)
+	# Saved mid-restart.
+	var saved := depot.export_state()
+	var again := MHMachine.make("depot_power", saved)
+	_check(again.step == 2 and again.bus_live() and again.state_of("conn") == "good", "saved and loaded mid-restart")
+	_check(depot.press() == "done" and depot.press() == "done" and depot.running, "boot, start: it runs")
+	_check(str(depot.screen_lines()).contains("RUNNING"), "its screen says so")
+	# Walker 1, on the Depot's link.
+	var walker := MHMachine.make("walker_one")
+	_check(walker.display_state() == "dark", "Walker 1's screen is dark until the Depot's link is up")
+	_check(not walker.live_at("relay_k4"), "dead, nothing on it is live")
+	walker.external_power = depot.running
+	_check(walker.display_state() == "live", "the Depot's link lights its screen")
+	_check(not walker.reachable("relay_k4"), "relay K4 is behind the access panel")
+	walker.set_state("panel_l2", "open")
+	_check(walker.reachable("relay_k4"), "panel open: K4 in reach")
+	_check(walker.live_at("relay_k4"), "powered, K4 is live")
+	walker.flip("main")
+	_check(not walker.live_at("relay_k4"), "its main open: safe")
+	_check(walker.pull("relay_k4") == "bad:relay", "the scorched relay pulled")
+	MHRepairKit.add_part("bad:relay")
+	_check(not walker.fit("relay_k4", "fuse"), "a fuse won't fit a relay socket")
+	MHRepairKit.add_part("relay")
+	_check(MHRepairKit.take_part("relay") and walker.fit("relay_k4", "relay"), "a good relay fitted")
+	walker.flip("main")
+	_check(walker.press() == "done", "the controller boots")
+	var said := walker.press()
+	_check(said.contains("LEFT MIDDLE LEG ACTUATOR") and walker.step == 1, "the leg test fails and names the frozen actuator (%s)" % said)
+	walker.mend("actuator_l2")
+	_check(walker.press() == "done" and walker.press() == "done" and walker.running, "thawed: the leg test passes and it stands")
+	# Stripping a part stops it.
+	walker.flip("main")
+	_check(walker.pull("relay_k4") == "relay" and not walker.running and walker.step == 0, "strip its relay: it stops")
+	for path in ["res://scripts/machine_piece.gd", "res://scripts/machine_view.gd", "res://scripts/stand_in.gd"]:
+		var script := load(path) as Script
+		_check(script != null and script.can_instantiate(), "%s loads" % path)
+	print("repair_kit_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
+	quit(failures)
