@@ -27,6 +27,16 @@ func _world(saved := {}) -> Node:
 	return world
 
 ## Stand at `at` looking at `target` (the head camera aimed straight at it).
+func _key(code: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	await process_frame
+	await process_frame
+
 func _stand(world: Node, at: Vector3, target: Vector3) -> void:
 	world.player.global_position = at
 	world.player.velocity = Vector3.ZERO
@@ -69,12 +79,48 @@ func _initialize() -> void:
 	world.pda.open()
 	_check(world.pda.is_open and not world.pda.lens_mode, "Tab still opens the slate's menu")
 	world.pda.close()
+	for i in 3: await process_frame
+	# Real key presses through the input system: a tap of C raises the camera
+	# (not Comms), R steps lens, E is the lens's (not an interaction), Esc lowers.
+	lens.lens = "photo"
+	await _key(KEY_C, true)
+	await _key(KEY_C, false)
+	for i in 4: await process_frame
+	_check(lens.up and world.pda.lens_mode and not lens.wheel, "keys: a tap of C raises the camera on the last lens (up %s, menu page %s)" % [lens.up, str(world.pda.get("page"))])
+	await _key(KEY_R, true)
+	await _key(KEY_R, false)
+	_check(str(lens.lens) == "spectrum", "keys: R steps to Spectrum (%s)" % lens.lens)
+	await _key(KEY_E, true)
+	_check(lens._e_held, "keys: E goes to the lens while it's up")
+	await _key(KEY_E, false)
+	await _key(KEY_ESCAPE, true)
+	await _key(KEY_ESCAPE, false)
+	for i in 3: await process_frame
+	_check(not lens.up and not world.pda.is_open, "keys: Esc lowers it")
+	await _key(KEY_C, true)
+	await create_timer(.5).timeout
+	_check(lens.up and lens.wheel, "keys: holding C brings up the wheel")
+	await _key(KEY_C, false)
+	for i in 3: await process_frame
+	_check(not lens.wheel, "keys: letting go of C closes the wheel")
+	lens.lower()
+	for i in 3: await process_frame
 
 	# ---------- Spectrum ----------
 	var gyp := {"kind": "rock", "rock": "gypsum"}
 	_check(str(lens.spec_answer(gyp)[1]) == "SULFATE · WATER-BEARING?", "gypsum reads as a water-bearing sulfate (%s)" % str(lens.spec_answer(gyp)))
 	_check(str(lens.spec_answer({"kind": "rock", "rock": "jarosite"})[1]).contains("ACID"), "jarosite: acid water")
 	_check(str(lens.spec_answer({"kind": "rock", "rock": "chloride"})[1]).contains("ALMOST NOTHING"), "chloride: almost nothing")
+	# The water story's exposures are out in the world, and read as themselves.
+	var exposures := world.get_tree().get_nodes_in_group("water_exposure")
+	_check(exposures.size() == 6, "six water-story exposures placed (%d)" % exposures.size())
+	var placed_kinds := []
+	for e in exposures:
+		placed_kinds.append(MHSamples.rock_at((e as Node3D).global_position))
+	_check(placed_kinds.has("gypsum") and placed_kinds.has("jarosite") and placed_kinds.has("chloride"), "each exposure is its own rock (%s)" % str(placed_kinds))
+	var near_depot := INF
+	for e in exposures: near_depot = minf(near_depot, Vector2((e as Node3D).global_position.x - op.depot_spot().x, (e as Node3D).global_position.z - op.depot_spot().z).length())
+	_check(near_depot < 80.0, "one is a short walk from the Depot (%d m)" % roundi(near_depot))
 	# A gypsum exposure in front of you.
 	var you: Vector3 = op.depot_spot() + Vector3(30, 0, 30)
 	you.y = MHSiteTerrain.height(you.x, you.z) + 1.0
@@ -92,7 +138,7 @@ func _initialize() -> void:
 	lens.raise("spectrum")
 	lens._e_held = true
 	var noisy := 0.0
-	for i in 20: await process_frame
+	await create_timer(.3).timeout
 	var early: PackedFloat32Array = lens.spec_trace()
 	var t0 := Time.get_ticks_msec()
 	while not lens.spec_done and Time.get_ticks_msec() - t0 < 6000:

@@ -831,11 +831,11 @@ All five steps are in; `tests/phase3_test.gd` passes, and `tools/lens_look.gd` r
 - **The corer's neutron counter** (`scripts/corer_counter.gd`): fitted from the "kit" pallet; hold the corer out (1) and a small LCD sits low right with the count, a strip chart and a crackle; the count falls over coreable ice. A dip lets you core there without GAR-Y's survey.
 - **Hammer gate:** machine repairs need the hammer out (2).
 - **The last drop:** the three pallets are now "Last drop · pallet 1/2/3" (spares, rations, field kit); the manifest is on the Depot screen with Castle's two lines; a descent-stage stand-in lies 25 m off.
+- **Water-story exposures** (`data/outposts.json` "exposures"): six outcrops along the walk from the Depot towards the lost drone (gypsum about 40 m out, a chloride crust, jarosite, iron clay, siderite) and Mn oxide by the ice edge; each is a placed rock, so the lens, the hammer and the Lab agree. Stand-in lumps until proper rock models.
+- **Keys:** C now raises the camera indoors too (it used to open Comms; Comms is on the slate's menu, Tab).
 - **Water-story finds:** jarosite, iron clay, siderite, Mg carbonate, chloride and Mn oxide, with Lab spectrometer curves, oven peaks (new SO₂ and HCl traces) and discovery entries with "means" and "wonder" lines; four new units carry them.
 
 Gaps, still to do:
-- the water-story exposures are not placed in the world yet (they show only where the unit rocks already fall);
 - no microscope grains for gypsum or salt cubes;
 - the Journal doesn't show the means/wonder lines yet;
 - stand-in models: the descent stage, the shelf rack and the lost drone;
-- no voice files for the manifest lines yet (`tools/generate_voice.py --missing --only=oo_manifest`).

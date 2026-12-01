@@ -158,22 +158,23 @@ func _build() -> void:
 	_view.add_child(_lcd)
 	_screen = MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(.1, .06)
+	quad.size = Vector2(.13, .078)
 	_screen.mesh = quad
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_texture = _view.get_texture()
+	material.albedo_color = Color(.72, .72, .72)   # an LCD, not a lamp: keep it from glaring
 	_screen.material_override = material
 	_screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_screen.layers = 1 << 19   # the slate's layer: out of photos, out of the lamp
 	# Low on the right, beside the corer's grip, tipped up at your eyes.
-	_screen.position = Vector3(.19, -.17, -.42)
+	_screen.position = Vector3(.24, -.17, -.44)
 	_screen.rotation_degrees = Vector3(28, -14, 0)
 	camera.add_child(_screen)
 	# The case round it.
 	var case := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(.118, .078, .02)
+	box.size = Vector3(.15, .098, .02)
 	case.mesh = box
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color("#4a4640")
@@ -197,23 +198,23 @@ func _draw_lcd() -> void:
 	var faint := Color(.1, .14, .08, .45)
 	_lcd.draw_rect(Rect2(Vector2.ZERO, Vector2(LCD)), Color("#98a386"))
 	var font := ThemeDB.fallback_font
-	_lcd.draw_string(font, Vector2(16, 62), "%3d" % roundi(rate), HORIZONTAL_ALIGNMENT_LEFT, -1, 58, ink)
-	_lcd.draw_string(font, Vector2(132, 60), "n/s", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ink)
+	_lcd.draw_string(font, Vector2(14, 74), "%3d" % roundi(rate), HORIZONTAL_ALIGNMENT_LEFT, -1, 76, ink)
+	_lcd.draw_string(font, Vector2(160, 72), "n/s", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, ink)
 	if _click > 0: _lcd.draw_rect(Rect2(LCD.x - 40, 26, 22, 22), ink)
-	_lcd.draw_string(font, Vector2(LCD.x - 104, 46), "TICK", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
+	_lcd.draw_string(font, Vector2(LCD.x - 104, 46), "TICK", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ink)
 	var l := 16.0
 	var r := LCD.x - 16.0
-	var t := 88.0
+	var t := 100.0
 	var b := LCD.y - 20.0
-	_lcd.draw_line(Vector2(l, b), Vector2(r, b), faint, 2.0)
+	_lcd.draw_line(Vector2(l, b), Vector2(r, b), faint, 3.0)
 	var bg_y := b - (b - t) * (BACKGROUND - 180.0) / 300.0
 	for x in range(int(l), int(r), 12): _lcd.draw_line(Vector2(x, bg_y), Vector2(x + 5, bg_y), faint, 2.0)
 	var pts := PackedVector2Array()
 	for i in history.size():
 		pts.append(Vector2(l + (r - l) * i / float(history.size() - 1), b - (b - t) * clampf((history[i] - 180.0) / 300.0, 0.0, 1.0)))
-	_lcd.draw_polyline(pts, ink, 5.0)
+	_lcd.draw_polyline(pts, ink, 7.0)
 	if lowest < BACKGROUND * DIP:
-		_lcd.draw_string(font, Vector2(r - 110, t + 4), "LOW %d" % roundi(lowest), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
+		_lcd.draw_string(font, Vector2(r - 110, t + 4), "LOW %d" % roundi(lowest), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, ink)
 
 ## A Geiger-like crackle: short clicks at a share of the count rate.
 func _feed_audio() -> void:

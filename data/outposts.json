@@ -27,5 +27,12 @@
   "rations": 30,
   "library": ["core_heavy_power", "core_lab_services", "grow_cabinet"],
   "lost_drone": {"_about": "Phase 3 (docs/silent-outposts.md §16): a robots' survey drone that came down on the plain; its locator still pings, weakly. The Signal lens's first far source.", "at": [-1880, 640], "power_dbm": -36, "range_m": 1600},
+  "exposures": {"_about": "Phase 3 (docs/silent-outposts.md §16): the water story's rocks, where the Spectrum lens first finds them: along the walk from the Depot towards the lost drone, and one by the ice edge. [region x, z], size in metres.", "list": [
+    {"rock": "gypsum", "at": [-1318, 918], "size": 2.2},
+    {"rock": "chloride", "at": [-1452, 902], "size": 3.0, "flat": true},
+    {"rock": "jarosite", "at": [-1566, 826], "size": 1.8},
+    {"rock": "fe_clay", "at": [-1684, 758], "size": 2.4},
+    {"rock": "siderite", "at": [-1792, 704], "size": 1.6},
+    {"rock": "mn_oxide", "at": [-1396, 486], "size": 1.4}]},
   "pad_chips": {"_about": "The pad survey posts' locator chips: weak, short range.", "power_dbm": -52, "range_m": 380}
 }

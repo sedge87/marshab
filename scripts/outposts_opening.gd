@@ -140,6 +140,7 @@ func _build_depot() -> void:
 	_build_silhouettes()
 	_build_pads()
 	_build_lost_drone()
+	_build_exposures.call_deferred()
 
 ## Called once the world has its Walker 1 (scripts/mars_world.gd).
 func attach_walker(w: Node3D) -> void:
@@ -689,6 +690,58 @@ func _build_lost_drone() -> void:
 	wreck.set_meta("signal_power", float(spec.get("power_dbm", -36.0)))
 	wreck.set_meta("signal_range", float(spec.get("range_m", 1600.0)))
 	wreck.set_meta("signal_off", drone_card)
+
+# ---------- the water story's exposures (phase 3) ----------
+
+## Rock colours as they'd look in the field: what the eye sees before the
+## Spectrum lens says what they are.
+const EXPOSURE_TINTS := {
+	"gypsum": Color("#e6ddcc"), "chloride": Color("#d9d2c4"), "jarosite": Color("#c9a24a"),
+	"fe_clay": Color("#7d7656"), "siderite": Color("#9a7b5a"), "mg_carbonate": Color("#cfc6b2"),
+	"mn_oxide": Color("#3b3430"),
+}
+
+## Outcrops of the water story's rocks (data/outposts.json "exposures"):
+## low lumps or a flat crust, each a placed rock (MHSamples.placed_rocks) so
+## the Spectrum lens, the hammer and the Lab all agree on what it is.
+func _build_exposures() -> void:
+	var tools: Node = world.get("sample_tools")
+	for e in (data.get("exposures", {}) as Dictionary).get("list", []):
+		var at := to_world(e.at)
+		var size := float(e.get("size", 2.0))
+		var rock := str(e.rock)
+		var centre := Vector2(at.x, at.z)
+		for k in range(MHSamples.placed_rocks.size() - 1, -1, -1):
+			if (MHSamples.placed_rocks[k][0] as Vector2).distance_to(centre) < .5: MHSamples.placed_rocks.remove_at(k)
+		MHSamples.placed_rocks.append([centre, size * .6, rock])
+		if tools != null and tools.has_method("add_rock"): tools.add_rock(centre, size * .5)
+		var body := StaticBody3D.new()
+		body.name = "Exposure_" + rock
+		body.add_to_group("water_exposure")
+		world.add_child(body)
+		body.global_position = at
+		var material := StandardMaterial3D.new()
+		material.albedo_color = EXPOSURE_TINTS.get(rock, Color("#8a6a50"))
+		material.roughness = 1.0
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(rock)
+		var flat := bool(e.get("flat", false))
+		for i in (7 if flat else 5):
+			var mi := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			var r := size * rng.randf_range(.22, .4)
+			sphere.radius = r
+			sphere.height = r * (.18 if flat else rng.randf_range(.7, 1.1))
+			sphere.radial_segments = 10
+			sphere.rings = 5
+			mi.mesh = sphere
+			mi.material_override = material
+			var off := Vector2(rng.randf_range(-.5, .5), rng.randf_range(-.5, .5)) * size * .6
+			var y := MHSiteTerrain.height(at.x + off.x, at.z + off.y) - at.y
+			mi.position = Vector3(off.x, y + sphere.height * (.15 if flat else .3), off.y)
+			mi.rotation = Vector3(rng.randf_range(-.25, .25), rng.randf() * TAU, rng.randf_range(-.25, .25))
+			body.add_child(mi)
+		MHStandIn.collider(body, Vector3(size, .1 if flat else size * .45, size), Vector3(0, .05 if flat else size * .2, 0))
 
 class LostDrone extends StaticBody3D:
 	var opening: Node
