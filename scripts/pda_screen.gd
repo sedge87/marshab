@@ -475,6 +475,17 @@ func _notes_page() -> Control:
 	page.add_child(sheet)
 	var column := MHStyle.vbox(0)
 	sheet.add_child(column)
+	# What you've found on each broken machine and what it needs, first on the
+	# page (1 Dec playtest: "extremely unclear how to repair the depot and the walker").
+	var outposts_now: Node = world.get("outposts") if world != null else null
+	if outposts_now != null:
+		for card in outposts_now.repair_cards():
+			column.add_child(MHStyle.eyebrow("REPAIR CARD · " + str(card.title).to_upper(), Color("#c9b99a"), 13))
+			for line in card.lines:
+				column.add_child(_note_line(("✓  " if bool(line.done) else "·  ") + str(line.text), bool(line.done)))
+			var gap_card := Control.new()
+			gap_card.custom_minimum_size.y = 22
+			column.add_child(gap_card)
 	column.add_child(MHStyle.eyebrow("NOTES", Color("#c9b99a"), 13))
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 14

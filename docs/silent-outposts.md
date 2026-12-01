@@ -672,6 +672,18 @@ All eight steps are built and `outposts_opening_test` passes, but nothing has be
 - the walker's "big moment" camera when it stands (a notice and a sound only);
 - the hab's own solar array unfolding.
 
+### Playtest fixes (1 Dec, after the first hand-play)
+
+The user said it was "extremely unclear how to repair the depot and the walker", unclear what the jump pack did and what the screens were for, and that waiting on 30–60 s timers was dull. They chose:
+- **The jump pack: clip and hold.** At a dead screen you clip the pack's red lead to the service port's + terminal (wrong way round blows the pack's fuse, but no charge is spent). Then you hold W/S on its dial so the needle stays in the green band while the controller boots and its relays kick the draw about. Too high trips its protection; too low browns it out. The effects are an arc flash, relay clunks, a flickering screen and the pack's charge LEDs. Once booted, the screen stays up for as long as you're clipped on, and Esc unclips. A charge is spent only on a good boot. The 60 s wake timer is gone.
+- **The pre-charge** replaces the Depot's 12 s "charge the batteries" wait. Hold E to bring the bus up through the pre-charge resistor towards the 48 V bank, then press Space to close the contactor when they meet (within 1.5 V). Too soon and it bangs open.
+- **The power path:** each woken or live screen draws the machine's path, lit as far as the volts get. A faulted source blinks, open or tripped breakers show, and a blinking **?** marks where the controller can't see what's wrong.
+- **The repair card** sits at the top of the slate's Today/Notes page, one card per machine. It lists what you've found (from the screen, or from looking at a part), what each fault needs, "safe it first" for live parts, open breakers, and the next step at the screen. Found faults get a pulsing amber light in the world until they're fixed.
+- **Models:**
+  - the Depot's landing pad is the chunk 2 `landing_pad_and_beacon` model, whole and powered down, levelled on a printed berm;
+  - the solar string is four of the habitat's solar array models with the weather dust overlay, which fades as you brush (hold E) and ends in a puff of dust.
+- **Footprints:** boot prints and GAR-Y's tracks fade over sols, faster in storms, and dust devils wipe them (scripts/footprints.gd).
+
 ---
 
 ## 15. How rooms and kit open up (round 8, decided 1 Dec)

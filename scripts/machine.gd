@@ -24,6 +24,9 @@ extends RefCounted
 ##   press steps are done at the display (E); others pass on their own once
 ##   their need is met ("bus": power through every breaker; "seconds": n).
 ##   "test": true checks every part and names the first bad one.
+##   "precharge": true is the battery bank's pre-charge (at the display,
+##   machine_view.gd): bring the bus up to the batteries, then close the
+##   contactor. Too soon and it bangs open again.
 ## - "powered_by": another machine's id. Its display is live while that one
 ##   runs (Walker 1's screen, on the Depot's link).
 
@@ -31,7 +34,10 @@ signal changed
 signal ran
 
 const BAD := ["dusty", "frozen", "cracked", "bad", "missing"]
-const WAKE_SECONDS := 60.0
+const WAKE_SECONDS := 60.0       # old saves only: the jump pack now holds it while clipped on
+## The pre-charge: the battery bank's volts, and how near the bus must be to close.
+const BANK_VOLTS := 48.0
+const CLOSE_WITHIN := 1.5
 
 var id := ""
 var data: Dictionary = {}
@@ -40,11 +46,16 @@ var parts: Dictionary = {}      # id -> state
 var breakers: Dictionary = {}   # id -> closed (bool)
 var step := 0                   # restart steps passed
 var running := false
-var woken := 0.0                # seconds of jump-pack wake left
+var woken := 0.0                # >0: the jump pack's on its terminals and the controller's up
+var clipped := false            # the jump pack's leads are on (it runs as long as they are)
 var _timer := 0.0               # a timed restart step's progress
 var last_trip := ""             # the breaker that last tripped (for the display)
 var last_test := ""             # what the last self-test said
 var external_power := false     # set by whoever owns powered_by
+## What you've found out (the slate's repair card, scripts/pda_screen.gd):
+## part id -> the state you saw it in; "gap" -> the last piece power reached
+## when the screen showed where it stops; "screen" -> you've read its screen.
+var seen: Dictionary = {}
 
 static func load_data(machine_id: String) -> Dictionary:
 	var path := "res://data/machines/%s.json" % machine_id
@@ -168,7 +179,7 @@ func screen_lines() -> Array:
 		"woken":
 			out.append("%s · LAST LOG" % name.to_upper())
 			for line in log_lines(): out.append(str(line))
-			out.append("JUMP PACK · %ds" % ceili(woken))
+			out.append("ON THE JUMP PACK")
 			return out
 	out.append(name.to_upper() + (" · RUNNING" if running else ""))
 	if running:
@@ -185,10 +196,32 @@ func screen_lines() -> Array:
 
 # ---------- doing things to it ----------
 
-## The jump pack: a dead display shows its log for a minute.
+## The jump pack booted it: a dead display shows its log and its power path
+## for as long as the pack stays clipped on (machine_view.gd's clip and hold).
 func wake() -> bool:
 	if display_state() != "dark": return false
 	woken = WAKE_SECONDS
+	clipped = true
+	changed.emit()
+	return true
+
+## The leads come off: the controller drops.
+func unclip() -> void:
+	if not clipped and woken <= 0.0: return
+	clipped = false
+	woken = 0.0
+	changed.emit()
+
+## The pre-charge step is the one waiting.
+func wants_precharge() -> bool:
+	return bool(current_step().get("precharge", false)) and display_state() == "live" and bus_live()
+
+## The contactor closed with the bus at `volts`: done if near enough the bank,
+## else it bangs open (false).
+func close_contactor(volts: float) -> bool:
+	if not wants_precharge(): return false
+	if absf(volts - BANK_VOLTS) > CLOSE_WITHIN: return false
+	_advance()
 	changed.emit()
 	return true
 
@@ -307,12 +340,12 @@ func _advance() -> void:
 
 ## Time passes: the wake runs down, timed and automatic steps go on.
 func tick(delta: float) -> void:
-	if woken > 0.0:
+	if woken > 0.0 and not clipped:
 		woken = maxf(0.0, woken - delta)
 		if woken <= 0.0: changed.emit()
 	if running: return
 	var s := current_step()
-	if s.is_empty() or bool(s.get("press", false)): return
+	if s.is_empty() or bool(s.get("press", false)) or bool(s.get("precharge", false)): return
 	if bool(s.get("bus", false)) and not bus_live(): return
 	if s.has("seconds"):
 		_timer += delta
@@ -325,10 +358,137 @@ func step_left() -> float:
 	var s := current_step()
 	return maxf(0.0, float(s.get("seconds", 0.0)) - _timer) if s.has("seconds") else 0.0
 
+# ---------- what you've found: the screen's power path and the repair card ----------
+
+## The controller's view of its power path, for the screen's diagram: one
+## entry per piece, {id, label, kind ("source", "breaker", "part", "end"),
+## lit, flag ("" | "fault" | "open" | "tripped" | "unknown")}. It knows its
+## source's output and its breakers, and where the voltage stops (its junction
+## sense lines); not what's wrong in between: that's a "?" to go and look at.
+func path_view() -> Array:
+	var out: Array = []
+	var path := chain()
+	if path.is_empty():
+		# No power path of its own (Walker 1): its parts and what its log says.
+		for pid in data.get("parts", {}):
+			if str(part(str(pid)).get("kind", "")) == "panel": continue
+			out.append({"id": str(pid), "label": _short(str(pid)), "kind": "part", "lit": external_power, "flag": "fault" if is_bad(str(pid)) else ""})
+		return out
+	var r := reach()
+	var gap_after := r if r >= 0 and r < path.size() - 1 else -1
+	for i in path.size():
+		var pid := str(path[i])
+		var e := {"id": pid, "label": _short(pid), "lit": i <= r, "flag": ""}
+		if breakers.has(pid):
+			e["kind"] = "breaker"
+			if not bool(breakers[pid]): e["flag"] = "tripped" if last_trip == pid else "open"
+		elif i == 0:
+			e["kind"] = "source"
+			if is_bad(pid): e["flag"] = "fault"   # its output reads zero: the controller knows that much
+		else:
+			e["kind"] = "part"
+			# Past where the voltage stops, up to the next box that can sense it: unknown.
+			if gap_after >= 0 and i > gap_after and not breakers.has(str(path[gap_after])) and str(part(pid).get("kind", "")) != "junction":
+				var sensed_before := false
+				for k in range(gap_after + 1, i):
+					if str(part(str(path[k])).get("kind", "")) == "junction": sensed_before = true
+				if not sensed_before: e["flag"] = "unknown"
+		out.append(e)
+	out.append({"id": "bus", "label": "BATTERIES", "kind": "end", "lit": bus_live(), "flag": ""})
+	return out
+
+func _short(pid: String) -> String:
+	if breakers.has(pid): return str(data.breakers[pid].get("label", pid)).to_upper()
+	var kind := str(part(pid).get("kind", ""))
+	match kind:
+		"array": return "SOLAR"
+		"junction": return "J-BOX"
+		"connector": return "CABLE JOINT"
+		"joint": return "ACTUATOR"
+		"socket": return str(part(pid).get("label", pid)).to_upper()
+	return label(pid).to_upper()
+
+## You read its screen: note what it showed (faults it can sense, where power stops).
+func note_screen() -> void:
+	var before := seen.duplicate()
+	_note_screen()
+	if seen != before: changed.emit()
+
+func _note_screen() -> void:
+	seen["screen"] = true
+	var path := chain()
+	if path.is_empty():
+		for pid in parts:
+			if is_bad(str(pid)) and not seen.has(str(pid)): seen[str(pid)] = state_of(str(pid))
+		return
+	if path.size() > 0 and is_bad(str(path[0])) and not seen.has(str(path[0])): seen[str(path[0])] = state_of(str(path[0]))
+	var r := reach()
+	if r >= 0 and r < path.size() - 1 and not breakers.has(str(path[r])): seen["gap"] = str(path[r])
+
+## You looked at a part up close.
+func note_part(pid: String) -> void:
+	if is_bad(pid) and not seen.has(pid):
+		seen[pid] = state_of(pid)
+		changed.emit()
+
+## The slate's repair card: what you've found and what each needs, in your
+## words. [{text, done}].
+func card_lines() -> Array:
+	var out: Array = []
+	if not seen.has("screen") and seen.size() == 0: return out
+	if running:
+		out.append({"text": "Running.", "done": true})
+		return out
+	var order: Array = chain().duplicate()
+	for pid in parts:
+		if not order.has(pid): order.append(pid)
+	var unknown_found := false
+	for pid in order:
+		var id := str(pid)
+		if breakers.has(id) or not seen.has(id): continue
+		if is_bad(id):
+			var spec := part(id)
+			var line := "%s: %s." % [label(id), _state_words(state_of(id))]
+			match state_of(id):
+				"dusty": line += " Brush it off (hold E)."
+				"frozen": line += " Thaw it with the hand heater (hold E)."
+				"cracked": line += " Splice it (hold E)."
+				"bad": line += " Pull it and fit a good one."
+				"missing": line += " Fit a good %s." % str(spec.get("part", "part")).replace("_", " ")
+			if not str(spec.get("behind", "")).is_empty() and not reachable(id): line += " It's behind the %s." % label(str(spec.behind)).to_lower()
+			if bool(spec.get("live", false)) and not main_breaker().is_empty(): line += " It's live: open %s first." % str(data.breakers[main_breaker()].get("label", "MAIN"))
+			out.append({"text": line, "done": false})
+			if chain().has(id): unknown_found = true
+		else:
+			out.append({"text": "%s: fixed." % label(id), "done": true})
+	if seen.has("gap") and not unknown_found:
+		var r := reach()
+		var at := str(seen.gap)
+		if r >= 0 and r < chain().size() - 1 and chain().find(at) >= 0 and chain().find(at) >= r:
+			out.append({"text": "No power past the %s. Walk the cable on from it and look for the fault." % label(at).to_lower(), "done": false})
+	var main := main_breaker()
+	for b in breakers:
+		if bool(breakers[b]): continue
+		var name_b := str(data.breakers[b].get("label", b))
+		if str(b) == main: out.append({"text": "%s is open: safe to work. Close it when your hands are out." % name_b, "done": false})
+		elif seen.has("screen"): out.append({"text": "%s is open%s. Close it once the line's fixed." % [name_b, " (it tripped)" if last_trip == str(b) else ""], "done": false})
+	if display_state() == "live" and not current_step().is_empty():
+		out.append({"text": "At the screen: %s." % str(current_step().get("label", "")).to_lower(), "done": false})
+	return out
+
+static func _state_words(st: String) -> String:
+	match st:
+		"dusty": return "buried in dust"
+		"frozen": return "frozen solid"
+		"cracked": return "cracked and scorched"
+		"bad": return "scorched"
+		"missing": return "empty socket"
+	return st
+
 # ---------- saving ----------
 
 func export_state() -> Dictionary:
-	return {"parts": parts.duplicate(), "breakers": breakers.duplicate(), "step": step, "running": running, "woken": woken, "timer": _timer, "last_trip": last_trip, "last_test": last_test}
+	return {"parts": parts.duplicate(), "breakers": breakers.duplicate(), "step": step, "running": running, "woken": woken, "timer": _timer, "last_trip": last_trip, "last_test": last_test, "seen": seen.duplicate()}
 
 func load_state(saved: Dictionary) -> void:
 	if saved.is_empty(): return
@@ -336,7 +496,8 @@ func load_state(saved: Dictionary) -> void:
 	for b in (saved.get("breakers", {}) as Dictionary): breakers[str(b)] = bool(saved.breakers[b])
 	step = int(saved.get("step", 0))
 	running = bool(saved.get("running", false))
-	woken = float(saved.get("woken", 0.0))
+	woken = 0.0   # the pack's leads never stay on through a save
+	seen = (saved.get("seen", {}) as Dictionary).duplicate()
 	_timer = float(saved.get("timer", 0.0))
 	last_trip = str(saved.get("last_trip", ""))
 	last_test = str(saved.get("last_test", ""))

@@ -15,7 +15,7 @@
   },
   "restart": [
     {"id": "bus", "label": "Power through to the bus", "bus": true},
-    {"id": "charge", "label": "Charge the batteries", "bus": true, "seconds": 12},
+    {"id": "charge", "label": "Pre-charge the batteries", "precharge": true},
     {"id": "boot", "label": "Boot the controller", "press": true},
     {"id": "start", "label": "Start the Depot", "press": true, "test": true}
   ],

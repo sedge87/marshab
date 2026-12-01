@@ -13,6 +13,11 @@ extends StaticBody3D
 
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const REACH := 3.2
+const SOLAR_MODEL := preload("res://assets/showcase_modules/mh_solar_array.glb")
+const WEATHER_WEAR := preload("res://scripts/weather_wear.gd")
+const SOLAR_DUST := .8          # a buried string's dust on the cells' overlay
+const SOLAR_PANELS := 4
+const SOLAR_GAP := 3.1
 
 var machine: MHMachine
 var pid := ""          # the part or breaker id; "display" or "cabinet" for those
@@ -28,6 +33,8 @@ var _job := ""
 var _held := 0.0
 var _sparked := false
 var _screen_mesh: MeshInstance3D
+var _dust_overlay: ShaderMaterial   # the solar string's dust (weather_wear.gd's panel overlay)
+var _marker: MeshInstance3D         # a fault you've found, pulsing amber until it's fixed
 
 func setup(target_world: Node, target_machine: MHMachine, piece_id: String, piece_kind: String) -> Node3D:
 	world = target_world
@@ -73,13 +80,18 @@ func _build() -> void:
 			_lamp = MHStandIn.lamp(_look, Vector3(0, .5, 0), .07)
 			MHStandIn.collider(self, Vector3(.5, .6, .3), Vector3(0, .3, 0))
 		"array":
-			for i in 4:
-				var x := (i - 1.5) * 2.1
-				MHStandIn.box(_look, Vector3(2.0, .05, 1.2), Vector3(x, 1.0, 0), "glass", Vector3(deg_to_rad(-25), 0, 0))
-				MHStandIn.box(_look, Vector3(.08, 1.0, .08), Vector3(x, .5, .2), "frame")
-			var dust := MHStandIn.box(_look, Vector3(8.4, .02, 1.22), Vector3(0, 1.035, 0), "shell", Vector3(deg_to_rad(-25), 0, 0))
-			dust.name = "Dust"
-			MHStandIn.collider(self, Vector3(8.6, 1.2, 1.4), Vector3(0, .8, 0))
+			# The string: the habitat's own solar array model, four in a row,
+			# with the dust overlay the weather uses (1 Dec: the user's models).
+			_dust_overlay = WEATHER_WEAR.panel_material()
+			for i in SOLAR_PANELS:
+				var panel := SOLAR_MODEL.instantiate() as Node3D
+				panel.position = Vector3((i - (SOLAR_PANELS - 1) * .5) * SOLAR_GAP, 0, 0)
+				panel.rotation.y = PI
+				MHGame.apply_kit_materials(panel)
+				_look.add_child(panel)
+				for mesh in panel.find_children("Solar photovoltaic surface*", "MeshInstance3D", true, false):
+					(mesh as MeshInstance3D).material_overlay = _dust_overlay
+			MHStandIn.collider(self, Vector3(SOLAR_PANELS * SOLAR_GAP, 1.6, 1.4), Vector3(0, 1.0, 0))
 		"connector":
 			MHStandIn.cylinder(_look, .07, .3, Vector3(0, .1, 0), "graphite", Vector3(0, 0, PI * .5))
 			MHStandIn.box(_look, Vector3(.05, .05, .05), Vector3(.05, .17, 0), "orange").name = "Crack"
@@ -104,6 +116,7 @@ func _build() -> void:
 ## Lamps, dust, frost and doors follow the machine.
 func _refresh() -> void:
 	if machine == null: return
+	_mark()
 	match kind:
 		"display":
 			if _screen_mesh != null:
@@ -119,8 +132,7 @@ func _refresh() -> void:
 		"junction":
 			MHStandIn.set_lamp(_lamp, "green" if machine.powered_at(pid) else "off")
 		"array":
-			var dust := _look.get_node_or_null("Dust") as Node3D
-			if dust != null: dust.visible = machine.state_of(pid) == "dusty"
+			if _dust_overlay != null and _job != "brush": _dust_overlay.set_shader_parameter("dust", SOLAR_DUST if machine.state_of(pid) == "dusty" else 0.0)
 		"connector":
 			var crack := _look.get_node_or_null("Crack") as Node3D
 			if crack != null: crack.visible = machine.state_of(pid) == "cracked"
@@ -134,6 +146,22 @@ func _refresh() -> void:
 			if p != null:
 				p.visible = machine.state_of(pid) != "missing"
 				p.material_override = MHStandIn.mat("graphite" if machine.state_of(pid) == "bad" else "metal")
+
+## A found fault: a small amber light pulsing over it until it's fixed.
+func _mark() -> void:
+	var found := machine.seen.has(pid) and machine.is_bad(pid)
+	if not found:
+		if _marker != null:
+			_marker.queue_free()
+			_marker = null
+		return
+	if _marker != null: return
+	var height := {"array": 2.6, "connector": .7, "joint": .9, "socket": .35, "junction": 1.0}
+	_marker = MHStandIn.lamp(self, Vector3(0, float(height.get(kind, 1.0)), 0), .07)
+	MHStandIn.set_lamp(_marker, "amber")
+	var pulse := _marker.create_tween().set_loops()
+	pulse.tween_property(_marker, "scale", Vector3.ONE * 1.6, .6).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(_marker, "scale", Vector3.ONE, .6).set_trans(Tween.TRANS_SINE)
 
 # ---------- what you can do here ----------
 
@@ -153,9 +181,8 @@ func interaction_prompt() -> Dictionary:
 		"display":
 			match machine.display_state():
 				"dark":
-					if MHRepairKit.jump_charges > 0: return {"label": machine.name + " · its screen's dark", "primary": "Plug in the jump pack (%d left)" % MHRepairKit.jump_charges}
+					if MHRepairKit.jump_charges > 0: return {"label": machine.name + " · its screen's dark · a service port under it", "primary": "Clip on the jump pack (%d left)" % MHRepairKit.jump_charges}
 					return {"label": machine.name + " · its screen's dark · the jump pack's flat (it charges at home)"}
-				"woken": return {"label": machine.name + " · its last log, on the jump pack", "primary": "Read it"}
 			return {"label": machine.name + " · " + ("running" if machine.running else "on"), "primary": "Use the screen"}
 		"cabinet":
 			return {"label": machine.name + " · cabinet", "primary": "Close it" if door_open else "Open it"}
@@ -169,6 +196,7 @@ func interaction_prompt() -> Dictionary:
 		"junction":
 			return {"label": "Junction box · its lamp's " + ("lit: power gets this far" if machine.powered_at(pid) else "dark: no power this far")}
 	var job := _job_here()
+	machine.note_part(pid)   # you've seen it: it goes on the repair card
 	var text := machine.label(pid)
 	match machine.state_of(pid):
 		"dusty": text += " · buried in dust"
@@ -203,14 +231,12 @@ func interact(_actor: Node = null) -> bool:
 	set_process(true)
 	return true
 
+## Up close to the screen (scripts/machine_view.gd). A dead one: the jump
+## pack's leads and dial are done there, by hand.
 func _use_display() -> bool:
-	if machine.display_state() == "dark":
-		if not MHRepairKit.use_jump():
-			MHAudio.sfx("invalid", -6.0)
-			return false
-		machine.wake()
-		MHAudio.sfx_at("suit_clamp", self, -4.0, 1.0)
-		_think("jump_pack")
+	if machine.display_state() == "dark" and MHRepairKit.jump_charges <= 0:
+		MHAudio.sfx("invalid", -6.0)
+		return false
 	if on_screen.is_valid(): on_screen.call(self)
 	return true
 
@@ -238,6 +264,9 @@ func _process(delta: float) -> void:
 		_held = 0.0
 		return
 	_held += delta * float(player.get_meta("hands_speed", 1.0))
+	# The dust comes off as you brush.
+	if _job == "brush" and _dust_overlay != null:
+		_dust_overlay.set_shader_parameter("dust", SOLAR_DUST * (1.0 - clampf(_held / float(MHRepairKit.HOLD.get("brush", 3.0)), 0.0, 1.0)))
 	# A live part bites half a second in (the safe-it-first habit).
 	if not _sparked and _held > .5 and machine.live_at(pid):
 		_sparked = true
@@ -254,6 +283,7 @@ func _finish(job: String) -> void:
 		"brush", "splice":
 			machine.mend(pid)
 			MHAudio.sfx_at("place", self, -4.0, .6)
+			if job == "brush": _puff()
 		"heat":
 			var suit: Node = world.get("suit")
 			if suit != null: suit.power = maxf(0.0, float(suit.power) - MHRepairKit.HEATER_POWER)
@@ -274,6 +304,35 @@ func _finish(job: String) -> void:
 				MHAudio.sfx_at("place", self, -2.0, .6)
 				MHNotices.post("valid", "Fitted", "A good %s in %s." % [want.replace("_", " "), machine.label(pid)], "log")
 	_refresh()
+
+## A cloud of dust off the cells.
+func _puff() -> void:
+	var puff := CPUParticles3D.new()
+	puff.one_shot = true
+	puff.explosiveness = .8
+	puff.amount = 90
+	puff.lifetime = 2.2
+	puff.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	puff.emission_box_extents = Vector3(SOLAR_PANELS * SOLAR_GAP * .5, .1, .6)
+	puff.direction = Vector3(0, 1, 0)
+	puff.spread = 60.0
+	puff.initial_velocity_min = .4
+	puff.initial_velocity_max = 1.4
+	puff.gravity = Vector3(0, -.4, 0)
+	puff.scale_amount_min = .2
+	puff.scale_amount_max = .5
+	var quad := QuadMesh.new()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(.74, .55, .4, .45)
+	quad.material = material
+	puff.mesh = quad
+	add_child(puff)
+	puff.position = Vector3(0, 1.4, 0)
+	puff.emitting = true
+	get_tree().create_timer(3.0).timeout.connect(puff.queue_free)
 
 ## A live part bit you: a jolt, the job dropped, and a small leak in the glove.
 func _spark() -> void:

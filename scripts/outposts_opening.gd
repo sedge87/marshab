@@ -753,3 +753,13 @@ func ask_next() -> bool:
 	radio.heard.erase(section)
 	radio.ring(section)
 	return true
+
+## The slate's repair cards: each machine you've started on, what you've found
+## and what it needs (scripts/machine.gd card_lines). [{title, lines}].
+func repair_cards() -> Array:
+	var out: Array = []
+	for m in [depot_power, walker_power]:
+		if m == null: continue
+		var lines: Array = (m as MHMachine).card_lines()
+		if not lines.is_empty(): out.append({"title": (m as MHMachine).name, "lines": lines})
+	return out

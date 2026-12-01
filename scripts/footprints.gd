@@ -208,10 +208,11 @@ func _step_you() -> void:
 	_last_you = you
 
 func _can_print(player: CharacterBody3D, you: Vector3) -> bool:
-	if not player.is_on_floor(): return false
 	for meta in ["driving", "riding", "on_rope", "strapped"]:
 		if bool(player.get_meta(meta, false)): return false
-	if absf(you.y - MHSiteTerrain.height(you.x, you.z)) > ON_GROUND: return false
+	var above := absf(you.y - MHSiteTerrain.height(you.x, you.z))
+	if above > ON_GROUND: return false
+	if not player.is_on_floor() and above > .12: return false   # mid-bound
 	var builder: Node = world.get("builder")
 	if builder != null and builder.is_inside(you): return false
 	var lander: Node = world.get("lander")

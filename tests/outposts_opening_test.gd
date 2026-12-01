@@ -85,14 +85,27 @@ func _initialize() -> void:
 	_check(str(display.interaction_prompt().get("primary", "")).contains("jump pack"), "the dead display offers the jump pack")
 	_check(str(w.interaction_prompt().label).contains("hab module"), "Walker 1's prompt: the hab on its back (%s)" % str(w.interaction_prompt().label))
 	_check(op.ask_section() == "oo_ask_screen", "stuck at the start: Castle suggests the Depot's screen")
-	# Hands on: the jump pack wakes the dead display and its screen opens.
+	# Hands on: up to the dead screen, the jump pack's leads in hand.
 	var charges := MHRepairKit.jump_charges
-	_check(display.interact() and MHRepairKit.jump_charges == charges - 1 and d.display_state() == "woken", "the jump pack wakes the Depot's screen")
-	_check(world.monitor != null, "its screen opens close up")
-	if world.monitor != null:
+	_check(display.interact() and world.monitor != null, "its screen opens close up")
+	var view = world.monitor
+	if view != null:
+		_check(str(view.mode) == "clip" and d.display_state() == "dark", "a dead screen: clip the pack on first")
+		view._lead_left = not view.plus_on_left
+		view._clip()
+		_check(str(view.mode) == "fuse" and MHRepairKit.jump_charges == charges, "red to minus: the pack's fuse blows, no charge spent")
+		view.mode = "clip"
+		view._lead_left = view.plus_on_left
+		view._clip()
+		_check(str(view.mode) == "boot", "red to plus: the dial, to boot it")
+		view._booted = view.BOOT_NEED
+		view._booted_up()
+		_check(MHRepairKit.jump_charges == charges - 1 and d.display_state() == "woken" and d.clipped, "booted on the pack: its log and power path show")
+		_check(op.repair_cards().size() == 1 and str(op.repair_cards()[0].lines).contains("buried in dust"), "the slate's repair card: the solar string's dusty")
+		_check(op.depot.pieces.array._marker != null, "a found fault gets its amber light")
 		world.monitor.close_now()
 		await create_timer(.8).timeout
-	_check(world.monitor == null and not bool(world.player.get_meta("ui_freeze", false)), "and you step back")
+	_check(world.monitor == null and not bool(world.player.get_meta("ui_freeze", false)) and d.display_state() == "dark", "you step back: the leads come off")
 	# The breakers are behind the cabinet's door.
 	var cabinet = op.depot.pieces.cabinet
 	var brk2 = op.depot.pieces.brk2
@@ -120,7 +133,8 @@ func _initialize() -> void:
 	d.flip("main")
 	d.flip("brk2")
 	d.tick(.1)
-	d.tick(13.0)
+	_check(d.wants_precharge(), "the batteries want their pre-charge")
+	d.close_contactor(MHMachine.BANK_VOLTS)
 	d.press()
 	d.press()
 	_check(d.running and op.depot_ran, "the Depot runs")

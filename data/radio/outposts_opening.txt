@@ -70,7 +70,7 @@ Castellanos: Morning, Outpost One. Sol 2. Nobody's writing you a list today. Loo
 # Ask Castle what's next (the slate's Notes page): a nudge for the step you're on,
 # worded as a suggestion, never a marker (scripts/outposts_opening.gd ask_next).
 ~ oo_ask_screen
-Castellanos: I'd start with the Depot's screen. Your jump pack will wake it long enough to read what it last said. [ID:oo_ask_screen_01]
+Castellanos: I'd start with the Depot's screen. Clip your jump pack on its service port, red to plus, and hold it steady while it boots. It'll show you what it last said, and where its power stops. [ID:oo_ask_screen_01]
 => END
 
 ~ oo_ask_cable
