@@ -505,6 +505,8 @@ func _update_devils(on: bool, hour: float, delta: float, avoid_pad: bool) -> voi
 
 func _add_track(a: Vector2, b: Vector2) -> void:
 	_tracks.append([Vector4(a.x, a.y, b.x, b.y), 0.0])
+	var prints: Node = world.get("footprints") if world != null else null
+	if prints != null: prints.wipe(a, b)   # the devil sweeps your trail clean
 	while _tracks.size() > MAX_TRACKS: _tracks.pop_front()
 	_push_tracks()
 

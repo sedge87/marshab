@@ -142,6 +142,8 @@ const OUTPOSTS := preload("res://scripts/outposts_opening.gd")
 const WAKE_UP := preload("res://scripts/wake_up.gd")
 var outposts: Node     # scripts/outposts_opening.gd (version 5 games)
 var _outposts_state := {}
+var footprints: Node    # scripts/footprints.gd: boot prints and wheel tracks
+var _footprints_state := {}
 var opening_version := NO_OPENING
 var replies: Node        # scripts/replies.gd: your short replies to ARDEN and the texts
 var _replies_state := {}
@@ -308,6 +310,10 @@ func _ready() -> void:
 	var beacons := preload("res://scripts/beacons.gd").new()
 	beacons.setup(self)
 	add_child(beacons)
+	# Your boot prints and GAR-Y's tracks, which the wind takes back (1 Dec).
+	footprints = preload("res://scripts/footprints.gd").new()
+	add_child(footprints)
+	footprints.setup(self, _footprints_state)
 	notes = NOTES.new()
 	add_child(notes)
 	notes.setup(self, _notes_state, _start_in_lander)
@@ -1514,6 +1520,7 @@ func current_state() -> Dictionary:
 		"walker": walker.export_state() if walker != null else {},
 		"opening_days": {"version": opening_version},
 		"outposts": outposts.export_state() if outposts != null else _outposts_state,
+		"footprints": footprints.export_state() if footprints != null else _footprints_state,
 		"survey_line": _survey.export_state() if _survey != null else _survey_state,
 		"module_life": module_life.export_state() if module_life != null else {},
 		"field_kit": field_kit.export_state() if field_kit != null else {},
@@ -1643,6 +1650,7 @@ func _restore_pending_habitat() -> void:
 	_walker_state = state.get("walker", {}) as Dictionary
 	_saved_opening_version = int((state.get("opening_days", {}) as Dictionary).get("version", 1))
 	_outposts_state = state.get("outposts", {}) as Dictionary
+	_footprints_state = state.get("footprints", {}) as Dictionary
 	_survey_state = state.get("survey_line", {}) as Dictionary
 	_module_life_state = state.get("module_life", {}) as Dictionary
 	_cores_state = (state.get("cores", {}) as Dictionary).duplicate(true)
