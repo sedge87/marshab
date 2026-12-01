@@ -878,7 +878,7 @@ func _spawn_scout_rover(meeting := false) -> void:
 	scout_rover.global_position = lander.beside_ramp() if _start_in_lander else player.global_position + player.global_transform.basis.z * 2.4
 	scout_rover.call("setup", player)
 
-## Meeting GAR-Y (scripts/drop_field.gd): it's here from now on, at `at`.
+## Meeting GAR-Y: he's here from now on, at `at`.
 func meet_gary(at: Vector3) -> Node3D:
 	if scout_rover != null and is_instance_valid(scout_rover): return scout_rover
 	gary_met = true

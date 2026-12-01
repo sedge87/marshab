@@ -143,7 +143,7 @@ func _initialize() -> void:
 	var patch_offer: String = rover._cabin._locker_job() if rover._cabin != null else str(rover.interaction_prompt().get("tertiary", ""))
 	_check(rover.leaking() and patch_offer.begins_with("Patch the hull"), "a hard knock opens a cab leak, patched from the kit locker (%d%%)" % roundi(rover.hull))
 	# The patch kit is in your field kit from touchdown (1 Dec: pallet 3 is gone).
-	_check(rover._drop_field() == null and rover.patch_hull() and not rover.leaking(), "the patch kit seals it (%d%%)" % roundi(rover.hull))
+	_check(rover.patch_hull() and not rover.leaking(), "the patch kit seals it (%d%%)" % roundi(rover.hull))
 	var before_quake: float = rover.hull
 	rover.hull_event("quake")
 	_check(is_equal_approx(before_quake, rover.hull), "parked in the Garage, a quake doesn't touch it")

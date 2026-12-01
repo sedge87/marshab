@@ -85,8 +85,6 @@ func subjects() -> Array:
 	var candidates: Array = []
 	for site in get_tree().get_nodes_in_group("thread_site"):
 		candidates.append([site.id(), str(site.NAMES.get(site.kind, "Find")), (site as Node3D).global_position + Vector3(0, .6, 0)])
-	for site in get_tree().get_nodes_in_group("storm_drop_site"):
-		candidates.append([site.id(), str(site.NAMES.get(site.kind, site.label())), site.pallet_spot() + Vector3(0, .6, 0) if site.has_method("pallet_spot") else (site as Node3D).global_position])
 	var gary: Node3D = world.get("scout_rover")
 	if gary != null and is_instance_valid(gary): candidates.append(["gary", "GAR-Y", gary.global_position + Vector3(0, .4, 0)])
 	for node in get_tree().get_nodes_in_group("photo_subject"):

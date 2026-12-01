@@ -1913,19 +1913,10 @@ func hull_event(what: String) -> void:
 
 ## A field patch seals the leak and gives some hull back; the Garage mends it fully.
 func patch_hull() -> bool:
-	var field := _drop_field()
-	if field != null and not bool(field.get("tools")):   # no drop field (1 Dec): the kit's yours from touchdown
-		_refuse("You need the patch kit to seal the hull.")
-		return false
 	hull = maxf(HULL_LEAK_AT, minf(HULL_PATCH_TO, hull + HULL_PATCH))
 	MHAudio.sfx("place", -4.0)
 	_note(label(), "You find the hiss by the frost on the seam and press a patch over it: the hull's at %d%%. A Garage mends it properly." % roundi(hull))
 	return true
-
-func _drop_field() -> Node:
-	var world := get_tree().get_first_node_in_group("habitat_world")
-	var field: Node = world.get("drop_field") if world != null else null
-	return field if field != null else get_tree().get_first_node_in_group("drop_field")
 
 func _restock(hours: float) -> void:
 	hull = minf(100.0, hull + 50.0 * hours)

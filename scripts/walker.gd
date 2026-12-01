@@ -219,25 +219,19 @@ static func _arr(v: Vector3) -> Array:
 ## About 550 m out on open ground, inside the bare suit's reach (A6,
 ## docs/opening-days.md), away from the other finds' bearings.
 func _choose() -> Vector3:
-	var field: Node = world.get("drop_field")
+	# The old opening's drop field placed it among the pallets; with that gone
+	# (1 Dec) a stalled walker waits about 550 m out on the flattest ground.
 	var lander: Vector3 = world.lander.global_position
-	if field == null: return lander + Vector3(0, 0, -2000.0)
-	var ridge: Vector3 = world.storm_drop.ridge if world.get("storm_drop") != null else Vector3.INF
-	var taken: Array = []
-	if not is_inf(ridge.x): taken.append(field._bearing(ridge))
-	for kind in field.sites: taken.append(field._bearing(field.sites[kind].at))
-	var pod: Node = world.get("lifepod")
-	if pod != null:
-		for kind in pod.sites: taken.append(field._bearing(pod.sites[kind].global_position))
-	if _v3():
-		# 23 Nov playtest: from the parachute the walker looked right beside
-		# it. It goes round the other side: 90°+ from the parachute's bearing
-		# (two blocked bearings 45° either side, each blocking 50°) and 400 m clear.
-		if not is_inf(ridge.x):
-			var b: float = field._bearing(ridge)
-			taken.append_array([b - deg_to_rad(45.0), b + deg_to_rad(45.0)])
-		return field.choose("walker", STALL_NEAR_V3, STALL_FAR_V3, "flat", taken, ridge, Vector3.INF, WALKER_RIDGE_CLEAR_V3)
-	return field.choose("walker", STALL_NEAR, STALL_FAR, "flat", taken, ridge)
+	var best := Vector3.INF
+	var best_slope := INF
+	for k in 16:
+		var q := Vector2(lander.x, lander.z) + Vector2.from_angle(TAU * k / 16.0) * 550.0
+		var h := MHSiteTerrain.height(q.x, q.y)
+		var slope := absf(MHSiteTerrain.height(q.x + 4.0, q.y) - h) + absf(MHSiteTerrain.height(q.x, q.y + 4.0) - h)
+		if slope < best_slope:
+			best_slope = slope
+			best = Vector3(q.x, h, q.y)
+	return best
 
 func _v3() -> bool:
 	return int(world.get("opening_version")) >= 3
@@ -641,7 +635,7 @@ func _orbiter_text() -> void:
 	var dir: String = MHStyle.direction_word(offset)
 	texts.send("walker_photo", "castellanos", "Rao followed your tracks on this pass. They end at a walker, %.1f km %s of you, stopped. That's Walker 1, with the base's core on board. Its fault lamp's on. It's on your Map." % [km, dir], "walker")
 
-## Straight down from orbit, soft, like the parachute's (scripts/storm_drop.gd).
+## Straight down from orbit, soft.
 func take_photo() -> void:
 	if DisplayServer.get_name() == "headless" or not is_inside_tree(): return
 	var viewport := SubViewport.new()
@@ -704,10 +698,9 @@ func _near_fault() -> bool:
 	var at := fault_spot()
 	return Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() < PATCH_REACH
 
-## Pallet 3's field tools (scripts/drop_field.gd tools): the patch kit's in them.
+## The patch kit's in your field kit from touchdown.
 func _have_patch_kit() -> bool:
-	var field: Node = world.get("drop_field")
-	return field == null or bool(field.get("tools"))
+	return true
 
 ## A6, chapter 3: the split seal patched on the spot. It walks home now, and
 ## you can ride its deck.
@@ -1305,8 +1298,6 @@ func _finish_set_down(animate := true) -> void:
 		notes.answer("walker_home")
 		notes.think("module_plans")
 		notes.think("module_power")
-		var drop: Node = world.get("storm_drop")
-		if drop != null and drop.cartridge != null and str(drop.cartridge.where) == "ground": notes.think("module_air", "staged")
 	MHNotices.post("info", "The core is down", "It's cold and dark. Plug the air cartridge into its outside socket and lay the solar blanket beside it.", "", 1)
 	var radio: Node = world.get("radio")
 	if radio != null and int(world.get("opening_version")) in [2, 3]: radio.ring("d4_down")

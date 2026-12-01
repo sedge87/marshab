@@ -13,14 +13,14 @@ extends Control
 const APPS := [
 	{"id": "today", "label": "Today", "icon": "pencil", "built": true, "what": "What's on your mind, and what's next."},
 	{"id": "map", "label": "Map", "icon": "map-pin", "built": true, "what": "Where you are, where things are, and the ground here."},
-	{"id": "base", "label": "Base", "icon": "gauge", "built": true, "what": "Power, heat and air at each base, and the cargo you've found."},
+	{"id": "base", "label": "Base", "icon": "gauge", "built": true, "what": "Power, heat and air at each base, and your field kit."},
 	{"id": "radio", "label": "Radio", "icon": "satellite", "built": true, "what": "Messages, discoveries, and everything you've been told."},
 	{"id": "camera", "label": "Camera", "icon": "camera", "built": true, "what": "Photos for the journal."},
 ]
 ## The old app names, still used by callers and notices: [page, tab].
-const ALIASES := {"notes": ["today", ""], "goals": ["today", ""], "site": ["map", "site"], "cargo": ["base", "cargo"], "comms": ["radio", "messages"], "log": ["radio", "log"], "discoveries": ["radio", "discoveries"]}
+const ALIASES := {"notes": ["today", ""], "goals": ["today", ""], "site": ["map", "site"], "comms": ["radio", "messages"], "log": ["radio", "log"], "discoveries": ["radio", "discoveries"]}
 ## Which notice channels (MHNotices.unread) light each page's dot.
-const DOTS := {"today": ["notes", "goals"], "map": ["map", "site"], "base": ["base", "cargo"], "radio": ["comms", "log"], "camera": ["camera"]}
+const DOTS := {"today": ["notes", "goals"], "map": ["map", "site"], "base": ["base", "kit"], "radio": ["comms", "log"], "camera": ["camera"]}
 const SCALE := 1.25
 const PIXELS := Vector2(1280, 800)
 const SIZE := PIXELS / SCALE      # the page's own size, drawn SCALE times larger
@@ -153,9 +153,8 @@ func tabs(page: String) -> Array:
 			var has_lines: bool = line != null and not (line.lines as Array).is_empty()
 			return [["map", "Map", "map"], ["site", "Here", "mountain-snow"]] + ([["lines", "Lines", "map-pin"]] if has_lines else [])
 		"base":
-			var cargo: bool = world != null and world.get("storm_drop") != null
 			var kit: bool = world != null and world.get("field_kit") != null and int(world.get("opening_version")) >= 3
-			return [["base", "Base", "gauge"]] + ([["cargo", "Cargo", "package"]] if cargo else []) + ([["kit", "Kit", "wrench"]] if kit else [])
+			return [["base", "Base", "gauge"]] + ([["kit", "Kit", "wrench"]] if kit else [])
 		"radio": return [["messages", "Messages", "satellite"], ["discoveries", "Discoveries", "sparkles"], ["samples", "Samples", "flask-conical"], ["log", "Log", "clock"]]
 	return []
 
@@ -191,7 +190,7 @@ func _rebuild() -> void:
 	match app:
 		"today": body = _notes_page() if world == null or world.get("tutorial") == null else _goals_page()
 		"map": body = _map_page() if tab == "map" else (_lines_page() if tab == "lines" else _site_page())
-		"base": body = _cargo_page() if tab == "cargo" else (_kit_page() if tab == "kit" else _base_page())
+		"base": body = _kit_page() if tab == "kit" else _base_page()
 		"radio":
 			if tab == "log":
 				body = _log_page()
@@ -294,7 +293,7 @@ func _process(delta: float) -> void:
 	match app:
 		"radio": stale = (MHNotices.history.size() != _shown_log) if tab == "log" else ((_samples_signature() != _shown_samples) if tab == "samples" else (_comms_signature() != _shown_comms))
 		"map": stale = tab == "site" and _site_signature() != _shown_site
-		"base": stale = (_cargo_signature() != _shown_cargo) if tab == "cargo" else (_base_signature() != _shown_base)
+		"base": stale = tab != "kit" and _base_signature() != _shown_base
 		"today": stale = (_notes_signature() != _shown_notes) if world.get("tutorial") == null else (_goals_signature() != _shown_goals)
 	if stale: _rebuild()
 
@@ -1245,131 +1244,6 @@ func _lend_map(_on: bool) -> void:
 func closed() -> void:
 	_lend_map(false)
 	if app == "camera": _camera_off()
-
-# ---------- Cargo: the mission's manifest (data/cargo_manifest.json) ----------
-
-const MANIFEST_PATH := "res://data/cargo_manifest.json"
-var _manifest := {}
-var _shown_cargo := ""
-
-func _manifest_data() -> Dictionary:
-	if _manifest.is_empty():
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
-		if parsed is Dictionary: _manifest = parsed
-	return _manifest
-
-## "recovered", "seen", "glimpsed" (a glint far out) or "missing" for a manifest line.
-func cargo_state(entry: Dictionary) -> String:
-	var source := str(entry.get("source", ""))
-	var known: Node = world.get("known") if world != null else null
-	if source == "storm_drop":
-		var drop: Node = world.get("storm_drop")
-		if drop != null and drop.pallet != null and bool(drop.pallet.opened): return "recovered"
-		if known != null and (known.knows("find:parachute") or known.knows("find:parachute", "orbiter")): return "seen"
-	elif source == "walker":
-		var walker: Node = world.get("walker")
-		if walker != null and str(walker.state) != "stalled": return "recovered"
-		if walker != null and walker.knows(): return "seen"
-	elif source.begins_with("wreck:"):
-		# 21 Nov (R3): a vehicle's container. Recovered once it's fixed; seen
-		# once you've found it; the HabRover can first be a glint far out.
-		var kind := source.trim_prefix("wreck:")
-		var vehicle: Node = world.get({"buggy": "buggy", "rover": "crew_rover", "drone": "drone"}.get(kind, kind))
-		if vehicle != null and not (str(vehicle.get("state")) == "wrecked" if kind == "drone" else bool(vehicle.get("wrecked"))): return "recovered"
-		if known != null and known.knows("wreck:" + kind): return "seen"
-		if known != null and kind == "rover" and known.knows("glint:habrover"): return "glimpsed"
-	elif source.begins_with("drop_field:"):
-		var field: Node = world.get("drop_field")
-		var kind := source.trim_prefix("drop_field:")
-		if field != null and field.sites.has(kind):
-			var site: Node = field.sites[kind]
-			# GAR-Y's pallet: recovered once you've met it, not when it let itself
-			# out in the storm (playtest 14 Nov: "recovered" on day 1).
-			if kind == "gary":
-				# Version 3 places GAR-Y snagged in the field from the start (which
-				# sets gary_met), so it counts once you've freed it and met it
-				# (23 Nov playtest: "recovered" before leaving the lander).
-				var met := bool(field.get("gary_greeted")) if field.v3() else bool(world.get("gary_met"))
-				if met: return "recovered"
-			elif (site.pallet != null and bool(site.pallet.opened)) or bool(site.get("empty")): return "recovered"
-			if known != null and (known.knows(site.id()) or known.knows(site.id(), "orbiter")): return "seen"
-	return "missing"
-
-func _cargo_signature() -> String:
-	var data := _manifest_data()
-	return ",".join(((data.get("pallets", []) as Array) + (data.get("walkers", []) as Array)).map(func(e): return cargo_state(e)))
-
-func _cargo_page() -> Control:
-	_shown_cargo = _cargo_signature()
-	var data := _manifest_data()
-	var page := MHStyle.vbox(14)
-	var pallets: Array = data.get("pallets", [])
-	var found := pallets.filter(func(e): return cargo_state(e) == "recovered").size()
-	page.add_child(_heading("Cargo manifest", "Landed ahead of you, scattered by the storm. %d of %d pallets recovered." % [found, pallets.size()]))
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.add_child(scroll)
-	var list := MHStyle.vbox(8)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	for entry in pallets: list.add_child(_cargo_row(entry, cargo_state(entry)))
-	list.add_child(MHStyle.eyebrow("WALKING CARRIERS", MHStyle.TEXT_MUTED, 13))
-	for entry in data.get("walkers", []): list.add_child(_cargo_row(entry, cargo_state(entry)))
-	return page
-
-## The opening slice's manifest (docs/opening-slice.md §4a Scene 1, B1):
-## every container numbered; the near ones "in your area", the rest unknown;
-## nothing says what's inside until it's opened; a few records corrupted.
-const NEAR_V3 := ["life", "power", "tools", "gary", "general_module"]
-const CORRUPT_V3 := ["comms", "reactor", "power_kit"]
-func _manifest_v3() -> bool:
-	return world != null and int(world.get("opening_version")) >= 3
-
-func _cargo_row(entry: Dictionary, state: String) -> Control:
-	if _manifest_v3(): return _cargo_row_v3(entry, state)
-	var colour: Color = {"recovered": MHStyle.VALID, "seen": MHStyle.WARN, "glimpsed": MHStyle.INFO}.get(state, MHStyle.TEXT_MUTED)
-	var row := MHStyle.hbox(14)
-	row.add_child(MHStyle.icon({"recovered": "circle-check", "seen": "eye", "glimpsed": "eye"}.get(state, "circle-dashed"), 20, colour))
-	var words := MHStyle.vbox(2)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# No spoilers (playtest 14 Nov): what a pallet holds shows once it's
-	# found; until it's seen, only its number.
-	var title := str(entry.name) if not state in ["missing", "glimpsed"] else str(entry.name).get_slice(" · ", 0)
-	var what := str(entry.holds) if state == "recovered" else (str(entry.get("seen_text", "Seen, not opened yet.")) if state == "seen" else (str(entry.get("glimpsed_text", "Glimpsed.")) if state == "glimpsed" else "No signal yet."))
-	words.add_child(MHStyle.label(title, 18, MHStyle.TEXT_PRIMARY if state != "missing" else MHStyle.TEXT_SECONDARY, 700))
-	var holds := MHStyle.body(what, 15, MHStyle.TEXT_SECONDARY if state != "missing" else MHStyle.TEXT_MUTED)
-	holds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_child(holds)
-	row.add_child(words)
-	row.add_child(MHStyle.mono({"recovered": "RECOVERED", "seen": "SEEN", "glimpsed": "GLINT"}.get(state, "NO SIGNAL"), 13, colour, 700))
-	return row
-
-func _cargo_row_v3(entry: Dictionary, state: String) -> Control:
-	var id := str(entry.get("id", ""))
-	var number := str(entry.name).get_slice(" · ", 0)
-	if state == "missing": state = "near" if NEAR_V3.has(id) else ("corrupt" if CORRUPT_V3.has(id) else "unknown")
-	var colour: Color = {"recovered": MHStyle.VALID, "seen": MHStyle.WARN, "glimpsed": MHStyle.INFO, "near": MHStyle.accent}.get(state, MHStyle.TEXT_MUTED)
-	var row := MHStyle.hbox(14)
-	row.add_child(MHStyle.icon({"recovered": "circle-check", "seen": "eye", "glimpsed": "eye", "near": "map-pin"}.get(state, "circle-dashed"), 20, colour))
-	var words := MHStyle.vbox(2)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var title := str(entry.get("name_v3", entry.name)) if state == "recovered" else (number + " · ░▒░ ▒░░▒" if state == "corrupt" else number)
-	var what := ""
-	match state:
-		"recovered": what = str(entry.get("holds_v3", entry.holds))
-		"seen": what = "Seen, not opened yet. Contents unknown."
-		"glimpsed": what = "A glint, far out. Contents unknown."
-		"near": what = "In your area. Contents unknown."
-		"corrupt": what = "Record damaged in the storm."
-		_: what = "Location unknown. Contents unknown."
-	words.add_child(MHStyle.label(title, 18, MHStyle.TEXT_PRIMARY if state in ["recovered", "seen", "near"] else MHStyle.TEXT_SECONDARY, 700))
-	var holds := MHStyle.body(what, 15, MHStyle.TEXT_SECONDARY)
-	holds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_child(holds)
-	row.add_child(words)
-	row.add_child(MHStyle.mono({"recovered": "RECOVERED", "seen": "SEEN", "glimpsed": "GLINT", "near": "IN YOUR AREA", "corrupt": "CORRUPT"}.get(state, "UNKNOWN"), 13, colour, 700))
-	return row
 
 # ---------- Camera: photos for the journal (scripts/slate_camera.gd) ----------
 

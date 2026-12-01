@@ -407,8 +407,7 @@ func _set_locker(open: bool) -> bool:
 
 func _locker_contents() -> String:
 	var bits: Array = []
-	var field: Node = rover._drop_field()
-	bits.append("patch kit" if field != null and bool(field.get("tools")) else "no patch kit")
+	bits.append("patch kit")
 	bits.append("%d spares kits" % int(MHChapterOne.stock.get("spares_kit", 0)))
 	if rover.has_addon("traction_mats"): bits.append("%d mats" % rover.mats)
 	return ", ".join(bits)

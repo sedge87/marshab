@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-## A cargo pallet from the storm (scripts/storm_drop.gd). Four latches hold
+## A cargo pallet. Four latches hold
 ## its lid down; hold E to free them one by one (a clunk each), and the lid
 ## swings open on its hinge. What's inside is the drop's business.
 

@@ -97,12 +97,9 @@ func _initialize() -> void:
 	await _wait(.6)
 	_check(cabin.locker_open and not cabin._locker.transform.basis.is_equal_approx(locker_rest), "it swings open")
 	rover.hull = 40.0
-	var field: Node = rover._drop_field()
-	if field != null: field.tools = true
-	else: print("skip patch: no drop field in this world")
 	_check(str(cabin.spot_prompt("locker").get("primary", "")).begins_with("Patch the hull"), "a leak: patch it from the locker")
 	cabin.spot_use("locker", "primary")
-	if field != null: _check(not rover.leaking(), "patched (%d%%)" % roundi(rover.hull))
+	_check(not rover.leaking(), "patched (%d%%)" % roundi(rover.hull))
 	# The buggy: over the side step.
 	var buggy: Node = world.get("buggy")
 	if buggy == null: buggy = world._spawn_vehicle("buggy", {}, true)

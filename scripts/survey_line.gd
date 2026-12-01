@@ -162,8 +162,6 @@ func far_reason(at: Vector3) -> String:
 ## met and free (22 Nov playtest: stakes went in before GAR-Y was found, and
 ## the prompt said it was on its way).
 func gary_with_you() -> bool:
-	var field: Node = world.get("drop_field")
-	if field != null and "gary_greeted" in field and not bool(field.gary_greeted): return false
 	return _gary() != null
 
 ## What E does here, for the HUD (scripts/explore_hud.gd), or "".

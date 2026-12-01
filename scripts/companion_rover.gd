@@ -1541,8 +1541,6 @@ func _patrol_next() -> void:
 # ---------- look at it (explore HUD) ----------
 
 func interaction_prompt() -> Dictionary:
-	if has_meta("sunset_offer"): return {"label": NAME + " · looking at the sun", "primary": "Watch the sunset together", "info": "About"}
-	if has_meta("lift_out"): return {"label": NAME + " · folded in its cradle", "primary": "Lift it out"}
 	# Still caught in the canopy (scripts/gary_snag.gd): say how many lines are left.
 	var snag := get_tree().get_first_node_in_group("gary_snag")
 	if snag != null and not (snag.left as Array).is_empty():
@@ -1585,11 +1583,6 @@ func _status_here() -> String:
 
 ## A ping: it wakes, chirps and wiggles. Three pings in a row: a spin.
 func interact(_actor: Node = null) -> bool:
-	# Folded in pallet 4: you lift it out, and it wakes (scripts/drop_field.gd).
-	if has_meta("lift_out"):
-		var field := get_tree().get_first_node_in_group("drop_field")
-		if field != null: field.lift_gary()
-		return true
 	# Back at the lander with ice on its sled (scripts/lifepod.gd).
 	var pod := get_tree().get_first_node_in_group("lifepod")
 	var module_here: Node = pod.sled_module_for_walker(self) if pod != null else null
@@ -1613,12 +1606,6 @@ func interact(_actor: Node = null) -> bool:
 			var scan := create_tween().set_trans(Tween.TRANS_SINE)
 			for angle in [.6, -.6, .3, 0.0]: scan.tween_property(_visual, "rotation:y", angle, .35)
 		return true
-	# Its first sunset with you (scripts/gary_sunset.gd).
-	if has_meta("sunset_offer"):
-		var scene := get_tree().get_first_node_in_group("drop_field")
-		if scene != null and scene.get("sunset") != null:
-			scene.sunset.accept()
-			return true
 	if napping: _wake()
 	staying = false
 	# "Come with me": follow closely for a while (through airlocks you cycle).

@@ -87,9 +87,6 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	gary_reported = bool(saved.get("gary_reported", false))
 	rations = int(saved.get("rations", START_RATIONS))
 	rations_carried = int(saved.get("rations_carried", 0))
-	# A save from before step 4a with pallet 1 already open: its rations are home.
-	var drop: Node = world.get("storm_drop")
-	if not saved.has("rations") and drop != null and drop.pallet != null and bool(drop.pallet.opened): rations += PALLET_RATIONS
 	_place_sites(saved.get("sites", {}))
 	_hook_salvage.call_deferred()
 	bench = BENCH.new()
@@ -117,14 +114,8 @@ func water_cap() -> float:
 # ---------- the places ----------
 
 func _place_sites(saved: Dictionary) -> void:
-	var field: Node = world.get("drop_field")
-	var ridge: Vector3 = world.storm_drop.ridge if world.get("storm_drop") != null else Vector3.INF
-	var taken: Array = []
-	var drop_sites := 0   # how many of taken are the drop field's (not the threads')
-	if field != null:
-		if not is_inf(ridge.x): taken.append(field._bearing(ridge))
-		for kind in field.sites: taken.append(field._bearing(field.sites[kind].at))
-	drop_sites = taken.size()
+	# The old drop field placed the other threads round the pallets; with it
+	# gone (1 Dec) only the ice wall, on a real ice scarp, is placed here.
 	for spec in THREADS:
 		var kind := str(spec[0])
 		var state: Dictionary = saved.get(kind, {})
@@ -134,35 +125,19 @@ func _place_sites(saved: Dictionary) -> void:
 			var p: Array = state.at
 			where = Vector3(float(p[0]), float(p[1]), float(p[2]))
 			yaw = float(state.get("yaw", 0.0))
-		elif kind == "ice_wall" and not _near_ice(float(spec[1]), float(spec[2]), taken, field, drop_sites).is_empty():
-			var pick := _near_ice(float(spec[1]), float(spec[2]), taken, field, drop_sites)
+		elif kind == "ice_wall" and not _near_ice(float(spec[1]), float(spec[2])).is_empty():
+			var pick := _near_ice(float(spec[1]), float(spec[2]))
 			where = pick.at
 			yaw = float(pick.yaw)
-		elif field != null:
-			where = field.choose(kind, float(spec[1]), float(spec[2]), str(spec[3]), taken, ridge)
-			var back: Vector3 = world.lander.global_position - where
-			yaw = atan2(back.x, back.z)
 		if is_inf(where.x): continue
-		if field != null: taken.append(field._bearing(where))
 		_add_site(kind, where, yaw, bool(state.get("seen", false)))
-	# The frost hollow round pallet 3 (clear of its canopy): the nearest ice.
-	if field != null and field.sites.has("tools"):
-		var tools: Node = field.sites.tools
-		var state: Dictionary = saved.get("frost", {})
-		var where: Vector3 = tools.local_to_world(tools.PALLET_LOCAL + Vector3(-6.0, 0, 3.0))
-		where.y = MHSiteTerrain.height(where.x, where.z)
-		_add_site("frost", where, 0.0, bool(state.get("seen", false)))
 
 ## The ice wall is one of the small ice scarps round home (B5: anchors
 ## near_ice_N.chip, at the foot of each face). The one nearest the middle of
 ## today's walk (nearest..furthest from the lander), and not the way the other
 ## threads lie, is the thread; the others are just ice to find. {} when none
-## fits (then the drop field picks a spot, as before).
-## The drop field's own sites (the first `drop_sites` of taken) need only be
-## NEAR_DROP_DEG away: the scarps can't move, and five full spacings don't fit
-## round one lander.
-const NEAR_DROP_DEG := 30.0
-func _near_ice(nearest: float, furthest: float, taken: Array = [], field: Node = null, drop_sites := 0) -> Dictionary:
+## fits.
+func _near_ice(nearest: float, furthest: float) -> Dictionary:
 	var known: Node = world.get("known")
 	var origin: Vector2 = known.origin as Vector2 if known != null else Vector2.ZERO
 	var home: Vector3 = world.lander.global_position
@@ -177,13 +152,6 @@ func _near_ice(nearest: float, furthest: float, taken: Array = [], field: Node =
 		var face := MHRegion.anchor_position(face_id) - origin
 		var away := Vector2(chip.x - home.x, chip.y - home.z).length()
 		if away < nearest or away > furthest: continue
-		if field != null:
-			var bearing: float = field._bearing(Vector3(chip.x, 0.0, chip.y))
-			var crowded := false
-			for k in taken.size():
-				var apart: float = NEAR_DROP_DEG if k < drop_sites else 50.0
-				if absf(angle_difference(float(taken[k]), bearing)) < deg_to_rad(apart): crowded = true
-			if crowded: continue
 		var miss := absf(away - aim)
 		if miss < best_miss:
 			best_miss = miss
@@ -249,7 +217,7 @@ func take_ration() -> bool:
 	rations -= 1
 	return true
 
-## Pallet 1's rations (scripts/storm_drop.gd): in your pockets until you're home.
+## Rations you carry: in your pockets until you're home.
 func pocket_rations(count: int) -> void:
 	rations_carried += count
 
@@ -305,10 +273,6 @@ static func _crossed(from: float, to: float, at: float) -> bool:
 	return from < at or to >= at
 
 func _ice_hint() -> String:
-	var known: Node = world.get("known")
-	var field: Node = world.get("drop_field")
-	if field != null and field.sites.has("tools") and known != null and known.knows(field.sites.tools.id()):
-		return " There was frost in that hollow by pallet 3: ice, just under the dust."
 	return " Frost forms in low ground at dawn. Ice under it, maybe."
 
 # ---------- GAR-Y's night out (sol 2's dawn) ----------
@@ -495,8 +459,7 @@ func _seal_wanted() -> bool:
 ## GAR-Y met for real (not still out at work, waiting to be found on day 2).
 func _gary_found() -> bool:
 	if not bool(world.get("gary_met")): return false
-	var field: Node = world.get("drop_field")
-	return field == null or not bool(field.get("gary_working"))
+	return true
 
 ## A plan Castellanos has just asked for (the hitch, the seal) comes up
 ## first on the printer, once; Next plan still cycles after that.
@@ -618,13 +581,13 @@ func done(job: String) -> void:
 
 # ---------- the module's cargo, staged by the lander ----------
 
+## The old opening's air cartridge and power pack came in the storm's pallets
+## (gone 1 Dec): none to stage now.
 func _cartridge() -> Node3D:
-	var drop: Node = world.get("storm_drop")
-	return drop.cartridge if drop != null else null
+	return null
 
 func _pack() -> Node3D:
-	var field: Node = world.get("drop_field")
-	return field.sites.power.pack if field != null and field.sites.has("power") else null
+	return null
 
 ## Waiting by the lander (or already in the module).
 func staged(item: Node3D) -> bool:

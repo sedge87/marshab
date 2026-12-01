@@ -118,23 +118,17 @@ func _begin() -> void:
 	MHAudio.sfx("suit_breath_in", -10.0)
 	MHAudio.moment()
 	var known: Node = world.get("known")
-	var field: Node = world.get("drop_field")
 	if known != null:
-		var region: Vector2 = field.region_at(at) if field != null else Vector2(at.x, at.z)
+		var region: Vector2 = Vector2(at.x, at.z) + (known.origin as Vector2)
 		known.learn("first_step", "place", region, "First step", "you")
 		known.finish("first_step")
 	_t = 0.0   # (the Journal's "first_walk" page is written as you step out: scripts/mars_world.gd)
 
-## Pan towards the sun if it's up, else towards pallet 1's ridge (no more
-## than 110° round); with neither, PAN_DEG to the right.
+## Pan towards the sun if it's up (no more than 110° round); otherwise
+## PAN_DEG to the right.
 func _pan_target() -> float:
 	var player: Node3D = world.player
 	var target := Vector3.INF
-	var drop: Node = world.get("storm_drop")
-	if drop != null and drop.get("ridge") != null: target = drop.ridge
-	var field: Node = world.get("drop_field")
-	if field != null and field.get("sunset") != null and field.sunset.has_method("sun_direction") and MHGame.sunlight_fraction > .2:
-		target = player.global_position + (field.sunset.sun_direction() as Vector3) * 100.0
 	if is_inf(target.x): return player.rotation.y - deg_to_rad(PAN_DEG)
 	var to := target - player.global_position
 	var turn := angle_difference(player.rotation.y, atan2(-to.x, -to.z))

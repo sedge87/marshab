@@ -5,8 +5,8 @@ extends Node
 ## sent on the orbiter's passes, some with a photo taken from orbit. Shown at
 ## the top of the slate's Comms app, newest first, above Earth's messages.
 ##
-## A photo is named, not stored: "parachute" is the storm drop's picture
-## (scripts/storm_drop.gd photo()), taken again whenever the game loads.
+## A photo is named, not stored: "walker" is Walker 1's, taken again
+## whenever the game loads.
 
 const CREW_FILE := "res://data/orbiter_crew.json"
 
@@ -52,8 +52,6 @@ func latest_photo() -> Dictionary:
 
 ## A photo by name, or null while it's being taken (or with no renderer).
 func photo(photo_name: String) -> Texture2D:
-	if photo_name == "parachute" and world != null and world.get("storm_drop") != null:
-		return world.storm_drop.photo
 	if photo_name == "walker" and world != null and world.get("walker") != null:
 		if world.walker.photo == null: world.walker.take_photo()   # after a load
 		return world.walker.photo

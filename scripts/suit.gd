@@ -571,8 +571,7 @@ func fit_waiting() -> void:
 	waiting = left
 
 func _brighten_lamp() -> void:
-	var field: Node = world.get("drop_field") if world != null else null
-	if field != null and field.has_method("give_headlamp"): field.give_headlamp()
+	pass   # the old drop field's head-lamp swap went with it (1 Dec)
 
 ## A suit service panel or suit rack: a full refill from the habitat, now,
 ## and a leaking seal repaired.
@@ -646,11 +645,10 @@ func _patch_by_hand(hours: float) -> void:
 	_say("suit_seal_repaired")
 	get_tree().call_group("explore_hud", "show_equipment_note", "Suit seal patched", "With no suit service panel in the base, you patched the leaking seal by hand from the repair kit.")
 
-## Pallet 4's patch kit (scripts/drop_field.gd): a seal patched anywhere, in
-## a quarter of the time.
+## The patch kit (in your field kit from touchdown): a seal patched anywhere,
+## in a quarter of the time.
 func _patch_kit() -> bool:
-	var field: Node = world.get("drop_field") if world != null else null
-	return field != null and bool(field.tools)
+	return true
 
 ## Forget dropped things once they've been picked up.
 func _prune_dropped() -> void:
@@ -943,13 +941,7 @@ func pass_out() -> void:
 	passed_out = true
 	var vehicle := _vehicle()
 	if bool(world.player.get_meta("driving", false)) and vehicle != null: vehicle._get_out(false)
-	# Not met GAR-Y yet? It's been out looking for the lander, and finds you.
-	# The guided days: something does, unseen, and you meet it in its own time.
-	var field: Node = world.get("drop_field")
 	var unseen := false
-	if field != null and not bool(world.get("gary_met")):
-		if int(world.get("opening_version")) >= 2: unseen = true
-		else: field.gary_finds_you()
 	var rescue := RESCUE.new()
 	rescue.unseen = unseen
 	rescue.name = "Rescue"
@@ -991,9 +983,7 @@ func _come_round(summary: Dictionary) -> void:
 			if rover_line != "": lines.append(rover_line)
 	var count := int(summary.rescues)
 	var remark := "\"Please don't do that again.\"" if count <= 1 else ("\"Twice now, Commander.\"" if count == 2 else "\"That's %d times now, Commander.\"" % count)
-	var field: Node = world.get("drop_field")
-	if field != null and bool(field.get("intro_pending")): lines.append("Something is waiting outside the hatch.")
-	else: lines.append("GAR-Y's beeps, roughly: " + remark)
+	lines.append("GAR-Y's beeps, roughly: " + remark)
 	get_tree().call_group("explore_hud", "show_equipment_note", "GAR-Y brought you home", " ".join(lines))
 
 func _guided() -> bool:

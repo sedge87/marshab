@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-## Pallet 1's oxygen cartridge (scripts/storm_drop.gd): about 20 kg, carried
+## An oxygen cartridge: about 20 kg, carried
 ## by hand. E picks it up, Q puts it down at your feet, and E on the cabin's
 ## oxygen port (scripts/cabin_o2_port.gd) plugs it in: the cabin's tank grows
 ## by its oxygen and the dial swings over to full. Carrying it slows you.
