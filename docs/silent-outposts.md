@@ -409,3 +409,136 @@ The models are simple stand-ins in the house palette. The real-look models come 
 ### Size
 
 Medium to large: about 6–8 new scripts plus one data file per machine. It's the foundation for phases 2, 5, 7, 8 and 10.
+
+**Decided on the repair kit (1 Dec):**
+- dead screens are read with a **jump pack** on your belt;
+- working in a live cabinet costs a **spark and a glove leak**;
+- cabinets and screens use a **camera move-in**, as at the Lab.
+- Phases 1 and 2 are merged: **the repair kit is built straight into the real Depot and opening.** No throwaway test rig.
+
+---
+
+## 14. Phases 1+2 rundown: the repair kit, the Depot and the new opening (for the user's go)
+
+### What it is
+
+New Game becomes the silent-outposts opening from §9, end to end, built on the repair kit from §13. It takes about 30–40 minutes, from the descent to waking up free on sol 2. When it's done you can hand-play the whole start of the new game.
+
+### How it plays, beat by beat
+
+**1. The descent (about 2 min).**
+- Castle and the crew talk you down, with new lines: no storm and no scattered cargo, just "they went quiet, and we don't know why".
+- Below you, the outposts are dark silhouettes on the plain and the mesas, with nothing lit. One small light is moving: GAR-Y's lamp.
+- The Depot's beacon is dead, so your lander's cameras show safe spots near the Depot and you choose one (the camera system is built).
+
+**2. Touchdown and the hatch (about 3 min).**
+- Built already: the cabin, the helmet (K), the vent and the first step.
+- From the ramp, the Depot is 150–300 m away:
+  - cargo stacks under dust;
+  - a dark hab module;
+  - the dead beacon mast;
+  - Walker 1, frozen halfway out of its cradle.
+- Then silence and wind.
+
+**3. GAR-Y finds you (held, about 25 s).**
+- The light crests the rise and stops. He looks at you for a long moment, then gives a questioning chirp.
+- He rolls up, circles you once and parks at your side. The view is held gently towards him, the HUD fades, and you can't walk for a moment.
+- Notes: *"I'm not alone out here."*
+- Castle, quietly: *"That's... one of the Deep Station's scouts. It's been out there two years."*
+- From here he follows you (his follow and pathfinding are built).
+
+**4. Wake the Depot (about 8 min): your first diagnosis.**
+- The Depot's screen is dark. Jump pack: its log shows `BUS UNDERVOLT · BRK 2 OPEN · ARRAY 0%`.
+- Follow its cable to the solar string. The junction lamps die partway along, and the array is buried in dust. Brush it clear.
+- Open the cabinet and pull the main breaker (safe it first). The tripped breaker snaps back down when you reset it, because the array is still shorted at a cracked connector you passed.
+- Fix that, reset the breaker, and the batteries start to charge.
+- The restart takes a minute: the Depot's lights come on one by one, the hab module's windows glow, and the screen goes live. Music.
+- The screen now shows the mission's **last-heard list**: each outpost and the day it went quiet, as dry data with nobody pointing at it.
+
+**5. Fix Walker 1 (about 8 min): your first real repair.**
+- Its screen (now powered from the Depot) shows `L2 ACTUATOR NO RESPONSE · RELAY K4 FAULT · HOLD`.
+- The left middle leg's actuator is frozen solid: thaw it with your hand heater.
+- Behind an access panel, relay K4 is scorched. The spare is in a Depot cargo stack: open it (cargo_pallet's latches), take the relay, fit it.
+- Restart in order: the controller first, then the leg test. It stands up out of its cradle. A big, heavy, slow moment.
+
+**6. Choose home (5–10 min).**
+- Walker 1 carries the base core wherever you choose within about 600 m. The readings matter (built: sun, night temperature, ice nearby, slope).
+- GAR-Y runs a survey line on any spot you ask (built). One tempting spot hides a soft patch.
+- Castle gives her honest opinion, never the answer.
+
+**7. The fold and the first night (about 5 min).**
+- The walker kneels and folds into the core (built), and you do one fit-out pass (built).
+- Helmet off. Castle: *"What's the view like?"*
+- Sleep in your own room.
+
+**8. Sol 2 morning: free.**
+- From the window you can see the outposts' dark silhouettes on the horizon, with no markers. GAR-Y is waiting outside, and the last-heard list is on your slate.
+- The Depot's beacon is still dead: it needs a part from elsewhere (a later phase). It's your first "I'll need to find that" moment.
+
+### The pieces being built
+
+**The repair kit (§13), now with real machines:**
+- the machine brain and its data files;
+- the working display with the camera move-in;
+- cables and junction lamps;
+- cabinets and breakers;
+- access panels and part sockets;
+- the jump pack;
+- the brush and the hand heater;
+- the safe-it-first spark;
+- Notes lines.
+
+**The Depot (stand-in models in house colours, with real-look models after your hand-play):**
+- a cargo stack row (reuses `cargo_pallet.gd`, the model you kept);
+- the hab module (a stand-in for now);
+- the solar string, the cabinet and the junction boxes;
+- the beacon mast (dead);
+- Walker 1's cradle;
+- the Depot's lights.
+
+**Walker 1** (the full-scale model is in already): it starts stalled in its cradle, with two faults defined as repair-kit data. Its stand-up animation reuses the walk and stand states it already has.
+
+**GAR-Y's arrival:** a new arrival scene. It reuses his unfold and pathfinding and the held-view "big moment" staging (rebuilt; the old pallet version was deleted).
+
+**The descent:** new crew lines (data/orbiter_crew.json), the dark outpost silhouettes, GAR-Y's moving light, and safe spots limited to near the Depot.
+
+**The outposts on the horizon:** dark stand-in silhouettes at each of the other seven outposts' sites, so there are landmarks from day one. Their sites are chosen on the region map in this phase. The real outposts replace them one by one in later phases.
+
+**Castle's radio for the opening:** a new `data/radio/outposts_opening.txt` with a handful of short calls. No voice recordings yet; they're captions until the voices are regenerated.
+
+**The last-heard list:** a slate page, in the Radio app.
+
+**Saving:** a new `opening_version` (5, "outposts"), plus each machine's repair state.
+
+### What's reused, so it isn't rebuilt
+
+- the lander, the cabin and the hatch;
+- the descent's safe-spot cameras;
+- GAR-Y's follow, pathfinding and fold;
+- Walker 1's model, its walking, `send_to` and fold;
+- the site readings (`region_map.site_check`);
+- the survey line;
+- power and hull;
+- the patch kit;
+- the Notes system;
+- Castle's radio scripting;
+- the Lab station's camera move-in;
+- the cargo pallet's latches.
+
+### Tests
+
+- **`repair_kit_test`:** the §13 list.
+- **`outposts_opening_test`:** a headless run through the whole opening. Descent → GAR-Y arrives → the Depot woken (including the breaker that re-trips) → the walker repaired and standing → home chosen → fold → sleep → free on sol 2. Then saved and loaded mid-way.
+
+### Size and order
+
+Large: the biggest phase so far. It will be built in this order, committing at each step:
+1. the repair kit pieces;
+2. the Depot and its power fault;
+3. Walker 1's faults;
+4. GAR-Y's arrival;
+5. the descent, the silhouettes and the radio;
+6. choosing home, the night and sol 2;
+7. the full test.
+
+Your hand-play comes after step 7.
