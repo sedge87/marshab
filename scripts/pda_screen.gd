@@ -484,6 +484,18 @@ func _notes_page() -> Control:
 		column.add_child(_note_line("Nothing on my mind just now. Odd feeling, on Mars.", true))
 	for i in list.size():
 		column.add_child(_note_line(str(list[i].text), i > 0))
+	# The silent-outposts opening: no goals list; Castle's nudge when you ask.
+	var outposts: Node = world.get("outposts") if world != null else null
+	if outposts != null:
+		var spacer := Control.new()
+		spacer.custom_minimum_size.y = 18
+		column.add_child(spacer)
+		var ask_castle := MHStyle.button("Ask Castle what's next", "secondary", "satellite", 44)
+		ask_castle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		ask_castle.pressed.connect(func() -> void:
+			ask_castle.text = "She's calling…" if bool(outposts.ask_next()) else "Castle's busy or out of contact"
+			ask_castle.disabled = true)
+		column.add_child(ask_castle)
 	# 21 Nov: after sol 1, the opening's open goals, any order, each with what
 	# it still needs, and Castle's "what I'd do next" when you want it.
 	var days: Node = world.get("opening_days") if world != null else null

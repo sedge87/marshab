@@ -704,3 +704,29 @@ func _home_tick(you: Vector3, notes: Node) -> void:
 		if g != null and not is_inf(at.x) and g.has_method("wait_at"):
 			var out := at + (depot_spot() - at).normalized() * 12.0
 			g.wait_at(Vector3(out.x, MHSiteTerrain.height(out.x, out.z), out.z), at)
+
+# ---------- stuck? Ask Castle (the slate's Notes page) ----------
+
+## The nudge for where you are in the opening: a suggestion, never a marker.
+func ask_section() -> String:
+	var w := _walker()
+	if not depot_power.running:
+		if depot_power.state_of("array") == "dusty":
+			return "oo_ask_screen" if MHRepairKit.jump_charges >= MHRepairKit.JUMP_CHARGES else "oo_ask_cable"
+		if depot_power.state_of("conn") == "cracked": return "oo_ask_breaker"
+		return "oo_ask_restart"
+	if not walker_power.running:
+		return "oo_ask_spares" if not opened.has("spares") and walker_power.state_of("relay_k4") != "good" else "oo_ask_walker"
+	if w != null and str(w.state) in ["ready", "parked"]: return "oo_ask_pad"
+	if w != null and str(w.state) in ["carrying", "lowering"]: return "oo_ask_carry"
+	if not sol_two: return "oo_ask_home"
+	return "oo_ask_free"
+
+## Castle calls with it (again, if you ask again). False when she's busy or out of contact.
+func ask_next() -> bool:
+	var radio: Node = world.get("radio")
+	if radio == null or not str(radio.playing).is_empty(): return false
+	var section := ask_section()
+	radio.heard.erase(section)
+	radio.ring(section)
+	return true

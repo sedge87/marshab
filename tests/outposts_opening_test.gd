@@ -71,13 +71,14 @@ func _initialize() -> void:
 	var display = op.depot.pieces.display
 	_check(str(display.interaction_prompt().get("primary", "")).contains("jump pack"), "the dead display offers the jump pack")
 	_check(str(w.interaction_prompt().label).contains("hab module"), "Walker 1's prompt: the hab on its back (%s)" % str(w.interaction_prompt().label))
+	_check(op.ask_section() == "oo_ask_screen", "stuck at the start: Castle suggests the Depot's screen")
 	# Hands on: the jump pack wakes the dead display and its screen opens.
 	var charges := MHRepairKit.jump_charges
 	_check(display.interact() and MHRepairKit.jump_charges == charges - 1 and d.display_state() == "woken", "the jump pack wakes the Depot's screen")
 	_check(world.monitor != null, "its screen opens close up")
 	if world.monitor != null:
 		world.monitor.close_now()
-		for i in 40: await process_frame
+		await create_timer(.8).timeout
 	_check(world.monitor == null and not bool(world.player.get_meta("ui_freeze", false)), "and you step back")
 	# The breakers are behind the cabinet's door.
 	var cabinet = op.depot.pieces.cabinet
@@ -139,16 +140,16 @@ func _initialize() -> void:
 	wm.press(); wm.press(); wm.press()
 	_check(wm.running and str(w.state) == "ready", "repaired: Walker 1 stands (%s)" % str(w.state))
 	_check(op.walker_menu().size() == 4, "its screen offers the four pads")
+	_check(op.ask_section() == "oo_ask_pad", "standing: Castle suggests reading the pads")
 	# Choose pad A.
 	_check(op.choose_pad("A") and str(w.state) == "carrying", "pad A chosen: it carries the hab (%s)" % str(w.state))
 	var mid_carry: Dictionary = world.current_state()
 	# Most of the way there.
 	w.global_position = w.target + Vector3(0, 0, 2.0)
 	for i in 120: await process_frame
-	var t := 0
-	while str(w.state) != "done" and t < 1200:
+	var until := Time.get_ticks_msec() + 25000
+	while str(w.state) != "done" and Time.get_ticks_msec() < until:
 		await process_frame
-		t += 1
 	_check(str(w.state) == "done" and op.home_down, "set down: home's down (%s)" % str(w.state))
 	_check(world.module_life != null, "its life support starts")
 	_check(bool(w._going_back), "Walker 1 walks back to the Depot")
