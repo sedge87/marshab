@@ -17,6 +17,7 @@
 - **GAR-Y finds you** right after you step out onto the ramp.
 - **Restore or strip:** your choice at every outpost and robot, except the vital ones (the Depot's beacon and the Fuel Plant). The world says why, through Castle and the logs.
 - **The ending:** the crew land once four things are done: the beacon is lit, the Fuel Plant is making their return fuel, there's a home for six, and the Heart is explained (flight rules). The Heart is the last key, in the deep.
+- **Outside play (round 4):** one hand analyser with sensor heads; repairs physical in the world; light upkeep; all four kinds of between-places play (§10).
 
 ---
 
@@ -243,3 +244,23 @@ The decisions it builds on: you land near the Depot, GAR-Y finds you, and Walker
 **What's built already:** the descent, the cabin, the hatch and first step, the GAR-Y "big moment" staging (the old pallet version can be adapted), the walker fold and fit-out, the survey line, power and hull.
 
 **What's new:** the Depot set (models), the power-cable diagnosis, the walker's leg repair, GAR-Y's arrival, and the "last-heard" list.
+
+---
+
+## 10. Outside play, minute to minute (round 4, decided 1 Dec)
+
+**One hand analyser that does it all.** A single handheld tool with sensor heads, not a belt of instruments:
+- **The ice head:** a neutron count that clicks faster over buried ice (like Curiosity's DAN). You sweep it and follow the count.
+- **The mineral head:** a quick spectrometer reading of the rock you point at (iron, clay, sulfate, olivine). It gives a rough field answer; the Lab gives the full one.
+- **The magnetic head (found, not given):** it comes from the Seismic Station. Each reading adds to a magnetic layer on the Map. It's the Heart's trail, so finding the head is a story beat.
+- Heads are progression: better heads read deeper or faster. GAR-Y keeps the radar and survey lines, so the analyser is for close work and he's for the deep look.
+
+**Repairs are physical, in the world.** Read the fault on the outpost's own working display (text only there, never on models). Follow cables, open panels, find the burnt relay or the iced pipe, swap the part by hand, then restart in the right order. Every outpost's fault is different, and you work it out yourself, in the spirit of Mark Watney.
+
+**Upkeep is light: Mars calls you back.** Restored outposts mostly run themselves. Now and then Mars acts: dust coats the Power Farm, a quake knocks the relay, frost jams the drill. That's a reason to go back, with something new on the way. Never a chore list.
+
+**Between places, all four:**
+- **robot stops and scrap:** fix them, strip them or read them;
+- **reading the ground:** soft sand, raised old riverbeds, frost that shows ice, ground that rings hollow, so your line matters;
+- **events on the way:** dust devils, quakes, fresh craters, an aurora, storm fronts;
+- **your margin:** air, battery, light and the way home, on the wrist, so it's always push on or turn back.
