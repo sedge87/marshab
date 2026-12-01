@@ -44,7 +44,7 @@ var _pad_posts: Dictionary = {}
 const GROW_CABINET := preload("res://scripts/grow_cabinet.gd")
 const SOFT_RADIUS := 9.0        # the changed pad's soft patch
 const GARY_AFTER := 22.0        # seconds after the first step: his light crests the rise
-const GARY_FROM := 120.0        # metres out
+const GARY_FROM := 180.0        # metres out, out of sight
 const GARY_NEAR := 7.0          # close enough: the held look
 const GARY_HOLD := 6.0          # seconds of it (skippable: hold Space)
 var _walker_pieces: Array = []
@@ -249,20 +249,43 @@ func _gary_tick(delta: float) -> void:
 	if g == null and _out_for >= GARY_AFTER: g = gary_comes()
 	if g != null and _flat(g.global_position, player.global_position) < GARY_NEAR: _start_gary_moment()
 
-## His light crests the rise, about 120 m out, east (the Deep Station's way);
-## he follows you from here (scripts/companion_rover.gd).
+## He was never placed in front of you: he starts out of your sight, about
+## 180 m off, behind you or hidden below a rise (eastward, the Deep Station's
+## way, when there's a choice), and drives in to find you, lamp on. Playtest
+## 1 Dec: placed in view, he "just appeared out of nowhere".
 func gary_comes() -> Node3D:
 	var player := world.get("player") as Node3D
 	if player == null or not world.has_method("meet_gary"): return null
+	var eye := player.global_position + Vector3.UP * 1.6
+	var camera := player.get_node_or_null("Head/Camera3D") as Camera3D
+	var look := -(camera.global_basis.z if camera != null else player.global_basis.z)
+	look.y = 0.0
+	look = look.normalized() if look.length() > .01 else Vector3.FORWARD
 	var best := Vector3.INF
-	for k in 8:
-		var a := -PI * .25 + PI * .5 * float(k) / 7.0
-		var p := player.global_position + Vector3(cos(a), 0, sin(a)) * GARY_FROM
+	var best_score := -INF
+	for k in 24:
+		var a := TAU * float(k) / 24.0
+		var dir := Vector3(cos(a), 0, sin(a))
+		var p := player.global_position + dir * GARY_FROM
 		p.y = MHSiteTerrain.height(p.x, p.z)
-		if is_inf(best.x) or p.y > best.y: best = p   # the highest ground: he comes over a rise
+		var score := 0.0
+		if dir.dot(look) < -.2: score += 2.0          # behind you
+		elif dir.dot(look) < .35: score += .8         # off to the side
+		if not _clear_sight(eye, p + Vector3.UP * .8): score += 3.0   # below a rise
+		score += dir.x * .4                           # the Deep Station's way
+		if score > best_score:
+			best_score = score
+			best = p
 	var g: Node3D = world.meet_gary(best + Vector3.UP * .3)
 	if g != null and g.has_method("_say"): g._say("curious")
 	return g
+
+## Can you see from `from` to `to` over the ground?
+static func _clear_sight(from: Vector3, to: Vector3) -> bool:
+	for i in range(1, 16):
+		var at := from.lerp(to, float(i) / 16.0)
+		if MHSiteTerrain.height(at.x, at.z) > at.y: return false
+	return true
 
 func _start_gary_moment() -> void:
 	gary_arrived = true

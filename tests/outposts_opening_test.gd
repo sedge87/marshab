@@ -58,12 +58,16 @@ func _initialize() -> void:
 	world._survey.lines.pop_back()
 	var w = world.walker
 	_check(w != null and bool(w.carrier) and str(w.state) == "stalled", "Walker 1: a carrier, frozen (%s)" % (str(w.state) if w != null else "none"))
-	# GAR-Y finds you: his light over a rise about 120 m out; he follows you in.
+	# GAR-Y finds you: he starts out of sight about 180 m off and drives in.
 	var g = op.gary_comes()
 	_check(g != null and world.gary_met, "GAR-Y comes")
 	if g != null:
 		var off: float = Vector2(g.global_position.x - world.player.global_position.x, g.global_position.z - world.player.global_position.z).length()
-		_check(off > 100.0 and off < 140.0, "about 120 m out (%.0f m)" % off)
+		_check(off > 160.0 and off < 200.0, "about 180 m out (%.0f m)" % off)
+		var cam: Camera3D = world.player.get_node("Head/Camera3D")
+		var to_g: Vector3 = (g.global_position - world.player.global_position) * Vector3(1, 0, 1)
+		var fwd: Vector3 = -cam.global_basis.z * Vector3(1, 0, 1)
+		_check(to_g.normalized().dot(fwd.normalized()) < .35 or not op._clear_sight(world.player.global_position + Vector3.UP * 1.6, g.global_position + Vector3.UP * .8), "not placed in front of you in plain view")
 		world.first_step.done = true
 		g.global_position = world.player.global_position + Vector3(4, 0, 0)
 		for i in 5: await process_frame

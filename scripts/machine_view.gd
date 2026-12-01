@@ -11,8 +11,8 @@ extends Control
 
 signal closed
 
-const PANEL_SIZE := Vector2(.8, .5)
-const CAMERA_BACK := .75
+const PANEL_SIZE := Vector2(.58, .3625)   # the display's glass (scripts/machine_piece.gd), 16:10
+const CAMERA_BACK := .42                  # close enough that the screen fills the view
 const INK := Color(.45, .95, .65)
 const DIM := Color(.3, .55, .42)
 const WARN := Color(1.0, .7, .3)
@@ -65,11 +65,15 @@ func _ready() -> void:
 	_viewport.add_child(_text)
 	var player_camera: Camera3D = world.player.get_node("Head/Camera3D")
 	_from = player_camera.global_transform
-	# The panel sits over the machine's screen, facing where you stand.
-	var screen := piece.global_position + Vector3.UP * 1.05
-	var toward := Vector3(_from.origin.x - screen.x, 0.0, _from.origin.z - screen.z)
+	# The panel lies over the machine's own screen (on the display's face, its
+	# -Z), and the camera comes in square to it, whichever side you walked up
+	# from. 1 Dec playtest: lined up on where you stood, the shelter wall and
+	# the cabinet door got between the camera and the screen.
+	var screen := piece.to_global(Vector3(0, 1.05, -.14))
+	var toward := -piece.global_basis.z
+	toward.y = 0.0
 	toward = toward.normalized() if toward.length() > .01 else Vector3.BACK
-	var centre := screen + toward * .2
+	var centre := screen + toward * .015
 	_panel = MeshInstance3D.new()
 	var quad := QuadMesh.new()
 	quad.size = PANEL_SIZE
