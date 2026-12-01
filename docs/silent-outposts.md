@@ -38,6 +38,13 @@
 - **Long trips use a pressurised rover**: Artemis's [Habitable Mobility Platform](https://blogs.nasa.gov/artemis/2020/10/28/lunar-living-nasas-artemis-base-camp-concept/), for trips of up to 45 days. That's our HabRover.
 - GAR-Y is the one piece of tech allowed past the near future.
 
+**Round 8 (1 Dec): how rooms and kit open up (details in §15).**
+- **The survival floor:** air, water, food, power and sleep never depend on an outpost. A careful player can live at home indefinitely; it's just plain. Outposts give abundance, comfort and range.
+- **Early food:** the Depot's cargo holds rations for about 15 sols, and the hab carries a small grow cabinet (like NASA's Veggie) that grows slow greens forever. The Greenhouse outpost gives the abundance.
+- **Plans are print files.** You get them three ways: **download** them from computers and robots, **scan** a real object, or **salvage** what can't be printed. Our own system, not fragments.
+- **Restore or strip,** you get the outpost's files either way.
+- **Earth files after the Relay:** the crew and Earth send small files once the Relay Mast is restored.
+
 ---
 
 ## 1. The pitch in one breath
@@ -333,13 +340,13 @@ Each phase ends playable from New Game. Models start as stand-ins, then get the 
 | **0. Clean-up** | Clear out the old opening's leftovers: the `storm_drop`/`drop_field` lookups in about ten scripts, the Cargo tab and manifest, the pallet-only items (the O2 cartridge and the cargo pallet's story). Sort the tests that were already failing (fix, or delete the ones for retired systems). Add "replaced by silent-outposts.md" pointers to the docs this replaces (master-design §2 and §7, phase0 §2, opening-days, opening-slice). | Small to medium. Nothing new; makes room. |
 | **1. The repair kit** | The shared physical-repair system every outpost uses: a working display that shows a fault log, cables you can follow, breakers, panels that open, swappable parts, a restart sequence, and "safe it first" (cut its power before you work on it). | The heart of outside play; built once, reused everywhere. |
 | **2. The Depot and the new opening** | §9 end to end: the descent over dark outposts, GAR-Y's arrival, waking the Depot, fixing Walker 1's leg, choosing one of four pads, the carry and set-down (round 7), the first night, and the last-heard list on the slate. | Stand-in Depot set. Then your hand-play. |
-| **3. The hand analyser** | Ice and mineral heads, place-only materials across the regions, and signals you follow by strength. | Reopens `docs/minerals-and-finds.md`. |
+| **3. The hand analyser** | Ice and mineral heads, place-only materials across the regions, and signals you follow by strength. **Scanning real objects for print files (§15).** | Reopens `docs/minerals-and-finds.md`. |
 | **4. Ropes anywhere** | Hammer-test and rig on any steep edge, not just the pit. | Generalise `rope_routes` away from `pit_site`. |
 | **5. The Power Farm** | The first free outpost. Restore or strip; network power. | Proves the outpost loop. |
-| **6. The living world** | Robot stops and robots with behaviours (haulers on loops, drones hopping between pads), plans in pieces, scrap. | Between-places play. |
-| **7. The Relay Mast** | The mesa climb, radio range, pings. The ripple becomes something you can lay on the Map. | Uses phase 4. |
+| **6. The living world** | Robot stops and robots with behaviours (haulers on loops, drones hopping between pads), plans in pieces, scrap. **Corrupted downloads and second copies on other robots (§15).** | Between-places play. |
+| **7. The Relay Mast** | The mesa climb, radio range, pings. The ripple becomes something you can lay on the Map. **Earth and the crew start sending files (§15).** | Uses phase 4. |
 | **8. The Ice Mine** | Water from proven ice; retires the ice extractor. The lost hauler. | Uses phase 3. |
-| **9. Outposts as bases** | Wake a hab outpost as a base and build onto it. | Uses A4 several bases. |
+| **9. Outposts as bases** | Wake a hab outpost as a base and build onto it. **New rooms need their file, printed parts and salvaged parts (§15).** | Uses A4 several bases. |
 | **10. Onward** | The Vehicle Yard (vehicles exist), the Greenhouse, the science stations, the Fuel Plant, GAR-Y's memory logs, the magnetic head, the Deep Station and the ending. | Each its own short design pass first. |
 
 ---
@@ -477,6 +484,7 @@ New Game becomes the silent-outposts opening, end to end, built on the repair ki
 - The restart takes a minute: the pad lights, the yard lamps and the screen come on one by one. Music.
 - Out on the plain, Walker 1's status lamp blinks amber: the Depot's radio has reached it. The hab on its back stays dark, because it's still packed for travel.
 - The screen now shows the mission's **last-heard list**: each outpost and the day it went quiet, as dry data with nobody pointing at it. Walker 1 is on the list too. It stopped mid-carry on the same day as its neighbours.
+- **Download the Depot's library (round 8).** You plug your slate's cable into the screen, and the Depot's files copy over: Quarters, Storage, the Workshop (Print Shop), the Lab and the grow cabinet. It's your first plug-in download. The Depot's cargo stacks also hold the ration stack, about 15 sols of food.
 
 **5. Fix Walker 1 (about 8 min): your first real repair.**
 - Its screen (woken by the Depot's link, or by your jump pack) shows `L2 ACTUATOR NO RESPONSE · RELAY K4 FAULT · HOLD · DEST PAD C`.
@@ -504,7 +512,7 @@ New Game becomes the silent-outposts opening, end to end, built on the repair ki
 - You send Walker 1 (`walker.send_to`). It walks slowly, and you and GAR-Y walk alongside.
 - At the pad it lowers its body, sets the module down on its own feet and steps out from under it. The module unfolds its own solar array and wakes on its own batteries. The walker never powered your home.
 - Walker 1 turns and walks back to the Depot, where it will haul cargo later (a later phase).
-- One fit-out pass (built). Helmet off. Castle: *"What's the view like?"*
+- One fit-out pass (built). The hab's small **grow cabinet** is already inside, with its first greens just sprouting. Helmet off. Castle: *"What's the view like?"*
 - Sleep in your own room.
 
 **8. Sol 2 morning: free.**
@@ -579,6 +587,13 @@ You approve it before any site goes into code.
 
 **The outposts on the horizon:** dark stand-in silhouettes at the approved sites, so there are landmarks from day one.
 
+**Download, rations and the grow cabinet (round 8):**
+- the plug-in download action (part of the repair kit: the jump pack plus the slate cable; the Depot gives whole files, with no corruption yet);
+- the Depot ration stack (it replaces the lander's 2 rations);
+- the grow cabinet in the hab (a low-yield grower in `habitat_food.gd`);
+- `data/plans.json` sources: "start" (the Depot library), with "download", "scan" and "earth" ready for later phases;
+- the old plan timers (the Garage and Shelter on sol 10 and so on) removed.
+
 **Castle's radio for the opening:** a new `data/radio/outposts_opening.txt` with a handful of short calls, as captions until the voices are regenerated.
 
 **The last-heard list:** a slate page, in the Radio app.
@@ -633,3 +648,68 @@ Large: the biggest phase so far. It will be built in this order, committing at e
 8. the full test.
 
 Your hand-play comes after step 8.
+
+---
+
+## 15. How rooms and kit open up (round 8, decided 1 Dec)
+
+### The rule: a survival floor at home
+
+Nothing you need to stay alive is locked behind an outpost: air, water, food, power and sleep. A careful player can live at home indefinitely; it's just plain. **Outposts give abundance, comfort and range**, never survival itself.
+
+| Need | At home from day 1 | What an outpost adds |
+|---|---|---|
+| Air | the hab core (ice → water → oxygen) | the Greenhouse: some oxygen from plants |
+| Water | the core's ice melter | the Ice Mine: plenty, enough for the Fuel Plant and the Greenhouse |
+| Food | the Depot ration stack (about 15 sols) plus the hab's **grow cabinet** (slow greens forever, like NASA's Veggie) | the Greenhouse: the Greenhouse and Galley rooms, potatoes, the seed bank, food bars for long trips |
+| Power | the hab's own array and batteries | the Power Farm: heavy power for big machines and bigger bases |
+| Sleep | Quarters (in the Depot library) | the Shelter (Relay): storm-proof sleep |
+
+### Plans are print files
+
+A plan is a file that the Print Shop can print. That's grounded in real practice:
+- In 2014 the ISS got a 3D printer, and a ratchet wrench's file was later emailed up from Earth and printed on board.
+- Engineers 3D-scan a part to reverse-engineer it.
+- A printer makes shapes, not chips, motors or sensors.
+
+There are three ways to get a file.
+
+1. **Download.** Plug your slate's cable into an outpost computer or a robot (the jump pack wakes it if it's dead), and the files copy over.
+   - Every robot keeps the files for its own kit, because robots carry maintenance files for what they look after.
+   - Two years of cold and the surge damaged some storage, so a download can come back **part-corrupted** (say 60%). A part-file can't be printed.
+   - Another robot or outpost of the same kind holds a clean copy. That's the backup that stops one hard place from blocking you. You never collect fragments.
+2. **Scan.** Walk round a real object with your slate (the camera move-in), and it builds a model of the object's **simple structural parts**: a planter frame, a rack, a bracket, a seal ring, a hatch rim.
+   - It's one whole object, scanned once.
+   - It only works for shapes. If the object holds electronics, the scan names the parts you'll need to salvage.
+3. **Salvage.** Anything that can't be printed (electronics, pumps, motors, grow lights, sensors, actuators) comes from stripping machines or from the Depot's spares. This ties repair and strip straight into building.
+
+**A new room = its file + printed parts from home materials + a few salvaged parts.**
+
+**Restore or strip:** you get an outpost's files either way. Restoring also gives you the working outpost (its power, its water, a possible base). Stripping gives you a pile of parts, and the outpost stays dead.
+
+**Earth files (after the Relay).** Once the Relay Mast is restored, the crew in orbit and Earth can send small files in answer to what you've found or asked for: tools, adapters, upgrades. Big rooms still need outpost files.
+
+**Discoveries stay as they are:** finding a material opens what's made from it (ice gives the extractor, haematite the smelter).
+
+### What each place gives
+
+| Where | Files (rooms and kit) |
+|---|---|
+| **The Depot library (day 1)** | Quarters, Storage, the Workshop (Print Shop), the Lab, the grow cabinet |
+| **The Greenhouse** | the water loop → the Galley and the Greenhouse room; the seed bank |
+| **The Vehicle Yard** | vehicle charging → the Garage; the buggy |
+| **The Relay Mast** | shielding → the Shelter; Earth files from then on |
+| **The Power Farm** | heavy power → big outside machines |
+| **The Ice Mine** | the water plant |
+| **The science stations** | Lab instruments: the microscope, the spectrometer, later stations; each team's own kit |
+| **Robots and robot stops** | the files for their own kit, plus second copies of outpost files (some corrupted) |
+
+### When each part is built
+
+| Phase | What goes in |
+|---|---|
+| 1+2 | download (whole files from the Depot), the ration stack, the grow cabinet, the timers removed |
+| 3 | scanning, with the hand analyser |
+| 6 | corrupted downloads and second copies on robots |
+| 7 | Earth files, via the Relay |
+| 9 | new rooms needing salvaged parts |

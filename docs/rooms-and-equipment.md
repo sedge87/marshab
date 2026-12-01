@@ -149,6 +149,8 @@ The science instruments:
 - **No noise or cramped penalties:** the noisy-room and noisy-item lists are empty, and the core gives the crew somewhere to work at full speed.
 - **Core upgrades** are fitted with E on the panel beside the core rack's switches (its lamp is amber while a plan waits). Each costs feedstock as it's fitted; it isn't printed. Until wrecks hold plans (the range ladder), they come as story beats:
 
+> **1 Dec:** where plans come from is replaced by `docs/silent-outposts.md` §15 (the survival floor; plans are print files you download, scan or are sent; outposts give the rooms). The timers below go when phase 2 is built.
+
 | Upgrade | Opens | Plan arrives | Feedstock |
 |---|---|---|---|
 | Water loop | Galley, Greenhouse | the water step (water of your own) | 180 kg |
