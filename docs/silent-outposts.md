@@ -18,6 +18,7 @@
 - **Restore or strip:** your choice at every outpost and robot, except the vital ones (the Depot's beacon and the Fuel Plant). The world says why, through Castle and the logs.
 - **The ending:** the crew land once four things are done: the beacon is lit, the Fuel Plant is making their return fuel, there's a home for six, and the Heart is explained (flight rules). The Heart is the last key, in the deep.
 - **Outside play (round 4):** one hand analyser with sensor heads; repairs physical in the world; light upkeep; all four kinds of between-places play (§10).
+- **Fun drivers (round 5):** landmarks, place-only materials, signals, plans in pieces, sealed outposts, robots as the living world, the dark, beauty. Danger comes from Mars plus minor hazards from your own choices; robot threats are parked (§11).
 
 ---
 
@@ -264,3 +265,26 @@ The decisions it builds on: you land near the Depot, GAR-Y finds you, and Walker
 - **reading the ground:** soft sand, raised old riverbeds, frost that shows ice, ground that rings hollow, so your line matters;
 - **events on the way:** dust devils, quakes, fresh craters, an aurora, storm fronts;
 - **your margin:** air, battery, light and the way home, on the wrist, so it's always push on or turn back.
+
+---
+
+## 11. What makes exploring fun (round 5, decided 1 Dec)
+
+The user asked what makes exploring fun in the games we admire and what we might be missing. All eight additions below are in. Each is our own version, made for Mars.
+
+### What pulls you outward
+- **Landmarks you can see from home.** From the window and from high ground there's always something you want to reach: the toppled mast on its mesa, a hauler's dust plume, the Fuel Plant's dark towers, a glint far out.
+- **Materials found only in certain places.** Each region has something the others don't: iron spherules on the plains, sulfate in the Dry channel, olivine on the crater rim, clay in the delta, basalt glass in the lava field, ice at the scarp. Better kit needs things from further away, so building pulls you out. (This reopens the parked minerals-and-finds doc: `docs/minerals-and-finds.md`.)
+- **Signals and pings.** Once the relay is up, faint pings appear: a hibernating station, a robot's distress beacon, a place GAR-Y's memory names. There are no compass markers, just a direction and a strength that you follow with the hand analyser.
+- **Plans in pieces.** A plan (a better suit pack, the hauler, the bridge span) is split across robots and outposts. For example, you read two broken haulers' memories to get the full hauler plan. Each piece is a reason to visit one more place.
+
+### What makes places worth going into
+- **Sealed outposts as puzzles.** No power to the airlock, a door code in another outpost's log, a hatch jammed by a fallen frame you cut free, a room you crank open by hand.
+- **Robots as the living world.** Mars has no animals, so the robots are its life: haulers on their old routes, drones hopping between dead pads, a crawler following the sun. Each has behaviours you learn. You can fix them, strip them or leave them be.
+- **The dark and the deep.** Caves and the tube are pitch black and silent apart from your breathing and the rock. You go in because the best finds are down there, not because anything hunts you.
+- **Beauty moments.** The blue sunset, Phobos crossing the sun, the green aurora, frost on a crater rim at dawn, and the town's lights coming on as you restore it.
+
+### Danger
+- **Mars is the danger:** your margin, the dark, cold, storms, quakes, hollow ground, rockfall and solar-storm radiation. It's fair, because you can read the signs.
+- **Plus minor hazards that are human or equipment-made, from your own choices:** a skipped step in a restart, a seal you didn't check, a machine you worked on while it was live, a rope you rigged badly.
+- **Robots are not hazards (parked).** We talked about a lost big walker in Heart-bent loops, a follow-me cargo mule locked onto your suit radio, machines waking when power returns, and haulers blind to you. All are held back until a real reason for one turns up. No robot is made dangerous just for the sake of it.
