@@ -649,6 +649,29 @@ Large: the biggest phase so far. It will be built in this order, committing at e
 
 Your hand-play comes after step 8.
 
+### As built (1 Dec, commits e7ca920 to e8b91d1)
+
+All eight steps are built and `outposts_opening_test` passes, but nothing has been hand-played yet. Every new story game, in every mode, plays it as opening version 5. Tests keep the old "land, then free" unless they ask for version 5.
+
+**Changed from the plan:**
+- **The landing circle** is centred at (−1560, 1040), with a radius of 90 m. That is 140–320 m from the Depot. None of the ground near the Depot rates green, and this was the best flat patch. The cameras' safe spots stay at least 140 m from the yard.
+- **The Depot screen's menu:**
+  - the last-heard list (also a **Heard** tab in the slate's Radio app);
+  - "Download the library", which gives heavy power and lab services. The grow cabinet is already in the hab.
+- **Walker 1's pieces:** its leg joint, access panel and relay K4 socket sit on its left middle leg. Its service screen and breaker cabinet stand on the ground beside it.
+- **The pad choice** is a menu on that screen.
+
+**Stand-ins:** everything new uses stand-in shapes:
+- the Depot;
+- the silhouettes;
+- the pad posts and stakes;
+- the grow cabinet.
+
+**Not built yet:**
+- the hab's visible lean on pad B (it only posts a note);
+- the walker's "big moment" camera when it stands (a notice and a sound only);
+- the hab's own solar array unfolding.
+
 ---
 
 ## 15. How rooms and kit open up (round 8, decided 1 Dec)
