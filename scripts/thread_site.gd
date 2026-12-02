@@ -244,6 +244,9 @@ func _process(delta: float) -> void:
 	if not MHInput.held("tool") or player.global_position.distance_to(global_position) > 8.0:
 		_holding = false
 		return
+	if _held == 0.0 or int(_held / .45) != int((_held + delta) / .45):
+		var kit: Node = lifepod.world.get_tree().get_first_node_in_group("field_kit")
+		if kit != null and kit.has_method("work"): kit.work("tap")
 	chip_for(delta * float(player.get_meta("hands_speed", 1.0)))   # slower hungry or tired (scripts/body.gd)
 
 ## Hammer blows while the left mouse is held; a chunk comes away at the end.

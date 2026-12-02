@@ -302,8 +302,22 @@ func _process(delta: float) -> void:
 	if not still:
 		_job = ""
 		_held = 0.0
+		_heat_off()
 		return
+	var was := _held
 	_held += delta * float(player.get_meta("hands_speed", 1.0))
+	# You can see it going (2 Dec playtest): the tool works in your hand each
+	# stroke; the glove heater glows on the part.
+	if int(was / STROKE) != int(_held / STROKE) or was == 0.0:
+		var kit: Node = FIELD_KIT.kit_in(world)
+		match _job:
+			"heat": _glow_heat()
+			"brush":
+				if kit != null: kit.work("scrub")
+				MHAudio.sfx_at("place", self, -16.0, 1.6)
+			_:
+				if kit != null: kit.work("tap")
+				MHAudio.sfx_at("suit_clamp", self, -12.0, randf_range(1.1, 1.4))
 	# The dust comes off as you brush.
 	if _job == "brush" and _dust_overlay != null:
 		_dust_overlay.set_shader_parameter("dust", SOLAR_DUST * (1.0 - clampf(_held / float(MHRepairKit.HOLD.get("brush", 3.0)), 0.0, 1.0)))
@@ -316,9 +330,30 @@ func _process(delta: float) -> void:
 		return
 	if _held >= float(MHRepairKit.HOLD.get(_job, 2.0)): _finish(_job)
 
+const STROKE := .5   # s between strokes of a held job
+
+## The glove heater on a frozen part: a warm glow pulsing on it.
+func _glow_heat() -> void:
+	var light := get_node_or_null("HeatGlow") as OmniLight3D
+	if light == null:
+		light = OmniLight3D.new()
+		light.name = "HeatGlow"
+		light.light_color = Color(1.0, .55, .25)
+		light.omni_range = 1.2
+		add_child(light)
+	light.light_energy = 2.5
+	var t := light.create_tween()
+	t.tween_property(light, "light_energy", .6, STROKE).set_trans(Tween.TRANS_SINE)
+	MHAudio.sfx_at("ui_hover", self, -18.0, .5)
+
+func _heat_off() -> void:
+	var light := get_node_or_null("HeatGlow")
+	if light != null: light.queue_free()
+
 func _finish(job: String) -> void:
 	_job = ""
 	_held = 0.0
+	_heat_off()
 	match job:
 		"brush", "splice":
 			machine.mend(pid)

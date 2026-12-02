@@ -29,6 +29,8 @@ const HELD_AT := Vector3(.32, -.34, -.62)
 var world: Node
 var held := ""
 var _model: Node3D
+var _rest_rot := Vector3.ZERO     # the tool's pose in hand, to come back to
+var _motion: Tween
 var _check := 0.0
 
 func setup(target_world: Node, saved: Dictionary) -> void:
@@ -166,18 +168,43 @@ func _show() -> void:
 	_model.name = "InHand"
 	camera.add_child(_model)
 	_model.position = HELD_AT
+	_rest_rot = _model.rotation_degrees
 	for mesh in _model.find_children("*", "MeshInstance3D", true, false): (mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## The hammer or scoop model (asset_packs/outpost_chunk1_v1): its origin is
 ## the grip, its head or pan out along -Z, held like the stand-ins were.
 ## A hammer blow (scripts/ice_cut.gd): the tool in hand swings and comes back.
 func swing() -> void:
+	work("tap")
+
+## One stroke of work with the tool in hand, so you can see it going
+## (2 Dec playtest): "tap" a hammer blow, "scrub" a brush or scoop back and
+## forth. Held jobs call it again each stroke.
+func work(style := "tap") -> void:
 	if _model == null or not is_instance_valid(_model): return
-	var rest := _model.rotation_degrees
-	var t := create_tween()
-	t.tween_property(_model, "rotation_degrees", rest + Vector3(35, 0, -10), .08).set_trans(Tween.TRANS_QUAD)
-	t.tween_property(_model, "rotation_degrees", rest + Vector3(-40, 0, 8), .07).set_trans(Tween.TRANS_QUAD)
-	t.tween_property(_model, "rotation_degrees", rest, .22).set_trans(Tween.TRANS_SINE)
+	if _motion != null and _motion.is_valid(): _motion.kill()
+	var rest := _rest_rot
+	var home := HELD_AT
+	_model.rotation_degrees = rest
+	_model.position = home
+	_motion = create_tween()
+	match style:
+		"scrub":
+			_motion.set_parallel(true)
+			_motion.tween_property(_model, "position", home + Vector3(-.05, -.01, -.02), .14).set_trans(Tween.TRANS_SINE)
+			_motion.tween_property(_model, "rotation_degrees", rest + Vector3(10, 0, 14), .14).set_trans(Tween.TRANS_SINE)
+			_motion.chain().tween_property(_model, "position", home + Vector3(.05, -.01, -.02), .18).set_trans(Tween.TRANS_SINE)
+			_motion.parallel().tween_property(_model, "rotation_degrees", rest + Vector3(10, 0, -14), .18).set_trans(Tween.TRANS_SINE)
+			_motion.chain().tween_property(_model, "position", home, .12).set_trans(Tween.TRANS_SINE)
+			_motion.parallel().tween_property(_model, "rotation_degrees", rest, .12).set_trans(Tween.TRANS_SINE)
+		_:
+			_motion.tween_property(_model, "rotation_degrees", rest + Vector3(35, 0, -10), .08).set_trans(Tween.TRANS_QUAD)
+			_motion.tween_property(_model, "rotation_degrees", rest + Vector3(-40, 0, 8), .07).set_trans(Tween.TRANS_QUAD)
+			_motion.tween_property(_model, "rotation_degrees", rest, .22).set_trans(Tween.TRANS_SINE)
+
+## The tool kit in this world, if there is one.
+static func kit_in(target_world: Node) -> Node:
+	return target_world.get_tree().get_first_node_in_group("field_kit") if target_world != null and target_world.is_inside_tree() else null
 
 func _hand_tool(path: String) -> Node3D:
 	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else null

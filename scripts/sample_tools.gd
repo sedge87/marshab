@@ -179,7 +179,12 @@ func _process(delta: float) -> void:
 	_cut_was_down = cut_down
 	if ice_cut.active: mode = ""
 	var holding := captured and MHInput.held("tool") and mode in ["chip", "scoop", "ore"]
+	var was_held := _held
 	_held = _held + delta if holding else 0.0
+	# The tool works in your hand each stroke, so you see it going (2 Dec playtest).
+	if holding and (was_held == 0.0 or int(was_held / .45) != int(_held / .45)):
+		var kit: Node = FIELD_KIT.kit_in(world)
+		if kit != null: kit.work("scrub" if mode == "scoop" else "tap")
 	var need: float = {"chip": CHIP_SECONDS, "cut": CUT_SECONDS, "ore": MHMaterials.PULL_SECONDS}.get(mode, SCOOP_SECONDS)
 	_ring.visible = _held > .15
 	_ring.set_meta("fraction", clampf(_held / need, 0.0, 1.0))
