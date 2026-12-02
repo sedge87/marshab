@@ -455,7 +455,7 @@ func card_lines() -> Array:
 			var line := "%s: %s." % [label(id), _state_words(state_of(id))]
 			match state_of(id):
 				"dusty": line += " Brush it off (hammer out, hold the left mouse)."
-				"frozen": line += " Thaw it with the hand heater (hold the left mouse)."
+				"frozen": line += " Thaw it with your glove heater: hold E on it (it runs on suit power)."
 				"cracked": line += " Splice it (hammer out, hold the left mouse)."
 				"bad": line += " Pull it and fit a good one."
 				"missing": line += " Fit a good %s." % str(spec.get("part", "part")).replace("_", " ")
@@ -503,7 +503,7 @@ func next_step() -> String:
 			return "open the %s to reach the %s." % [label(str(spec.behind)).to_lower(), what]
 		match state_of(id):
 			"dusty": return "hammer out (2), then hold the left mouse on the %s to brush it off." % what
-			"frozen": return "hold the left mouse on the %s with the hand heater to thaw it." % what
+			"frozen": return "hold E on the %s: your glove heater thaws it (suit power)." % what
 			"cracked": return "hammer out (2), then hold the left mouse on the %s to splice it." % what
 			"bad": return "hammer out (2), then hold the left mouse on the %s to pull it." % what
 			"missing": return "fit a good %s in the %s." % [str(spec.get("part", "part")).replace("_", " "), what]

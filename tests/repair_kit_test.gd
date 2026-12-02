@@ -96,6 +96,27 @@ func _initialize() -> void:
 	# Stripping a part stops it.
 	walker.flip("main")
 	_check(walker.pull("relay_k4") == "relay" and not walker.running and walker.step == 0, "strip its relay: it stops")
+	# The jump pack is a portable battery (2 Dec): charges come back one at a
+	# time from a safe spot's batteries, and not when it can't spare them.
+	MHRepairKit.reset()
+	MHRepairKit.use_jump(); MHRepairKit.use_jump()
+	var bank := {"kwh": .7}
+	var draw := func(kwh: float) -> bool:
+		if bank.kwh < kwh: return false
+		bank.kwh -= kwh
+		return true
+	var got := ""
+	for i in 30: got = MHRepairKit.charge_tick(1.0, draw) if got != "charged" else got
+	_check(MHRepairKit.jump_charges == 2 and is_equal_approx(float(bank.kwh), .2), "a charge back, %.1f kWh out of the bank" % MHRepairKit.CHARGE_KWH)
+	got = ""
+	for i in 30: got = MHRepairKit.charge_tick(1.0, draw) if got != "short" else got
+	_check(got == "short" and MHRepairKit.jump_charges == 2, "the bank can't spare another: it waits")
+	_check(MHRepairKit.upgrade_pack(5) and MHRepairKit.jump_charges == 5 and MHRepairKit.jump_capacity == 5 and not MHRepairKit.upgrade_pack(3), "the crew pack: five charges")
+	var kept := MHRepairKit.export_state()
+	MHRepairKit.load_state(kept)
+	_check(MHRepairKit.jump_capacity == 5 and MHRepairKit.jump_charges == 5, "the bigger pack's kept in a save")
+	_check(not MHRepairKit.use_jump(6) and MHRepairKit.use_jump(2) and MHRepairKit.jump_charges == 3, "a heavier load takes more charges")
+	MHRepairKit.reset()
 	# The Depot is guided (2 Dec): its card's first line is always the one next thing.
 	var g := MHMachine.make("depot_power")
 	var walk: Array = []

@@ -334,6 +334,19 @@ func _wrist_icons(r: Dictionary, u: float, flash: bool) -> void:
 	draw_arc(hc, 11 * u, 0, TAU, 24, lc, 2 * u, true)
 	draw_line(hc + Vector2(-11, 2) * u, hc + Vector2(11, 2) * u, lc, 2 * u, true)
 	if leak: draw_polyline(PackedVector2Array([hc + Vector2(2, -11) * u, hc + Vector2(-2, -5) * u, hc + Vector2(3, -1) * u, hc + Vector2(-1, 2) * u]), lc, 2 * u, true)
+	# The jump pack (scripts/repair_kit.gd): a battery, one cell per charge,
+	# the next cell blinking while it charges.
+	if MHRepairKit.carried:
+		var cap := MHRepairKit.jump_capacity
+		var body := Rect2(Vector2(412, y2 / u - 8) * u, Vector2(46, 16) * u)
+		var pc := MHStyle.TEXT_SECONDARY if MHRepairKit.jump_charges > 0 else MHStyle.WARN
+		draw_rect(body, pc, false, 2 * u)
+		draw_rect(Rect2(Vector2(body.end.x, body.position.y + 4 * u), Vector2(3, 8) * u), pc)
+		var cell := (body.size.x - 4 * u) / float(cap)
+		for i in cap:
+			var r2 := Rect2(Vector2(body.position.x + 2 * u + i * cell, body.position.y + 3 * u), Vector2(cell - 1.5 * u, body.size.y - 6 * u))
+			if i < MHRepairKit.jump_charges: draw_rect(r2, MHStyle.INFO)
+			elif i == MHRepairKit.jump_charges and MHRepairKit.charging and flash: draw_rect(r2, Color(MHStyle.INFO, .45))
 	# The pit prototype (§6): GAR-Y's mark, lit when he could reach you now,
 	# dim when he couldn't (out of link, on a job, past a rope that isn't
 	# rescue-rated).

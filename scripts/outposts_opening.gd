@@ -79,6 +79,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	var pod: Node = world.get("lifepod")
 	if pod != null and saved.is_empty(): pod.rations = 0
 	MHRepairKit.load_state(saved.get("kit", {}) as Dictionary)
+	MHRepairKit.carried = true
 	depot_power.ran.connect(_depot_running)
 	walker_power.ran.connect(_walker_standing)
 	_build_depot()
@@ -251,13 +252,58 @@ func _process(delta: float) -> void:
 		var far := _flat(you, w.global_position)
 		if far < 300.0: notes.think("walker_frozen")
 		if far < NEAR_WALKER: notes.think("walker_frozen", "close")
-	# The jump pack tops up wherever there's power: at the running Depot, or home.
-	if MHRepairKit.jump_charges < MHRepairKit.JUMP_CHARGES:
-		var at_depot := depot_power.running and _flat(you, depot_spot()) < 25.0
-		var builder: Node = world.get("builder")
-		var at_home: bool = home_down and builder != null and builder.is_inside(you)
-		if (at_depot or at_home) and MHRepairKit.recharge():
-			MHNotices.post("valid", "Jump pack charged", "Three charges again.", "log")
+	_charge_pack(you, .5)
+
+## The jump pack, a portable battery (2 Dec playtest): it fills one charge at
+## a time at a safe spot, and each charge's energy really comes out of that
+## place's batteries. The lander keeps LANDER_KEEP_KWH back for its own night.
+const LANDER_KEEP_KWH := 2.0
+const BASE_KEEP_KWH := 5.0
+var _charge_from := ""       # where it's plugged in now ("" unplugged)
+var _charge_drawn := 0.0     # kWh drawn since plugging in
+var _short_said := false
+
+func charge_source(you: Vector3) -> Dictionary:
+	var cabin: Node = world.get("cabin_life")
+	var lander: Node = world.get("lander")
+	if cabin != null and lander != null and lander.has_method("cabin_contains") and bool(lander.cabin_contains(you)):
+		return {"name": "the lander", "draw": func(kwh: float) -> bool:
+			var core: RefCounted = cabin.get("core")
+			if core == null or float(core.battery_kwh) - kwh < LANDER_KEEP_KWH: return false
+			core.battery_kwh = float(core.battery_kwh) - kwh
+			return true}
+	var builder: Node = world.get("builder")
+	if home_down and builder != null and builder.is_inside(you):
+		return {"name": "the base", "draw": func(kwh: float) -> bool:
+			var sim: RefCounted = builder.simulation()
+			if sim == null or float(sim.battery_kwh) - kwh < BASE_KEEP_KWH: return false
+			sim.battery_kwh = float(sim.battery_kwh) - kwh
+			return true}
+	if depot_power.running and _flat(you, depot_spot()) < 25.0:
+		return {"name": "the Depot", "draw": func(_kwh: float) -> bool: return true}   # its string has power to spare
+	return {}
+
+func _charge_pack(you: Vector3, delta: float) -> void:
+	var source := charge_source(you)
+	if source.is_empty() or MHRepairKit.pack_full():
+		if not _charge_from.is_empty() and MHRepairKit.pack_full() and _charge_drawn > 0.0:
+			MHNotices.post("valid", "Jump pack full", "%d charges. %.1f kWh came out of %s's batteries." % [MHRepairKit.jump_capacity, _charge_drawn, _charge_from], "log")
+		if not _charge_from.is_empty(): MHRepairKit.stop_charging()
+		_charge_from = ""
+		_charge_drawn = 0.0
+		_short_said = false
+		return
+	if _charge_from != str(source.name):
+		_charge_from = str(source.name)
+		_charge_drawn = 0.0
+		_short_said = false
+		MHNotices.post("info", "Jump pack charging", "Plugged in at %s: %d of %d charges, %.1f kWh each from its batteries." % [_charge_from, MHRepairKit.jump_charges, MHRepairKit.jump_capacity, MHRepairKit.CHARGE_KWH], "log")
+	match MHRepairKit.charge_tick(delta, source.draw):
+		"charged": _charge_drawn += MHRepairKit.CHARGE_KWH
+		"short":
+			if not _short_said:
+				_short_said = true
+				MHNotices.post("warn", "Jump pack not charging", "%s can't spare it: its batteries are too low. It'll go on once they've charged." % _charge_from.capitalize(), "log")
 
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
@@ -544,7 +590,8 @@ func pallet_opened(id: String) -> void:
 		"rations":
 			MHNotices.post("info", "Rations", "A stack of %d ration packs: about a fortnight's food, set down ahead for the first crew." % rations_left, "log")
 		"kit":
-			MHNotices.post("info", "Crew field kit", "Tie-downs, spare liners, a tape roll, and a small neutron counter for the corer's probe.", "log")
+			MHNotices.post("info", "Crew field kit", "Tie-downs, spare liners, a tape roll, a small neutron counter for the corer's probe, and a crew jump pack: five charges, full.", "log")
+			if MHRepairKit.upgrade_pack(MHRepairKit.PACK_SIZES[1]): MHAudio.sfx("ui_confirm", -6.0)
 			var counter: Node = world.get("corer_counter")
 			if counter != null: counter.fit()
 

@@ -183,8 +183,8 @@ func interaction_prompt() -> Dictionary:
 		"display":
 			match machine.display_state():
 				"dark":
-					if MHRepairKit.jump_charges > 0: return {"label": machine.name + " · its screen's dark · a service port under it", "primary": "Clip on the jump pack (%d left)" % MHRepairKit.jump_charges}
-					return {"label": machine.name + " · its screen's dark · the jump pack's flat (it charges at home)"}
+					if MHRepairKit.jump_charges > 0: return {"label": machine.name + " · its screen's dark · a service port under it", "primary": "Clip on the jump pack (1 charge · %d of %d left)" % [MHRepairKit.jump_charges, MHRepairKit.jump_capacity]}
+					return {"label": machine.name + " · its screen's dark · the jump pack's flat (plug it in at the lander or a base)"}
 			return {"label": machine.name + " · " + ("running" if machine.running else "on"), "primary": "Use the screen"}
 		"cabinet":
 			return {"label": machine.name + " · cabinet", "primary": "Close it" if door_open else "Open it"}
@@ -211,6 +211,9 @@ func interaction_prompt() -> Dictionary:
 	if job.is_empty():
 		if kind == "socket" and machine.state_of(pid) == "missing": return {"label": text + " · it takes a " + str(machine.part(pid).get("part", "part")).replace("_", " ")}
 		return {"label": text}
+	# The suit glove's heater thaws by hand: no tool, E (2 Dec playtest).
+	if job == "heat":
+		return {"label": text, "primary": "Hold: Warm it with your glove heater (suit power)" + ("…" if _job == job and _held > 0.0 else "")}
 	# Phase 3: the field hammer is the hand-work multitool. Its pick prises
 	# panels, its handle holds the brush and the splice kit: hand jobs need it out.
 	if not _hammer_out(): return {"label": text + " · hammer out (2)"}
@@ -229,13 +232,19 @@ func interact(_actor: Node = null) -> bool:
 			MHAudio.sfx_at("door_open" if door_open else "door_close", self, -6.0, .9)
 			return true
 		"breaker": return _flip()
+	if _job_here() == "heat":
+		_job = "heat"
+		_held = 0.0
+		_sparked = false
+		set_process(true)
+		return true
 	return false
 
 ## Left mouse with the tool out (2 Dec playtest): the hand jobs, held.
 func interact_tool(_actor: Node = null) -> bool:
 	if kind in ["display", "cabinet", "breaker", "junction"]: return false
 	var job := _job_here()
-	if job.is_empty(): return false
+	if job.is_empty() or job == "heat": return false
 	if not _hammer_out():
 		MHAudio.sfx("invalid", -8.0)
 		return false
@@ -255,12 +264,19 @@ func _fit_hit() -> void:
 func _hammer_out() -> bool:
 	return FIELD_KIT.holding_in(world, "hammer")
 
-## Up close to the screen (scripts/machine_view.gd). A dead one: the jump
-## pack's leads and dial are done there, by hand.
+## Up close to the screen (scripts/machine_view.gd). A dead one: a jump-pack
+## charge wakes it first, and its boot plays on the glass.
 func _use_display() -> bool:
-	if machine.display_state() == "dark" and MHRepairKit.jump_charges <= 0:
-		MHAudio.sfx("invalid", -6.0)
-		return false
+	if machine.display_state() == "dark":
+		# The jump pack (a portable battery, 2 Dec): clip on, a charge goes, it wakes.
+		if not MHRepairKit.use_jump():
+			MHAudio.sfx("invalid", -6.0)
+			return false
+		machine.wake()
+		set_meta("just_jumped", true)
+		MHAudio.sfx_at("suit_clamp", self, -2.0, 1.2)
+		var notes: Node = world.get("notes")
+		if notes != null: notes.think("jump_pack")
 	if on_screen.is_valid(): on_screen.call(self)
 	return true
 
@@ -282,7 +298,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	var player := world.get("player") as Node3D if world != null else null
-	var still := MHInput.held("tool") and player != null and player.global_position.distance_to(global_position) < REACH + 1.0
+	var still := (MHInput.held("use") if _job == "heat" else MHInput.held("tool")) and player != null and player.global_position.distance_to(global_position) < REACH + 1.0
 	if not still:
 		_job = ""
 		_held = 0.0

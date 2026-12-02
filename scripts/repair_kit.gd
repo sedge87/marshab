@@ -2,23 +2,40 @@ class_name MHRepairKit
 extends RefCounted
 
 ## What you carry for repairs (docs/silent-outposts.md §13-14): the jump
-## pack on your belt (wakes a dead display for a minute; three charges,
-## topped up at home), and the parts in your pockets: pulled, found in cargo
+## pack on your belt, and the parts in your pockets: pulled, found in cargo
 ## or stripped from another machine. Scorched ones are kept as scrap.
+##
+## The jump pack is a portable battery (2 Dec playtest): a few charges, each a
+## lump of energy (CHARGE_KWH) that wakes a dead machine out in the world.
+## It refills at a safe spot (the lander's cabin, inside a base, a running
+## Depot), one charge at a time, and each one really comes out of that
+## place's batteries. A bigger pack holds more charges.
 ## The brush and the suit's hand heater are always with you.
 
-const JUMP_CHARGES := 3
-## Seconds each hand job takes (hold E). Slower hungry or tired (hands_speed).
+const JUMP_CHARGES := 3          # the pack you start with
+const CHARGE_KWH := .5           # energy in one charge
+const CHARGE_SECONDS := 12.0     # to refill one charge from a safe spot
+## The packs there are, by charges held.
+const PACK_SIZES := [3, 5, 8]
+## Seconds each hand job takes (hold the left mouse). Slower hungry or tired (hands_speed).
 const HOLD := {"brush": 3.0, "heat": 5.0, "splice": 3.5, "pull": 1.6, "fit": 1.4, "panel": 2.0}
-const VERBS := {"brush": "Brush the dust off", "heat": "Thaw it with the hand heater", "splice": "Splice the connector", "pull": "Pull the part", "fit": "Fit the part", "panel": "Unbolt the panel"}
+const VERBS := {"brush": "Brush the dust off", "heat": "Warm it with your glove heater", "splice": "Splice the connector", "pull": "Pull the part", "fit": "Fit the part", "panel": "Unbolt the panel"}
 ## Suit power the hand heater draws for one thaw.
 const HEATER_POWER := .02
 
 static var jump_charges := JUMP_CHARGES
+static var jump_capacity := JUMP_CHARGES
+static var charge_progress := 0.0      # toward the next charge, 0..1
+static var charging := false           # plugged in and drawing just now
+static var carried := false            # on your belt in this game (the outposts opening sets it)
 static var pocket: Array = []          # part kinds: "relay", or "bad:relay" for scrap
 
 static func reset() -> void:
 	jump_charges = JUMP_CHARGES
+	jump_capacity = JUMP_CHARGES
+	charge_progress = 0.0
+	charging = false
+	carried = false
 	pocket = []
 
 static func has_part(kind: String) -> bool:
@@ -38,22 +55,61 @@ static func part_label(kind: String) -> String:
 	if kind.begins_with("bad:"): return "Scorched " + kind.trim_prefix("bad:").replace("_", " ")
 	return kind.replace("_", " ").capitalize()
 
-## Use one jump-pack charge. False when it's flat.
-static func use_jump() -> bool:
-	if jump_charges <= 0: return false
-	jump_charges -= 1
+## Spend jump-pack charges (a heavier load takes more). False when there
+## aren't enough.
+static func use_jump(cost := 1) -> bool:
+	if jump_charges < cost: return false
+	jump_charges -= cost
 	return true
 
+static func pack_full() -> bool:
+	return jump_charges >= jump_capacity
+
+## Plugged in at a safe spot for `delta` seconds. `draw` is a Callable(kwh)
+## -> bool that takes the energy from that place's batteries (false: it can't
+## spare it). Returns "charged" when a charge lands, "short" when the place
+## couldn't spare the energy, "" otherwise.
+static func charge_tick(delta: float, draw: Callable) -> String:
+	if pack_full():
+		charging = false
+		charge_progress = 0.0
+		return ""
+	charging = true
+	charge_progress += delta / CHARGE_SECONDS
+	if charge_progress < 1.0: return ""
+	if not bool(draw.call(CHARGE_KWH)):
+		charge_progress = 0.0
+		charging = false
+		return "short"
+	charge_progress = 0.0
+	jump_charges += 1
+	if pack_full(): charging = false
+	return "charged"
+
+## Unplugged: what was going in is lost.
+static func stop_charging() -> void:
+	charging = false
+	charge_progress = 0.0
+
+## A bigger pack: holds `charges`, and comes with what it holds.
+static func upgrade_pack(charges: int) -> bool:
+	if charges <= jump_capacity: return false
+	jump_capacity = charges
+	jump_charges = charges
+	return true
+
+## Old saves: fill it all at once.
 static func recharge() -> bool:
-	if jump_charges >= JUMP_CHARGES: return false
-	jump_charges = JUMP_CHARGES
+	if pack_full(): return false
+	jump_charges = jump_capacity
 	return true
 
 static func export_state() -> Dictionary:
-	return {"jump": jump_charges, "pocket": pocket.duplicate()}
+	return {"jump": jump_charges, "jump_cap": jump_capacity, "pocket": pocket.duplicate()}
 
 static func load_state(saved: Dictionary) -> void:
 	reset()
 	if saved.is_empty(): return
-	jump_charges = int(saved.get("jump", JUMP_CHARGES))
+	jump_capacity = int(saved.get("jump_cap", JUMP_CHARGES))
+	jump_charges = clampi(int(saved.get("jump", jump_capacity)), 0, jump_capacity)
 	for p in saved.get("pocket", []): pocket.append(str(p))

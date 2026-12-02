@@ -30,14 +30,9 @@ const DIM := Color(.3, .55, .42)
 const DARK := Color(.16, .26, .21)
 const WARN := Color(1.0, .7, .3)
 const BAD := Color(1.0, .38, .3)
-const RED_LEAD := Color(.86, .2, .16)
-const BLACK_LEAD := Color(.12, .12, .13)
-## The jump pack's boot: the controller wants this band (volts) for BOOT_NEED
-## seconds; the gauge still shows its trip (TRIP_AT) and brown-out (BROWN_AT).
-const BAND := Vector2(26.0, 30.0)
-const TRIP_AT := 32.5
-const BROWN_AT := 23.0
-const BOOT_NEED := 3.0
+## The jump pack's boot, on the machine's own screen (2 Dec: the pack is a
+## portable battery; its charge is spent as you clip on, scripts/machine_piece.gd).
+const BOOT_NEED := 2.5
 const BOOT_LINES := ["POWER-ON SELF TEST", "RAM 512M · OK", "CLOCK · NO SYNC · FREE RUN", "BUS SENSE · 0.0 V", "LOG STORE · MOUNTED", "LAST LOG ·"]
 
 var world: Node
@@ -62,14 +57,9 @@ var _redraw := 0.0
 var _said := ""
 var _t := 0.0
 
-## "": reading. "clip": leads in hand at the port. "fuse": it blew, fit the
-## spare. "boot": the dial. "precharge": bus up, contactor.
+## "": reading. "boot": the screen coming up on the pack. "precharge": bus up, contactor.
 var mode := ""
-var plus_on_left := false    # where this port's + terminal is
-var _lead_left := true       # where the red lead hovers
-var _needle := 0.0           # what reaches the controller
-var _kick := 0.0
-var _booted := 0.0           # seconds in the band
+var _booted := 0.0           # seconds booting
 var _boot_lines := 0
 var _flicker := 0.0
 var _bus := 0.0              # pre-charge: the bus side's volts
@@ -81,7 +71,6 @@ func setup(target_world: Node, display_piece: Node3D, target_machine: MHMachine,
 	machine = target_machine
 	extra_menu = menu
 	extra_lines = lines
-	plus_on_left = hash(machine.id) % 2 == 0
 	return self
 
 func _ready() -> void:
@@ -144,7 +133,13 @@ func _ready() -> void:
 	var target := Transform3D(Basis.looking_at(-toward, Vector3.UP), centre + toward * CAMERA_BACK)
 	create_tween().tween_property(_camera, "global_transform", target, .55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	machine.changed.connect(_draw_screen)
-	if machine.display_state() == "dark": mode = "clip" if MHRepairKit.jump_charges > 0 else ""
+	# Just woken on the jump pack (scripts/machine_piece.gd): its boot plays on the glass.
+	if piece.has_meta("just_jumped"):
+		piece.remove_meta("just_jumped")
+		mode = "boot"
+		_booted = 0.0
+		_boot_lines = 0
+		_flicker = .5
 	if machine.display_state() != "dark": machine.note_screen()
 	_draw_screen()
 
@@ -172,58 +167,22 @@ func _process(delta: float) -> void:
 		_redraw = .25
 		_draw_screen()
 
-# ---------- the jump pack: clip on, then hold the dial ----------
-
-func _clip() -> void:
-	var right := _lead_left == plus_on_left
-	_spark(.35 if right else 1.0, Color(.65, .8, 1.0) if right else Color(1.0, .75, .4))
-	if not right:
-		# Reversed: the pack's own fuse saves the controller.
-		MHAudio.sfx("warn", -4.0)
-		MHAudio.sfx_at("suit_clamp", piece, 2.0, .5)
-		_shake(.012)
-		_said = "REVERSE POLARITY · PACK FUSE BLOWN"
-		mode = "fuse"
-		var notes: Node = world.get("notes")
-		if notes != null: notes.think("jump_pack")
-		return
-	MHAudio.sfx_at("suit_clamp", piece, -2.0, 1.2)
-	_said = ""
-	mode = "boot"
-	_needle = 0.0
-	_booted = 0.0
-	_boot_lines = 0
-	_flicker = .5
+# ---------- the jump pack: the screen boots on it ----------
 
 func _boot_tick(delta: float) -> void:
-	# 2 Dec playtest: the dial game's gone. Clipped on the right way, the pack
-	# holds the controller's volts by itself and it boots, its lines scrolling.
 	_booted += delta
-	_kick = move_toward(_kick, 0.0, delta * 6.0)
-	if randf() < delta * 1.2:
-		_kick = randf_range(-.8, .8)
-		MHAudio.sfx_at("suit_clamp", piece, -14.0, randf_range(.5, .8))   # a relay clunks in
-	_needle = move_toward(_needle, 28.0 + sin(_t * 3.1) * .6 + _kick, delta * 18.0)
+	if randf() < delta * 1.2: MHAudio.sfx_at("suit_clamp", piece, -14.0, randf_range(.5, .8))   # a relay clunks in
 	var lines := clampi(int(_booted / BOOT_NEED * BOOT_LINES.size()) + 1, 1, BOOT_LINES.size())
 	if lines > _boot_lines:
 		_boot_lines = lines
 		MHAudio.sfx("ui_hover", -6.0)
-	if _booted >= BOOT_NEED: _booted_up()
-
-func _booted_up() -> void:
-	if not MHRepairKit.use_jump():
+	if _booted >= BOOT_NEED:
 		mode = ""
-		return
-	mode = ""
-	_said = ""
-	machine.wake()
-	machine.note_screen()
-	_flicker = .35
-	MHAudio.sfx_at("mode_build", piece, -4.0, .8)
-	MHAudio.sfx("ui_confirm", -4.0)
-	_shake(.004)
-	var notes: Node = world.get("notes")
-	if notes != null: notes.think("jump_pack")
+		_flicker = .35
+		MHAudio.sfx_at("mode_build", piece, -4.0, .8)
+		MHAudio.sfx("ui_confirm", -4.0)
+		_shake(.004)
+		machine.note_screen()
 
 # ---------- the pre-charge ----------
 
@@ -396,41 +355,8 @@ func _draw_kit() -> void:
 	var box := Rect2(vw.x - 600, vw.y - 290, 560, 240)   # bottom right, clear of the radio captions
 	var hint := ""
 	match mode:
-		"clip", "fuse":
-			_kit.draw_rect(box, Color(.05, .05, .06, .88))
-			# The service port: two posts, + and −.
-			var lx := box.position.x + 170
-			var rx := box.position.x + 400
-			var py := box.position.y + 140
-			for side in [[lx, plus_on_left], [rx, not plus_on_left]]:
-				_kit.draw_circle(Vector2(side[0], py), 22, Color(.55, .55, .5))
-				_kit.draw_circle(Vector2(side[0], py), 10, Color(.25, .25, .25))
-				# Its sign stamped beside the post: + or -, drawn as strokes.
-				var mark := Vector2(float(side[0]) + 40, py - 30)
-				_kit.draw_line(mark - Vector2(11, 0), mark + Vector2(11, 0), Color(.9, .9, .85), 4.0)
-				if side[1]: _kit.draw_line(mark - Vector2(0, 11), mark + Vector2(0, 11), Color(.9, .9, .85), 4.0)
-			# The red lead hovering over a post; the black one waits.
-			var over := lx if _lead_left else rx
-			var bob := sin(_t * 4.0) * 4.0
-			_kit.draw_line(Vector2(over, box.position.y + 20), Vector2(over, py - 30 + bob), RED_LEAD, 10.0)
-			_kit.draw_rect(Rect2(over - 16, py - 44 + bob, 32, 18), RED_LEAD)
-			var other := rx if _lead_left else lx
-			_kit.draw_line(Vector2(other + 60, box.position.y + 20), Vector2(other + 40, box.position.y + 70), BLACK_LEAD.lightened(.2), 10.0)
-			_pack_leds(Vector2(box.position.x + 40, box.position.y + 40))
-			if mode == "fuse":
-				_kit.draw_string(font, Vector2(box.position.x + 24, box.position.y + 226), "Fuse blown: the leads were the wrong way round.", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, WARN)
-				hint = "E  FIT THE SPARE FUSE FROM THE LID   ·   ESC  STEP BACK"
-			else: hint = "A / D  MOVE THE RED LEAD   ·   E  CLIP ON (RED TO +)   ·   ESC  STEP BACK"
 		"boot":
-			_kit.draw_rect(box, Color(.05, .05, .06, .88))
-			_gauge(Vector2(box.position.x + 270, box.position.y + 180), 140, 0.0, 40.0, _needle, BAND, Color(.3, .85, .45), [[TRIP_AT, 40.0, BAD], [0.0, BROWN_AT, Color(.5, .4, .3)]])
-			_kit.draw_string(font, Vector2(box.position.x + 170, box.position.y + 215), "%.1f V" % _needle, HORIZONTAL_ALIGNMENT_CENTER, 200, 22, Color.WHITE)
-			_pack_leds(Vector2(box.position.x + 40, box.position.y + 40))
-			# The boot's progress, on the pack's own strip.
-			_kit.draw_rect(Rect2(box.position.x + 500, box.position.y + 40, 24, 150), Color(.15, .15, .15))
-			var f := clampf(_booted / BOOT_NEED, 0.0, 1.0)
-			_kit.draw_rect(Rect2(box.position.x + 500, box.position.y + 40 + 150 * (1.0 - f), 24, 150 * f), Color(.3, .85, .45))
-			hint = "THE PACK'S HOLDING IT: THE CONTROLLER'S BOOTING   ·   ESC  UNCLIP"
+			hint = "BOOTING ON THE JUMP PACK   ·   ESC  UNCLIP"
 		"precharge":
 			_kit.draw_rect(box, Color(.05, .05, .06, .88))
 			var bus := _bus_now()
@@ -441,14 +367,9 @@ func _draw_kit() -> void:
 		_:
 			var on_pack := machine.clipped and machine.display_state() == "woken"
 			if on_pack: hint = "ON THE JUMP PACK   ·   ESC  UNCLIP AND STEP BACK"
-			elif machine.display_state() == "dark": hint = "THE JUMP PACK'S FLAT: IT CHARGES AT HOME, OR ANYWHERE WITH POWER   ·   ESC  STEP BACK"
+			elif machine.display_state() == "dark": hint = "THE JUMP PACK'S FLAT: PLUG IT IN AT THE LANDER OR A BASE   ·   ESC  STEP BACK"
 			else: hint = ("W / S  CHOOSE   ·   E  DO IT   ·   " if not _menu.is_empty() else "") + "ESC  STEP BACK"
 	_kit.draw_string(font, Vector2(0, vw.y - 14), hint, HORIZONTAL_ALIGNMENT_CENTER, vw.x, 18, Color(.85, .85, .8))
-
-func _pack_leds(at: Vector2) -> void:
-	for i in MHRepairKit.JUMP_CHARGES:
-		var on := i < MHRepairKit.jump_charges
-		_kit.draw_circle(at + Vector2(i * 26, 0), 8, Color(.3, .9, .5) if on else Color(.2, .22, .2))
 
 ## A swing needle over an arc: the good band green, other bands their colour,
 ## and a fixed mark (the bank's volts) if given.
@@ -469,7 +390,7 @@ func _gauge(centre: Vector2, radius: float, lo: float, hi: float, value: float, 
 func _input(event: InputEvent) -> void:
 	if _leaving: return
 	if event.is_action_pressed("ui_cancel"):
-		if mode == "precharge" or mode == "fuse":
+		if mode == "precharge":
 			mode = ""
 		else: _leave()
 		get_viewport().set_input_as_handled()
@@ -477,18 +398,6 @@ func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo): return
 	var key := (event as InputEventKey).keycode
 	match mode:
-		"clip":
-			if key in [KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT]:
-				_lead_left = key in [KEY_A, KEY_LEFT]
-				MHAudio.sfx("ui_hover", -10.0)
-			elif key in [KEY_E, KEY_ENTER, KEY_KP_ENTER]: _clip()
-			else: return
-		"fuse":
-			if key in [KEY_E, KEY_ENTER, KEY_KP_ENTER]:
-				MHAudio.sfx("place", -6.0)
-				_said = ""
-				mode = "clip"
-			else: return
 		"boot": return
 		"precharge":
 			if key == KEY_SPACE: _close_contactor()
