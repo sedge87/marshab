@@ -6,7 +6,7 @@
   "pads": [
     {"id": "A", "name": "the ridge", "at": [-1740, 1050], "good": "the longest sun, and a view over the plain", "cost": "wind, and the coldest nights"},
     {"id": "B", "name": "the hollow", "at": [-1250, 860], "good": "sheltered: the warmest nights", "cost": "shorter days: the rim shades it morning and evening", "changed": true},
-    {"id": "C", "name": "the ice edge", "at": [-1420, 450], "good": "ice close by: water's easy", "cost": "rough ground round it: a slower walk"},
+    {"id": "C", "name": "the ice edge", "at": [-1420, 450], "good": "ice close by: water's easy", "cost": "rough ground round it: a slower walk", "ice": [{"off": [38, -32], "radius": 24, "richness": 0.42}, {"off": [-52, 46], "radius": 18, "richness": 0.3}, {"off": [74, 58], "radius": 14, "richness": 0.2}]},
     {"id": "D", "name": "the far view", "at": [-950, 1350], "good": "a striking outlook over the pit and the cave mouths", "cost": "the furthest from the Depot"}
   ],
   "outposts": [

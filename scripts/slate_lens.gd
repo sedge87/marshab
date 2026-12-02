@@ -540,7 +540,10 @@ func _scan_face(n: Node3D, eye: Camera3D) -> int:
 	var elevation := rad_to_deg(asin(clampf(to_top.normalized().y, -1.0, 1.0)))
 	var look := -eye.global_basis.z
 	if rad_to_deg(look.angle_to(to_top.normalized())) < 22.0:
-		if eye.global_position.y > top_at.y + .05 and elevation < -8.0: return 4
+		# Close and looking steeply down on it (2 Dec: at -8° a waist-high
+		# rack only ever gave its top from a standing eye a few metres off).
+		var beside := Vector2(local.x - box.get_center().x, local.z - box.get_center().z).length() < maxf(box.size.x, box.size.z) * .5 + .8
+		if eye.global_position.y > top_at.y + .05 and (elevation < -30.0 or beside): return 4
 		if eye.global_position.y < top_at.y and elevation > 50.0: return 4
 	var rel := Vector2(local.x - box.get_center().x, local.z - box.get_center().z)
 	var a := rel.angle()

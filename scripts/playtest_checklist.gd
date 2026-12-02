@@ -1,12 +1,15 @@
 extends CanvasLayer
 
-## The Pit prototype's playtest checklist (docs/pit-prototype.md §10): the
-## loop in order (data/pit_checklist.json), down the right of the screen. Each
+## The playtest checklist: the Pit prototype's loop (docs/pit-prototype.md
+## §10, data/pit_checklist.json) or the silent outposts' phase 3 (§16,
+## data/outposts_checklist.json), in order down the right of the screen. Each
 ## step ticks itself from what you actually do, in any order; the first
 ## unticked one shows how. H cycles it full, folded (the next step only),
-## hidden. Saved with the game. A playtest aid: only in the Pit prototype.
+## hidden. Saved with the game. A playtest aid.
 
 const STEPS_PATH := "res://data/pit_checklist.json"
+const OUTPOSTS_STEPS_PATH := "res://data/outposts_checklist.json"
+const WATER_ROCKS := ["gypsum", "jarosite", "chloride", "fe_clay", "siderite", "mg_carbonate", "mn_oxide"]
 
 var world: Node
 var done: Array = []
@@ -23,7 +26,8 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	layer = 6
 	done = (saved.get("done", []) as Array).duplicate()
 	view = str(saved.get("view", "full"))
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(STEPS_PATH))
+	var path := OUTPOSTS_STEPS_PATH if world.get("outposts") != null else STEPS_PATH
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	steps = (parsed as Dictionary).get("steps", []) if parsed is Dictionary else []
 
 func export_state() -> Dictionary:
@@ -76,6 +80,8 @@ func met(id: String) -> bool:
 	var notes: Node = world.get("notes")
 	var known: Node = world.get("known")
 	var ropes: Node = world.get("rope_routes")
+	var op: Node = world.get("outposts")
+	if op != null: return _met_outposts(id, op)
 	if player == null or pit == null: return false
 	var here := Vector2(player.global_position.x, player.global_position.z)
 	var has_sample := func(field: String, value: String) -> bool:
@@ -98,6 +104,30 @@ func met(id: String) -> bool:
 		"discovery": return not MHSamples.found.is_empty()
 		"quake": return bool(pit.get("quake_done"))
 		"deep": return thought.call("tube_deep")
+	return false
+
+## The silent outposts' phase 3 steps (data/outposts_checklist.json).
+func _met_outposts(id: String, op: Node) -> bool:
+	var lens: Node = world.get("slate_lens")
+	var counter: Node = world.get("corer_counter")
+	match id:
+		"kit": return (op.opened as Array).has("kit")
+		"manifest": return bool(op.manifest_read)
+		"lens": return lens != null and bool(lens.up)
+		"wheel": return lens != null and bool(lens.wheel)
+		"spectrum": return lens != null and not (lens.spec_reads as Dictionary).is_empty()
+		"water_rock":
+			if lens == null: return false
+			for key in lens.spec_reads:
+				if WATER_ROCKS.has(str((lens.spec_reads[key] as Dictionary).get("rock", ""))): return true
+			return false
+		"counter": return counter != null and counter.on()
+		"dip": return counter != null and not (counter.lows as Array).is_empty()
+		"scan": return lens != null and (lens.scanned as Dictionary).has("depot_rack")
+		"signal": return lens != null and float(lens.signal_mark) >= 0.0
+		"drone": return bool(op.drone_card)
+		"lab":
+			return MHSamples.store.any(func(r): return bool(r.get("analysed", false)) and WATER_ROCKS.has(str(r.get("rock", ""))))
 	return false
 
 func _refresh() -> void:

@@ -178,7 +178,7 @@ func _initialize() -> void:
 		_check(have.slice(0, 4).all(func(v): return float(v) >= lens.SCAN_NEED), "walked round: four sides captured (%s)" % str(have))
 		_check(not lens.scanned.has("depot_rack"), "not whole yet: its top's open")
 		var top: Vector3 = rack.global_transform * Vector3(lens.scan_box(rack).get_center().x, lens.scan_box(rack).end.y, lens.scan_box(rack).get_center().z)
-		var over: Vector3 = centre + rb.x.normalized() * 1.0
+		var over: Vector3 = centre + rb.x.normalized() * .7   # stepped up to it, looking down
 		over.y = rack.global_position.y   # on the pad, beside it
 		for i in 60:
 			_stand(world, over, top)
@@ -223,6 +223,10 @@ func _initialize() -> void:
 	for entry in op.depot_menu():
 		if str(entry.label).contains("manifest"): entry.run.call()
 	_check(str(op.depot_lines()).contains("LAST DROP") and op.manifest_read, "the Depot's screen: the last drop's manifest, and Castle's line")
+	var list: Node = world.playtest_checklist
+	_check(list != null and (list.steps as Array).size() == 12, "the phase 3 playtest checklist is up")
+	if list != null:
+		_check(list.met("manifest") and list.met("drone") and list.met("scan") and list.met("spectrum") and list.met("water_rock"), "it ticks what you've done (manifest, drone, scan, spectrum, a water rock)")
 	_check(op.depot.get_node_or_null("DescentStage") != null, "its spent descent stage, off the pad")
 
 	# ---------- the neutron counter ----------
@@ -283,6 +287,18 @@ func _initialize() -> void:
 		_check(not MHSamples.discovery(id).is_empty(), "discovery: %s" % id)
 	_check(MHSamples.rock_at(Vector3.ZERO) != "", "rock lookups still work")
 
+	# ---------- the Journal: what it is, what it means, what you wonder ----------
+	MHSamples.found["jarosite"] = {"hours": 30.0, "sol": 2, "sample": -1, "replied": false}
+	var card: Control = MHMissionControl._discovery_card(MHSamples.discovery("jarosite"))
+	var card_text := []
+	var stack: Array = [card]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is Label: card_text.append((n as Label).text)
+		stack.append_array(n.get_children())
+	_check(card_text.has("WHAT IT MEANS") and card_text.has("STILL WONDERING") and card_text.has("Was there gentler water somewhere else?"), "the Journal's jarosite page: means and wonder (%s)" % str(card_text))
+	card.free()
+	MHSamples.found.erase("jarosite")
 	# ---------- saved and loaded ----------
 	var saved: Dictionary = world.current_state()
 	world.queue_free()

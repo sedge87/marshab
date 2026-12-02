@@ -1,6 +1,8 @@
 extends CharacterBody3D
 
+const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const WALK_SPEED := 5.0
+const FELL_THROUGH := 30.0   # m under the ground's own height (not a cave): you fell out of the world
 const SLATE_WALK := .55   # of walking pace, with the slate up
 const SPRINT_SPEED := 8.0
 const MOUSE_SENSITIVITY := 0.0025
@@ -123,7 +125,10 @@ func _process(delta: float) -> void:
 	if stick != Vector2.ZERO: look_by(stick)
 
 func _physics_process(delta: float) -> void:
-	if global_position.y < -30.0:
+	# Fallen through the world: under the ground here by more than a cave or a
+	# pit could take you (2 Dec: this was a fixed height, 30 m under the
+	# landing spot, so lower ground in the region snapped you home).
+	if _fell_through():
 		global_position = safe_position
 		velocity = Vector3.ZERO
 		return
@@ -183,11 +188,21 @@ func _physics_process(delta: float) -> void:
 	var meant := Vector3(velocity.x, 0.0, velocity.z)
 	move_and_slide()
 	_step_up(meant, delta)
-	if is_on_floor() and global_position.y > -10.0:
+	if is_on_floor() and global_position.y > _ground_here() - 10.0:
 		safe_position = global_position
 	_footsteps(speed, delta)
 
 var climbing := false   # the climbing stride (see CLIMB_SPEED)
+
+## The ground's height under you; in a cave, your own height (its floor is
+## under the surface, and that's fine).
+func _ground_here() -> float:
+	if not MHCaves.cave_at(global_position).is_empty(): return global_position.y
+	return MHSiteTerrain.height(global_position.x, global_position.z)
+
+func _fell_through() -> bool:
+	if global_position.y < -1000.0: return true
+	return global_position.y < _ground_here() - FELL_THROUGH
 
 ## Sprinting up a steep slope: the climbing stride instead of the lope.
 func _update_climb(grounded: bool, direction: Vector3, wants_lope: bool) -> void:

@@ -832,10 +832,14 @@ All five steps are in; `tests/phase3_test.gd` passes, and `tools/lens_look.gd` r
 - **Hammer gate:** machine repairs need the hammer out (2).
 - **The last drop:** the three pallets are now "Last drop · pallet 1/2/3" (spares, rations, field kit); the manifest is on the Depot screen with Castle's two lines; a descent-stage stand-in lies 25 m off.
 - **Water-story exposures** (`data/outposts.json` "exposures"): six outcrops along the walk from the Depot towards the lost drone (gypsum about 40 m out, a chloride crust, jarosite, iron clay, siderite) and Mn oxide by the ice edge; each is a placed rock, so the lens, the hammer and the Lab agree. Stand-in lumps until proper rock models.
+- **Pad C's ice is buried** (`data/outposts.json` pads[C].ice): three ice lenses under plain basalt 40–90 m from the pad, added to the founded site's ice once (`_add_pad_ice`, saved in base_site). The terrain's own ice units lie 550 m east, so before this pad C, "the ice edge", had none; the counter is how you find it. Each pad's terrain ice is added too (pad D's).
+- **Journal:** a proven find's page shows "What it means" and "Still wondering" under what it is.
+- **Playtest checklist** (`data/outposts_checklist.json`, H cycles it): twelve phase 3 steps, ticking from what you do. Shown in the outposts opening for now.
+- **Run-through** (`tools/opening_runthrough.gd`): plays the opening and phase 3 in a real window with screenshots and frame rates; all stages pass (2 Dec).
+- **Fixed on the way:** the player's fall-out-of-the-world check was a fixed height (30 m under touchdown), so the gypsum bank's lower ground snapped you back to the lander; it's now 30 m under the ground there (caves exempt). Scan only gave a waist-high object's top from a standing eye; the top now needs you close and looking down on it.
 - **Keys:** C now raises the camera indoors too (it used to open Comms; Comms is on the slate's menu, Tab).
 - **Water-story finds:** jarosite, iron clay, siderite, Mg carbonate, chloride and Mn oxide, with Lab spectrometer curves, oven peaks (new SO₂ and HCl traces) and discovery entries with "means" and "wonder" lines; four new units carry them.
 
 Gaps, still to do:
 - no microscope grains for gypsum or salt cubes;
-- the Journal doesn't show the means/wonder lines yet;
 - stand-in models: the descent stage, the shelf rack and the lost drone;

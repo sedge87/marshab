@@ -168,6 +168,14 @@ static func _discovery_card(entry: Dictionary) -> Control:
 	words.add_child(MHStyle.label(str(entry.label), 16, MHStyle.TEXT_PRIMARY, 600))
 	words.add_child(preload("res://scripts/know_bar.gd").make(MHSamples.proof_segments(id), false, 6.0))   # proven: all green
 	words.add_child(_wrap(str(entry.get("text", "")), 13))
+	# The water story's three parts (docs/silent-outposts.md §16): what it is
+	# (above), what it means, and what it leaves you wondering.
+	if entry.has("means"):
+		words.add_child(MHStyle.eyebrow("WHAT IT MEANS", MHStyle.VALID, 10))
+		words.add_child(_wrap(str(entry.means), 13, MHStyle.TEXT_PRIMARY))
+	if entry.has("wonder"):
+		words.add_child(MHStyle.eyebrow("STILL WONDERING", MHStyle.accent, 10))
+		words.add_child(_wrap(str(entry.wonder), 13, MHStyle.TEXT_SECONDARY))
 	var sample := MHSamples.sample(int(record.get("sample", -1)))
 	words.add_child(MHStyle.mono(MHSamples.where_line(sample) if not sample.is_empty() else "Sol %d" % int(record.get("sol", 1)), 12, MHStyle.TEXT_MUTED))
 	if bool(record.get("replied", false)):

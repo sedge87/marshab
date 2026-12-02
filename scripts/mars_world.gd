@@ -360,7 +360,7 @@ func _ready() -> void:
 		pit_site = PIT_SITE.new()
 		pit_site.setup(self, _pit_state)
 		add_child(pit_site)
-		if MHGame.pit_prototype:
+		if MHGame.pit_prototype or outposts != null:   # the silent outposts: phase 3's playtest steps
 			playtest_checklist = PLAYTEST_CHECKLIST.new()
 			playtest_checklist.setup(self, _checklist_state)
 			add_child(playtest_checklist)

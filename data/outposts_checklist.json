@@ -1,0 +1,17 @@
+{
+  "_about": "Phase 3's playtest checklist for the silent-outposts opening (scripts/playtest_checklist.gd, docs/silent-outposts.md §16). Each step ticks itself from what you actually do, in any order. H cycles it full, folded, hidden. A playtest aid, not part of the game's own voice.",
+  "steps": [
+    {"id": "kit", "text": "Open the field-kit pallet at the Depot", "why": "The last drop brought a crew field kit nobody unpacked.", "hint": "The three pallets by the Depot are 'Last drop · pallet 1/2/3'. The kit's the third."},
+    {"id": "manifest", "text": "Read the last drop's manifest", "why": "What came down, and when, after the robots went quiet.", "hint": "On the Depot's screen: 'The last drop's manifest'."},
+    {"id": "lens", "text": "Raise the slate as a camera", "why": "The slate's camera is your instrument now: no menus.", "hint": "Tap C. C again, Esc or right-click lowers it. R steps to the next lens."},
+    {"id": "wheel", "text": "Pick a lens from the wheel", "why": "Hold to choose any lens without stepping through them.", "hint": "Hold C, move the mouse towards a lens, let go."},
+    {"id": "spectrum", "text": "Read a rock with Spectrum", "why": "Light off a rock says what it's made of.", "hint": "Spectrum lens, aim at a rock and hold E (or the left button) still for a few seconds."},
+    {"id": "water_rock", "text": "Find a rock that formed in water", "why": "The pale and yellow outcrops tell of old water.", "hint": "A white gypsum bank lies about 40 m from the Depot; more lie west towards the drone."},
+    {"id": "counter", "text": "Walk with the corer out and watch its count", "why": "The neutron counter feels for buried ice.", "hint": "Press 1 for the corer outside. The little screen low right shows the count; it falls over ice."},
+    {"id": "dip", "text": "Find a dip in the count", "why": "A dip lets you core without GAR-Y's survey.", "hint": "Pad C, the ice edge, is the surest place."},
+    {"id": "scan", "text": "Scan the Depot's shelf rack", "why": "Walk round a real object and it becomes a print file.", "hint": "Scan lens (C, wheel down), hold E and walk round all four sides, then look down on the top."},
+    {"id": "signal", "text": "Mark a heading with Signal", "why": "Something out there is still pinging.", "hint": "Signal lens (wheel left). Turn slowly and watch the bars; hold E at the peak to mark it on your compass."},
+    {"id": "drone", "text": "Find the lost drone and pull its card", "why": "It went quiet five sols after the Depot.", "hint": "About 2 km west-south-west. Follow SIG on the compass, and check again as you get close."},
+    {"id": "lab", "text": "Bag a water rock and run it in the Lab", "why": "The Lab turns a field guess into proof.", "hint": "Hammer out (2) at one of the outcrops, then take it home to the Lab."}
+  ]
+}

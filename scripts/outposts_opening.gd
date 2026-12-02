@@ -82,6 +82,33 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	depot_power.ran.connect(_depot_running)
 	walker_power.ran.connect(_walker_standing)
 	_build_depot()
+	_add_pad_ice()
+
+## The founded site's ice (MHBaseSite.ice_deposits) is only looked for round
+## touchdown; the pads lie up to 600 m off, and pad C is the ice edge: its
+## ice is buried under plain basalt, so only the corer's counter finds it. Each
+## pad's own ice is added to the site's, once (it's saved in base_site), so
+## the corer and its neutron counter find it where the pads' readings say.
+func _add_pad_ice() -> void:
+	var site: Dictionary = MHGame.base_site
+	if site.is_empty() or not site.has("ice_deposits") or bool(site.get("pad_ice", false)): return
+	var o := Vector2(float(site.centre[0]), float(site.centre[1]))   # deposits are metres from the founded centre
+	var deposits: Array = (site.ice_deposits as Array).duplicate(true)
+	for p in pads():
+		var at := Vector2(float(p.at[0]), float(p.at[1]))
+		# Buried ice the surface doesn't show (a lens under the basalt's lag,
+		# found by its neutron count): the pad's own "ice" in data/outposts.json.
+		for lens: Dictionary in p.get("ice", []):
+			deposits.append({"x": roundf(at.x - o.x + float(lens.off[0])), "z": roundf(at.y - o.y + float(lens.off[1])), "radius": float(lens.radius), "richness": float(lens.richness)})
+		for d: Dictionary in MHBaseSite.ice_deposits(at.x, at.y):
+			if is_equal_approx(float(d.x), 45.0) and is_equal_approx(float(d.z), -42.0) and float(d.radius) == 13.0: continue   # its no-ice fallback
+			var w := Vector2(at.x - o.x + float(d.x), at.y - o.y + float(d.z))
+			if deposits.any(func(e): return Vector2(float(e.x), float(e.z)).distance_to(w) < 30.0): continue
+			deposits.append({"x": roundf(w.x), "z": roundf(w.y), "radius": d.radius, "richness": d.richness})
+	var founded := site.duplicate(true)   # a new dictionary: MHGame.site() re-reads it
+	founded["ice_deposits"] = deposits
+	founded["pad_ice"] = true
+	MHGame.base_site = founded
 
 func export_state() -> Dictionary:
 	return {"machines": {"depot_power": depot_power.export_state(), "walker_one": walker_power.export_state()},
