@@ -178,12 +178,34 @@ func _build_depot() -> void:
 
 ## Called once the world has its Walker 1 (scripts/mars_world.gd).
 func attach_walker(w: Node3D) -> void:
-	if home_down: _place_cabinet.call_deferred()
+	if home_down:
+		_relevel_home()
+		_place_cabinet.call_deferred()
 	if w == null: return
 	if not w.set_down.is_connected(_home_set_down): w.set_down.connect(_home_set_down)
 	if w.has_signal("came_in") and not w.came_in.is_connected(_walker_came_in): w.came_in.connect(_walker_came_in)
 	# Lit before a save but it never set off (or an old save): call it now.
 	if pad_power.running and str(w.state) == "stalled": call_walker(false)
+
+## Saves from before the 2 Dec fix: a home site below zero height got its
+## floor at -0.15 m, standing the hab on stilts metres up (the floor's ground
+## sample started at -0.5 m). Set it back down on its own ground, once.
+func _relevel_home() -> void:
+	var builder: Node = world.get("builder")
+	if builder == null or not (builder.bases as Dictionary).has("w1"): return
+	var core: Dictionary = BUILD_RULES.module_zone(builder, "w1")
+	if core.is_empty() or core.has("y"): return
+	var record: Dictionary = builder.bases["w1"]
+	var was := float(record.y)
+	var ground := float(builder._proposed_base_y(core.cells))
+	if was - ground < 1.0: return
+	record["y"] = ground
+	if is_equal_approx(float(builder.habitat_base_y), was): builder.habitat_base_y = ground
+	builder._rebuild()
+	# You saved inside: down with it.
+	var player := world.get("player") as Node3D
+	if player != null and builder.is_inside(Vector3(player.global_position.x, was + 1.0, player.global_position.z)):
+		player.global_position.y = ground + .2
 
 func _walker() -> Node3D:
 	return world.get("walker") as Node3D
@@ -220,7 +242,8 @@ func _hold_on_walker(delta: float) -> void:
 
 ## It's knelt beside the pad with your hab: choose a home site on the pad's screen.
 func _walker_came_in() -> void:
-	MHNotices.post("valid", "Walker 1's at the pad", "Your hab's on its back. Choose a home site on the pad's screen: four were surveyed round it.", "", 1)
+	MHNotices.post("valid", "Walker 1's at the pad", "Your hab's on its back. The four surveyed home sites' posts are lit amber, and on your compass: walk out, read the ground at each, and call Walker 1 from the one you choose.", "", 1)
+	_refresh_posts()
 	_ring("oo_walker_in")
 	var notes: Node = world.get("notes")
 	if notes != null: notes.think("choose_pad")
@@ -238,6 +261,7 @@ func _process(delta: float) -> void:
 	var notes: Node = world.get("notes")
 	if notes == null: return
 	if not pad_ran and _flat(you, depot_spot()) < NEAR_DEPOT: notes.think("depot")
+	_refresh_posts()
 	_home_tick(you, notes)
 	var w := _walker()
 	if w != null and str(w.state) == "stalled":
@@ -422,7 +446,7 @@ const MANIFEST := [
 
 func pad_menu() -> Array:
 	if not pad_power.running: return []
-	var out: Array = home_site_menu()
+	var out: Array = []
 	out.append({"label": "Hide the last-heard list" if _show_heard else "Last heard from the outposts", "run": func() -> void:
 		_show_heard = not _show_heard
 		if _show_heard:
@@ -471,25 +495,49 @@ func download_library() -> void:
 	for id in learned: names.append(MHChapterOne.label(str(id)))
 	MHNotices.post("valid", "Library downloaded", "The pad's print files are on the slate%s." % ((": " + ", ".join(names)) if not names.is_empty() else ""), "log")
 
-## The home sites, on the pad's screen once Walker 1's knelt beside it with your hab.
-func home_site_menu() -> Array:
-	var w := _walker()
-	if w == null or str(w.state) != "ready" or not pad.is_empty(): return []
-	var out: Array = []
-	var from := depot_spot()
-	for p in pads():
-		var id := str(p.id)
-		var at := to_world(p.at)
-		out.append({"label": "Send Walker 1 to home site %s · %s · %d m" % [id, str(p.name), roundi(_flat(at, from))], "run": func() -> void: choose_pad(id)})
-	return out
-
+## The home sites (2 Dec playtest: a one-key menu here sent Walker 1 blind,
+## and its lines slid under the highlight as they appeared). You choose with
+## your feet now: once Walker 1's in, each site's survey post lights a tall
+## amber lamp and goes on the compass, and you call it from the post you like.
+## The pad's screen only says so.
 func home_site_lines() -> Array:
+	if not choosing(): return []
+	return ["", "WALKER 1 IN · YOUR HAB ON ITS BACK", "FOUR SURVEYED HOME SITES · THEIR POSTS ARE LIT", "WALK OUT, READ THE GROUND, CALL IT FROM ONE"]
+
+## Walker 1's waiting for a home site (or walking one you can still change).
+func choosing() -> bool:
 	var w := _walker()
-	if w == null or str(w.state) != "ready" or not pad.is_empty(): return []
-	var out: Array = ["", "SURVEYED HOME SITES"]
-	for p in pads():
-		out.append("%s · %s · %s" % [str(p.id), str(p.good).to_upper(), str(p.cost).to_upper()])
-	return out
+	if w == null or home_down: return false
+	return (str(w.state) == "ready" and pad.is_empty()) or str(w.state) == "carrying"
+
+## You can call Walker 1 from this site's post now.
+func can_call(id: String) -> bool:
+	return choosing() and id != pad
+
+var _armed := ""          # the post you've pressed once: press again to confirm
+var _armed_until := 0.0
+
+## E at a post: the first press asks, the second sends it (home for good).
+func call_from_post(id: String) -> bool:
+	if not can_call(id): return false
+	var now := Time.get_ticks_msec() / 1000.0
+	if _armed != id or now > _armed_until:
+		_armed = id
+		_armed_until = now + 8.0
+		MHAudio.sfx("ui_hover", -4.0)
+		return true
+	_armed = ""
+	return choose_pad(id)
+
+func armed(id: String) -> bool:
+	return _armed == id and Time.get_ticks_msec() / 1000.0 <= _armed_until
+
+## The posts' lamps follow the choice (from the 0.5 s check).
+func _refresh_posts() -> void:
+	var on := choosing()
+	for id in _pad_posts:
+		var post: Node = _pad_posts[id]
+		if is_instance_valid(post): post.set_lit(on and str(id) != pad, str(id) == pad and not home_down)
 
 # ---------- the pad and the set-down ----------
 
@@ -499,7 +547,13 @@ func choose_pad(id: String) -> bool:
 	var w := _walker()
 	var builder: Node = world.get("builder")
 	var at := pad_spot(id)
-	if w == null or builder == null or is_inf(at.x) or str(w.state) != "ready": return false
+	if w == null or builder == null or is_inf(at.x) or not str(w.state) in ["ready", "carrying"] or id == pad: return false
+	# Changed your mind while it walks: the plan at the old site goes.
+	var redirect := str(w.state) == "carrying"
+	if redirect:
+		var keep: Array = (builder.zones as Array).filter(func(z): return str(z.get("base", "")) != str(w.base_id))
+		builder.zones.clear()
+		builder.zones.append_array(keep)
 	pad = id
 	var toward := depot_spot() - at
 	var dir := Vector2i(signi(roundi(toward.x)), 0) if absf(toward.x) > absf(toward.z) else Vector2i(0, signi(roundi(toward.z)))
@@ -519,6 +573,7 @@ func choose_pad(id: String) -> bool:
 	middle /= float(cells.size())
 	w.state = "parked"
 	builder.found_base(str(w.base_id), middle)
+	if redirect: builder.habitat_base_y = float(builder.bases[str(w.base_id)].y)
 	builder.airlock_direction = dir
 	var core := _place(builder, "general", cells, dir, str(w.base_id))
 	core["carried"] = true
@@ -530,7 +585,8 @@ func choose_pad(id: String) -> bool:
 	MHAudio.sfx("place", -4.0)
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("choose_pad")
-	MHNotices.post("info", "Walker 1's walking", "To home site %s with your hab. It's a slow walk: keep up, or meet it there." % id, "", 1)
+	MHNotices.post("info", "Walker 1's turning round" if redirect else "Walker 1's walking", "To home site %s with your hab. It's a slow walk: keep up, or meet it there. Until it sets the hab down, you can still call it from another lit post." % id, "", 1)
+	_refresh_posts()
 	var view: Node = world.get("monitor")
 	if view != null and view.has_method("close_now"): view.close_now()
 	return true
@@ -704,6 +760,21 @@ func _build_pads() -> void:
 			var c := Vector3(at.x + corner.x, 0, at.z + corner.y)
 			stake.global_position = Vector3(c.x, MHSiteTerrain.height(c.x, c.z), c.z)
 			MHStandIn.cylinder(stake, .03, .6, Vector3(0, .3, 0), "orange")
+		# Its lamp: a tall mast with an amber head, lit while you're choosing,
+		# so the four sites can be seen from the pad.
+		var mast := Node3D.new()
+		mast.name = "Lamp"
+		post.add_child(mast)
+		mast.position = Vector3(.5, 0, .3)
+		MHStandIn.cylinder(mast, .04, 3.6, Vector3(0, 1.8, 0), "frame")
+		post.head = MHStandIn.lamp(mast, Vector3(0, 3.7, 0), .16)
+		post.light = OmniLight3D.new()
+		post.light.light_color = Color("#ffb04a")
+		post.light.omni_range = 14.0
+		post.light.position = Vector3(0, 3.7, 0)
+		post.light.visible = false
+		mast.add_child(post.light)
+		post.set_meta("landmark_label", "SITE " + id)
 		_pad_posts[id] = post
 
 # ---------- the lost survey drone (phase 3) ----------
@@ -835,12 +906,34 @@ func drain_cell(cell_id: String, whose: String) -> bool:
 class PadPost extends StaticBody3D:
 	var opening: Node
 	var id := ""
+	var head: MeshInstance3D
+	var light: OmniLight3D
+	var _lit := false
+	var _clock := 0.0
 	func _ready() -> void:
 		set_meta("interaction_target", self)
+		set_process(false)
 	func interaction_prompt() -> Dictionary:
-		return {"label": opening.pad_reading(id)}
+		var p := {"label": opening.pad_reading(id)}
+		if opening.can_call(id):
+			if opening.armed(id): p["primary"] = "Press again: Walker 1 sets your hab down here, home for good"
+			else: p["primary"] = "Call Walker 1 here" if str(opening.pad).is_empty() else "Call Walker 1 here instead"
+		return p
 	func interact(_actor: Node = null) -> bool:
-		return false
+		return opening.call_from_post(id)
+	## Lit: amber, pulsing, on the compass. `chosen`: steady, where it's heading.
+	func set_lit(on: bool, chosen := false) -> void:
+		var want := on or chosen
+		if want == _lit and not chosen: return
+		_lit = want
+		if want: add_to_group("landmark")
+		elif is_in_group("landmark"): remove_from_group("landmark")
+		if light != null: light.visible = want
+		if head != null: MHStandIn.set_lamp(head, "amber" if want else "off")
+		set_process(on and not chosen)
+	func _process(delta: float) -> void:
+		_clock += delta
+		if light != null: light.light_energy = 1.2 + 1.4 * maxf(0.0, sin(_clock * 3.0))
 
 func _pad(id: String) -> Dictionary:
 	for p in pads():

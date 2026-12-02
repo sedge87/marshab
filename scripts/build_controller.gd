@@ -1577,11 +1577,14 @@ func _outline_site_samples(points: PackedVector2Array) -> PackedVector2Array:
 
 func _proposed_freeform_base_y(points: PackedVector2Array) -> float:
 	if not is_inside_tree(): return .35
-	var highest := -.50
+	# The real ground, wherever it is: -INF, never a floor of -0.5 m (2 Dec
+	# playtest: a hollow 8.7 m down set the hab on 8 m stilts).
+	var highest := -INF
 	for point in points: highest = maxf(highest, _terrain_height(Vector3(point.x, 0, point.y)))
 	var centre := Vector2.ZERO
 	for point in points: centre += point
 	if not points.is_empty(): highest = maxf(highest, _terrain_height(Vector3(centre.x / points.size(), 0, centre.y / points.size())))
+	if is_inf(highest): return .35
 	return highest + .35
 
 func _occupied(cell: Vector2i) -> bool:
@@ -5746,13 +5749,14 @@ func _proposed_base_y(cells: Array) -> float:
 		return .35
 	# A first room in a trench stands on its floor.
 	if cells.all(func(c): return TRENCHES.in_trench(trenches, c)): return -TRENCHES.DEPTH + .35
-	var highest := -.50
+	var highest := -INF   # (not -0.5: ground below zero is real, 2 Dec playtest)
 	for cell in cells:
 		highest=maxf(highest,_cell_highest_terrain(cell))
+	if is_inf(highest): return .35
 	return highest+.35
 
 func _cell_highest_terrain(cell: Vector2i) -> float:
-	var highest := -.50
+	var highest := -INF   # (not -0.5: ground below zero is real, 2 Dec playtest)
 	var centre := Vector3(cell.x*CELL,0,cell.y*CELL)
 	# A 4×4 grid (about 0.9 m apart) plus the centre: the ground's points are
 	# 2 m apart, so five samples could miss one rising through the floor (29 Nov).

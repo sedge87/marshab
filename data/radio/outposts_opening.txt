@@ -55,7 +55,7 @@ Castellanos: It heard the beacon. It's coming to you. [ID:oo_walker_coming_02]
 => END
 
 ~ oo_walker_in
-Castellanos: That's your hab on its back, all of it. Where it goes is your call. The pad's screen has the four sites. [ID:oo_walker_01]
+Castellanos: That's your hab on its back, all of it. Where it goes is your call. The four sites' posts are lit: go and call it from the one you like. [ID:oo_walker_01]
 Castellanos: Honest opinion? The hollow's warm and close, but I'd want someone to look at the ground first. Your scout can read it. [ID:oo_walker_02]
 => END
 
@@ -94,7 +94,7 @@ Castellanos: Give it time. It's slow with that load, and it's walking in to the 
 => END
 
 ~ oo_ask_pad
-Castellanos: Four home sites, each a trade. I'd walk out to them and read the ground before deciding. Your scout can run a survey line too. [ID:oo_ask_pad_01]
+Castellanos: Four home sites, each a trade, and their posts are lit. I'd walk out to them and read the ground before deciding. Call it from the one you like. [ID:oo_ask_pad_01]
 => END
 
 ~ oo_ask_carry

@@ -12,6 +12,7 @@ extends SceneTree
 # silhouettes; the descent's landing circle and safe spots off the yard.
 # Saved and loaded mid-repair and mid-carry.
 # Run with: godot --headless --path . --script res://tests/outposts_opening_test.gd
+const BUILD_RULES := preload("res://scripts/build_rules.gd")
 var failures := 0
 
 func _check(ok: bool, what: String) -> void:
@@ -140,16 +141,28 @@ func _initialize() -> void:
 	_check(stack != null and stack.interact(), "the ration stack: take some")
 	_check(int(world.lifepod.rations_carried) == carried + 6 and op.rations_left == 24, "six packs in your pockets, 24 left")
 	# Walker 1 walks in and kneels by the pad.
-	_check(op.home_site_menu().is_empty(), "no home sites on the screen until it's in")
+	_check(not op.can_call("A"), "no calling it from a post until it's in")
 	w.global_position = w.home + Vector3(0, 0, 1.0)
 	var until_in := Time.get_ticks_msec() + 15000
 	while str(w.state) != "ready" and Time.get_ticks_msec() < until_in:
 		await process_frame
 	_check(str(w.state) == "ready", "Walker 1's at the pad, ready (%s)" % str(w.state))
-	_check(op.home_site_menu().size() == 4, "the pad's screen offers the four home sites")
-	_check(op.ask_section() == "oo_ask_pad", "ready: Castle suggests reading the sites")
-	# Choose pad A.
-	_check(op.choose_pad("A") and str(w.state) == "carrying", "pad A chosen: it carries the hab (%s)" % str(w.state))
+	op._refresh_posts()
+	_check(op.can_call("A") and op._pad_posts.A.is_in_group("landmark") and bool(op._pad_posts.A.light.visible), "the four posts are lit and on the compass")
+	_check(str(op._pad_posts.A.interaction_prompt().get("primary", "")) == "Call Walker 1 here", "a post: call Walker 1 here")
+	_check(op._pad_posts.B.interact() and op.pad.is_empty() and op.armed("B"), "the first press only asks")
+	_check(str(op._pad_posts.B.interaction_prompt().get("primary", "")).contains("home for good"), "and says it's for good")
+	_check(op._pad_posts.B.interact() and op.pad == "B" and str(w.state) == "carrying", "the second press sends it to site B")
+	_check(op.can_call("A") and not op.can_call("B"), "while it walks, another post can call it instead")
+	op.choose_pad("A")
+	_check(op.pad == "A" and str(w.state) == "carrying" and BUILD_RULES.module_zone(world.builder, "w1").size() > 0, "changed your mind: it turns for site A")
+	_check(world.builder.zones.filter(func(z): return str(z.get("base", "")) == "w1").size() == 2, "only the new site's core and airlock are planned")
+	var floor_y := float(world.builder.bases.w1.y)
+	_check(absf(floor_y - float(world.builder._proposed_base_y(BUILD_RULES.module_zone(world.builder, "w1").cells))) < .01 and floor_y > op.pad_spot("A").y - 3.0, "its floor sits on site A's ground (%.1f)" % floor_y)
+	var floor_b := float(world.builder._proposed_base_y([Vector2i(roundi(op.pad_spot("B").x / world.builder.CELL), roundi(op.pad_spot("B").z / world.builder.CELL))]))
+	_check(floor_b < op.pad_spot("B").y + 2.0, "site B in its hollow: a floor on its own ground, not on stilts (%.1f vs ground %.1f)" % [floor_b, op.pad_spot("B").y])
+	_check(op.ask_section() == "oo_ask_carry", "walking: Castle says walk with it")
+	# Site A it is.
 	var mid_carry: Dictionary = world.current_state()
 	# Most of the way there.
 	w.global_position = w.target + Vector3(0, 0, 2.0)

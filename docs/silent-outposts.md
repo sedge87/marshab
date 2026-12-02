@@ -986,3 +986,12 @@ Built as above; not hand-played. `repair_kit_test` passes; the other changed scr
 - **The gear list** above stays a proposal. Go through it piece by piece in a design talk before it's written in.
 - **The fold-out solar charger** goes in: a printable item you set down anywhere, giving about one charge per hour of sun and nothing at night. The lit pad and Walker 1 don't charge the pack.
 - **The generator model:** brief in `docs/assets-pad-generator.md`, for ChatGPT.
+
+### Playtest fixes (2 Dec, after the second hand-play)
+
+- **The hab on stilts.** At site B the hab came down about 8 m up on its legs, with no way in. The floor height came from the highest ground under the footprint, but that sample started at −0.5 m, so ground below zero height (site B's hollow is at −8.7 m) never counted. It starts at −INF now (`build_controller.gd` `_proposed_base_y`, `_cell_highest_terrain`, `_proposed_freeform_base_y`). Saves made before the fix get their home re-levelled once when loaded, and you're moved down with it if you saved inside (`outposts_opening.gd` `_relevel_home`).
+- **Choosing home was blind.** The four sites were one-key text lines on the pad's screen, and they appeared at the top of the menu while you were using it, so the highlight could land on a site under you. The user chose **choose at the site**:
+  - Once Walker 1 is in, each site's survey post lights a tall amber lamp, pulsing, and shows on the compass as SITE A–D. The pad's screen only says to walk out to them.
+  - At a post, E is "Call Walker 1 here"; a second press within 8 s ("home for good") sends it.
+  - **You can change your mind while it walks:** another lit post's "Call Walker 1 here instead" turns it round, and the old site's plan is cleared. Once it starts lowering the hab, home is final.
+- Castle's pad lines (`oo_walker_01`, `oo_ask_pad_01`) and the "choose_pad" note say so; both lines are re-voiced.
