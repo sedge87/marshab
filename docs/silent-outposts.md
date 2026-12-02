@@ -995,3 +995,9 @@ Built as above; not hand-played. `repair_kit_test` passes; the other changed scr
   - At a post, E is "Call Walker 1 here"; a second press within 8 s ("home for good") sends it.
   - **You can change your mind while it walks:** another lit post's "Call Walker 1 here instead" turns it round, and the old site's plan is cleared. Once it starts lowering the hab, home is final.
 - Castle's pad lines (`oo_walker_01`, `oo_ask_pad_01`) and the "choose_pad" note say so; both lines are re-voiced.
+- **The home sites are graded flat** (the user's call: 60 × 60 m, compacted ground). Measured before, no site was level: within 6 m of each post the ground varied 1.2–5.4 m, and within 25 m it varied 7–16.5 m. Now the robots graded each one before the silence:
+  - **The pad:** a dead-level 60 m square at the land's mean height there, with an earthwork slope across a 30 m apron back to the land (`site_terrain.gd` `graded_sites`, written into Terrain3D by `original_mars_environment.gd` `_level_graded`).
+  - **The look:** the square is painted as compacted ground (the region's fine "clay" texture), rocks are kept off it, and the orange corner stakes stand at its corners.
+  - **Earthworks:** the land round the squares spans 4 m (B) to 16 m (A, the ridge) within 15 m of their edges, so A has the steepest banks.
+  - **Settings:** `data/outposts.json` "site_grade". It only applies in outposts-opening games, set before the ground is built (`mars_world.gd`).
+  - **Moved:** the Mn oxide exposure, off site C's square.

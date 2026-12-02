@@ -532,6 +532,8 @@ func _build_region_terrain() -> void:
 		# A base founded where the lander came down: its pad, levelled as
 		# MHSiteTerrain.height has it (the named zones came levelled).
 		if zone.get("dynamic", false): _level_pad(terrain, zone)
+		# The outposts opening's home sites, graded flat by the robots.
+		if not MHSiteTerrain.graded_sites.is_empty(): _level_graded(terrain, zone)
 		if preview:
 			_scatter_region_rocks(terrain, Rect2(-PREVIEW_ROCKS, -PREVIEW_ROCKS, PREVIEW_ROCKS * 2.0, PREVIEW_ROCKS * 2.0))
 			return
@@ -571,6 +573,34 @@ func _level_pad(terrain: Terrain3D, zone: Dictionary) -> void:
 		for gx in range(-reach, reach + 1):
 			terrain.data.set_height(Vector3(gx * spacing, 0, gz * spacing), MHSiteTerrain.height(gx * spacing, gz * spacing))
 	terrain.data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
+
+## Terrain3D's ground over the graded home sites (MHSiteTerrain.graded_sites),
+## from MHSiteTerrain.height so both agree, and the level square painted as
+## compacted ground (the region's "clay": fine and smooth).
+func _level_graded(terrain: Terrain3D, zone: Dictionary) -> void:
+	var spacing := terrain.vertex_spacing
+	var origin := Vector2(float(zone.centre[0]), float(zone.centre[1]))
+	var compacted := MHSiteTerrain.RegionTerrain.texture_names().find("clay")
+	if compacted < 0: compacted = MHSiteTerrain.RegionTerrain.texture_names().find("gravel")
+	for site: Dictionary in MHSiteTerrain.graded_sites:
+		var c: Vector2 = (site.centre as Vector2) - origin
+		var half := float(site.half)
+		var reach := half + float(site.apron) + spacing
+		var gx0 := floori((c.x - reach) / spacing)
+		var gz0 := floori((c.y - reach) / spacing)
+		for gz in range(gz0, ceili((c.y + reach) / spacing) + 1):
+			for gx in range(gx0, ceili((c.x + reach) / spacing) + 1):
+				var x := gx * spacing
+				var z := gz * spacing
+				var at := Vector3(x, 0, z)
+				terrain.data.set_height(at, MHSiteTerrain.height(x, z))
+				if compacted >= 0 and absf(x - c.x) <= half + 1.0 and absf(z - c.y) <= half + 1.0:
+					terrain.data.set_control_auto(at, false)
+					terrain.data.set_control_base_id(at, compacted)
+					terrain.data.set_control_overlay_id(at, compacted)
+					terrain.data.set_control_blend(at, 0.0)
+	terrain.data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
+	terrain.data.update_maps(Terrain3DRegion.TYPE_CONTROL)
 
 ## The heightmap, control map and colour map for Terrain3D. The menu's
 ## backdrop keeps them while sites are switched; the game reads them once.
@@ -619,6 +649,7 @@ func _scatter_region_rocks(terrain: Terrain3D, area: Rect2) -> void:
 		var x := rng.randf_range(area.position.x, area.end.x)
 		var z := rng.randf_range(area.position.y, area.end.y)
 		if absf(x) < pad and absf(z) < pad: continue
+		if MHSiteTerrain.in_graded(x, z, 6.0): continue   # the graded home sites: kept clear
 		var here := MHSiteTerrain.RegionTerrain.rock_density(x + origin.x, z + origin.y)
 		if rng.randf() > here.x: continue
 		var y := MHSiteTerrain.height(x, z)

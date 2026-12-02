@@ -228,6 +228,10 @@ var _resupply_check := 0.0
 func _ready() -> void:
 	add_to_group("habitat_world")
 	MHGame.set_accent(MHGame.accent_index)
+	# The outposts opening's home sites are graded flat (docs/silent-outposts.md
+	# §17): the ground needs them before it's built.
+	var outposts_game := MHGame.pending_save_state.has("outposts") or (MHGame.pending_save_state.is_empty() and new_game_opening == OUTPOSTS_OPENING)
+	MHSiteTerrain.graded_sites = OUTPOSTS.graded_sites() if outposts_game else []
 	_build_landscape()
 	# Region sites (gameplay loop prototype): Tab shows the region map.
 	if MHSiteTerrain.shape() == "region":

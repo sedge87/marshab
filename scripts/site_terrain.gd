@@ -198,11 +198,58 @@ static func _trench_height(p: Vector2) -> float:
 static func _region_height(p: Vector2) -> float:
 	var zone := region_zone()
 	if zone.is_empty(): return 0.0
-	var natural := RegionTerrain.height(p.x + float(zone.centre[0]), p.y + float(zone.centre[1])) - float(zone.height)
+	var region := Vector2(p.x + float(zone.centre[0]), p.y + float(zone.centre[1]))
+	var raw := RegionTerrain.height(region.x, region.y)
+	if not graded_sites.is_empty(): raw = _graded_height(region, raw)
+	var natural := raw - float(zone.height)
 	# A base founded where the lander came down: its pad is levelled here
 	# (the named zones were levelled by the generator).
 	if zone.get("dynamic", false): return MHBaseSite.pad_height(zone, p, natural)
 	return natural
+
+## Home sites the robots graded flat before the silence (the outposts
+## opening, docs/silent-outposts.md §17): [{centre: Vector2 (region metres),
+## half, apron}]. Dead level inside the square, an earthwork slope across the
+## apron back to the land. Set by scripts/mars_world.gd before the ground's built.
+static var graded_sites: Array = []
+static var _graded_levels := {}
+
+## A graded site's level: the land's mean height over its square (region metres).
+static func graded_level(site: Dictionary) -> float:
+	var key := str(site.centre)
+	if _graded_levels.has(key): return float(_graded_levels[key])
+	var c: Vector2 = site.centre
+	var half := float(site.half)
+	var total := 0.0
+	var count := 0
+	for i in range(-6, 7):
+		for j in range(-6, 7):
+			total += RegionTerrain.height(c.x + half * i / 6.0, c.y + half * j / 6.0)
+			count += 1
+	_graded_levels[key] = total / count
+	return float(_graded_levels[key])
+
+static func _graded_height(region: Vector2, raw: float) -> float:
+	for site: Dictionary in graded_sites:
+		var c: Vector2 = site.centre
+		var half := float(site.half)
+		var apron := float(site.apron)
+		var outside := Vector2(maxf(0.0, absf(region.x - c.x) - half), maxf(0.0, absf(region.y - c.y) - half)).length()
+		if outside >= apron: continue
+		return lerpf(graded_level(site), raw, smoothstep(0.0, 1.0, outside / apron))
+	return raw
+
+## On a graded site's level square (site metres), `margin` metres out included.
+static func in_graded(x: float, z: float, margin := 0.0) -> bool:
+	if graded_sites.is_empty(): return false
+	var zone := region_zone()
+	if zone.is_empty(): return false
+	var region := Vector2(x + float(zone.centre[0]), z + float(zone.centre[1]))
+	for site: Dictionary in graded_sites:
+		var c: Vector2 = site.centre
+		var reach := float(site.half) + margin
+		if absf(region.x - c.x) <= reach and absf(region.y - c.y) <= reach: return true
+	return false
 
 ## The geology unit under a point (site metres) on a region site, e.g.
 ## "plains_basalt" or "canyon_layers"; empty elsewhere. For samples (step 5).

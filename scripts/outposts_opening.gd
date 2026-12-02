@@ -53,6 +53,16 @@ const WALKER_HOLD := 6.0
 var _ration_stack: Node
 var _check := 0.0
 
+## The home sites the robots graded flat, for the ground (MHSiteTerrain.graded_sites):
+## data/outposts.json "site_grade" (half width, apron) round each site's centre.
+static func graded_sites() -> Array:
+	var d := load_data()
+	var grade: Dictionary = d.get("site_grade", {"half": 30.0, "apron": 30.0})
+	var out: Array = []
+	for p in d.get("pads", []):
+		out.append({"centre": Vector2(float(p.at[0]), float(p.at[1])), "half": float(grade.half), "apron": float(grade.apron)})
+	return out
+
 static func load_data() -> Dictionary:
 	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
 	if f == null: return {}
@@ -754,7 +764,8 @@ func _build_pads() -> void:
 		post.add_to_group("scannable")
 		post.set_meta("scan_id", "pad_post")
 		post.set_meta("scan_name", "Pad survey post")
-		for corner in [Vector2(-9, -9), Vector2(9, -9), Vector2(-9, 9), Vector2(9, 9)]:
+		var g := float((data.get("site_grade", {}) as Dictionary).get("half", 30.0))
+		for corner in [Vector2(-g, -g), Vector2(g, -g), Vector2(-g, g), Vector2(g, g)]:
 			var stake := Node3D.new()
 			post.add_child(stake)
 			var c := Vector3(at.x + corner.x, 0, at.z + corner.y)
