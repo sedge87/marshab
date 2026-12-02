@@ -42,6 +42,31 @@ func _initialize() -> void:
 		await process_frame
 	var laid: int = fp.count("boot") - before
 	_check(laid >= 15 and laid <= 40, "a 20 m walk lays a trail of prints (%d)" % laid)
+	# They point the way you face: that walk went east (+x) facing north
+	# (rotation 0), as if side-stepping; the prints face north.
+	var last_i: int = (int(fp._head["boot"]) - 1 + int(fp.MAX["boot"])) % int(fp.MAX["boot"])
+	_check(absf(wrapf(float(fp._yaw["boot"][last_i]) - p.global_rotation.y, -PI, PI)) < .05, "prints face the way you face, not the way you moved (%.2f vs %.2f)" % [float(fp._yaw["boot"][last_i]), p.global_rotation.y])
+	# Loping: bounds through the air, a landing every 1.6 m or so.
+	p.rotation.y = -PI * .5   # facing east, the way you bound
+	var lope_from: Vector3 = start + Vector3(25, 0, 0)
+	var before_lope: int = fp.count("boot")
+	var H = load("res://scripts/site_terrain.gd")
+	for bound in 8:
+		for k in 8:   # up and over
+			var at := lope_from + Vector3(bound * 1.6 + k * .2, 0, 0)
+			at.y = H.height(at.x, at.z) + .05 + sin(k / 8.0 * PI) * .45
+			p.global_position = at
+			p.velocity = Vector3.ZERO
+			await physics_frame
+			await process_frame
+		var down := lope_from + Vector3(bound * 1.6 + 1.6, 0, 0)
+		down.y = H.height(down.x, down.z) + .03
+		p.global_position = down
+		p.landed.emit()   # what the player's lope does as a bound comes down
+		await physics_frame
+		await process_frame
+	var lope_prints: int = fp.count("boot") - before_lope
+	_check(lope_prints >= 12, "loping leaves a pair of prints at each landing (%d over 8 bounds)" % lope_prints)
 	# Saved and loaded.
 	var saved: Dictionary = fp.export_state()
 	_check((saved.get("boot", []) as Array).size() == fp.count("boot") * 5, "the prints are in the save")

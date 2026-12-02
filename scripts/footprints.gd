@@ -50,6 +50,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 		for i in range(0, flat.size() - 4, 5):
 			_add(kind, Vector3(float(flat[i]), float(flat[i + 1]), float(flat[i + 2])), float(flat[i + 3]), float(flat[i + 4]))
 	_refade()
+	_hook_player.call_deferred()
 
 func export_state() -> Dictionary:
 	var out := {}
@@ -190,6 +191,19 @@ func _step_you() -> void:
 	if not _can_print(player, you):
 		_last_you = Vector3.INF
 		return
+	var above := you.y - MHSiteTerrain.height(you.x, you.z)
+	# Mid-bound (a lope, a jump): no print, but keep the last one so the
+	# landing is printed (2 Dec: a lope's every landing reset the count, so
+	# loping left no prints at all).
+	if not player.is_on_floor() and above > .12 and above < 3.0: return   # mid-bound: the landing prints (_landed)
+	if absf(above) > ON_GROUND:   # on a roof, a rock, a deck: not the dust
+		_last_you = Vector3.INF
+		return
+	# Prints point the way you face, left and right of your own line
+	# (2 Dec: they pointed the way you moved, so backing up looked wrong).
+	var facing := player.global_rotation.y
+	var forward := Vector3(-sin(facing), 0, -cos(facing))
+	var right := Vector3(-forward.z, 0, forward.x)
 	if is_inf(_last_you.x):
 		_last_you = you
 		return
@@ -199,20 +213,36 @@ func _step_you() -> void:
 	if move.length() > stride * 4.0:   # a jump in position (a load, a put-back): start afresh
 		_last_you = you
 		return
-	var dir := move.normalized()
-	var side := Vector3(-dir.z, 0, dir.x) * (FOOT_SIDE if _left else -FOOT_SIDE)
+	var at := you + right * (-FOOT_SIDE if _left else FOOT_SIDE)
 	_left = not _left
-	var at := you + side
 	at.y = MHSiteTerrain.height(at.x, at.z)
-	_add("boot", at, atan2(-dir.x, -dir.z))
+	_add("boot", at, facing)
+	_last_you = you
+
+func _hook_player() -> void:
+	var player: Node = world.get("player")
+	if player != null and player.has_signal("landed") and not player.landed.is_connected(_landed): player.landed.connect(_landed)
+
+## A lope's landing (the player's `landed`): both boots, one a little ahead.
+func _landed() -> void:
+	var player := world.get("player") as CharacterBody3D
+	if player == null: return
+	var you := player.global_position
+	if not _can_print(player, you) or absf(you.y - MHSiteTerrain.height(you.x, you.z)) > ON_GROUND:
+		_last_you = Vector3.INF
+		return
+	var facing := player.global_rotation.y
+	var forward := Vector3(-sin(facing), 0, -cos(facing))
+	var right := Vector3(-forward.z, 0, forward.x)
+	for foot in [-1.0, 1.0]:
+		var at: Vector3 = you + right * FOOT_SIDE * 1.4 * foot + forward * (.09 if foot > 0.0 else -.09)
+		at.y = MHSiteTerrain.height(at.x, at.z)
+		_add("boot", at, facing)
 	_last_you = you
 
 func _can_print(player: CharacterBody3D, you: Vector3) -> bool:
 	for meta in ["driving", "riding", "on_rope", "strapped"]:
 		if bool(player.get_meta(meta, false)): return false
-	var above := absf(you.y - MHSiteTerrain.height(you.x, you.z))
-	if above > ON_GROUND: return false
-	if not player.is_on_floor() and above > .12: return false   # mid-bound
 	var builder: Node = world.get("builder")
 	if builder != null and builder.is_inside(you): return false
 	var lander: Node = world.get("lander")

@@ -1,6 +1,8 @@
 extends CharacterBody3D
 
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+## A lope's bound has come down (both feet in the dust).
+signal landed
 const WALK_SPEED := 5.0
 const FELL_THROUGH := 30.0   # m under the ground's own height (not a cave): you fell out of the world
 const SLATE_WALK := .55   # of walking pace, with the slate up
@@ -251,6 +253,7 @@ func _lope(delta: float, grounded: bool, tapped: bool, can_lope: bool) -> void:
 			elif _air_age >= LOPE_TOO_EARLY: _tap_age = 0.0
 		return
 	# Landed.
+	landed.emit()   # the dust takes both boots (scripts/footprints.gd)
 	if not can_lope:
 		_end_lope()   # you let go: back to a walk
 		return
