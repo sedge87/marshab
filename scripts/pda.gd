@@ -55,8 +55,6 @@ var _crisp: TextureRect
 var lens_mode := false
 var _lens: Node
 var _lens_page: Control
-const LENS_FILL := .4        # of the view's height, by the screen, held as a camera
-const LENS_LOW := .2         # its middle this far below the view's middle (share of the view's height)
 
 func setup(target_world: Node) -> MHPda:
 	world = target_world
@@ -265,13 +263,8 @@ func _process(delta: float) -> void:
 	var t := ease(raised, -2.0)
 	var at := Vector3(0, -.004, -_raised_distance())
 	var held := Basis.IDENTITY
-	if lens_mode:
-		# Held low as a camera: smaller in the view, in its bottom half, tipped to face your eyes.
-		var camera := get_parent() as Camera3D
-		var half := tan(deg_to_rad(camera.fov if camera != null else 72.0) / 2.0)
-		var d := SCREEN.y / (LENS_FILL * 2.0 * half)
-		at = Vector3(0, -LENS_LOW * 2.0 * d * half, -d)
-		held = Basis(Vector3.RIGHT, -atan2(-at.y, d))
+	# Lenses (2 Dec playtest): held right up in front, like the slate itself,
+	# so its glass fills the view (was held low as a camera, LENS_FILL/LENS_LOW).
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(-50.0)) * Basis(Vector3.FORWARD, deg_to_rad(8.0))
 	_slate.transform = Transform3D(tilt.slerp(held, t), (at + DROP).lerp(at, t))
 	_dim.position = Vector3(0, 0, at.z - .03)
