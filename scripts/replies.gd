@@ -218,7 +218,8 @@ func choose(index: int) -> void:
 			_said_left = SAID_SECONDS
 			MHAudio.sfx("suit_beep", -14.0)
 		else: _panel.visible = false
-		(entry.done as Callable).call(index)
+		var done: Callable = entry.done
+		if done.is_valid(): done.call(index)   # never crash on a caller that's gone
 		return
 	_gap = GAP
 	var id := str(entry.id)

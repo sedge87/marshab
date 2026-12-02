@@ -42,6 +42,13 @@ func _initialize() -> void:
 	if wake != null:
 		wake.unbuckle()
 		_check(not world.player.has_meta("strapped"), "E: unbuckled, the cabin's yours")
+		# The overlay frees itself while her call goes on; her lines still ask
+		# "has_slate" (2 Dec playtest crash: that check died with the overlay).
+		wake.free()
+		_check(world.radio.test("has_slate") == false, "after the wake-up's gone, her call can still ask about the slate")
+		world.pda.received = true
+		_check(world.radio.test("has_slate"), "and it sees the slate once it's picked up")
+		world.pda.received = false
 	if op == null:
 		quit(1)
 		return

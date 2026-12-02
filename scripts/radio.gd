@@ -110,11 +110,19 @@ func _base_facts() -> void:
 	facts["dark"] = func(_args: Array) -> bool: return MHGame.sunlight_fraction < .1
 	facts["near"] = func(args: Array) -> bool: return _near(args)
 	facts["done"] = func(args: Array) -> bool: return not args.is_empty() and flags.has(str(args[0]))
+	# Has the slate been picked up (Castle's wake-up call asks; 2 Dec: this
+	# was the wake-up overlay's own check, and it crashed once that was gone).
+	facts["has_slate"] = func(_args: Array) -> bool:
+		var pda: Node = world.get("pda") if world != null else null
+		return pda != null and bool(pda.get("received"))
 
 ## Is a condition true right now? A fact if there's one by that name, else a flag.
 func test(condition: String) -> bool:
 	var parts := condition.split(":")
-	if facts.has(parts[0]): return bool((facts[parts[0]] as Callable).call(Array(parts.slice(1))))
+	if facts.has(parts[0]):
+		var fact: Callable = facts[parts[0]]
+		if not fact.is_valid(): return false   # its owner has gone: never crash a call on it
+		return bool(fact.call(Array(parts.slice(1))))
 	return flags.has(condition)
 
 ## near:<place>:<metres> (default 30), on the ground.

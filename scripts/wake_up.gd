@@ -111,12 +111,9 @@ func _process(delta: float) -> void:
 		_alarm_t = 1.6
 	if not _rang and _t >= CALL_AT:
 		_rang = true
-		if radio != null:
-			# Her lines check whether you've picked the slate up yet.
-			radio.facts["has_slate"] = func(_args: Array) -> bool:
-				var pda: Node = world.get("pda")
-				return pda != null and bool(pda.get("received"))
-			radio.ring("oo_wake")
+		# Her lines check whether you've picked the slate up yet (the radio's
+		# own "has_slate" fact: this overlay frees itself mid-call).
+		if radio != null: radio.ring("oo_wake")
 	# Eyes open: black lifts, blur clears, with one slow blink.
 	var open := clampf((_t - EYES_AT) / 2.5, 0.0, 1.0)
 	var blink := 1.0 - clampf(absf(_t - BLINK_AT) / .35, 0.0, 1.0)
