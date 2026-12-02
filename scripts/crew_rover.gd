@@ -809,6 +809,12 @@ func interact(_actor: Node = null) -> bool:
 	return true
 
 func interact_secondary(_actor: Node = null) -> bool:
+	if _cell_to_drain():
+		var got := MHRepairKit.drain_cell("wreck_" + kind)
+		if got <= 0: return false
+		MHAudio.sfx("ui_confirm", -6.0)
+		_note(label(), "%d charge%s out of its locator cell: %d of %d in the jump pack. It's flat now." % [got, "" if got == 1 else "s", MHRepairKit.jump_charges, MHRepairKit.jump_capacity])
+		return true
 	if wrecked:
 		if repair == "crash" and sealed() and tow.is_empty():
 			var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
@@ -887,6 +893,17 @@ func make_wreck() -> void:
 	_model.rotation = Vector3(.05, 0, -.08)
 
 func _wreck_prompt() -> Dictionary:
+	var prompt := _wreck_prompt_main()
+	# A found wreck's locator cell (docs/silent-outposts.md §17): drained into
+	# the jump pack once, out in the world.
+	if _cell_to_drain(): prompt["secondary"] = "Drain its locator cell into the jump pack"
+	return prompt
+
+## A found wreck (not your own crash) whose locator cell is still there.
+func _cell_to_drain() -> bool:
+	return wrecked and repair in ["part", "parts", "battery"] and MHRepairKit.carried and not MHRepairKit.cell_drained("wreck_" + kind) and not MHRepairKit.pack_full()
+
+func _wreck_prompt_main() -> Dictionary:
 	var what := "Wrecked %s" % label().to_lower()
 	match repair:
 		"part": return {"label": what + " · a steering link sheared", "primary": "Fit a printed part (spares kit, %d in store)" % int(MHChapterOne.stock.get("spares_kit", 0)), "info": "About"}

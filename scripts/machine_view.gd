@@ -6,7 +6,7 @@ extends Control
 ## a panel there. It shows the machine's lines (scripts/machine.gd
 ## screen_lines), a diagram of its power path (how far the volts get, what's
 ## open, where it's faulted or a "?" to go and look), and below a short menu:
-## its next restart step, and whatever the owner adds (the Depot's
+## its next restart step, and whatever the owner adds (the landing pad's
 ## last-heard list and library, Walker 1's pads). W/S or the arrows choose,
 ## E or Enter does it, Esc steps back.
 ##
@@ -204,9 +204,18 @@ func _precharge_tick(delta: float) -> void:
 func _bus_now() -> float:
 	return _bus + sin(_t * 5.0) * .6 * clampf(_bus / 20.0, 0.0, 1.0)
 
+func _jump_step() -> bool:
+	return bool(machine.current_step().get("jump", false))
+
 func _close_contactor() -> void:
 	var v := _bus_now()
+	var jump := _jump_step()
+	if jump and MHRepairKit.jump_charges < 1:
+		_said = "JUMP PACK FLAT"
+		MHAudio.sfx("invalid", -6.0)
+		return
 	if machine.close_contactor(v):
+		if jump: MHRepairKit.use_jump()
 		MHAudio.sfx_at("suit_clamp", piece, 4.0, .45)
 		MHAudio.sfx("ui_confirm", -2.0)
 		_shake(.006)
@@ -252,7 +261,11 @@ func _build_menu() -> Array:
 	if machine.display_state() == "live":
 		var s := machine.current_step()
 		if machine.wants_precharge():
-			out.append({"label": str(s.get("label", "Pre-charge")), "run": func() -> void: _start_precharge()})
+			if bool(s.get("jump", false)):
+				# The jump: the pack lifts the locked-out batteries (a charge, on a good close).
+				var flat := MHRepairKit.jump_charges < 1
+				out.append({"label": str(s.get("label", "Jump")) + (" · the jump pack's flat" if flat else " · 1 charge (%d left)" % MHRepairKit.jump_charges), "off": flat, "run": func() -> void: _start_precharge()})
+			else: out.append({"label": str(s.get("label", "Pre-charge")), "run": func() -> void: _start_precharge()})
 		elif not s.is_empty() and bool(s.get("press", false)):
 			out.append({"label": str(s.get("label", "Next step")), "run": func() -> void: _press()})
 	if extra_menu.is_valid(): out.append_array(extra_menu.call())
@@ -363,7 +376,7 @@ func _draw_kit() -> void:
 			_gauge(Vector2(box.position.x + 280, box.position.y + 180), 140, 0.0, 60.0, bus, Vector2(MHMachine.BANK_VOLTS - MHMachine.CLOSE_WITHIN, MHMachine.BANK_VOLTS + MHMachine.CLOSE_WITHIN), Color(.3, .85, .45), [], MHMachine.BANK_VOLTS)
 			_kit.draw_string(font, Vector2(box.position.x, box.position.y + 215), "BUS %.1f V  ·  BANK %d V" % [bus, roundi(MHMachine.BANK_VOLTS)], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 20, Color.WHITE)
 			if _banged > 0.0: _kit.draw_rect(Rect2(Vector2.ZERO, vw), Color(1, .9, .7, _banged * .25))
-			hint = "HOLD E  PRE-CHARGE THE BUS   ·   SPACE  CLOSE THE CONTACTOR WHEN THEY MEET   ·   ESC  STEP BACK"
+			hint = ("HOLD E  BRING THE BUS UP OFF THE JUMP PACK   ·" if _jump_step() else "HOLD E  PRE-CHARGE THE BUS   ·") + "   SPACE  CLOSE THE CONTACTOR WHEN THEY MEET   ·   ESC  STEP BACK"
 		_:
 			var on_pack := machine.clipped and machine.display_state() == "woken"
 			if on_pack: hint = "ON THE JUMP PACK   ·   ESC  UNCLIP AND STEP BACK"

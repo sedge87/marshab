@@ -1,7 +1,9 @@
 extends SceneTree
 
 # The repair kit's logic (scripts/machine.gd, scripts/repair_kit.gd;
-# docs/silent-outposts.md §13), on the Depot's power and Walker 1:
+# docs/silent-outposts.md §13), on the old Depot's power and Walker 1 (cut
+# from the game in §17, kept as fixtures in tests/fixtures/machines for the
+# breakers, panels and sockets they exercise), then the landing pad (§17):
 # - a dead display is dark; the jump pack wakes it to show its log;
 # - the junction lamps die past a break (dusty array, then a cracked connector);
 # - a protective breaker trips again until its fault's fixed;
@@ -9,8 +11,17 @@ extends SceneTree
 # - swapping a part; the restart order, a wrong step, and the self-test
 #   naming a bad part; running;
 # - a machine powered by another one (Walker 1 on the Depot's link);
-# - stripping a part stops it; save and load mid-repair.
+# - stripping a part stops it; save and load mid-repair;
+# - the landing pad: a loose connector reseated, the jump, the beacon;
+# - wreck cells drained into the jump pack once; the glove heater gated.
 var failures := 0
+
+## A fixture machine (tests/fixtures/machines/<id>.json).
+static func _make(machine_id: String, saved: Dictionary = {}) -> MHMachine:
+	var spec: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/machines/%s.json" % machine_id))
+	var m := MHMachine.new()
+	m.setup(machine_id, spec if spec is Dictionary else {}, saved)
+	return m
 
 func _check(ok: bool, what: String) -> void:
 	if not ok:
@@ -19,7 +30,7 @@ func _check(ok: bool, what: String) -> void:
 
 func _initialize() -> void:
 	MHRepairKit.reset()
-	var depot := MHMachine.make("depot_power")
+	var depot := _make("depot_power")
 	_check(not depot.data.is_empty(), "the Depot's data file loads")
 	_check(depot.display_state() == "dark" and depot.screen_lines().is_empty(), "dead: its display is dark")
 	_check(MHRepairKit.use_jump() and depot.wake() and depot.display_state() == "woken", "the jump pack wakes it")
@@ -66,12 +77,12 @@ func _initialize() -> void:
 	_check(depot.close_contactor(MHMachine.BANK_VOLTS - .5) and depot.step == 2, "closed with the bus at the bank: charging (%d)" % depot.step)
 	# Saved mid-restart.
 	var saved := depot.export_state()
-	var again := MHMachine.make("depot_power", saved)
+	var again := _make("depot_power", saved)
 	_check(again.step == 2 and again.bus_live() and again.state_of("conn") == "good", "saved and loaded mid-restart")
 	_check(depot.press() == "done" and depot.press() == "done" and depot.running, "boot, start: it runs")
 	_check(str(depot.screen_lines()).contains("RUNNING"), "its screen says so")
 	# Walker 1, on the Depot's link.
-	var walker := MHMachine.make("walker_one")
+	var walker := _make("walker_one")
 	_check(walker.display_state() == "dark", "Walker 1's screen is dark until the Depot's link is up")
 	_check(not walker.live_at("relay_k4"), "dead, nothing on it is live")
 	walker.external_power = depot.running
@@ -118,7 +129,7 @@ func _initialize() -> void:
 	_check(not MHRepairKit.use_jump(6) and MHRepairKit.use_jump(2) and MHRepairKit.jump_charges == 3, "a heavier load takes more charges")
 	MHRepairKit.reset()
 	# The Depot is guided (2 Dec): its card's first line is always the one next thing.
-	var g := MHMachine.make("depot_power")
+	var g := _make("depot_power")
 	var walk: Array = []
 	_check(g.next_step().contains("jump pack"), "guided: first, the jump pack (%s)" % g.next_step())
 	g.wake()
@@ -146,7 +157,39 @@ func _initialize() -> void:
 		if not str(walk[i]).contains(want[i]): ok = false
 	_check(ok, "guided: each next step in turn (%s)" % str(walk))
 	_check(g.running and g.next_step() == "" and bool(g.card_lines()[0].get("done", false)), "guided: running, nothing next")
-	_check(MHMachine.make("walker_one").next_step() == "", "Walker 1 isn't guided")
+	_check(_make("walker_one").next_step() == "", "Walker 1 isn't guided")
+	# The landing pad (§17): no breakers; the generator's cable connector has
+	# backed out, the batteries are locked out and need a jump, then the beacon.
+	MHRepairKit.reset()
+	var pad := MHMachine.make("pad_power")
+	_check(not pad.data.is_empty() and pad.name == "Landing pad", "the pad's data file loads")
+	_check(pad.next_step().contains("jump pack"), "guided: first, the jump pack on its post")
+	pad.wake()
+	pad.note_screen()
+	_check(str(pad.screen_lines()).contains("LOW-VOLTAGE LOCKOUT"), "its log: the batteries locked out")
+	var pflags := []
+	for e in pad.path_view(): pflags.append(str(e.flag))
+	_check(pflags[1] == "unknown", "the path: a ? on the cable past the generator (%s)" % str(pflags))
+	_check(pad.fix_for("conn") == "reseat" and not pad.live_at("conn"), "the connector's loose: reseat it by hand, nothing live")
+	_check(pad.next_step().contains("push it home"), "guided: reseat the connector (%s)" % pad.next_step())
+	_check(pad.mend("conn") and pad.bus_live() and pad.display_state() == "live", "reseated: the generator's through, the screen's live")
+	pad.tick(.1)
+	_check(pad.wants_precharge() and bool(pad.current_step().get("jump", false)) and pad.next_step().contains("jump"), "next: jump the batteries (%s)" % pad.next_step())
+	_check(pad.close_contactor(MHMachine.BANK_VOLTS) and pad.next_step().contains("light the beacon"), "jumped: next, light the beacon (%s)" % pad.next_step())
+	_check(pad.press() == "done" and pad.running, "the beacon's lit: running")
+	# Out in the world: a wreck's cell, once.
+	MHRepairKit.reset()
+	MHRepairKit.use_jump(); MHRepairKit.use_jump(); MHRepairKit.use_jump()
+	_check(MHRepairKit.drain_cell("lost_drone") == 2 and MHRepairKit.jump_charges == 2, "the drone's cell: two charges")
+	_check(MHRepairKit.drain_cell("lost_drone") == 0 and MHRepairKit.cell_drained("lost_drone"), "only once")
+	_check(MHRepairKit.drain_cell("wreck_buggy") == 1 and MHRepairKit.pack_full(), "a wreck's cell tops it up to full")
+	var kit_saved := MHRepairKit.export_state()
+	MHRepairKit.load_state(kit_saved)
+	_check(MHRepairKit.cell_drained("wreck_buggy") and not MHRepairKit.heater, "drained cells kept in a save; no glove heater to start")
+	var w2 := _make("walker_one")
+	w2.external_power = true
+	w2.note_part("actuator_l2")
+	_check(w2.next_step() == "" and str(w2.card_lines()).contains("nothing to warm it with"), "frozen, without the heater: nothing to warm it with")
 	for path in ["res://scripts/machine_piece.gd", "res://scripts/machine_view.gd", "res://scripts/stand_in.gd"]:
 		var script := load(path) as Script
 		_check(script != null and script.can_instantiate(), "%s loads" % path)

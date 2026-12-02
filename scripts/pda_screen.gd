@@ -160,16 +160,16 @@ func tabs(page: String) -> Array:
 			return [["messages", "Messages", "satellite"], ["discoveries", "Discoveries", "sparkles"], ["samples", "Samples", "flask-conical"]] + heard + [["log", "Log", "clock"]]
 	return []
 
-## The silent-outposts opening: the Depot's last-heard list, once it's running
+## The silent-outposts opening: the landing pad's last-heard list, once it's lit
 ## (scripts/outposts_opening.gd).
 func _last_heard_known() -> bool:
 	var op: Node = world.get("outposts") if world != null else null
-	return op != null and bool(op.get("depot_ran"))
+	return op != null and bool(op.get("pad_ran"))
 
 ## Every outpost's last report, newest first: dry data, nobody pointing at it.
 func _heard_page() -> Control:
 	var page := MHStyle.vbox(12)
-	page.add_child(MHStyle.eyebrow("LAST HEARD · FROM THE DEPOT'S LOG", MHStyle.accent, 13))
+	page.add_child(MHStyle.eyebrow("LAST HEARD · FROM THE LANDING PAD'S LOG", MHStyle.accent, 13))
 	page.add_child(MHStyle.body("Each outpost's last report, newest first. Sols are counted back from your landing.", 16, MHStyle.TEXT_MUTED))
 	var op: Node = world.get("outposts") if world != null else null
 	if op == null: return page

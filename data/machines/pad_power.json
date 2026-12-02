@@ -1,0 +1,17 @@
+{
+  "_about": "The landing pad's power (docs/silent-outposts.md §17): a radioisotope generator feeds the pad's batteries and its beacon. Its cable's connector backed out of the generator's socket (a hundred degrees of swing every sol, then the quake on sol -707); the batteries ran flat and locked themselves out. Reseat it, then jump them. Scripts: scripts/machine.gd (logic), scripts/depot.gd (where each piece stands).",
+  "name": "Landing pad",
+  "guided": true,
+  "log": ["BEACON OFF", "BATTERY 0% · LOW-VOLTAGE LOCKOUT", "GENERATOR NOT SEEN", "LAST CONTACT · SOL -707"],
+  "chain": ["generator", "conn"],
+  "parts": {
+    "generator": {"kind": "generator", "state": "good", "label": "Generator"},
+    "conn": {"kind": "connector", "state": "loose", "label": "Generator cable connector"}
+  },
+  "restart": [
+    {"id": "bus", "label": "The generator through to the controller", "bus": true},
+    {"id": "jump", "label": "Jump the batteries", "precharge": true, "jump": true},
+    {"id": "beacon", "label": "Light the beacon", "press": true, "test": true}
+  ],
+  "running_lines": ["GENERATOR · 96 W", "BATTERY · CHARGING", "BEACON · ON", "LINK · WALKER 1 · BEACON FIX"]
+}

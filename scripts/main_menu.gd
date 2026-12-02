@@ -1332,9 +1332,9 @@ func _arrival_screen() -> void:
 	col.add_child(MHStyle.eyebrow("%s · %s" % [MHGame.site_name(), str(MHGame.GAME_MODES.get(MHGame.game_mode, ""))], MHStyle.accent))
 	col.add_child(MHStyle.title("Seven months out", 28))
 	for text in [
-		"Robots went ahead of you, years ahead: outposts across the Reach, a Depot full of cargo, and Walker 1 to carry your hab to its pad.",
+		"Robots went ahead of you, years ahead: outposts across the Reach, a landing pad with its beacon, and Walker 1 to carry your hab to its home site.",
 		"Two years ago they went quiet, one by one. Nothing has answered since, and nobody knows why.",
-		"The Depot's beacon is dead, so you'll come down by eye beside it. Steer inside the circle; the lander's cameras will mark safe ground. Or let the autopilot choose."]:
+		"The landing pad's beacon is dead, so you'll come down by eye beside it. Steer inside the circle; the lander's cameras will mark safe ground. Or let the autopilot choose."]:
 		var line := MHStyle.body(text, 17)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(line)

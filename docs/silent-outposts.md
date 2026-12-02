@@ -845,3 +845,137 @@ All five steps are in; `tests/phase3_test.gd` passes, and `tools/lens_look.gd` r
 Gaps, still to do:
 - no microscope grains for gypsum or salt cubes;
 - stand-in models: the descent stage, the shelf rack and the lost drone;
+
+---
+
+## 17. The landing pad opening (2 Dec playtest, round 9, for the user's go)
+
+### Decided by the user (2 Dec playtest)
+
+- **The Depot is cut.** Its shelter, its screen and its breaker cabinet go. The machine you fix is **the landing pad itself**: its solar string, its cable, its beacon, and the battery pre-charge (hold E, Space when the needle meets the bank). The guided repair card stays, with its "Next:" first line.
+- **The beacon calls Walker 1.** Once the pad's beacon is live, Walker 1 hears it, stands and walks in to the pad, ready to go. The home-site choice (A–D) carries on from there.
+- **No Walker 1 repairs.** The frozen actuator, relay K4, its access panel, its ground cabinet and its ground screen are cut.
+- **The pallets move** onto and around the pad's apron. The descent stage stays off the pad.
+- **The glove heater is gated.** It isn't starting kit any more; it's gear you find later, and it opens frozen places. The game leans a little metroidvania: gear you gain opens places you couldn't reach.
+- **The jump pack is a battery** (built, 3c73067), and it needs ways to recharge out in the world.
+
+### What it is
+
+The opening's first job becomes one machine with a clear goal you can see from the ramp: **a dark landing pad with a dead beacon mast**. Light the beacon and the frozen walker out on the plain comes to you. It's the same diagnosis-and-repair loop as before, in one place instead of three (shelter, string, walker), with one big payoff at the end.
+
+**Why Walker 1 froze (the story, now):** it navigates by the pad's beacon. When the pad went dark on sol −707, Walker 1 lost its fix mid-carry and did what robots do: stopped and held. It's been holding your hab for two years, waiting for the beacon to come back. Its blinking amber lamp means "no beacon". Nothing on it is broken.
+
+### How it plays, beat by beat
+
+**1. Descent and touchdown.** As built. The crew's descent lines say "the pad" instead of "the Depot". Castle's last wake-up line points you at the pad: *"The landing pad's a couple of hundred metres out. It should be lit. Go and have a look at it for me."*
+
+**2. GAR-Y finds you.** As built.
+
+**3. The pad (about 8–10 min): your first diagnosis.** *(Superseded by "Revised after the user's answers" at the end of this section: no solar string, no relay; a loose cable and a jump.)*
+- The pad: the chunk 2 pad on its printed berm, every lens dark. The beacon mast at its edge (see the beacon choice below). The pallets and the spent descent stage on and beside the apron. Walker 1 frozen 200 m out, amber lamp blinking.
+- **The pad's service post** stands at the beacon mast's foot: a waist-high pedestal with the pad's screen, a service port for the jump pack, and a small breaker hatch below it (MAIN, BRK 2). It replaces the shelter's screen and cabinet: one post, not a building.
+- Clip the jump pack on: `BUS UNDERVOLT · BRK 2 OPEN · ARRAY 0% · BEACON NO OUTPUT · LAST CONTACT SOL −707`. The screen draws the power path: the string, its junction lamps, the breakers, the beacon.
+- Follow the cable out to the solar string (about 50 m, as now). Brush the string. The junction lamps show the power stops short; the cracked connector is between them. Open MAIN (safe it first), splice it, close MAIN and BRK 2.
+- At the post: pre-charge the batteries (hold E, Space when the needle meets the bank), boot the controller, then **"Light the beacon"** (a self-test step that names any bad beacon part).
+- **The beacon fault** (choice below). Recommended: the beacon's lamp relay is scorched. Its spare is in pallet 1, which was ordered for exactly this: the manifest says `1 · PAD BEACON SPARES · RELAY · ORDERED SOL −741 (BEACON RELAY FAULT)`. Open the lamp housing's panel at the mast foot, pull the scorched relay, fit the good one.
+- **The beacon lights.** The pad's guide lenses come on in a ring, the amber beacon starts its slow pulse, and the apron floodlights come up. Music. Castle: *"I've got the pad's telemetry. First thing from the surface in two years."*
+
+**4. Walker 1 comes (held moment, about 20 s, skippable, then free).**
+- Out on the plain its amber lamp turns green. A pause, then the legs move: it stands up under the hab and turns towards the beacon.
+- The view is gently held towards it for a few seconds, as with GAR-Y; then you're free while it walks in (about 2 minutes at carry pace). Castle: *"It heard the beacon. It's coming to you."*
+- It kneels beside the pad with your hab on its back, ready. No repairs, no screen of its own.
+
+**5. Choose home (5–10 min): the four home sites.** As built, with one change of place: the choice is on **the pad's screen** (the pad holds the robots' survey of the ground around it), not on Walker 1's. The four sites A–D, their readings at their survey posts, GAR-Y's survey line and the changed site B all stay as they are.
+
+**6. The carry, set-down and the first night.** As built: it walks the hab to your site, sets it down, steps out and walks back to kneel beside the landing pad, where it'll haul cargo later.
+
+**7. Sol 2.** As built, but the line changes: the pad's beacon is lit now, and it's what brought Walker 1 in. The "I'll need to find that" moment moves to the last-heard list and the dark outposts.
+
+The pad's screen keeps the last-heard list, the last drop's manifest and the library download (all as built, moved from the Depot's screen).
+
+### The pieces
+
+- **`data/machines/pad_power.json`** (replaces `depot_power.json`): the string, junctions, the cracked connector, MAIN and BRK 2, the beacon's part(s), and the restart: power through, pre-charge, boot, light the beacon (test). `"guided": true`. Old saves' `depot_power` state carries over (same part ids).
+- **`scripts/depot.gd` → the landing pad**: the shelter's screen and cabinet go; the service post at the mast foot carries the screen, the port and the breaker hatch; the beacon's pieces sit on the mast; the pad's lenses and the beacon light when it runs; the apron floodlights are the old yard lamps; the pallets move to the apron edge on the descent stage's side; the shelf rack stays beside them (still scannable).
+- **`data/machines/walker_one.json`** is cut, with Walker 1's pieces in `outposts_opening.gd`. Walker 1 starts holding ("no beacon"), and when the beacon lights it stands, walks to a spot beside the pad and goes "ready". Its walk uses the existing walk state; a carrier arriving goes straight to "ready" with no Map prompt.
+- **Castle's lines**: the landing, wake-up, running, walker and sol 2 lines, plus every ask-line, re-worded for the pad and re-voiced.
+- **Notes**: "depot" becomes "the pad"; "walker_frozen" says it's holding, waiting for a beacon; "last drop" and "sol 2" re-worded.
+- **The descent's crew lines**: "the Depot" becomes "the pad".
+- **Jump pack charging**: "a running Depot" becomes the running pad (free, within 25 m), and Walker 1 once it's at the pad (see below).
+- **Glove heater gate**: `MHRepairKit.heater` starts false. A frozen part says "frozen solid: you've nothing to warm it with" until you have it. Nothing in the opening needs it now.
+- **Tests**: `outposts_opening_test` and `repair_kit_test` expectations move from the Depot to the pad (the user tests in Godot; only a quick parse check is run).
+
+### Recharging the jump pack out in the world (proposed; confirm which)
+
+1. **The running pad:** free charges within 25 m, from its string (the "running Depot" rule, moved).
+2. **Walker 1:** free charges standing beside it, once it's at the pad or at the hab: it carries a big battery.
+3. **Wrecks and the lost drone:** each holds one drainable cell, once (a charge or two). It's a small reason to go and look at a wreck.
+4. **A fold-out solar charger:** a printable item you set down; it fills one charge slowly in daylight (about a charge per hour of sun), and nothing at night.
+
+### Gear that opens places (the metroidvania list, a proposal; only the heater gate is built now)
+
+| Gear | Where you'd get it | What it opens |
+|---|---|---|
+| **Glove heater** | the Power Farm's maintenance robot (easy, 800 m east) | frozen valves, iced hatches and ladders: the Ice Mine's sluice, the north scarp weather mast, ice-cave hatches |
+| **Rope and anchors** (built) | the crew field kit | the pit, the fissure wall down to the Seismic Station, cliff short-cuts to the Relay Mast |
+| **The 8-charge jump pack** | the Vehicle Yard | heavy machines that need two or three charges to wake: the Fuel Plant's pumps, the big doors |
+| **Cutter** (abrasive disc) | the Relay Mast's repair robot | jammed and welded outpost hatches; stripping big wrecks |
+| **Helmet floodlamp** | the Greenhouse's store | the dark lava tube and the Deep Station's approach |
+| **The buggy, then the rover** (built) | the Vehicle Yard | the far side: the Fuel Plant and the east lava plain |
+
+### Choices for the user
+
+1. **The beacon's fault:** (a) a scorched lamp relay, spare in pallet 1 (recommended: it gives pallet 1 its reason and keeps the pull-and-fit job); (b) the mast fell and snapped its lead: raise it and splice (the pad model already has the fallen-mast and broken-lead parts); (c) both.
+2. **Where you work it:** (a) one service post at the mast foot with the screen, port and breaker hatch (recommended); (b) a screen set into the pad's rim, with a separate breaker box on the cable.
+3. **The names:** the landing pad and the four "pads" A–D clash. (a) Call the hab spots **home sites A–D** (recommended); (b) keep "pads A–D".
+4. **Recharging out in the world:** which of the four above go in now.
+
+### The user's answers (2 Dec)
+
+- **The repair:** "just have a simple repair... loose cable and needs a jump. If the solar panels aren't necessary then get rid of them. Check what NASA might have in this situation."
+- **The controls:** one service post at the mast foot.
+- **The names:** the hab spots become **home sites A–D**; "the pad" always means the landing pad.
+- **Recharging out in the world:** only the wreck and drone cells now. The rest (the running pad, Walker 1, a solar charger) need more thought.
+
+### What NASA would do here (the check)
+
+- **Landing beacons are basic pad kit.** NASA's lunar surface plans list precision landing beacons with the landing pads, alongside power and comms ([Lunar Innovation Park](https://ntrs.nasa.gov/api/citations/20260000627/downloads/328%20Lunar%20Innovation%20Park%20-%20Kickstarting%20STRIVES%203.pdf)). A small beacon has already been lit on the Moon as a test ([Lunar Node 1](https://www.nasa.gov/centers-and-facilities/marshall/nasa-lights-beacon-on-moon-with-autonomous-navigation-system-test)).
+- **An unattended beacon that must run for years through dust storms wouldn't rely on solar panels.** On Mars NASA uses a radioisotope generator for that: Curiosity's and Perseverance's MMRTG gives about 110 W, falls a few percent a year, runs 14+ years, and charges two lithium-ion batteries that cover peaks ([JPL, Mars 2020 power](https://www.jpl.nasa.gov/news/press_kits/mars_2020/landing/mission/spacecraft/power); [MMRTG fact sheet](https://science.nasa.gov/wp-content/uploads/2024/02/mmrtg-factsheet-updated-5-18-20-1.pdf)). Dust doesn't stop it, so **the solar string goes**.
+- **Why a flat battery needs a jump.** Lithium battery packs protect themselves: below a set voltage their controller locks out and won't take a charge until something raises the bus voltage, and a deeply flat pack must come back slowly, at a low rate ([TI on 0 V charge inhibit](https://www.ti.com/document-viewer/lit/html/SLUAAP1/GUID-792F6D93-D12C-4E14-87C5-CB0F1C4D3FBD); [Victron, BMS troubleshooting](https://www.victronenergy.com/media/pg/Lithium_NG_battery_25,6_V/en/troubleshooting---support.html)). So even once the generator's cable is back in, the pad stays dead: its batteries sit in lockout. The jump pack is what wakes them. That's the existing pre-charge, now with a reason.
+- **Why the cable came loose.** Every sol swings about 100 °C, day to night, and a connector can back out of its socket over hundreds of cycles. The quake on sol −707, the night the Depot went quiet, finished the job. (That's a Heart thread to pull later.)
+
+### Revised after the user's answers: the pad's repair (replaces beat 3)
+
+**The pieces at the pad:**
+- **The beacon mast** at the pad's edge, upright and whole, its amber lens dark.
+- **The service post** at its foot: the screen, a service port for the jump pack, and a small hatch below with one breaker (MAIN).
+- **The generator**: a squat finned cask (a stand-in until its model) on a gravel pad about 15 m off the apron, behind a low fence of posts. Its cable runs in along the ground to the post.
+
+**How it plays (about 5 minutes):**
+1. **Clip the jump pack onto the post's port** (one charge). The screen boots on it: `BEACON OFF · BATTERY 0% · LOW-VOLTAGE LOCKOUT · GENERATOR NOT SEEN · LAST CONTACT SOL −707`. The power path shows GENERATOR → CABLE → MAIN → BATTERIES → BEACON, with a **?** on the cable: the controller can't see past it.
+2. **Follow the cable to the generator.** Its connector has backed out of the socket at the cask end; up close, you see it ("Cable connector: worked loose").
+3. **Safe it first.** The generator is always live, so the card says to open MAIN at the post before you touch the connector. Forget, and you get the spark, the jolt and a glove leak (as built).
+4. **Reseat the connector:** hold E, bare hands, a twist and a click. Then close MAIN.
+5. **The jump.** The screen now shows the generator, but the batteries are in lockout. Clip the jump pack on, hold E to bring the bus up, and press Space when the needle meets the battery's mark (the built pre-charge, renamed "Jump the batteries"). Too soon and the contactor bangs open again. Then the pack can come off: the generator charges the batteries from there.
+6. **Light the beacon** (E at the screen). The beacon starts its slow amber pulse, the pad's guide lenses light in a ring and the apron floodlights come up. Music. Castle has the pad's telemetry.
+
+Beat 4 (Walker 1 comes) follows as written.
+
+**Pallet 1 (spares):** the relay has no use now. Pallet 1 becomes the pad's spares: a spare cable connector and a roll of splice tape (scrap and parts for later repairs), plus the manifest line "1 · PAD SPARES · CONNECTORS · SPLICE KIT". Pallets 2 (rations) and 3 (the crew field kit with the 5-charge pack and the corer's counter) are as built. All three sit on the apron's edge on the descent stage's side.
+
+**Jump pack recharging:** the lander's cabin and the base, as built. The running Depot's charging goes (no free charging at the pad, for now). New: **one drainable cell each in the lost survey drone and the vehicle wrecks** (the buggy, the rover and the drone): "Drain its cell into the jump pack" gives up to 2 charges, once.
+
+**The glove heater:** not starting kit. A frozen part says you've nothing to warm it with. Where you find it is decided later (the gear list above is a proposal).
+
+**The user's go (2 Dec): no MAIN breaker, and the pallets stay as built.** There's no breaker and no "safe it first" at the pad: the generator's connector is low-voltage, so you just reseat it, then jump. The post has the screen and the port, nothing else. The three pallets keep their contents, their manifest and their places on the apron (pallet 1 still holds Walker 1's relay, ordered sol −741, before the silence).
+
+### As built (2 Dec)
+
+Built as above; not hand-played. `repair_kit_test` passes; the other changed scripts and tests parse (the opening and phase 3 tests weren't run, by the user's choice).
+- **The pad** (`data/machines/pad_power.json`, `scripts/depot.gd`): the service post stands beside the mast's foot, its screen facing in across the pad. The generator (a finned stand-in cask inside a ring of orange stakes) is 15 m out past the mast, with its loose connector a metre from the cask on the cable in. Lit, the pad's guide lenses glow and the beacon pulses amber every 2.4 s with a light; the four floodlights come up.
+- **The jump** is the pre-charge step marked `"jump"`: it shows the pack's charges and spends one on a good close.
+- **Walker 1** goes from "stalled" to "walking" 3 s after the beacon lights (a 6 s held look, Space skips), walks to its spot beside the pad and goes "ready" (`walker.gd` `came_in`). The home sites are on the pad's screen until one's chosen.
+- **Old saves:** a running Depot loads as a lit pad, and Walker 1 is called in straight away.
+- **Cells:** the lost drone (after its card), the found buggy and rover wrecks (the secondary key), and the scout drone's wreck each drain up to 2 charges, once. The running pad doesn't charge the pack.
+- **Fixtures:** `depot_power.json` and `walker_one.json` moved to `tests/fixtures/machines/`, for the repair kit test's breakers, panels and sockets.
+- **Voices:** 15 changed or new Castle and crew lines re-voiced; four retired lines' recordings removed.

@@ -7,10 +7,12 @@ extends RefCounted
 ##
 ## The jump pack is a portable battery (2 Dec playtest): a few charges, each a
 ## lump of energy (CHARGE_KWH) that wakes a dead machine out in the world.
-## It refills at a safe spot (the lander's cabin, inside a base, a running
-## Depot), one charge at a time, and each one really comes out of that
-## place's batteries. A bigger pack holds more charges.
-## The brush and the suit's hand heater are always with you.
+## It refills at a safe spot (the lander's cabin, inside a base), one charge
+## at a time, and each one really comes out of that place's batteries; out in
+## the world a wreck's or a lost drone's cell can be drained into it once
+## (docs/silent-outposts.md §17). A bigger pack holds more charges.
+## The brush is always with you. The glove heater is gear you find later
+## (§17, 2 Dec): until then a frozen part can't be thawed.
 
 const JUMP_CHARGES := 3          # the pack you start with
 const CHARGE_KWH := .5           # energy in one charge
@@ -18,8 +20,12 @@ const CHARGE_SECONDS := 12.0     # to refill one charge from a safe spot
 ## The packs there are, by charges held.
 const PACK_SIZES := [3, 5, 8]
 ## Seconds each hand job takes (hold the left mouse). Slower hungry or tired (hands_speed).
-const HOLD := {"brush": 3.0, "heat": 5.0, "splice": 3.5, "pull": 1.6, "fit": 1.4, "panel": 2.0}
-const VERBS := {"brush": "Brush the dust off", "heat": "Warm it with your glove heater", "splice": "Splice the connector", "pull": "Pull the part", "fit": "Fit the part", "panel": "Unbolt the panel"}
+const HOLD := {"brush": 3.0, "heat": 5.0, "splice": 3.5, "pull": 1.6, "fit": 1.4, "panel": 2.0, "reseat": 2.0}
+const VERBS := {"brush": "Brush the dust off", "heat": "Warm it with your glove heater", "splice": "Splice the connector", "pull": "Pull the part", "fit": "Fit the part", "panel": "Unbolt the panel", "reseat": "Push the connector home and lock it"}
+## Bare-hand jobs: hold E, no tool out.
+const HAND_JOBS := ["heat", "reseat"]
+## Charges a drained cell (a wreck's, a lost drone's) gives, at most.
+const CELL_CHARGES := 2
 ## Suit power the hand heater draws for one thaw.
 const HEATER_POWER := .02
 
@@ -29,6 +35,8 @@ static var charge_progress := 0.0      # toward the next charge, 0..1
 static var charging := false           # plugged in and drawing just now
 static var carried := false            # on your belt in this game (the outposts opening sets it)
 static var pocket: Array = []          # part kinds: "relay", or "bad:relay" for scrap
+static var heater := false             # the glove heater: found later, not starting kit
+static var drained: Array = []         # ids of cells already drained into the pack
 
 static func reset() -> void:
 	jump_charges = JUMP_CHARGES
@@ -37,6 +45,8 @@ static func reset() -> void:
 	charging = false
 	carried = false
 	pocket = []
+	heater = false
+	drained = []
 
 static func has_part(kind: String) -> bool:
 	return pocket.has(kind)
@@ -98,6 +108,18 @@ static func upgrade_pack(charges: int) -> bool:
 	jump_charges = charges
 	return true
 
+## A wreck's or a lost drone's cell, drained into the pack once. Returns the
+## charges it gave (0: already drained, or the pack's full).
+static func drain_cell(cell_id: String) -> int:
+	if drained.has(cell_id) or pack_full(): return 0
+	var got := mini(CELL_CHARGES, jump_capacity - jump_charges)
+	jump_charges += got
+	drained.append(cell_id)
+	return got
+
+static func cell_drained(cell_id: String) -> bool:
+	return drained.has(cell_id)
+
 ## Old saves: fill it all at once.
 static func recharge() -> bool:
 	if pack_full(): return false
@@ -105,7 +127,7 @@ static func recharge() -> bool:
 	return true
 
 static func export_state() -> Dictionary:
-	return {"jump": jump_charges, "jump_cap": jump_capacity, "pocket": pocket.duplicate()}
+	return {"jump": jump_charges, "jump_cap": jump_capacity, "pocket": pocket.duplicate(), "heater": heater, "drained": drained.duplicate()}
 
 static func load_state(saved: Dictionary) -> void:
 	reset()
@@ -113,3 +135,5 @@ static func load_state(saved: Dictionary) -> void:
 	jump_capacity = int(saved.get("jump_cap", JUMP_CHARGES))
 	jump_charges = clampi(int(saved.get("jump", jump_capacity)), 0, jump_capacity)
 	for p in saved.get("pocket", []): pocket.append(str(p))
+	heater = bool(saved.get("heater", false))
+	for c in saved.get("drained", []): drained.append(str(c))

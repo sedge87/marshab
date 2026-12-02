@@ -1,24 +1,23 @@
 extends Node3D
 
-## The Depot (docs/silent-outposts.md §14 beat 4): the robot cargo yard you
-## land beside, dark since sol -707. Stand-in shapes (real-look models come
-## after the hand-play): its landing pad, an equipment shelter with the
-## working display and the breaker cabinet, a solar string about 50 m out
-## with its cable, two junction boxes and the cracked connector, a dead
-## beacon mast, yard lamps that light once it runs, and three cargo pallets.
-## Phase 3 (§16): the pallets are the LAST drop, landed after the outposts went
-## quiet, so no robot ever unpacked them; its spent descent stage lies off the
-## pad. Each has a reason, on the manifest (the Depot's screen): Walker 1's
-## spares (ordered when relay K4 first faulted), food set down ahead for the
-## first crew, and the crew field kit with the corer's neutron counter. The
-## yard's shelf rack and lamp posts are scannable (data/scannables.json).
-## The power logic is data/machines/depot_power.json (scripts/machine.gd);
+## The landing pad (docs/silent-outposts.md §17, 2 Dec): the robots' pad you
+## land beside, dark since sol -707. The Depot's shelter, screen and cabinet
+## are gone (2 Dec playtest): the machine you fix is the pad itself. A
+## radioisotope generator (like the rovers' MMRTG) sits off the apron and feeds
+## the pad's batteries and its beacon; its cable's connector backed out of the
+## socket, the batteries ran flat and locked out. Reseat it, jump them from the
+## service post at the beacon mast's foot, light the beacon, and Walker 1,
+## frozen out on the plain without its beacon fix, comes in.
+## Also here: apron floodlights that come up once it runs, and the last drop's
+## three pallets (phase 3, §16) with its spent descent stage off the pad. The
+## shelf rack and the flood posts are scannable (data/scannables.json).
+## The power logic is data/machines/pad_power.json (scripts/machine.gd);
 ## the opening's flow is scripts/outposts_opening.gd.
 
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const PALLET := preload("res://scripts/cargo_pallet.gd")
 const PIECE := preload("res://scripts/machine_piece.gd")
-const ARRAY_OUT := 50.0
+const GENERATOR_OUT := 15.0   # the generator, out past the mast from the pad
 
 var opening: Node      # scripts/outposts_opening.gd
 var world: Node
@@ -27,6 +26,10 @@ var pieces: Dictionary = {}    # pid -> piece
 var pallets: Dictionary = {}   # id -> cargo_pallet
 var _lamps: Array = []         # yard lights
 var _beacon_lamp: MeshInstance3D
+var _guide_lamps: MeshInstance3D
+var _beacon_light: OmniLight3D
+var mast_foot := Vector3.ZERO   # local: the beacon mast's foot (from the model's lens)
+var _clock := 0.0
 var _pad_top := -INF            # the landing pad's surface height
 
 ## One pallet's "drop" (scripts/cargo_pallet.gd asks its drop for the world,
@@ -42,14 +45,14 @@ func setup(target_opening: Node, target_machine: MHMachine, opened: Array) -> vo
 	opening = target_opening
 	world = opening.world
 	machine = target_machine
-	name = "Depot"
+	name = "PadYard"
 	_build_yard()
 	_build_power()
 	_build_cargo(opened)
 	machine.changed.connect(_refresh)
 	_refresh()
 
-## A point `local` metres from the Depot's middle (its yaw applied), on the ground.
+## A point `local` metres from the pad's middle (its yaw applied), on the ground.
 func ground(local: Vector3) -> Vector3:
 	var p := global_transform * Vector3(local.x, 0, local.z)
 	var h := MHSiteTerrain.height(p.x, p.z)
@@ -89,7 +92,7 @@ func _build_yard() -> void:
 
 const PAD_MODEL := "res://assets/models/chunk2/landing_pad_and_beacon.glb"
 const PAD_RADIUS := 9.0          # the model's pad, flat to flat about 18 m
-const PAD_YAW := PI              # its beacon to the yard's north-west, clear of the shelter
+const PAD_YAW := PI              # its beacon to the yard's north-west
 
 func _build_pad() -> void:
 	# Level it: the berm's top a little above the ground's middle height, so
@@ -149,11 +152,25 @@ func _build_pad() -> void:
 		lead.visible = true
 		lead.scale = Vector3.ONE
 	_beacon_lamp = model.find_child("BeaconLens_lamp_amber", true, false) as MeshInstance3D
-	_set_lens(model.find_child("PadGuideLenses_lamp_white", true, false) as MeshInstance3D, false)
+	_guide_lamps = model.find_child("PadGuideLenses_lamp_white", true, false) as MeshInstance3D
+	_set_lens(_guide_lamps, false)
 	_set_lens(_beacon_lamp, false)
+	# The mast's foot, from where its lens is (the model puts it just off the berm).
+	if _beacon_lamp != null:
+		var lens := _beacon_lamp.global_transform * _beacon_lamp.get_aabb().get_center()
+		mast_foot = to_local(lens)
+		mast_foot.y = 0.0
+	else: mast_foot = Vector3(-10.4, 0, -4.6)
+	_beacon_light = OmniLight3D.new()
+	_beacon_light.light_color = Color("#ffba58")
+	_beacon_light.omni_range = 22.0
+	_beacon_light.light_energy = 0.0
+	_beacon_light.visible = false
+	add_child(_beacon_light)
+	_beacon_light.position = to_local(_beacon_lamp.global_transform * _beacon_lamp.get_aabb().get_center()) if _beacon_lamp != null else mast_foot + Vector3(0, 1.8, 0)
 
 ## A lens on the pad model, lit or dark.
-static func _set_lens(lens: MeshInstance3D, lit: bool) -> void:
+static func _set_lens(lens: MeshInstance3D, lit: bool, energy := 1.65) -> void:
 	if lens == null: return
 	var m := lens.material_override as StandardMaterial3D
 	if m == null:
@@ -163,9 +180,9 @@ static func _set_lens(lens: MeshInstance3D, lit: bool) -> void:
 		lens.material_override = m
 	m.emission_enabled = lit
 	m.emission = Color("#ffba58")
-	m.emission_energy_multiplier = 1.65 if lit else 0.0
+	m.emission_energy_multiplier = energy if lit else 0.0
 
-# ---------- its power: display, cabinet, breakers, the string and its cable ----------
+# ---------- its power: the service post, the generator and its cable ----------
 
 func _piece(pid: String, kind: String, local: Vector3, yaw_extra := 0.0) -> Node3D:
 	var piece: Node3D = PIECE.new()
@@ -174,31 +191,37 @@ func _piece(pid: String, kind: String, local: Vector3, yaw_extra := 0.0) -> Node
 	pieces[pid] = piece
 	return piece
 
+## Facing `toward` (local): a piece's face is its -Z.
+static func _yaw_to(from: Vector3, toward: Vector3) -> float:
+	var d := from - toward
+	return atan2(d.x, d.z)
+
 func _build_power() -> void:
-	# The display and the cabinet stand against the shelter's front, facing
-	# out across the pad (a piece's face is its -Z).
-	var display := _piece("display", "display", Vector3(10.6, 0, 1.9), PI)
-	display.on_screen = func(p: Node) -> void: opening.open_depot_screen(p)
-	var cabinet := _piece("cabinet", "cabinet", Vector3(13.0, 0, 1.9), PI)
-	for bid in ["main", "brk2"]:
-		var breaker: Node3D = PIECE.new()
-		breaker.setup(world, machine, bid, "breaker")
-		cabinet.add_child(breaker)
-		breaker.position = Vector3(-.2 if bid == "main" else .2, .95, -.12)
-		breaker.cabinet = cabinet
-		pieces[bid] = breaker
-	# The string, 50 m out past the shelter, and its cable in.
-	var array := _piece("array", "array", Vector3(12, 0, -ARRAY_OUT), PI)
-	var j1 := _piece("j1", "junction", Vector3(12.5, 0, -ARRAY_OUT + 3.0))
-	var conn := _piece("conn", "connector", Vector3(12.8, 0, -24.0))
-	var j2 := _piece("j2", "junction", Vector3(12.5, 0, -3.5))
+	var out := Vector3(mast_foot.x, 0, mast_foot.z).normalized()
+	if out.length() < .5: out = Vector3.BACK
+	var side := out.cross(Vector3.UP).normalized()
+	# The service post: at the mast's foot, its screen facing in across the pad.
+	var post_at := mast_foot + side * 1.4
+	var display := _piece("display", "display", post_at, _yaw_to(post_at, Vector3.ZERO))
+	display.on_screen = func(p: Node) -> void: opening.open_pad_screen(p)
+	# The generator, out past the mast on its own gravel, behind a ring of low posts.
+	var gen_at := mast_foot + out * GENERATOR_OUT
+	var generator := _piece("generator", "generator", gen_at, _yaw_to(gen_at, post_at))
+	var conn_at := gen_at + (post_at - gen_at).normalized() * 1.1
+	var conn := _piece("conn", "connector", conn_at, _yaw_to(conn_at, gen_at) + PI * .5)
+	for k in 8:
+		var a := k * TAU / 8.0 + PI / 8.0
+		var stake := Node3D.new()
+		_put(stake, gen_at + Vector3(cos(a), 0, sin(a)) * 3.2)
+		MHStandIn.cylinder(stake, .04, .8, Vector3(0, .4, 0), "orange")
 	var ground_fn := func(x: float, z: float) -> float: return _ground_at(x, z)
 	var holder := Node3D.new()
 	holder.name = "Cables"
 	add_child(holder)
-	# On past j2 to the cabinet's foot (2 Dec playtest: it stopped short in the dust).
-	var route := [array.global_position, j1.global_position, conn.global_position, j2.global_position, ground(Vector3(12.6, .1, -1.6)), ground(Vector3(13.0, .1, 1.58))]
+	# From the generator's connector in along the ground to the post's foot.
+	var route := [conn.global_position, ground(conn_at.lerp(post_at, .5) + Vector3(0, .1, 0)), ground(post_at + out * .3 + Vector3(0, .1, 0))]
 	for i in route.size() - 1: MHStandIn.cable(holder, route[i], route[i + 1], ground_fn)
+	generator.set_meta("warm", true)
 
 # ---------- the cargo ----------
 
@@ -208,7 +231,7 @@ const CARGO := [
 	{"id": "kit", "label": "Last drop · pallet 3", "at": Vector3(1.4, 0, 3.6)},
 ]
 const DESCENT_STAGE_AT := Vector3(-24.0, 0, 14.0)   # off the pad, where it flew clear and came down
-const RACK_AT := Vector3(8.4, 0, 3.2)               # by the shelter
+const RACK_AT := Vector3(8.4, 0, 3.2)               # beside the pallets
 
 
 func _build_cargo(opened: Array) -> void:
@@ -307,4 +330,14 @@ func _refresh() -> void:
 	for pair in _lamps:
 		MHStandIn.set_lamp(pair[0], "amber" if on else "off")
 		(pair[1] as OmniLight3D).visible = on
-	_set_lens(_beacon_lamp, false)   # its own module's faulted: a job for later
+	_set_lens(_guide_lamps, on)
+	_beacon_light.visible = on
+	if not on: _set_lens(_beacon_lamp, false)
+	set_process(on)
+
+## The beacon's slow amber pulse, once it's lit.
+func _process(delta: float) -> void:
+	_clock += delta
+	var pulse := pow(maxf(0.0, sin(_clock * TAU / 2.4)), 6.0)
+	_set_lens(_beacon_lamp, true, .3 + 3.2 * pulse)
+	_beacon_light.light_energy = 2.6 * pulse

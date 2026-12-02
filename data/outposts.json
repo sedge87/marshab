@@ -16,7 +16,7 @@
     {"id": "relay", "name": "Relay Mast", "at": [300, 1500], "shape": "fallen_mast", "quiet": -715, "quiet_time": "22:30"},
     {"id": "power_farm", "name": "Power Farm", "at": [-550, 850], "shape": "array", "quiet": -712, "quiet_time": "14:18"},
     {"id": "greenhouse", "name": "Greenhouse", "at": [-380, 2180], "shape": "dome", "quiet": -710, "quiet_time": "06:44"},
-    {"id": "depot", "name": "Depot", "at": [-1350, 950], "shape": "none", "quiet": -707, "quiet_time": "16:40"},
+    {"id": "depot", "name": "Landing pad", "at": [-1350, 950], "shape": "none", "quiet": -707, "quiet_time": "16:40"},
     {"id": "ice_mine", "name": "Ice Mine", "at": [-1450, -1240], "shape": "rig", "quiet": -706, "quiet_time": "02:57"},
     {"id": "weather_1", "name": "Weather mast, north scarp", "at": [-1810, -240], "shape": "mast", "quiet": -705, "quiet_time": "19:20", "science": true},
     {"id": "weather_3", "name": "Weather mast, glacier mesa", "at": [-2120, -760], "shape": "mast", "quiet": -703, "quiet_time": "09:12", "science": true},

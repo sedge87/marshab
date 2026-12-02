@@ -221,11 +221,11 @@ func _initialize() -> void:
 	op.depot.pallets.kit.open(false)
 	_check(counter.fitted, "the field-kit pallet: the neutron counter, clipped into the corer")
 	op._show_manifest = false
-	var d: MHMachine = op.depot_power
+	var d: MHMachine = op.pad_power
 	d.running = true
-	for entry in op.depot_menu():
+	for entry in op.pad_menu():
 		if str(entry.label).contains("manifest"): entry.run.call()
-	_check(str(op.depot_lines()).contains("LAST DROP") and op.manifest_read, "the Depot's screen: the last drop's manifest, and Castle's line")
+	_check(str(op.pad_lines()).contains("LAST DROP") and op.manifest_read, "the pad's screen: the last drop's manifest, and Castle's line")
 	_check(op.depot.get_node_or_null("DescentStage") != null, "its spent descent stage, off the pad")
 
 	# ---------- the neutron counter ----------
@@ -254,12 +254,13 @@ func _initialize() -> void:
 	world.field_kit.held = ""
 
 	# ---------- the hammer gate ----------
-	var piece = null
-	for p in op.depot.pieces.values():
-		if str(p.kind) == "array" and not p._job_here().is_empty(): piece = p
-	if piece == null:
-		op.depot_power.set_state("array", "dusty")
-		piece = op.depot.pieces.array
+	# The pad's own repair is bare-handed (§17), so a dusty string of its own here.
+	var dusty := MHMachine.new()
+	dusty.setup("test_string", {"name": "Test string", "parts": {"array": {"kind": "array", "state": "dusty", "label": "Solar string"}}})
+	var piece = load("res://scripts/machine_piece.gd").new()
+	piece.setup(world, dusty, "array", "array")
+	world.add_child(piece)
+	piece.global_position = world.player.global_position + Vector3(0, 0, -2)
 	world.field_kit.held = ""
 	var prompt: Dictionary = piece.interaction_prompt()
 	_check(str(prompt.get("label", "")).contains("hammer out (2)") and not prompt.has("primary"), "no hammer in hand: 'hammer out (2)' (%s)" % str(prompt))

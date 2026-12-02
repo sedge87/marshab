@@ -2,7 +2,7 @@ extends CanvasLayer
 
 ## Coming to after the landing (15 Nov playtest; brought back 1 Dec for the
 ## silent-outposts opening, docs/silent-outposts.md §14 beat 2). With the
-## Depot's beacon dead there was nothing to guide the last metres, and the
+## landing pad's beacon dead there was nothing to guide the last metres, and the
 ## lander came down hard (scripts/descent.gd). A new story game starts
 ## strapped into the landing seat, out cold: black, your breathing and the
 ## suit's alarm, then Castle's voice through the static (data/radio/

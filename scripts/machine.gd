@@ -11,6 +11,7 @@ extends RefCounted
 ##   when the jump pack wakes it, or when it's live and faulted).
 ## - "parts": {id: {kind, state, label, ...}}. States: "good", and the bad
 ##   ones: "dusty" (brush it), "frozen" (hand heater), "cracked" (splice it),
+##   "loose" (a connector backed out: reseat it, bare hands),
 ##   "bad" (a scorched part: pull it and fit a good one), "missing".
 ##   A socket's part has "part": the part's kind (a relay, a fuse...).
 ##   A part with "behind": a panel's id is reached only with that panel open.
@@ -26,14 +27,15 @@ extends RefCounted
 ##   "test": true checks every part and names the first bad one.
 ##   "precharge": true is the battery bank's pre-charge (at the display,
 ##   machine_view.gd): bring the bus up to the batteries, then close the
-##   contactor. Too soon and it bangs open again.
+##   contactor. Too soon and it bangs open again. With "jump": true it's
+##   the jump pack doing it (the batteries' low-voltage lockout): a charge.
 ## - "powered_by": another machine's id. Its display is live while that one
 ##   runs (Walker 1's screen, on the Depot's link).
 
 signal changed
 signal ran
 
-const BAD := ["dusty", "frozen", "cracked", "bad", "missing"]
+const BAD := ["dusty", "frozen", "cracked", "loose", "bad", "missing"]
 const WAKE_SECONDS := 60.0       # old saves only: the jump pack now holds it while clipped on
 ## The pre-charge: the battery bank's volts, and how near the bus must be to close.
 const BANK_VOLTS := 48.0
@@ -255,16 +257,17 @@ func _trips(bid: String) -> bool:
 		if reach() >= 0 and reach() >= i - 1: return true
 	return false
 
-## The fix a bad part takes by hand: "brush", "heat", "splice", or "" (it's
+## The fix a bad part takes by hand: "brush", "heat", "splice", "reseat", or "" (it's
 ## swapped, not mended, or it's fine).
 func fix_for(pid: String) -> String:
 	match state_of(pid):
 		"dusty": return "brush"
 		"frozen": return "heat"
 		"cracked": return "splice"
+		"loose": return "reseat"
 	return ""
 
-## Mend a part in place (brush, heater, splice).
+## Mend a part in place (brush, heater, splice, reseat).
 func mend(pid: String) -> bool:
 	if fix_for(pid).is_empty(): return false
 	parts[pid] = "good"
@@ -404,6 +407,7 @@ func _short(pid: String) -> String:
 		"array": return "SOLAR"
 		"junction": return "J-BOX"
 		"connector": return "CABLE JOINT"
+		"generator": return "GENERATOR"
 		"joint": return "ACTUATOR"
 		"socket": return str(part(pid).get("label", pid)).to_upper()
 	return label(pid).to_upper()
@@ -455,7 +459,8 @@ func card_lines() -> Array:
 			var line := "%s: %s." % [label(id), _state_words(state_of(id))]
 			match state_of(id):
 				"dusty": line += " Brush it off (hammer out, hold the left mouse)."
-				"frozen": line += " Thaw it with your glove heater: hold E on it (it runs on suit power)."
+				"frozen": line += " Thaw it with your glove heater: hold E on it (it runs on suit power)." if MHRepairKit.heater else " You've nothing to warm it with yet."
+				"loose": line += " Push it home and lock it: hold E on it, bare hands."
 				"cracked": line += " Splice it (hammer out, hold the left mouse)."
 				"bad": line += " Pull it and fit a good one."
 				"missing": line += " Fit a good %s." % str(spec.get("part", "part")).replace("_", " ")
@@ -503,7 +508,10 @@ func next_step() -> String:
 			return "open the %s to reach the %s." % [label(str(spec.behind)).to_lower(), what]
 		match state_of(id):
 			"dusty": return "hammer out (2), then hold the left mouse on the %s to brush it off." % what
-			"frozen": return "hold E on the %s: your glove heater thaws it (suit power)." % what
+			"frozen":
+				if not MHRepairKit.heater: return "the %s is frozen solid, and you've nothing to warm it with yet." % what
+				return "hold E on the %s: your glove heater thaws it (suit power)." % what
+			"loose": return "hold E on the %s to push it home and lock it (bare hands)." % what
 			"cracked": return "hammer out (2), then hold the left mouse on the %s to splice it." % what
 			"bad": return "hammer out (2), then hold the left mouse on the %s to pull it." % what
 			"missing": return "fit a good %s in the %s." % [str(spec.get("part", "part")).replace("_", " "), what]
@@ -513,7 +521,9 @@ func next_step() -> String:
 	if display_state() != "live": return "go to the screen."
 	var st := current_step()
 	if st.is_empty(): return ""
-	if bool(st.get("precharge", false)): return "at the screen, hold E to pre-charge the batteries, and Space to close the contactor as the needle meets the bank's mark."
+	if bool(st.get("precharge", false)):
+		if bool(st.get("jump", false)): return "at the screen: %s. Hold E to bring the bus up off the jump pack (1 charge), and press Space as the needle meets the batteries' mark." % str(st.get("label", "")).to_lower()
+		return "at the screen, hold E to pre-charge the batteries, and Space to close the contactor as the needle meets the bank's mark."
 	if bool(st.get("press", false)): return "at the screen: %s (E)." % str(st.get("label", "")).to_lower()
 	return "wait: %s." % str(st.get("label", "")).to_lower()
 
@@ -522,6 +532,7 @@ static func _state_words(st: String) -> String:
 		"dusty": return "buried in dust"
 		"frozen": return "frozen solid"
 		"cracked": return "cracked and scorched"
+		"loose": return "worked loose"
 		"bad": return "scorched"
 		"missing": return "empty socket"
 	return st

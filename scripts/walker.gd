@@ -102,6 +102,8 @@ var _deck: Node3D                # v3: the dawn ride's deck screen and set-down 
 ## folds, and the home it set down never moves.
 var carrier := false
 signal set_down
+## The carrier (the outposts opening, §17): the pad's beacon called it in and it's knelt beside the pad, ready.
+signal came_in
 var depot_spot := Vector3.INF     # where it walks back to (the Depot)
 var _going_back := false
 const CARRY_SPEED := 1.4          # m/s: a slow, heavy walk you can keep up with
@@ -681,10 +683,11 @@ func take_photo() -> void:
 func interaction_prompt() -> Dictionary:
 	if carrier:
 		match state:
-			"stalled": return {"label": walker_name + " · frozen mid-stride, your hab module on its back"}
-			"ready", "parked": return {"label": walker_name + " · standing, your hab on its back · choose a pad on its screen"}
-			"carrying", "lowering": return {"label": walker_name + " · carrying your hab to its pad"}
-			"done": return {"label": walker_name + (" · walking back to the Depot" if _going_back else " · at the Depot, hauling cargo")}
+			"stalled": return {"label": walker_name + " · frozen mid-stride, your hab module on its back · its lamp blinks: no beacon fix"}
+			"walking": return {"label": walker_name + " · walking in to the landing pad's beacon, your hab on its back"}
+			"ready", "parked": return {"label": walker_name + " · knelt by the landing pad, your hab on its back · choose a home site on the pad's screen"}
+			"carrying", "lowering": return {"label": walker_name + " · carrying your hab to its home site"}
+			"done": return {"label": walker_name + (" · walking back to the landing pad" if _going_back else " · at the landing pad, hauling cargo")}
 	if _v3():
 		match state:
 			"stalled": return {"label": NAME + " · dead: its battery's flat · power socket on its side"}
@@ -956,13 +959,18 @@ func _process(delta: float) -> void:
 		if _text_left <= 0.0: _orbiter_text()
 	match state:
 		"walking":
-			_walk_texts(delta)
+			if not carrier: _walk_texts(delta)
 			# Asleep or resting, the hours fly and so does the walk.
 			var pace := delta
 			var sleep: Node = world.get("sleep")
 			if sleep != null and bool(sleep.asleep): pace *= float(world.day_night.time_scale)
 			_watch_for_you()
 			if _can_move() and _drive(home, pace):
+				if carrier:
+					# The beacon called it in (§17): knelt by the pad, ready for a home site.
+					state = "ready"
+					came_in.emit()
+					return
 				var notes: Node = world.get("notes")
 				if notes != null: notes.think("walker_home")
 				if _v3():

@@ -2,7 +2,8 @@ extends StaticBody3D
 
 ## One piece of a broken machine you can put your hands on (the repair kit,
 ## docs/silent-outposts.md §13): its display, its cabinet and breakers, a
-## junction box and its lamp, a dusty array, a cracked connector, a frozen
+## junction box and its lamp, a dusty array, a cracked or loose connector,
+## a generator (the landing pad's, docs/silent-outposts.md §17), a frozen
 ## joint, an access panel, a part in its socket. Its stand-in shape is built
 ## here from its kind (real-look models come later and keep these pieces as
 ## named spots). The machine's logic is scripts/machine.gd.
@@ -98,6 +99,16 @@ func _build() -> void:
 			MHStandIn.cylinder(_look, .07, .3, Vector3(0, .1, 0), "graphite", Vector3(0, 0, PI * .5))
 			MHStandIn.box(_look, Vector3(.05, .05, .05), Vector3(.05, .17, 0), "orange").name = "Crack"
 			MHStandIn.collider(self, Vector3(.6, .4, .6), Vector3(0, .2, 0))
+		"generator":
+			# A radioisotope generator (like the rovers' MMRTG, scaled up for a
+			# pad): a finned cask on a plinth, warm to the touch. Stand-in.
+			MHStandIn.box(_look, Vector3(1.4, .25, 1.4), Vector3(0, .12, 0), "dark_alloy")
+			MHStandIn.cylinder(_look, .38, 1.1, Vector3(0, .8, 0), "graphite")
+			for k in 8:
+				var a := k * TAU / 8.0
+				MHStandIn.box(_look, Vector3(.04, 1.0, .34), Vector3(cos(a) * .5, .8, sin(a) * .5), "graphite", Vector3(0, -a, 0))
+			MHStandIn.box(_look, Vector3(.22, .16, .12), Vector3(0, .5, -.5), "shell")   # its output socket
+			MHStandIn.collider(self, Vector3(1.4, 1.4, 1.4), Vector3(0, .7, 0))
 		"joint":
 			MHStandIn.cylinder(_look, .35, .5, Vector3.ZERO, "graphite", Vector3(0, 0, PI * .5))
 			var frost := MHStandIn.cylinder(_look, .37, .52, Vector3.ZERO, "white", Vector3(0, 0, PI * .5))
@@ -138,6 +149,9 @@ func _refresh() -> void:
 		"connector":
 			var crack := _look.get_node_or_null("Crack") as Node3D
 			if crack != null: crack.visible = machine.state_of(pid) == "cracked"
+			# A loose one hangs backed out of its socket, a hand's width off.
+			var plug := _look.get_child(0) as Node3D
+			if plug != null: plug.position = Vector3(.12, .1, 0) if machine.state_of(pid) == "loose" else Vector3(0, .1, 0)
 		"joint":
 			var frost := _look.get_node_or_null("Frost") as Node3D
 			if frost != null: frost.visible = machine.state_of(pid) == "frozen"
@@ -158,7 +172,7 @@ func _mark() -> void:
 			_marker = null
 		return
 	if _marker != null: return
-	var height := {"array": 2.6, "connector": .7, "joint": .9, "socket": .35, "junction": 1.0}
+	var height := {"array": 2.6, "generator": 1.7, "connector": .7, "joint": .9, "socket": .35, "junction": 1.0}
 	_marker = MHStandIn.lamp(self, Vector3(0, float(height.get(kind, 1.0)), 0), .07)
 	MHStandIn.set_lamp(_marker, "amber")
 	var pulse := _marker.create_tween().set_loops()
@@ -170,6 +184,7 @@ func _mark() -> void:
 func _job_here() -> String:
 	match kind:
 		"array", "connector", "joint": return machine.fix_for(pid)
+		"generator": return ""
 		"panel": return "panel" if machine.state_of(pid) != "open" else ""
 		"socket":
 			if not machine.reachable(pid): return ""
@@ -204,6 +219,7 @@ func interaction_prompt() -> Dictionary:
 		"dusty": text += " · buried in dust"
 		"frozen": text += " · frosted solid"
 		"cracked": text += " · cracked, scorched at the break"
+		"loose": text += " · backed out of its socket"
 		"bad": text += " · scorched"
 		"missing": text += " · empty socket"
 		"open": text += " · open"
@@ -213,7 +229,11 @@ func interaction_prompt() -> Dictionary:
 		return {"label": text}
 	# The suit glove's heater thaws by hand: no tool, E (2 Dec playtest).
 	if job == "heat":
+		if not MHRepairKit.heater: return {"label": text + " · you've nothing to warm it with"}
 		return {"label": text, "primary": "Hold: Warm it with your glove heater (suit power)" + ("…" if _job == job and _held > 0.0 else "")}
+	# A loose connector goes back by hand: push it home and twist the lock.
+	if job == "reseat":
+		return {"label": text, "primary": "Hold: " + str(MHRepairKit.VERBS.reseat) + ("…" if _job == job and _held > 0.0 else "")}
 	# Phase 3: the field hammer is the hand-work multitool. Its pick prises
 	# panels, its handle holds the brush and the splice kit: hand jobs need it out.
 	if not _hammer_out(): return {"label": text + " · hammer out (2)"}
@@ -232,8 +252,9 @@ func interact(_actor: Node = null) -> bool:
 			MHAudio.sfx_at("door_open" if door_open else "door_close", self, -6.0, .9)
 			return true
 		"breaker": return _flip()
-	if _job_here() == "heat":
-		_job = "heat"
+	var hand := _job_here()
+	if hand == "reseat" or (hand == "heat" and MHRepairKit.heater):
+		_job = hand
 		_held = 0.0
 		_sparked = false
 		set_process(true)
@@ -244,7 +265,7 @@ func interact(_actor: Node = null) -> bool:
 func interact_tool(_actor: Node = null) -> bool:
 	if kind in ["display", "cabinet", "breaker", "junction"]: return false
 	var job := _job_here()
-	if job.is_empty() or job == "heat": return false
+	if job.is_empty() or MHRepairKit.HAND_JOBS.has(job): return false
 	if not _hammer_out():
 		MHAudio.sfx("invalid", -8.0)
 		return false
@@ -298,7 +319,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	var player := world.get("player") as Node3D if world != null else null
-	var still := (MHInput.held("use") if _job == "heat" else MHInput.held("tool")) and player != null and player.global_position.distance_to(global_position) < REACH + 1.0
+	var still := (MHInput.held("use") if MHRepairKit.HAND_JOBS.has(_job) else MHInput.held("tool")) and player != null and player.global_position.distance_to(global_position) < REACH + 1.0
 	if not still:
 		_job = ""
 		_held = 0.0
@@ -312,6 +333,7 @@ func _process(delta: float) -> void:
 		var kit: Node = FIELD_KIT.kit_in(world)
 		match _job:
 			"heat": _glow_heat()
+			"reseat": MHAudio.sfx_at("ui_hover", self, -14.0, .8)
 			"brush":
 				if kit != null: kit.work("scrub")
 				MHAudio.sfx_at("place", self, -16.0, 1.6)
@@ -355,6 +377,10 @@ func _finish(job: String) -> void:
 	_held = 0.0
 	_heat_off()
 	match job:
+		"reseat":
+			machine.mend(pid)
+			MHAudio.sfx_at("suit_clamp", self, -2.0, 1.1)
+			MHNotices.post("valid", "Click", "%s: pushed home and locked." % machine.label(pid), "log")
 		"brush", "splice":
 			machine.mend(pid)
 			MHAudio.sfx_at("place", self, -4.0, .6)

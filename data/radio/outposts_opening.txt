@@ -1,4 +1,4 @@
-# The silent-outposts opening (docs/silent-outposts.md §14; scripts/outposts_opening.gd).
+# The silent-outposts opening (docs/silent-outposts.md §14, §17; scripts/outposts_opening.gd).
 # Castle, short and dry: honest opinions, never the answer. Captions until the
 # voices are generated: python tools/generate_voice.py --missing --only=oo_
 
@@ -29,11 +29,11 @@ Castellanos: No beacon for the last few metres, so the computer put you down har
 	Castellanos: You're asking us? Yes. Rao's gone a funny colour, but yes. [ID:d1_relock_c1_03c]
 ?! has_slate Castellanos: Your suit says you were out cold for a few minutes. Take it slow. Unclip when you're ready, and grab your slate off the console. [ID:d1_relock_c1_04]
 ? has_slate Castellanos: Your suit says you were out cold for a few minutes. Take it slow. [ID:d1_relock_r2_04s]
-Castellanos: When you're ready, the Depot's a couple of hundred metres out. Go and have a look at it for me. [ID:oo_wake_depot]
+Castellanos: When you're ready, the landing pad's a couple of hundred metres out. It should be lit. Go and have a look at it for me. [ID:oo_wake_depot]
 => END
 
 ~ oo_landed
-Castellanos: There's the Depot. It should be lit up and talking to us. It isn't. [ID:oo_landed_01b]
+Castellanos: There's the pad. Its beacon should be pulsing and talking to us. It isn't. [ID:oo_landed_01b]
 Castellanos: Nothing's answered us in two years. They just went quiet, one by one. We don't know why. [ID:oo_landed_02]
 => END
 
@@ -46,12 +46,16 @@ Castellanos: That's... one of the Deep Station's scouts. It's been out there two
 => END
 
 ~ oo_depot_running
-Castellanos: I've got the Depot's telemetry. First thing from the surface in two years. Well done. [ID:oo_depot_01]
-Castellanos: And Walker 1's on its link, holding. It's waiting for you. [ID:oo_depot_02]
+Castellanos: I've got the pad's telemetry. First thing from the surface in two years. Well done. [ID:oo_depot_01]
 => END
 
-~ oo_walker_standing
-Castellanos: It's standing. That's your hab on its back, all of it. Where it goes is your call. [ID:oo_walker_01]
+~ oo_walker_coming
+Castellanos: Look out on the plain. Walker 1's lamp just went green. [ID:oo_walker_coming_01]
+Castellanos: It heard the beacon. It's coming to you. [ID:oo_walker_coming_02]
+=> END
+
+~ oo_walker_in
+Castellanos: That's your hab on its back, all of it. Where it goes is your call. The pad's screen has the four sites. [ID:oo_walker_01]
 Castellanos: Honest opinion? The hollow's warm and close, but I'd want someone to look at the ground first. Your scout can read it. [ID:oo_walker_02]
 => END
 
@@ -70,31 +74,27 @@ Castellanos: Morning, Outpost One. Sol 2. Nobody's writing you a list today. Loo
 # Ask Castle what's next (the slate's Notes page): a nudge for the step you're on,
 # worded as a suggestion, never a marker (scripts/outposts_opening.gd ask_next).
 ~ oo_ask_screen
-Castellanos: I'd start with the Depot's screen. Clip your jump pack on its service port: one charge wakes it. It'll show you what it last said, and where its power stops. [ID:oo_ask_screen_01]
+Castellanos: I'd start at the post by the beacon mast. Clip your jump pack on its service port: one charge wakes it. It'll show you what it last said, and where its power stops. [ID:oo_ask_screen_01]
 => END
 
 ~ oo_ask_cable
-Castellanos: Its log said the array's at zero. Follow the cable out from the shelter. The junction lamps tell you how far the power gets. [ID:oo_ask_cable_01]
+Castellanos: Its screen can't see its generator. Follow the cable out from the post. Something between them isn't connected. [ID:oo_ask_cable_01]
 => END
 
-~ oo_ask_breaker
-Castellanos: A breaker that won't stay closed is pointing at a fault on its line. Look along the cable between the lamps. And open the main breaker before you touch anything. [ID:oo_ask_breaker_01]
+~ oo_ask_jump
+Castellanos: The generator's back, but those batteries sat flat for two years. They've locked themselves out. They need a jump. Your pack can do it, from the screen. [ID:oo_ask_jump_01]
 => END
 
 ~ oo_ask_restart
-Castellanos: It's got power now. Its screen will take you through the restart, one step at a time. [ID:oo_ask_restart_01]
-=> END
-
-~ oo_ask_spares
-Castellanos: If Walker 1 needs parts, the Depot's cargo should have spares. I'd check the pallets. [ID:oo_ask_spares_01]
+Castellanos: It's got power now. Its screen will take you through the rest, one step at a time. [ID:oo_ask_restart_01]
 => END
 
 ~ oo_ask_walker
-Castellanos: Walker 1's screen runs on the Depot's link now. Read it, then work through what it says. Safe it first. [ID:oo_ask_walker_01]
+Castellanos: Give it time. It's slow with that load, and it's walking in to the beacon. [ID:oo_ask_walker_02]
 => END
 
 ~ oo_ask_pad
-Castellanos: Four pads, each a trade. I'd walk out to them and read the ground before deciding. Your scout can run a survey line too. [ID:oo_ask_pad_01]
+Castellanos: Four home sites, each a trade. I'd walk out to them and read the ground before deciding. Your scout can run a survey line too. [ID:oo_ask_pad_01]
 => END
 
 ~ oo_ask_carry
@@ -102,14 +102,14 @@ Castellanos: It's slow with that load. Walk with it, or meet it there. [ID:oo_as
 => END
 
 ~ oo_ask_home
-Castellanos: Bring some rations home from the Depot, and get some sleep. Tomorrow's yours. [ID:oo_ask_home_01]
+Castellanos: Bring some rations home from the pallets on the pad, and get some sleep. Tomorrow's yours. [ID:oo_ask_home_01]
 => END
 
 ~ oo_ask_free
 Castellanos: Nobody's writing you a list. If it were me, I'd start with the last-heard list on your slate. [ID:oo_ask_free_01]
 => END
 
-# Phase 3: the last drop's manifest, read on the Depot's screen.
+# Phase 3: the last drop's manifest, read on the landing pad's screen.
 ~ oo_manifest
 Castellanos: Lander Seven. That was the last drop. It came down after they'd all gone quiet, and nobody ever unpacked it. [ID:oo_manifest_01]
 Castellanos: Walker spares, food for you, your field kit. Somebody planned ahead. Shame it was for robots that stopped listening. [ID:oo_manifest_02]

@@ -5,7 +5,7 @@ extends StaticBody3D
 ## greens under a pink-white lamp, forever: a meal about every 20 hours, up
 ## to two waiting. It's the survival floor's food (never tied to an outpost);
 ## the Greenhouse outpost is where abundance comes from. Its shelf also holds
-## the ration packs you've carried home from the Depot (scripts/lifepod.gd
+## the ration packs you've carried home from the last drop (scripts/lifepod.gd
 ## rations). Stand-in shape until the real-look model.
 
 const HOURS_PER_MEAL := 20.0

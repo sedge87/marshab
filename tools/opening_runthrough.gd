@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## A run-through of the silent-outposts opening and phase 3 in a real window,
-## before a hand-play: wake, GAR-Y, the Depot woken, the last drop's pallets
+## before a hand-play: wake, GAR-Y, the pad's beacon lit, the last drop's pallets
 ## and manifest, Walker 1 carrying home to pad C, then the lenses on the real
 ## water-story exposures, the corer's counter over pad C's ice, scanning the
 ## shelf rack, Signal to the lost drone and its card. Each stage prints OK or
@@ -57,17 +57,16 @@ func _initialize() -> void:
 		op._end_gary_moment()
 	_ok(not bool(world.player.get_meta("ui_freeze", false)), "free after meeting him")
 
-	# ---------- the Depot ----------
+	# ---------- the landing pad ----------
 	var depot_at: Vector3 = op.depot_spot()
 	_stand(depot_at + Vector3(12, 0, 12), depot_at)
-	var d: MHMachine = op.depot_power
-	d.mend("array"); d.mend("conn")
-	d.flip("main"); d.flip("main"); d.flip("brk2")
+	var d: MHMachine = op.pad_power
+	d.mend("conn")
 	d.tick(.1)
 	d.close_contactor(MHMachine.BANK_VOLTS)
-	d.press(); d.press()
+	d.press()
 	for i in 3: await process_frame
-	_ok(d.running and op.depot_ran, "the Depot runs")
+	_ok(d.running and op.pad_ran, "the pad's beacon is lit")
 	op.download_library()
 	_ok(op.library, "its library downloaded")
 	await create_timer(1.0).timeout
@@ -79,10 +78,9 @@ func _initialize() -> void:
 		_ok(pallet != null, "pallet '%s' is there" % id)
 		if pallet != null: pallet.open(false)
 	_ok(world.corer_counter.fitted, "the kit pallet fits the neutron counter")
-	print("  depot menu: ", op.depot_menu() if op.has_method("depot_menu") else "-")
-	for entry in op.depot_menu():
+	for entry in op.pad_menu():
 		if str(entry.label).contains("manifest"): (entry.run as Callable).call()
-	_ok(str(op.depot_lines()).contains("LAST DROP") and op.manifest_read, "the manifest reads on the Depot's screen")
+	_ok(str(op.pad_lines()).contains("LAST DROP") and op.manifest_read, "the manifest reads on the pad's screen")
 	var descent: Node3D = op.depot.get_node_or_null("DescentStage")
 	if descent == null: descent = world.find_child("DescentStage", true, false) as Node3D
 	_ok(descent != null, "the descent stage lies off the yard")
@@ -91,17 +89,13 @@ func _initialize() -> void:
 		await create_timer(.8).timeout
 		await _shot("04_descent_stage")
 
-	# ---------- Walker 1 carries home to pad C ----------
+	# ---------- Walker 1 comes in to the beacon, then carries home to site C ----------
 	var w = world.walker
-	var wm: MHMachine = op.walker_power
-	wm.set_state("panel_l2", "open")
-	wm.flip("main")
-	MHRepairKit.add_part(wm.pull("relay_k4"))
-	if MHRepairKit.take_part("relay"): wm.fit("relay_k4", "relay")
-	wm.mend("actuator_l2")
-	wm.flip("main")
-	wm.press(); wm.press(); wm.press()
-	_ok(wm.running and str(w.state) == "ready", "Walker 1 stands (%s)" % str(w.state))
+	op.call_walker(false)
+	w.global_position = w.home + Vector3(0, 0, 1.0)
+	var until_in := Time.get_ticks_msec() + 15000
+	while str(w.state) != "ready" and Time.get_ticks_msec() < until_in: await process_frame
+	_ok(str(w.state) == "ready", "Walker 1's in at the pad, ready (%s)" % str(w.state))
 	var reading_c := str(op.pad_reading("C"))
 	_ok(reading_c.contains("ice buried near") and reading_c.contains("Survey cores"), "pad C's post tells of its buried ice (%s)" % reading_c.replace("
 ", " | "))

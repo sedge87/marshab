@@ -136,7 +136,7 @@ var _radio_state := {}
 ## assessment §2) will take its place. The field kit's slots gate from 3 up.
 const NO_OPENING := 4
 ## The silent-outposts opening (docs/silent-outposts.md §14): land by the dark
-## Depot, wake it, repair Walker 1, choose a pad (scripts/outposts_opening.gd).
+## landing pad, light its beacon, Walker 1 comes in, choose a home site (scripts/outposts_opening.gd).
 const OUTPOSTS_OPENING := 5
 ## What a new game plays: the main menu sets OUTPOSTS_OPENING; tests keep the old "land, then free".
 static var new_game_opening := NO_OPENING   # the main menu picks OUTPOSTS_OPENING for a new game

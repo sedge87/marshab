@@ -1,13 +1,13 @@
 extends SceneTree
 
 # The silent-outposts opening end to end (opening version 5;
-# docs/silent-outposts.md §14): a new game by the dark Depot, no lander
-# rations; GAR-Y comes over a rise and finds you (the held look); the pad
-# posts and pad B's changed ground on a survey line; the Depot's screen woken
-# by the jump pack, its cabinet, the breaker that re-trips, the spark (none in
-# Creative), the Depot running, the last-heard list on the slate, the library;
-# the cargo (the good relay, the ration stack); Walker 1 repaired on the
-# Depot's link and standing; a pad chosen; the carry and set-down for good;
+# docs/silent-outposts.md §14, §17): a new game by the dark landing pad, no
+# lander rations; GAR-Y comes over a rise and finds you (the held look); the
+# home-site posts and site B's changed ground on a survey line; the pad's
+# screen woken by the jump pack, the generator's loose connector reseated, the
+# jump, the beacon lit, the last-heard list on the slate, the library; the
+# cargo (the good relay, the ration stack); Walker 1 called in by the beacon
+# and ready at the pad; a home site chosen; the carry and set-down for good;
 # no refold; the grow cabinet, rations home, sol 2; no plans on timers; the
 # silhouettes; the descent's landing circle and safe spots off the yard.
 # Saved and loaded mid-repair and mid-carry.
@@ -53,9 +53,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_check(not world.gary_met and world.scout_rover == null, "GAR-Y isn't met yet")
-	_check(int(world.lifepod.rations) == 0, "no lander rations: the Depot's stack replaces them")
-	# The pads: survey posts with their readings; the changed one shows only on a survey line.
-	_check(op._pad_posts.size() == 4 and str(op.pad_reading("A")).contains("m to the Depot"), "four pad posts with readings (%s)" % str(op.pad_reading("A")).replace("
+	_check(int(world.lifepod.rations) == 0, "no lander rations: the last drop's stack replaces them")
+	# The home sites: survey posts with their readings; the changed one shows only on a survey line.
+	_check(op._pad_posts.size() == 4 and str(op.pad_reading("A")).contains("m to the landing pad"), "four home-site posts with readings (%s)" % str(op.pad_reading("A")).replace("
 ", " | "))
 	_check(not op.changed_seen("B") and not str(op.pad_reading("B")).contains("soft ground"), "pad B looks fine until a line crosses it")
 	var patch: Vector2 = op._soft_patch()
@@ -83,71 +83,46 @@ func _initialize() -> void:
 		_check(not bool(world.player.get_meta("ui_freeze", false)) and world.notes.is_open("not_alone"), "then you're free, and not alone")
 	var stall: Vector3 = op.walker_stall_spot()
 	_check(Vector2(w.global_position.x - stall.x, w.global_position.z - stall.z).length() < 1.0, "at its stall spot")
-	var depot_at: Vector3 = op.depot_spot()
-	_check(op.depot != null and op.depot.pieces.size() >= 8 and op.depot.pallets.size() == 3, "the Depot's pieces and cargo are there")
-	var d: MHMachine = op.depot_power
-	_check(not d.running and not op.walker_power.display_powered(), "dark: the Depot's off, Walker 1's screen has no link")
+	_check(op.depot != null and op.depot.pieces.size() == 3 and op.depot.pallets.size() == 3, "the pad's post, generator, connector and the cargo are there")
+	var d: MHMachine = op.pad_power
+	_check(not d.running and d.state_of("conn") == "loose", "dark: the pad's off, its generator cable loose")
 	# The prompts read.
 	var display = op.depot.pieces.display
 	_check(str(display.interaction_prompt().get("primary", "")).contains("jump pack"), "the dead display offers the jump pack")
-	_check(str(w.interaction_prompt().label).contains("hab module"), "Walker 1's prompt: the hab on its back (%s)" % str(w.interaction_prompt().label))
-	_check(op.ask_section() == "oo_ask_screen", "stuck at the start: Castle suggests the Depot's screen")
+	_check(str(w.interaction_prompt().label).contains("no beacon"), "Walker 1's prompt: holding, no beacon fix (%s)" % str(w.interaction_prompt().label))
+	_check(op.ask_section() == "oo_ask_screen", "stuck at the start: Castle suggests the post's screen")
 	# Hands on: clip the jump pack onto the dead screen: a charge goes, it boots on the glass.
 	var charges := MHRepairKit.jump_charges
 	_check(display.interact() and world.monitor != null, "its screen opens close up")
 	var view = world.monitor
 	if view != null:
 		_check(MHRepairKit.jump_charges == charges - 1 and d.display_state() == "woken" and d.clipped, "clipped on: a charge spent, it's awake")
-		_check(str(view.mode) == "boot", "its boot plays on the glass")
 		view._booted = view.BOOT_NEED
 		view._boot_tick(.01)
 		_check(str(view.mode) == "", "booted: its log and power path show")
-		_check(op.repair_cards().size() == 1 and str(op.repair_cards()[0].lines).contains("buried in dust"), "the slate's repair card: the solar string's dusty")
-		_check(op.depot.pieces.array._marker != null, "a found fault gets its amber light")
+		_check(op.repair_cards().size() == 1 and str(op.repair_cards()[0].lines).contains("Next:"), "the slate's repair card, guided (%s)" % str(op.repair_cards()))
 		world.monitor.close_now()
 		await create_timer(.8).timeout
-	_check(world.monitor == null and not bool(world.player.get_meta("ui_freeze", false)) and d.display_state() == "dark", "you step back: the leads come off")
-	# The breakers are behind the cabinet's door.
-	var cabinet = op.depot.pieces.cabinet
-	var brk2 = op.depot.pieces.brk2
-	_check(not brk2.interact(), "BRK 2 can't be reached with the cabinet shut")
-	_check(cabinet.interact() and cabinet.door_open, "open the cabinet")
-	# And you can aim at them: a ray from in front lands on the breaker, not the cabinet.
-	await physics_frame
-	await physics_frame
-	for b in [op.depot.pieces.main, brk2]:
-		var front: Vector3 = (b as Node3D).global_position - (b as Node3D).global_basis.z.normalized() * .9
-		var hit: Dictionary = (world as Node3D).get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(front, (b as Node3D).global_position))
-		_check(not hit.is_empty() and hit.collider == b, "door open: %s can be aimed at (hit %s)" % [b.name, str(hit.get("collider"))])
-	# Mid-repair save: the array brushed.
-	d.mend("array")
+	_check(world.monitor == null and d.display_state() == "dark", "you step back: the leads come off")
+	_check(op.ask_section() == "oo_ask_cable", "Castle: follow the cable")
+	# The connector: by hand, E, no tool.
+	var conn = op.depot.pieces.conn
+	_check(str(conn.interaction_prompt().get("primary", "")).contains("Push the connector home"), "the loose connector: push it home (%s)" % str(conn.interaction_prompt()))
 	var saved: Dictionary = world.current_state()
 	_check(saved.has("outposts") and int(saved.opening_days.version) == 5, "the save carries the opening")
-	# The breaker re-trips while the connector's still cracked.
-	_check(brk2.interact() and not bool(d.breakers.brk2) and d.last_trip == "brk2", "BRK 2 trips again: the connector's still faulted")
-	# The spark: working the live connector bites (not in Creative).
-	var conn = op.depot.pieces.conn
-	world.suit.leak = false
-	conn._spark()
-	_check(bool(world.suit.leak), "a live part bites: a glove leak")
-	world.suit.leak = false
-	MHGame.game_mode = "creative"
-	conn._spark()
-	_check(not bool(world.suit.leak), "Creative: no harm")
-	MHGame.game_mode = "survival"
-	# Wake the Depot.
-	d.flip("main")
-	d.mend("conn")
-	d.flip("main")
-	d.flip("brk2")
+	conn._finish("reseat")
+	_check(d.state_of("conn") == "good" and d.display_state() == "live", "reseated: the screen comes up on the generator")
 	d.tick(.1)
-	_check(d.wants_precharge(), "the batteries want their pre-charge")
+	_check(op.ask_section() == "oo_ask_jump" and d.wants_precharge(), "the batteries want a jump")
+	charges = MHRepairKit.jump_charges
 	d.close_contactor(MHMachine.BANK_VOLTS)
 	d.press()
-	d.press()
-	_check(d.running and op.depot_ran, "the Depot runs")
-	for i in 3: await process_frame
-	_check(op.walker_power.display_powered(), "its link lights Walker 1's screen")
+	_check(d.running and op.pad_ran, "the beacon's lit")
+	await create_timer(3.4).timeout
+	_check(op.walker_called and str(w.state) == "walking", "the beacon calls Walker 1: it walks in (%s)" % str(w.state))
+	op._walker_moment = op.WALKER_HOLD
+	op._hold_on_walker(.1)
+	_check(not bool(world.player.get_meta("ui_freeze", false)), "the held look at it ends")
 	_check(op.last_heard().size() >= 10 and str(op.last_heard()[0]).contains("SOL -70"), "the last-heard list, newest first (%s)" % str(op.last_heard().slice(0, 2)))
 	var slate = load("res://scripts/pda_screen.gd").new()
 	slate.world = world
@@ -164,18 +139,15 @@ func _initialize() -> void:
 	var carried := int(world.lifepod.rations_carried)
 	_check(stack != null and stack.interact(), "the ration stack: take some")
 	_check(int(world.lifepod.rations_carried) == carried + 6 and op.rations_left == 24, "six packs in your pockets, 24 left")
-	# Walker 1's faults.
-	var wm: MHMachine = op.walker_power
-	wm.set_state("panel_l2", "open")
-	wm.flip("main")
-	MHRepairKit.add_part(wm.pull("relay_k4"))
-	if MHRepairKit.take_part("relay"): wm.fit("relay_k4", "relay")
-	wm.mend("actuator_l2")
-	wm.flip("main")
-	wm.press(); wm.press(); wm.press()
-	_check(wm.running and str(w.state) == "ready", "repaired: Walker 1 stands (%s)" % str(w.state))
-	_check(op.walker_menu().size() == 4, "its screen offers the four pads")
-	_check(op.ask_section() == "oo_ask_pad", "standing: Castle suggests reading the pads")
+	# Walker 1 walks in and kneels by the pad.
+	_check(op.home_site_menu().is_empty(), "no home sites on the screen until it's in")
+	w.global_position = w.home + Vector3(0, 0, 1.0)
+	var until_in := Time.get_ticks_msec() + 15000
+	while str(w.state) != "ready" and Time.get_ticks_msec() < until_in:
+		await process_frame
+	_check(str(w.state) == "ready", "Walker 1's at the pad, ready (%s)" % str(w.state))
+	_check(op.home_site_menu().size() == 4, "the pad's screen offers the four home sites")
+	_check(op.ask_section() == "oo_ask_pad", "ready: Castle suggests reading the sites")
 	# Choose pad A.
 	_check(op.choose_pad("A") and str(w.state) == "carrying", "pad A chosen: it carries the hab (%s)" % str(w.state))
 	var mid_carry: Dictionary = world.current_state()
@@ -187,7 +159,7 @@ func _initialize() -> void:
 		await process_frame
 	_check(str(w.state) == "done" and op.home_down, "set down: home's down (%s)" % str(w.state))
 	_check(world.module_life != null, "its life support starts")
-	_check(bool(w._going_back), "Walker 1 walks back to the Depot")
+	_check(bool(w._going_back), "Walker 1 walks back to the landing pad")
 	w.refold()
 	_check(str(w.state) == "done", "the carrier never refolds")
 	# Home: the grow cabinet, rations stowed, sol 2.
@@ -225,11 +197,11 @@ func _initialize() -> void:
 	_check(again.outposts != null and again.walker != null and bool(again.walker.carrier), "loaded mid-carry: the opening and the carrier are back")
 	for i in 10: await process_frame
 	_check(str(again.walker.state) == "done", "loaded mid-carry: it's down (%s)" % str(again.walker.state))
-	_check(again.outposts.depot_power.running and again.outposts.library, "the Depot's still running, the library still downloaded")
+	_check(again.outposts.pad_power.running and again.outposts.library, "the pad's still lit, the library still downloaded")
 	again.queue_free()
 	for i in 5: await process_frame
 	var third = await _world(saved)
-	_check(third.outposts.depot_power.state_of("array") == "good" and not third.outposts.depot_power.running, "loaded mid-repair: the array's brushed, the Depot's still off")
+	_check(third.outposts.pad_power.state_of("conn") == "loose" and not third.outposts.pad_power.running and third.outposts.pad_power.seen.has("screen"), "loaded mid-repair: its screen read, the cable still loose, the pad still off")
 	_check(str(third.walker.state) == "stalled", "and Walker 1's still frozen")
 	# The silhouettes and the descent's view.
 	var opening = load("res://scripts/outposts_opening.gd")
@@ -239,9 +211,9 @@ func _initialize() -> void:
 		if n != null: n.free()
 	var menu = load("res://scripts/main_menu.gd")
 	var landing: Dictionary = menu.outposts_landing()
-	_check(not landing.is_empty() and menu.entry_area().distance_to(landing.centre) < 1.0, "the descent aims at the landing area by the Depot")
-	_check(landing.centre.distance_to(landing.depot) - float(landing.radius) > 100.0, "the landing circle stays off the Depot")
-	# The descent's cameras mark safe spots, none on the Depot's yard.
+	_check(not landing.is_empty() and menu.entry_area().distance_to(landing.centre) < 1.0, "the descent aims at the landing area by the pad")
+	_check(landing.centre.distance_to(landing.depot) - float(landing.radius) > 100.0, "the landing circle stays off the pad")
+	# The descent's cameras mark safe spots, none on the pad's yard.
 	var descent = load("res://scripts/descent.gd").new()
 	descent.centre = landing.centre
 	descent.outposts(landing.depot, float(landing.keep_off))
@@ -250,8 +222,8 @@ func _initialize() -> void:
 	descent._hud = hud
 	descent.add_child(hud)
 	descent._find_safe_spots()
-	_check(descent._safe.size() >= 1, "the cameras mark safe spots by the Depot (%d)" % descent._safe.size())
-	_check(descent._safe.all(func(sp): return ((sp.at as Vector2) + landing.centre).distance_to(landing.depot) >= float(landing.keep_off)), "none on the Depot's yard")
+	_check(descent._safe.size() >= 1, "the cameras mark safe spots by the pad (%d)" % descent._safe.size())
+	_check(descent._safe.all(func(sp): return ((sp.at as Vector2) + landing.centre).distance_to(landing.depot) >= float(landing.keep_off)), "none on the pad's yard")
 	descent.free()
 	print("outposts_opening_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures > 0 else 0)

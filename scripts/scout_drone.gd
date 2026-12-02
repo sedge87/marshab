@@ -106,11 +106,26 @@ func state_words() -> String:
 
 func interaction_prompt() -> Dictionary:
 	match state:
-		"wrecked": return {"label": "A scout drone in the wreck · rotor arm broken", "primary": "Fix it (spares kit, %d in store)" % int(MHChapterOne.stock.get("spares_kit", 0))}
+		"wrecked":
+			var p := {"label": "A scout drone in the wreck · rotor arm broken", "primary": "Fix it (spares kit, %d in store)" % int(MHChapterOne.stock.get("spares_kit", 0))}
+			if _cell_to_drain(): p["secondary"] = "Drain its cell into the jump pack"
+			return p
 		"down": return {"label": "Scout drone · down · rotor bent", "primary": "Fix it (spares kit, %d in store)" % int(MHChapterOne.stock.get("spares_kit", 0))}
 		"waiting": return {"label": "Scout drone · waiting for a drone dock (a Garage has one)"}
 		"landed": return {"label": "Scout drone · landed flat · charging in the sun %d%%" % roundi(battery)}
 	return {}
+
+## The wreck's cell (docs/silent-outposts.md §17): drained into the jump pack once.
+func _cell_to_drain() -> bool:
+	return state == "wrecked" and MHRepairKit.carried and not MHRepairKit.cell_drained("wreck_drone") and not MHRepairKit.pack_full()
+
+func interact_secondary(_actor: Node = null) -> bool:
+	if not _cell_to_drain(): return false
+	var got := MHRepairKit.drain_cell("wreck_drone")
+	if got <= 0: return false
+	MHAudio.sfx("ui_confirm", -6.0)
+	_note("%d charge%s out of its cell: %d of %d in the jump pack. It's flat now." % [got, "" if got == 1 else "s", MHRepairKit.jump_charges, MHRepairKit.jump_capacity])
+	return true
 
 func interact(_actor: Node = null) -> bool:
 	if state != "wrecked" and state != "down": return false

@@ -294,14 +294,14 @@
     },
     "depot": {
       "stages": {
-        "start": "The Depot. It should be lit up and talking to me. It's dark, and nothing's answering. Power first, I think.",
-        "running": "The Depot's running. Lights in the yard. Strange how much better that feels."
+        "start": "The landing pad. Its beacon should be pulsing and talking to me. It's dark, and nothing's answering. Power first, I think.",
+        "running": "The beacon's lit. A slow amber pulse, and the pad's lights in a ring. Strange how much better that feels."
       },
-      "journal": "Woke the Depot: a buried solar string, a cracked connector and a tripping breaker."
+      "journal": "Lit the pad's beacon: a generator cable worked loose, and batteries that needed a jump."
     },
     "jump_pack": {
       "stages": {
-        "start": "The jump pack's a battery on my belt. Clipped onto a dead machine it spends a charge and the thing wakes, for as long as I stay on. A few charges, then it wants plugging in at the lander or a base, and filling it comes out of their batteries. A bigger pack would hold more."
+        "start": "The jump pack's a battery on my belt. Clipped onto a dead machine it spends a charge and the thing wakes, for as long as I stay on. A few charges, then it wants plugging in at the lander or a base, and filling it comes out of their batteries. Out here, a wreck's cell would give a charge or two. A bigger pack would hold more."
       },
       "journal": "The jump pack: enough to read a dead machine's last log."
     },
@@ -319,26 +319,26 @@
     },
     "walker_frozen": {
       "stages": {
-        "start": "Walker 1, frozen mid-stride with my hab on its back. It was walking it out to a pad when everything went quiet. Its screen's dead without the Depot's link.",
-        "close": "One leg locked solid, frosted over. And its screen will want power from the Depot before it tells me anything."
+        "start": "Walker 1, frozen mid-stride with my hab on its back. It was walking it out to a site when everything went quiet. That lamp's blinking for something.",
+        "close": "Nothing looks broken. It's just holding, like it lost its way. It walks by the pad's beacon, doesn't it? And the beacon's dark."
       },
-      "journal": "Walker 1 froze mid-carry, my hab on its back: a frozen leg and a scorched relay."
+      "journal": "Walker 1 froze mid-carry when the pad's beacon died. Lit again, it brought my hab in."
     },
     "choose_pad": {
       "stages": {
-        "start": "It's standing. It wants a pad: four were surveyed round the Depot. Each one's a trade. Wherever it sets the hab down, that's home for good."
+        "start": "It came in to the beacon, my hab on its back. Now it wants a home site: four were surveyed round the pad, and the pad's screen has them. Each one's a trade. Wherever it sets the hab down, that's home for good."
       },
       "journal": "Chose where home goes."
     },
     "home_down": {
       "stages": {
-        "start": "Home's down. A roof, air, a grow cabinet and a bed. Walker 1's heading back to the Depot to haul cargo."
+        "start": "Home's down. A roof, air, a grow cabinet and a bed. Walker 1's heading back to the landing pad to haul cargo."
       },
-      "journal": "Walker 1 set my hab down on its pad."
+      "journal": "Walker 1 set my hab down on its site."
     },
     "last_heard": {
       "stages": {
-        "start": "The Depot's last-heard list. Every outpost went quiet at a different time, weeks apart. I wonder if there's a pattern."
+        "start": "The pad's last-heard list. Every outpost went quiet at a different time, weeks apart. I wonder if there's a pattern."
       },
       "journal": "Every outpost went quiet on a different sol."
     },
@@ -350,7 +350,7 @@
     },
     "sol_two": {
       "stages": {
-        "start": "Sol 2. Nobody telling me where to go. The Depot's beacon is still dead: it needs a part from somewhere else. And all those outposts, quiet on different days."
+        "start": "Sol 2. Nobody telling me where to go. The pad's beacon is still pulsing out there. And all those outposts, quiet on different days. I wonder which one I can wake next."
       },
       "journal": "Sol 2: free, with a list of silent places."
     },
@@ -358,7 +358,7 @@
       "stages": {
         "start": "The last drop came down after everything had gone quiet. Nobody unpacked it. Spares for Walker 1, food for me, a field kit. Somebody on Earth was still planning when the robots had stopped answering."
       },
-      "journal": "The Depot's pallets are the last drop, never unloaded."
+      "journal": "The pallets on the pad are the last drop, never unloaded."
     },
     "neutron_counter": {
       "stages": {

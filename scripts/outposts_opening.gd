@@ -1,20 +1,21 @@
 extends Node3D
 
 ## The silent-outposts opening (opening version 5; docs/silent-outposts.md
-## §14, rounds 7 and 8): you land beside the Depot, dark since sol -707.
-## Wake its power with the repair kit (scripts/machine.gd, machine_piece.gd),
-## download its library, then go out to Walker 1, frozen mid-carry with your
-## hab module on its back (a frozen leg, a scorched relay; its screen runs on
-## the Depot's link). Repaired, it stands, you choose one of four surveyed
-## pads on its screen, and it walks the hab there, sets it down and walks
-## back to the Depot (scripts/walker.gd carrier mode). Home never moves.
+## §14, rounds 7 and 8, and §17, 2 Dec): you land beside the robots' landing
+## pad, dark since sol -707. Wake it with the repair kit (scripts/machine.gd,
+## machine_piece.gd): the jump pack on its service post, the generator's loose
+## cable connector reseated, the locked-out batteries jumped, the beacon lit.
+## Walker 1, frozen mid-carry with your hab on its back since it lost the
+## beacon's fix, hears it, stands and walks in to the pad, ready. You choose
+## one of four surveyed home sites on the pad's screen, and it walks the hab
+## there, sets it down and walks back to the pad (scripts/walker.gd carrier
+## mode). Home never moves.
 ##
-## Saved under "outposts" in the game save. Data: data/outposts.json,
-## data/machines/depot_power.json and walker_one.json.
+## Saved under "outposts" in the game save. Data: data/outposts.json and
+## data/machines/pad_power.json.
 
 const DATA_PATH := "res://data/outposts.json"
 const DEPOT := preload("res://scripts/depot.gd")
-const PIECE := preload("res://scripts/machine_piece.gd")
 const VIEW := preload("res://scripts/machine_view.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const BUILD_RULES := preload("res://scripts/build_rules.gd")
@@ -24,14 +25,14 @@ const NEAR_WALKER := 40.0
 
 var world: Node
 var data: Dictionary = {}
-var depot_power: MHMachine
-var walker_power: MHMachine
-var depot: Node3D               # scripts/depot.gd
-var opened: Array = []          # Depot pallets opened
+var pad_power: MHMachine        # the landing pad (data/machines/pad_power.json)
+var depot: Node3D               # scripts/depot.gd: the landing pad and its yard
+var opened: Array = []          # the last drop's pallets opened
 var rations_left := 0
-var library := false            # downloaded the Depot's library
-var depot_ran := false
-var pad := ""                   # the pad chosen ("A".."D")
+var library := false            # downloaded the pad's library
+var pad_ran := false            # the pad's beacon has been lit
+var walker_called := false      # the beacon called Walker 1 in
+var pad := ""                   # the home site chosen ("A".."D")
 var home_down := false
 var gary_arrived := false       # GAR-Y found you (beat 3)
 var _out_for := 0.0             # seconds since your first step
@@ -47,7 +48,8 @@ const GARY_AFTER := 22.0        # seconds after the first step: his light crests
 const GARY_FROM := 180.0        # metres out, out of sight
 const GARY_NEAR := 7.0          # close enough: the held look
 const GARY_HOLD := 6.0          # seconds of it (skippable: hold Space)
-var _walker_pieces: Array = []
+var _walker_moment := -1.0      # the held look at Walker 1 standing: seconds in, or -1
+const WALKER_HOLD := 6.0
 var _ration_stack: Node
 var _check := 0.0
 
@@ -62,26 +64,29 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	name = "OutpostsOpening"
 	data = load_data()
 	var machines: Dictionary = saved.get("machines", {})
-	depot_power = MHMachine.make("depot_power", machines.get("depot_power", {}))
-	walker_power = MHMachine.make("walker_one", machines.get("walker_one", {}))
+	var pad_saved: Dictionary = machines.get("pad_power", {})
+	# Saves from before §17 (the Depot): a running Depot means a lit pad.
+	if pad_saved.is_empty() and bool((machines.get("depot_power", {}) as Dictionary).get("running", false)):
+		pad_saved = {"parts": {"conn": "good"}, "step": 3, "running": true, "seen": {"screen": true}}
+	pad_power = MHMachine.make("pad_power", pad_saved)
 	opened = (saved.get("opened", []) as Array).duplicate()
 	rations_left = int(saved.get("rations_left", int(data.get("rations", 30))))
 	library = bool(saved.get("library", false))
 	manifest_read = bool(saved.get("manifest_read", false))
 	drone_card = bool(saved.get("drone_card", false))
-	depot_ran = bool(saved.get("depot_ran", depot_power.running))
+	pad_ran = bool(saved.get("pad_ran", saved.get("depot_ran", pad_power.running)))
+	walker_called = bool(saved.get("walker_called", false))
 	pad = str(saved.get("pad", ""))
 	home_down = bool(saved.get("home_down", false))
 	gary_arrived = bool(saved.get("gary_arrived", false))
 	sol_two = bool(saved.get("sol_two", false))
 	_cabinet_state = saved.get("cabinet", {}) as Dictionary
-	# The Depot's ration stack replaces the lander's two packs (round 8).
+	# The last drop's ration stack replaces the lander's two packs (round 8).
 	var pod: Node = world.get("lifepod")
 	if pod != null and saved.is_empty(): pod.rations = 0
 	MHRepairKit.load_state(saved.get("kit", {}) as Dictionary)
 	MHRepairKit.carried = true
-	depot_power.ran.connect(_depot_running)
-	walker_power.ran.connect(_walker_standing)
+	pad_power.ran.connect(_pad_running)
 	_build_depot()
 	_add_pad_ice()
 
@@ -112,8 +117,8 @@ func _add_pad_ice() -> void:
 	MHGame.base_site = founded
 
 func export_state() -> Dictionary:
-	return {"machines": {"depot_power": depot_power.export_state(), "walker_one": walker_power.export_state()},
-		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "manifest_read": manifest_read, "drone_card": drone_card, "depot_ran": depot_ran,
+	return {"machines": {"pad_power": pad_power.export_state()},
+		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "manifest_read": manifest_read, "drone_card": drone_card, "pad_ran": pad_ran, "walker_called": walker_called,
 		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two,
 		"cabinet": cabinet.export_state() if cabinet != null and is_instance_valid(cabinet) else _cabinet_state, "kit": MHRepairKit.export_state()}
 
@@ -131,7 +136,8 @@ func to_world(r: Variant) -> Vector3:
 func depot_spot() -> Vector3:
 	return to_world(data.depot.at)
 
-## Where Walker 1 waits back at the Depot (beside its pad, off the cargo).
+## Where Walker 1 kneels at the landing pad (beside it, off the cargo), when
+## the beacon calls it in and when it's done carrying.
 func depot_walker_spot() -> Vector3:
 	return depot.ground(Vector3(-22, 0, -14)) if depot != null else depot_spot()
 
@@ -156,7 +162,7 @@ func new_walker_state() -> Dictionary:
 	return {"state": "stalled", "carrier": true, "seen": true, "calibrated": true, "base_id": "w1", "name": "Walker 1",
 		"at": [at.x, at.y, at.z], "yaw": yaw, "depot_spot": [home.x, home.y, home.z]}
 
-# ---------- the Depot ----------
+# ---------- the landing pad ----------
 
 func _build_depot() -> void:
 	depot = DEPOT.new()
@@ -164,7 +170,7 @@ func _build_depot() -> void:
 	var at := depot_spot()
 	depot.global_position = at
 	depot.rotation.y = deg_to_rad(float(data.depot.get("yaw_deg", 0.0)))
-	depot.setup(self, depot_power, opened)
+	depot.setup(self, pad_power, opened)
 	_build_silhouettes()
 	_build_pads()
 	_build_lost_drone()
@@ -175,67 +181,53 @@ func attach_walker(w: Node3D) -> void:
 	if home_down: _place_cabinet.call_deferred()
 	if w == null: return
 	if not w.set_down.is_connected(_home_set_down): w.set_down.connect(_home_set_down)
-	if str(w.state) in ["stalled", "ready"]: _build_walker_pieces(w)
+	if w.has_signal("came_in") and not w.came_in.is_connected(_walker_came_in): w.came_in.connect(_walker_came_in)
+	# Lit before a save but it never set off (or an old save): call it now.
+	if pad_power.running and str(w.state) == "stalled": call_walker(false)
 
 func _walker() -> Node3D:
 	return world.get("walker") as Node3D
 
-## Walker 1's faults as pieces: the frozen leg (on its left middle knee), the
-## access panel and relay K4 behind it, and a service screen and breaker
-## cabinet on the ground by its left side (its link to the Depot).
-func _build_walker_pieces(w: Node3D) -> void:
-	for p in _walker_pieces:
-		if is_instance_valid(p): p.queue_free()
-	_walker_pieces.clear()
-	var knee_at := w.to_global(Vector3(-7.7, 2.2, 0))
-	var knees: Array = w.get("_knees")
-	if knees.size() > 1 and knees[1] != null: knee_at = (knees[1] as Node3D).global_position
-	var joint: Node3D = PIECE.new()
-	joint.setup(world, walker_power, "actuator_l2", "joint")
-	w.add_child(joint)
-	joint.global_position = knee_at
-	_walker_pieces.append(joint)
-	# The panel faces out from its left side (a piece faces -Z: turn it to -X).
-	var panel: Node3D = PIECE.new()
-	panel.setup(world, walker_power, "panel_l2", "panel")
-	w.add_child(panel)
-	panel.position = w.to_local(knee_at) + Vector3(-.4, -.9, 1.4)
-	panel.rotation.y = PI * .5
-	_walker_pieces.append(panel)
-	var socket: Node3D = PIECE.new()
-	socket.setup(world, walker_power, "relay_k4", "socket")
-	w.add_child(socket)
-	socket.position = panel.position + Vector3(.18, 0, -.35)
-	socket.rotation.y = PI * .5
-	_walker_pieces.append(socket)
-	# On the ground by its left side: its service screen and breaker cabinet.
-	var side := w.global_basis.x.normalized() * -9.5
-	var screen_at := w.global_position + side + w.global_basis.z.normalized() * -2.0
-	var display: Node3D = PIECE.new()
-	display.setup(world, walker_power, "display", "display")
-	world.add_child(display)
-	display.global_position = Vector3(screen_at.x, MHSiteTerrain.height(screen_at.x, screen_at.z), screen_at.z)
-	display.rotation.y = w.rotation.y - PI * .5
-	display.on_screen = func(p: Node) -> void: open_walker_screen(p)
-	_walker_pieces.append(display)
-	var cab_at := screen_at + w.global_basis.z.normalized() * 1.6
-	var cabinet: Node3D = PIECE.new()
-	cabinet.setup(world, walker_power, "cabinet", "cabinet")
-	world.add_child(cabinet)
-	cabinet.global_position = Vector3(cab_at.x, MHSiteTerrain.height(cab_at.x, cab_at.z), cab_at.z)
-	cabinet.rotation.y = w.rotation.y - PI * .5
-	_walker_pieces.append(cabinet)
-	var breaker: Node3D = PIECE.new()
-	breaker.setup(world, walker_power, "main", "breaker")
-	cabinet.add_child(breaker)
-	breaker.position = Vector3(0, .95, -.12)
-	breaker.cabinet = cabinet
-	_walker_pieces.append(breaker)
+## The beacon's lit: Walker 1 gets its fix back, stands and walks in to kneel
+## beside the pad, ready. `watch`: the held look at it standing.
+func call_walker(watch := true) -> void:
+	var w := _walker()
+	if w == null or str(w.state) != "stalled": return
+	walker_called = true
+	w.home = depot_walker_spot()
+	w.state = "walking"
+	MHAudio.sfx_at("mode_build", w, -2.0, .5)
+	if watch:
+		_walker_moment = 0.0
+		_skip_held = 0.0
+		var player := world.get("player") as Node3D
+		if player != null: player.set_meta("ui_freeze", true)
+	_ring("oo_walker_coming")
+	var notes: Node = world.get("notes")
+	if notes != null: notes.answer("walker_frozen")
+
+func _hold_on_walker(delta: float) -> void:
+	_walker_moment += delta
+	var player := world.get("player") as Node3D
+	var w := _walker()
+	if player != null and w != null:
+		var to := w.global_position - player.global_position
+		player.rotation.y = lerp_angle(player.rotation.y, atan2(-to.x, -to.z), minf(1.0, delta * 1.6))
+	_skip_held = _skip_held + delta if Input.is_key_pressed(KEY_SPACE) else 0.0
+	if _walker_moment >= WALKER_HOLD or _skip_held > .6:
+		_walker_moment = -1.0
+		if player != null: player.set_meta("ui_freeze", world.get("monitor") != null)
+
+## It's knelt beside the pad with your hab: choose a home site on the pad's screen.
+func _walker_came_in() -> void:
+	MHNotices.post("valid", "Walker 1's at the pad", "Your hab's on its back. Choose a home site on the pad's screen: four were surveyed round it.", "", 1)
+	_ring("oo_walker_in")
+	var notes: Node = world.get("notes")
+	if notes != null: notes.think("choose_pad")
 
 func _process(delta: float) -> void:
-	depot_power.tick(delta)
-	walker_power.external_power = depot_power.running
-	walker_power.tick(delta)
+	pad_power.tick(delta)
+	if _walker_moment >= 0.0: _hold_on_walker(delta)
 	_gary_tick(delta)
 	_check -= delta
 	if _check > 0.0: return
@@ -245,7 +237,7 @@ func _process(delta: float) -> void:
 	var you := player.global_position
 	var notes: Node = world.get("notes")
 	if notes == null: return
-	if not depot_ran and _flat(you, depot_spot()) < NEAR_DEPOT: notes.think("depot")
+	if not pad_ran and _flat(you, depot_spot()) < NEAR_DEPOT: notes.think("depot")
 	_home_tick(you, notes)
 	var w := _walker()
 	if w != null and str(w.state) == "stalled":
@@ -257,6 +249,8 @@ func _process(delta: float) -> void:
 ## The jump pack, a portable battery (2 Dec playtest): it fills one charge at
 ## a time at a safe spot, and each charge's energy really comes out of that
 ## place's batteries. The lander keeps LANDER_KEEP_KWH back for its own night.
+## Out in the world, a wreck's or the lost drone's cell drains into it once
+## (MHRepairKit.drain_cell). The pad itself doesn't charge it (§17: for now).
 const LANDER_KEEP_KWH := 2.0
 const BASE_KEEP_KWH := 5.0
 var _charge_from := ""       # where it's plugged in now ("" unplugged)
@@ -279,8 +273,6 @@ func charge_source(you: Vector3) -> Dictionary:
 			if sim == null or float(sim.battery_kwh) - kwh < BASE_KEEP_KWH: return false
 			sim.battery_kwh = float(sim.battery_kwh) - kwh
 			return true}
-	if depot_power.running and _flat(you, depot_spot()) < 25.0:
-		return {"name": "the Depot", "draw": func(_kwh: float) -> bool: return true}   # its string has power to spare
 	return {}
 
 func _charge_pack(you: Vector3, delta: float) -> void:
@@ -393,28 +385,18 @@ func _end_gary_moment() -> void:
 	var radio: Node = world.get("radio")
 	if radio != null: radio.ring("oo_gary")
 
-func _depot_running() -> void:
-	if depot_ran: return
-	depot_ran = true
+func _pad_running() -> void:
+	if pad_ran: return
+	pad_ran = true
 	MHAudio.sfx("ui_confirm", -2.0)
-	MHNotices.post("valid", "The Depot's running", "Yard lights, batteries charging. Its link to Walker 1 is holding.", "", 1)
+	MHNotices.post("valid", "The beacon's lit", "The pad's batteries are charging off its generator, and its beacon's calling.", "", 1)
 	_ring("oo_depot_running")
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.think("depot", "running")
 		notes.answer("depot")
-
-func _walker_standing() -> void:
-	var w := _walker()
-	if w == null or str(w.state) != "stalled": return
-	w.state = "ready"
-	MHAudio.sfx_at("mode_build", w, -2.0, .5)
-	MHNotices.post("valid", "Walker 1's standing", "Its screen wants a pad. Four were surveyed round the Depot.", "", 1)
-	_ring("oo_walker_standing")
-	var notes: Node = world.get("notes")
-	if notes != null:
-		notes.answer("walker_frozen")
-		notes.think("choose_pad")
+	# Out on the plain, Walker 1 gets its fix back (a breath first).
+	get_tree().create_timer(3.0).timeout.connect(func() -> void: call_walker(true))
 
 # ---------- the screens ----------
 
@@ -422,11 +404,8 @@ func _open(piece: Node, machine: MHMachine, menu: Callable, lines: Callable) -> 
 	if world.has_method("_open_live_view") and world.get("player") != null:
 		world._open_live_view(VIEW.new().setup(world, piece, machine, menu, lines))
 
-func open_depot_screen(piece: Node) -> void:
-	_open(piece, depot_power, depot_menu, depot_lines)
-
-func open_walker_screen(piece: Node) -> void:
-	_open(piece, walker_power, walker_menu, walker_lines)
+func open_pad_screen(piece: Node) -> void:
+	_open(piece, pad_power, pad_menu, pad_lines)
 
 var _show_heard := false
 var _show_manifest := false
@@ -441,9 +420,9 @@ const MANIFEST := [
 	"3 · CREW FIELD KIT · LINERS · TAPE · NEUTRON COUNTER",
 ]
 
-func depot_menu() -> Array:
-	if not depot_power.running: return []
-	var out: Array = []
+func pad_menu() -> Array:
+	if not pad_power.running: return []
+	var out: Array = home_site_menu()
 	out.append({"label": "Hide the last-heard list" if _show_heard else "Last heard from the outposts", "run": func() -> void:
 		_show_heard = not _show_heard
 		if _show_heard:
@@ -473,40 +452,41 @@ func last_heard() -> Array:
 	for o in rows: out.append("%s · SOL %d · %s" % [str(o.name).to_upper(), int(o.quiet), str(o.get("quiet_time", ""))])
 	return out
 
-func depot_lines() -> Array:
-	if not depot_power.running: return []
-	var out: Array = []
+func pad_lines() -> Array:
+	if not pad_power.running: return []
+	var out: Array = home_site_lines()
 	if _show_manifest: out += [""] + MANIFEST
 	if _show_heard: out += ["", "LAST HEARD"] + last_heard()
 	return out
 
-## The Depot's library, plugged in with the slate cable: the day-1 basics
+## The pad's library (the robots' yard computer), plugged in with the slate cable: the day-1 basics
 ## (§15): Quarters, Storage, Workshop and Lab are the base's own; this adds
 ## its print files (heavy power, lab services, the grow cabinet).
 func download_library() -> void:
-	if library or not depot_power.running: return
+	if library or not pad_power.running: return
 	library = true
 	var learned := MHChapterOne.learn_after("depot_library")
 	MHAudio.sfx("ui_confirm", -4.0)
 	var names: Array = []
 	for id in learned: names.append(MHChapterOne.label(str(id)))
-	MHNotices.post("valid", "Library downloaded", "The Depot's print files are on the slate%s." % ((": " + ", ".join(names)) if not names.is_empty() else ""), "log")
+	MHNotices.post("valid", "Library downloaded", "The pad's print files are on the slate%s." % ((": " + ", ".join(names)) if not names.is_empty() else ""), "log")
 
-func walker_menu() -> Array:
+## The home sites, on the pad's screen once Walker 1's knelt beside it with your hab.
+func home_site_menu() -> Array:
 	var w := _walker()
-	if w == null or not walker_power.running or str(w.state) != "ready": return []
+	if w == null or str(w.state) != "ready" or not pad.is_empty(): return []
 	var out: Array = []
 	var from := depot_spot()
 	for p in pads():
 		var id := str(p.id)
 		var at := to_world(p.at)
-		out.append({"label": "Pad %s · %s · %d m from the Depot" % [id, str(p.name), roundi(_flat(at, from))], "run": func() -> void: choose_pad(id)})
+		out.append({"label": "Send Walker 1 to home site %s · %s · %d m" % [id, str(p.name), roundi(_flat(at, from))], "run": func() -> void: choose_pad(id)})
 	return out
 
-func walker_lines() -> Array:
+func home_site_lines() -> Array:
 	var w := _walker()
-	if w == null or not walker_power.running or str(w.state) != "ready": return []
-	var out: Array = ["", "SURVEYED PADS"]
+	if w == null or str(w.state) != "ready" or not pad.is_empty(): return []
+	var out: Array = ["", "SURVEYED HOME SITES"]
 	for p in pads():
 		out.append("%s · %s · %s" % [str(p.id), str(p.good).to_upper(), str(p.cost).to_upper()])
 	return out
@@ -514,7 +494,7 @@ func walker_lines() -> Array:
 # ---------- the pad and the set-down ----------
 
 ## Send Walker 1 with the hab to pad `id`: the core and its airlock go in the
-## plan there, the airlock facing the Depot, and it walks.
+## plan there, the airlock facing the landing pad, and it walks.
 func choose_pad(id: String) -> bool:
 	var w := _walker()
 	var builder: Node = world.get("builder")
@@ -550,11 +530,9 @@ func choose_pad(id: String) -> bool:
 	MHAudio.sfx("place", -4.0)
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("choose_pad")
-	MHNotices.post("info", "Walker 1's walking", "To pad %s with your hab. It's a slow walk: keep up, or meet it there." % id, "", 1)
+	MHNotices.post("info", "Walker 1's walking", "To home site %s with your hab. It's a slow walk: keep up, or meet it there." % id, "", 1)
 	var view: Node = world.get("monitor")
 	if view != null and view.has_method("close_now"): view.close_now()
-	for p in _walker_pieces:
-		if is_instance_valid(p) and not w.is_ancestor_of(p): p.queue_free()
 	return true
 
 func _place(builder: Node, kind: String, cells: Array, dir: Vector2i, base := "w1") -> Dictionary:
@@ -568,17 +546,14 @@ func _home_set_down() -> void:
 	_place_cabinet()
 	if pad == _changed_pad():
 		MHNotices.post("warn", "It settled", "The hab sank a little on the soft side as the walker let go. It leans, just slightly. Something to shore up later.", "log")
-	for p in _walker_pieces:
-		if is_instance_valid(p): p.queue_free()
-	_walker_pieces.clear()
-	MHNotices.post("valid", "Home's down", "Your hab's on pad %s for good. Walker 1's heading back to the Depot to haul cargo." % pad, "", 1)
+	MHNotices.post("valid", "Home's down", "Your hab's on home site %s for good. Walker 1's heading back to the landing pad to haul cargo." % pad, "", 1)
 	_ring("oo_home_down")
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.think("home_down")
 		notes.answer("home_down")
 
-# ---------- the Depot's cargo ----------
+# ---------- the last drop's cargo ----------
 
 func pallet_opened(id: String) -> void:
 	if opened.has(id): return
@@ -823,9 +798,14 @@ class LostDrone extends StaticBody3D:
 	func _ready() -> void:
 		set_meta("interaction_target", self)
 	func interaction_prompt() -> Dictionary:
-		if bool(opening.drone_card): return {"label": "Survey drone · down on the plain · its card's in your pocket"}
+		if bool(opening.drone_card):
+			if not MHRepairKit.cell_drained("lost_drone"):
+				if MHRepairKit.pack_full(): return {"label": "Survey drone · its cell's still holding charge · the jump pack's full"}
+				return {"label": "Survey drone · its cell's still holding charge", "primary": "Drain its cell into the jump pack"}
+			return {"label": "Survey drone · down on the plain · its card's in your pocket, its cell drained"}
 		return {"label": "Survey drone · down on the plain · a rotor arm snapped · its locator still blinking", "primary": "Pull its data card"}
 	func interact(_actor: Node = null) -> bool:
+		if bool(opening.drone_card): return opening.drain_cell("lost_drone", "the drone's")
 		return opening.take_drone_card(self)
 	func signal_found() -> void:
 		var notes: Node = opening.world.get("notes")
@@ -837,9 +817,19 @@ func take_drone_card(wreck: Node) -> bool:
 	wreck.set_meta("signal_off", true)
 	if wreck.get("lamp") != null: MHStandIn.set_lamp(wreck.lamp, "off")
 	MHAudio.sfx("remove", -4.0)
-	MHNotices.post("valid", "Drone's data card", "Its last flight log, in your pocket: it was surveying for the Depot when it went quiet on sol -702, five sols after the Depot itself. Its locator's off now.", "log")
+	MHNotices.post("valid", "Drone's data card", "Its last flight log, in your pocket: it was surveying round the landing pad when it went quiet on sol -702, five sols after the pad itself. Its locator's off now.", "log")
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("lost_drone")
+	return true
+
+## A wreck's or a lost drone's cell, drained into the jump pack once (§17).
+func drain_cell(cell_id: String, whose: String) -> bool:
+	var got := MHRepairKit.drain_cell(cell_id)
+	if got <= 0:
+		MHAudio.sfx("invalid", -8.0)
+		return false
+	MHAudio.sfx("ui_confirm", -6.0)
+	MHNotices.post("valid", "Cell drained", "%d charge%s out of %s cell: %d of %d in the jump pack. It's flat now." % [got, "" if got == 1 else "s", whose, MHRepairKit.jump_charges, MHRepairKit.jump_capacity], "log")
 	return true
 
 class PadPost extends StaticBody3D:
@@ -863,12 +853,12 @@ func _changed_pad() -> String:
 	return ""
 
 ## What the post and the ground say: the trade-off, the readings, how far
-## to the Depot, and (once a survey line has crossed it) the changed ground.
+## to the landing pad, and (once a survey line has crossed it) the changed ground.
 func pad_reading(id: String) -> String:
 	var p := _pad(id)
 	if p.is_empty(): return ""
 	var at := to_world(p.at)
-	var text := "Pad %s · %s · %d m to the Depot" % [id, str(p.name), roundi(_flat(at, depot_spot()))]
+	var text := "Home site %s · %s · %d m to the landing pad" % [id, str(p.name), roundi(_flat(at, depot_spot()))]
 	var map: Node = world.get("region_map")
 	var buried := not (p.get("ice", []) as Array).is_empty()
 	if map != null and map.has_method("site_check"):
@@ -968,13 +958,12 @@ func _home_tick(you: Vector3, notes: Node) -> void:
 ## The nudge for where you are in the opening: a suggestion, never a marker.
 func ask_section() -> String:
 	var w := _walker()
-	if not depot_power.running:
-		if depot_power.state_of("array") == "dusty":
-			return "oo_ask_screen" if MHRepairKit.jump_charges >= MHRepairKit.JUMP_CHARGES else "oo_ask_cable"
-		if depot_power.state_of("conn") == "cracked": return "oo_ask_breaker"
+	if not pad_power.running:
+		if not pad_power.seen.has("screen"): return "oo_ask_screen"
+		if pad_power.state_of("conn") == "loose": return "oo_ask_cable"
+		if pad_power.wants_precharge(): return "oo_ask_jump"
 		return "oo_ask_restart"
-	if not walker_power.running:
-		return "oo_ask_spares" if not opened.has("spares") and walker_power.state_of("relay_k4") != "good" else "oo_ask_walker"
+	if w != null and str(w.state) in ["stalled", "walking"]: return "oo_ask_walker"
 	if w != null and str(w.state) in ["ready", "parked"]: return "oo_ask_pad"
 	if w != null and str(w.state) in ["carrying", "lowering"]: return "oo_ask_carry"
 	if not sol_two: return "oo_ask_home"
@@ -993,7 +982,7 @@ func ask_next() -> bool:
 ## and what it needs (scripts/machine.gd card_lines). [{title, lines}].
 func repair_cards() -> Array:
 	var out: Array = []
-	for m in [depot_power, walker_power]:
+	for m in [pad_power]:
 		if m == null: continue
 		var lines: Array = (m as MHMachine).card_lines()
 		if not lines.is_empty(): out.append({"title": (m as MHMachine).name, "lines": lines})
