@@ -469,6 +469,8 @@ func _spec_finish() -> void:
 var scanning := false
 var scan_target: Node3D
 var scan_fresh := {}             # face index -> s since captured (the points pop in)
+var just_scanned := ""           # the last thing scanned closed (the page's stamp)
+var just_scanned_at := -100000   # when (ms)
 var _scan_box := {}              # node instance id -> AABB in the node's own space
 var _scan_points := {}           # node instance id -> [[Vector3 local, face]]
 
@@ -557,6 +559,14 @@ func faces(id: String) -> Array:
 		coverage[id] = zeros
 	return coverage[id]
 
+## How much of it's captured, 0..1 (each face counts as far as SCAN_NEED).
+func scan_progress(id: String) -> float:
+	if scanned.has(id): return 1.0
+	var have := faces(id)
+	var total := 0.0
+	for v in have: total += minf(float(v), SCAN_NEED)
+	return total / (SCAN_NEED * maxf(1.0, have.size()))
+
 func face_done(id: String, face: int) -> bool:
 	return float(faces(id)[face]) >= SCAN_NEED
 
@@ -580,8 +590,11 @@ func _scan_tick(delta: float) -> void:
 func _scan_finish(id: String) -> void:
 	scanned[id] = _sol()
 	scanning = false
+	just_scanned = id
+	just_scanned_at = Time.get_ticks_msec()
 	var spec: Dictionary = scannables_data().get(id, {})
-	MHAudio.sfx("ui_confirm", -6.0, 0.0)
+	MHAudio.sfx("ui_confirm", -1.0, 0.0)
+	MHAudio.sfx("mode_build", -8.0)
 	var learned := MHChapterOne.learn_after("scan:" + id)
 	var what := str(spec.get("name", id.capitalize()))
 	var parts: Array = spec.get("parts", [])

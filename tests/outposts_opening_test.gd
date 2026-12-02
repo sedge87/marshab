@@ -104,7 +104,7 @@ func _initialize() -> void:
 		view.mode = "clip"
 		view._lead_left = view.plus_on_left
 		view._clip()
-		_check(str(view.mode) == "boot", "red to plus: the dial, to boot it")
+		_check(str(view.mode) == "boot", "red to plus: it boots on the pack")
 		view._booted = view.BOOT_NEED
 		view._booted_up()
 		_check(MHRepairKit.jump_charges == charges - 1 and d.display_state() == "woken" and d.clipped, "booted on the pack: its log and power path show")

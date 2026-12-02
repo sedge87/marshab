@@ -482,7 +482,8 @@ func _notes_page() -> Control:
 		for card in outposts_now.repair_cards():
 			column.add_child(MHStyle.eyebrow("REPAIR CARD · " + str(card.title).to_upper(), Color("#c9b99a"), 13))
 			for line in card.lines:
-				column.add_child(_note_line(("✓  " if bool(line.done) else "·  ") + str(line.text), bool(line.done)))
+				if bool(line.get("next", false)): column.add_child(_next_line(str(line.text)))
+				else: column.add_child(_note_line(("✓  " if bool(line.done) else "·  ") + str(line.text), bool(line.done)))
 			var gap_card := Control.new()
 			gap_card.custom_minimum_size.y = 22
 			column.add_child(gap_card)
@@ -545,6 +546,18 @@ func _notes_page() -> Control:
 	return page
 
 ## One thought on ruled paper: the newest in ink, older ones a little faded.
+## A guided repair card's next step: first, bright, in amber.
+func _next_line(text: String) -> Control:
+	var box := MHStyle.vbox(0)
+	var line := MHStyle.body("▶  " + text, 24, Color("#ffcf7a"))
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size.y = 44
+	box.add_child(line)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 14
+	box.add_child(gap)
+	return box
+
 func _note_line(text: String, older: bool) -> Control:
 	var box := MHStyle.vbox(0)
 	var line := MHStyle.body(text, 22, Color("#efe3cc") if not older else Color("#b9ad97"))

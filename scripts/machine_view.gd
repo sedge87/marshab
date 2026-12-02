@@ -13,10 +13,9 @@ extends Control
 ## Two jobs are done here with your hands (1 Dec playtest: "rather than
 ## waiting the 30 second or 60 second timer"):
 ## - The jump pack, on a dead screen: clip its leads onto the service port,
-##   red to plus (wrong way round blows its fuse), then hold its dial so the
-##   needle stays in the green while the controller boots and its draw kicks
-##   about. Too high trips its protection; too low and it browns out. Booted,
-##   it runs as long as the leads stay on: Esc unclips.
+##   red to plus (wrong way round blows its fuse), and the controller boots
+##   on it in a few seconds (2 Dec: the dial game was cut). Booted, it runs
+##   as long as the leads stay on: Esc unclips.
 ## - The pre-charge, when the batteries come back: hold E to bring the bus up
 ##   through the pre-charge resistor, and close the contactor (Space) once it
 ##   meets the bank. Too soon and it bangs open.
@@ -34,12 +33,11 @@ const BAD := Color(1.0, .38, .3)
 const RED_LEAD := Color(.86, .2, .16)
 const BLACK_LEAD := Color(.12, .12, .13)
 ## The jump pack's boot: the controller wants this band (volts) for BOOT_NEED
-## seconds in all; over TRIP_AT it trips, under BROWN_AT it browns out.
+## seconds; the gauge still shows its trip (TRIP_AT) and brown-out (BROWN_AT).
 const BAND := Vector2(26.0, 30.0)
 const TRIP_AT := 32.5
 const BROWN_AT := 23.0
-const BOOT_NEED := 4.5
-const DIAL_RATE := 9.0                    # volts a second the dial turns while held
+const BOOT_NEED := 3.0
 const BOOT_LINES := ["POWER-ON SELF TEST", "RAM 512M · OK", "CLOCK · NO SYNC · FREE RUN", "BUS SENSE · 0.0 V", "LOG STORE · MOUNTED", "LAST LOG ·"]
 
 var world: Node
@@ -69,13 +67,9 @@ var _t := 0.0
 var mode := ""
 var plus_on_left := false    # where this port's + terminal is
 var _lead_left := true       # where the red lead hovers
-var _dial := 0.0             # the pack's set volts
 var _needle := 0.0           # what reaches the controller
-var _sag := 0.0              # the controller's draw pulling the needle down
 var _kick := 0.0
 var _booted := 0.0           # seconds in the band
-var _over := 0.0
-var _under := 0.0
 var _boot_lines := 0
 var _flicker := 0.0
 var _bus := 0.0              # pre-charge: the bus side's volts
@@ -196,51 +190,24 @@ func _clip() -> void:
 	MHAudio.sfx_at("suit_clamp", piece, -2.0, 1.2)
 	_said = ""
 	mode = "boot"
-	_dial = 12.0
 	_needle = 0.0
 	_booted = 0.0
-	_over = 0.0
-	_under = 0.0
 	_boot_lines = 0
 	_flicker = .5
 
 func _boot_tick(delta: float) -> void:
-	var up := Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
-	var down := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
-	_dial = clampf(_dial + (DIAL_RATE if up else 0.0) * delta - (DIAL_RATE if down else 0.0) * delta, 0.0, 40.0)
-	# The controller's draw: a slow wander, and kicks as its relays and drives come on.
-	var stage := _booted / BOOT_NEED
+	# 2 Dec playtest: the dial game's gone. Clipped on the right way, the pack
+	# holds the controller's volts by itself and it boots, its lines scrolling.
+	_booted += delta
 	_kick = move_toward(_kick, 0.0, delta * 6.0)
-	if randf() < delta * (.5 + 1.5 * stage):
-		_kick = randf_range(1.5, 3.5) * (1.0 if randf() < .75 else -.6)
+	if randf() < delta * 1.2:
+		_kick = randf_range(-.8, .8)
 		MHAudio.sfx_at("suit_clamp", piece, -14.0, randf_range(.5, .8))   # a relay clunks in
-	_sag = 1.5 + sin(_t * 1.7) * .9 + sin(_t * 4.3 + 1.0) * .5 + _kick
-	_needle = move_toward(_needle, maxf(0.0, _dial - _sag), delta * 30.0)
-	if _needle >= BAND.x and _needle <= BAND.y:
-		_booted += delta
-		var lines := clampi(int(_booted / BOOT_NEED * BOOT_LINES.size()) + 1, 1, BOOT_LINES.size())
-		if lines > _boot_lines:
-			_boot_lines = lines
-			MHAudio.sfx("ui_hover", -6.0)
-	_over = _over + delta if _needle > TRIP_AT else 0.0
-	_under = _under + delta if _needle < BROWN_AT and _booted > .2 else 0.0
-	if _over > .35:
-		_spark(.8, Color(1.0, .8, .5))
-		MHAudio.sfx("warn", -6.0)
-		_shake(.008)
-		_said = "OVERVOLT · CONTROLLER PROTECTED · TRY AGAIN"
-		_booted = 0.0
-		_boot_lines = 0
-		_dial = 18.0
-		_over = 0.0
-		_flicker = .6
-	elif _under > .6:
-		MHAudio.sfx("invalid", -6.0)
-		_said = "BROWNOUT · REBOOTING"
-		_booted = maxf(0.0, _booted - 2.0)
-		_boot_lines = 0
-		_under = 0.0
-		_flicker = .8
+	_needle = move_toward(_needle, 28.0 + sin(_t * 3.1) * .6 + _kick, delta * 18.0)
+	var lines := clampi(int(_booted / BOOT_NEED * BOOT_LINES.size()) + 1, 1, BOOT_LINES.size())
+	if lines > _boot_lines:
+		_boot_lines = lines
+		MHAudio.sfx("ui_hover", -6.0)
 	if _booted >= BOOT_NEED: _booted_up()
 
 func _booted_up() -> void:
@@ -463,7 +430,7 @@ func _draw_kit() -> void:
 			_kit.draw_rect(Rect2(box.position.x + 500, box.position.y + 40, 24, 150), Color(.15, .15, .15))
 			var f := clampf(_booted / BOOT_NEED, 0.0, 1.0)
 			_kit.draw_rect(Rect2(box.position.x + 500, box.position.y + 40 + 150 * (1.0 - f), 24, 150 * f), Color(.3, .85, .45))
-			hint = "HOLD W / S  TURN THE DIAL: KEEP THE NEEDLE IN THE GREEN   ·   ESC  UNCLIP"
+			hint = "THE PACK'S HOLDING IT: THE CONTROLLER'S BOOTING   ·   ESC  UNCLIP"
 		"precharge":
 			_kit.draw_rect(box, Color(.05, .05, .06, .88))
 			var bus := _bus_now()
@@ -522,9 +489,7 @@ func _input(event: InputEvent) -> void:
 				_said = ""
 				mode = "clip"
 			else: return
-		"boot":
-			if key in [KEY_W, KEY_UP, KEY_S, KEY_DOWN]: pass   # held: read in _boot_tick
-			else: return
+		"boot": return
 		"precharge":
 			if key == KEY_SPACE: _close_contactor()
 			elif key == KEY_E: pass   # held: read in _precharge_tick

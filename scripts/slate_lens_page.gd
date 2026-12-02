@@ -190,7 +190,7 @@ func _scan(c: Control) -> void:
 			c.draw_circle(p, 3.0 + fresh * 5.0, INK)
 		# The model being built, in the corner.
 		_model(c, target, id, done)
-	var b := _strip(c, 92)
+	var b := _strip(c, 116)
 	var words := ""
 	if target == null: words = "AIM AT IT · E STARTS" if not scanning else "SCANNING · AIM AT IT"
 	elif done: words = str(target.get_meta("scan_name", "OBJECT")).to_upper() + " · PRINT FILE"
@@ -204,6 +204,29 @@ func _scan(c: Control) -> void:
 	if scanning:
 		var dot := "● REC"
 		_text(c, Vector2(size.x - 32 - _width(dot, 26), b.position.y + 36), dot, 26, Color(1, .35, .3) if fmod(_rot, 1.0) < .6 else Color(1, .35, .3, .3))
+	# How far along (2 Dec playtest: "a progress bar when scanning"): a bar
+	# across the strip, filling as each side's captured, and its percent.
+	if target != null and (scanning or done):
+		var f: float = lens_node.scan_progress(id)
+		var bar := Rect2(b.position.x, b.position.y + 54, b.size.x - 130, 16)
+		c.draw_rect(bar, Color(INK, .15))
+		c.draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), WARN if done else INK)
+		c.draw_rect(bar, Color(INK, .5), false, 1.5)
+		var pct := "%d%%" % roundi(f * 100.0)
+		_text(c, Vector2(b.end.x - _width(pct, 26), bar.end.y + 2), pct, 26, WARN if done else INK)
+	# Done: a stamp across the glass for a few seconds, and a flash.
+	var since := (Time.get_ticks_msec() - int(lens_node.just_scanned_at)) / 1000.0
+	if since < 3.0 and str(lens_node.just_scanned) != "":
+		if since < .25: c.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, (.25 - since) * 1.6))
+		var a := clampf((3.0 - since) / .6, 0.0, 1.0)
+		var top := "SCAN COMPLETE"
+		var low := "PRINT FILE SAVED · " + str(lens_node.scannables_data().get(str(lens_node.just_scanned), {}).get("name", "OBJECT")).to_upper()
+		var w := maxf(_width(top, 54), _width(low, 28)) + 80
+		var box := Rect2(size.x * .5 - w * .5, size.y * .38 - 70, w, 140)
+		c.draw_rect(box, Color(STRIP_BG, .92 * a))
+		c.draw_rect(box, Color(WARN, a), false, 4.0)
+		_text(c, Vector2(size.x * .5 - _width(top, 54) * .5, box.position.y + 70), top, 54, Color(WARN, a))
+		_text(c, Vector2(size.x * .5 - _width(low, 28) * .5, box.position.y + 114), low, 28, Color(INK, a))
 
 ## A little turning box with its faces filled where they're captured and dashed where they're not.
 func _model(c: Control, target: Node3D, id: String, done: bool) -> void:

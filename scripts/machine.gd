@@ -439,6 +439,10 @@ func card_lines() -> Array:
 	if running:
 		out.append({"text": "Running.", "done": true})
 		return out
+	# A guided machine ("guided": true in its data) knows its own fault, as a
+	# printer does, and puts the one next thing to do first (2 Dec playtest).
+	var next := next_step()
+	if not next.is_empty(): out.append({"text": "Next: " + next, "done": false, "next": true})
 	var order: Array = chain().duplicate()
 	for pid in parts:
 		if not order.has(pid): order.append(pid)
@@ -475,6 +479,43 @@ func card_lines() -> Array:
 	if display_state() == "live" and not current_step().is_empty():
 		out.append({"text": "At the screen: %s." % str(current_step().get("label", "")).to_lower(), "done": false})
 	return out
+
+## A guided machine's one next thing to do, in your words ("" when it isn't
+## guided, or it's running).
+func next_step() -> String:
+	if not bool(data.get("guided", false)) or running: return ""
+	if display_state() == "dark" and not seen.has("screen"):
+		return "clip the jump pack onto the service port under the dark screen, to read what went wrong."
+	var main := main_breaker()
+	var main_closed := not main.is_empty() and bool(breakers.get(main, false))
+	var main_name := str(data.breakers[main].get("label", "MAIN")) if not main.is_empty() else ""
+	var order: Array = chain().duplicate()
+	for pid in parts:
+		if not order.has(pid): order.append(pid)
+	for pid in order:
+		var id := str(pid)
+		if breakers.has(id) or not is_bad(id): continue
+		var spec := part(id)
+		var what := label(id).to_lower()
+		if bool(spec.get("live", false)) and main_closed:
+			return "open %s in the cabinet: the %s is live." % [main_name, what]
+		if not str(spec.get("behind", "")).is_empty() and not reachable(id):
+			return "open the %s to reach the %s." % [label(str(spec.behind)).to_lower(), what]
+		match state_of(id):
+			"dusty": return "hammer out (2), then hold E on the %s to brush it off." % what
+			"frozen": return "hold E on the %s with the hand heater to thaw it." % what
+			"cracked": return "hammer out (2), then hold E on the %s to splice it." % what
+			"bad": return "hammer out (2), then hold E on the %s to pull it." % what
+			"missing": return "fit a good %s in the %s." % [str(spec.get("part", "part")).replace("_", " "), what]
+	if not main.is_empty() and not main_closed: return "close %s in the cabinet: the line's mended." % main_name
+	for b in breakers:
+		if not bool(breakers[b]): return "close %s in the cabinet." % str(data.breakers[b].get("label", b))
+	if display_state() != "live": return "go to the screen."
+	var st := current_step()
+	if st.is_empty(): return ""
+	if bool(st.get("precharge", false)): return "at the screen, hold E to pre-charge the batteries, and Space to close the contactor as the needle meets the bank's mark."
+	if bool(st.get("press", false)): return "at the screen: %s (E)." % str(st.get("label", "")).to_lower()
+	return "wait: %s." % str(st.get("label", "")).to_lower()
 
 static func _state_words(st: String) -> String:
 	match st:

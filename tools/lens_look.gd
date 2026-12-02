@@ -51,6 +51,11 @@ func _initialize() -> void:
 	have[0] = 1.0; have[1] = 1.0
 	await create_timer(.8).timeout
 	await _shot("1_scan")
+	# Closed: the stamp.
+	for f in have.size(): have[f] = 1.0
+	lens._scan_finish("depot_rack")
+	await create_timer(.6).timeout
+	await _shot("1b_scan_done")
 	lens.scanning = false
 	# Spectrum on a gypsum exposure beside the rack.
 	var rock_at: Vector3 = stand + (centre - stand).normalized() * 5.0 + rack.global_basis.z.normalized() * 2.5

@@ -177,6 +177,8 @@ func _initialize() -> void:
 		var have: Array = lens.faces("depot_rack")
 		_check(have.slice(0, 4).all(func(v): return float(v) >= lens.SCAN_NEED), "walked round: four sides captured (%s)" % str(have))
 		_check(not lens.scanned.has("depot_rack"), "not whole yet: its top's open")
+		var part_way: float = lens.scan_progress("depot_rack")
+		_check(part_way > .5 and part_way < 1.0, "the progress bar's part way (%.2f)" % part_way)
 		var top: Vector3 = rack.global_transform * Vector3(lens.scan_box(rack).get_center().x, lens.scan_box(rack).end.y, lens.scan_box(rack).get_center().z)
 		var over: Vector3 = centre + rb.x.normalized() * .7   # stepped up to it, looking down
 		over.y = rack.global_position.y   # on the pad, beside it
@@ -185,6 +187,7 @@ func _initialize() -> void:
 			lens._scan_tick(1.0 / 60.0)
 		_check(lens.scanned.has("depot_rack") and MHChapterOne.known.has("spare_parts_rack"), "the top too: closed, a print file (%s)" % str(lens.faces("depot_rack")))
 		_check(lens.scan_points(rack).size() > 50, "tracked points on every face")
+		_check(lens.scan_progress("depot_rack") == 1.0 and lens.just_scanned == "depot_rack", "full bar, and the done stamp's up")
 		lens.lower()
 
 	# ---------- Signal ----------

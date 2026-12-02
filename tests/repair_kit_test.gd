@@ -96,6 +96,36 @@ func _initialize() -> void:
 	# Stripping a part stops it.
 	walker.flip("main")
 	_check(walker.pull("relay_k4") == "relay" and not walker.running and walker.step == 0, "strip its relay: it stops")
+	# The Depot is guided (2 Dec): its card's first line is always the one next thing.
+	var g := MHMachine.make("depot_power")
+	var walk: Array = []
+	_check(g.next_step().contains("jump pack"), "guided: first, the jump pack (%s)" % g.next_step())
+	g.wake()
+	g.note_screen()
+	walk.append(g.next_step())
+	g.mend("array")
+	walk.append(g.next_step())
+	g.flip("main")
+	walk.append(g.next_step())
+	g.mend("conn")
+	walk.append(g.next_step())
+	g.flip("main")
+	walk.append(g.next_step())
+	g.flip("brk2")
+	g.tick(.1)
+	walk.append(g.next_step())
+	g.close_contactor(MHMachine.BANK_VOLTS)
+	walk.append(g.next_step())
+	g.press()
+	walk.append(g.next_step())
+	g.press()
+	var want := ["solar string to brush", "open MAIN", "connector to splice", "close MAIN", "close BRK 2", "pre-charge", "boot the controller", "start the depot"]
+	var ok := walk.size() == want.size()
+	for i in mini(walk.size(), want.size()):
+		if not str(walk[i]).contains(want[i]): ok = false
+	_check(ok, "guided: each next step in turn (%s)" % str(walk))
+	_check(g.running and g.next_step() == "" and bool(g.card_lines()[0].get("done", false)), "guided: running, nothing next")
+	_check(MHMachine.make("walker_one").next_step() == "", "Walker 1 isn't guided")
 	for path in ["res://scripts/machine_piece.gd", "res://scripts/machine_view.gd", "res://scripts/stand_in.gd"]:
 		var script := load(path) as Script
 		_check(script != null and script.can_instantiate(), "%s loads" % path)
