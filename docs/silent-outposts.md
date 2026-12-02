@@ -979,3 +979,10 @@ Built as above; not hand-played. `repair_kit_test` passes; the other changed scr
 - **Cells:** the lost drone (after its card), the found buggy and rover wrecks (the secondary key), and the scout drone's wreck each drain up to 2 charges, once. The running pad doesn't charge the pack.
 - **Fixtures:** `depot_power.json` and `walker_one.json` moved to `tests/fixtures/machines/`, for the repair kit test's breakers, panels and sockets.
 - **Voices:** 15 changed or new Castle and crew lines re-voiced; four retired lines' recordings removed.
+
+### Decided after the build (2 Dec)
+
+- **The glove heater** comes from the Power Farm's maintenance robot (an easy walk, about 800 m east). It's built when the Power Farm is.
+- **The gear list** above stays a proposal. Go through it piece by piece in a design talk before it's written in.
+- **The fold-out solar charger** goes in: a printable item you set down anywhere, giving about one charge per hour of sun and nothing at night. The lit pad and Walker 1 don't charge the pack.
+- **The generator model:** brief in `docs/assets-pad-generator.md`, for ChatGPT.
