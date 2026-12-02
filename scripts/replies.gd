@@ -108,6 +108,7 @@ func _ready() -> void:
 	_box.add_child(_you)
 
 func _process(delta: float) -> void:
+	_place()
 	# Answers from orbit, on the next pass.
 	for a in _answers.duplicate():
 		a[0] = float(a[0]) - delta
@@ -139,6 +140,23 @@ func _process(delta: float) -> void:
 		return
 	_queue.pop_front()
 	_show(next)
+
+## Out of the way of what's held low in view (2 Dec run-through: an
+## unanswered call's replies sat over the Spectrum trace and the counter):
+## above the slate when it's up as a camera, above the corer's little screen
+## when that's out, else just over the subtitles.
+func _place() -> void:
+	if _panel == null or not _panel.visible: return
+	var bottom := 1.0
+	var lens: Node = world.get("slate_lens") if world != null else null
+	var counter: Node = world.get("corer_counter") if world != null else null
+	if lens != null and bool(lens.get("up")): bottom = .43
+	elif counter != null and counter.has_method("on") and counter.on(): bottom = .62
+	if is_equal_approx(_panel.anchor_bottom, bottom): return
+	_panel.anchor_top = bottom
+	_panel.anchor_bottom = bottom
+	_panel.offset_bottom = -170 if bottom >= 1.0 else -8
+	_panel.offset_top = _panel.offset_bottom - _panel.get_combined_minimum_size().y
 
 func _free() -> bool:
 	if world == null or world.get_tree().paused: return false

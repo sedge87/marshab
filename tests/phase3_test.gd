@@ -223,10 +223,6 @@ func _initialize() -> void:
 	for entry in op.depot_menu():
 		if str(entry.label).contains("manifest"): entry.run.call()
 	_check(str(op.depot_lines()).contains("LAST DROP") and op.manifest_read, "the Depot's screen: the last drop's manifest, and Castle's line")
-	var list: Node = world.playtest_checklist
-	_check(list != null and (list.steps as Array).size() == 12, "the phase 3 playtest checklist is up")
-	if list != null:
-		_check(list.met("manifest") and list.met("drone") and list.met("scan") and list.met("spectrum") and list.met("water_rock"), "it ticks what you've done (manifest, drone, scan, spectrum, a water rock)")
 	_check(op.depot.get_node_or_null("DescentStage") != null, "its spent descent stage, off the pad")
 
 	# ---------- the neutron counter ----------

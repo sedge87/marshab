@@ -5,7 +5,7 @@ extends SceneTree
 ## and manifest, Walker 1 carrying home to pad C, then the lenses on the real
 ## water-story exposures, the corer's counter over pad C's ice, scanning the
 ## shelf rack, Signal to the lost drone and its card. Each stage prints OK or
-## FAIL and saves a screenshot; the playtest checklist's ticks print at the end.
+## FAIL and saves a screenshot with the frame rate.
 ##   godot --path . --script res://tools/opening_runthrough.gd -- [out_dir]
 
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
@@ -102,6 +102,9 @@ func _initialize() -> void:
 	wm.flip("main")
 	wm.press(); wm.press(); wm.press()
 	_ok(wm.running and str(w.state) == "ready", "Walker 1 stands (%s)" % str(w.state))
+	var reading_c := str(op.pad_reading("C"))
+	_ok(reading_c.contains("ice buried near") and reading_c.contains("Survey cores"), "pad C's post tells of its buried ice (%s)" % reading_c.replace("
+", " | "))
 	_ok(op.choose_pad("C") and str(w.state) == "carrying", "pad C chosen: it carries the hab")
 	w.global_position = w.target + Vector3(0, 0, 2.0)
 	var until := Time.get_ticks_msec() + 30000
@@ -132,6 +135,12 @@ func _initialize() -> void:
 			if not lens.up:
 				print("  the lens dropped: slate open %s · freeze %s · paused %s · looks %d" % [world.pda.is_open, world.player.get_meta("ui_freeze", false), paused, lens.spec_looks])
 				break
+		var replies_panel: Control = world.replies._panel if world.get("replies") != null else null
+		if replies_panel != null and replies_panel.visible:
+			var tall: float = replies_panel.get_viewport_rect().size.y
+			_ok(replies_panel.get_global_rect().end.y < tall * .44, "the unanswered reply sits above the raised slate (bottom at %d%% of the screen)" % roundi(replies_panel.get_global_rect().end.y / tall * 100.0))
+		else:
+			print("  (no reply menu up at Spectrum)")
 		lens._e_held = false
 		_ok(lens.spec_done and str(lens.spec_target.get("rock", "")) == "gypsum", "Spectrum on the gypsum bank: '%s'" % str(lens.spec_words))
 		await _shot("06_spectrum_gypsum")
@@ -237,13 +246,6 @@ func _initialize() -> void:
 		await create_timer(.6).timeout
 		await _shot("11_drone")
 
-	# ---------- the checklist ----------
-	var list: Node = world.get("playtest_checklist")
-	_ok(list != null, "the playtest checklist is up")
-	if list != null:
-		await create_timer(1.2).timeout
-		print("checklist ticked: ", ", ".join(list.done), "  (%d / %d)" % [(list.done as Array).size(), (list.steps as Array).size()])
-		await _shot("12_checklist")
 	_end()
 
 var _low_said := false

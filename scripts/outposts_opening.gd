@@ -823,7 +823,14 @@ func pad_reading(id: String) -> String:
 	var at := to_world(p.at)
 	var text := "Pad %s · %s · %d m to the Depot" % [id, str(p.name), roundi(_flat(at, depot_spot()))]
 	var map: Node = world.get("region_map")
-	if map != null and map.has_method("site_check"): text += "\n" + str(map.site_check(Vector2(at.x, at.z)).words)
+	var buried := not (p.get("ice", []) as Array).is_empty()
+	if map != null and map.has_method("site_check"):
+		var words := str(map.site_check(Vector2(at.x, at.z)).words)
+		# Buried ice doesn't show in the ground's own units: the robots'
+		# survey cored it (data/outposts.json pads[].ice).
+		if buried: words = RegEx.create_from_string("ice \\d+% near").sub(words, "ice buried near")
+		text += "\n" + words
+	if buried: text += "\nSurvey cores: ice under the dust, 40 to 90 m from the post. Nothing on the surface shows it."
 	text += "\nGood: %s · Cost: %s" % [str(p.good), str(p.cost)]
 	if id == pad and home_down: text += "\nHome."
 	elif changed_seen(id): text += "\nThe survey line reads soft ground under one corner: it's changed since the robots surveyed it."
