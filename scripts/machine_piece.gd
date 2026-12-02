@@ -30,6 +30,7 @@ var door_open := false # a cabinet's door
 var _lamp: MeshInstance3D
 var _look: Node3D
 var _door: Node3D
+var _hit: CollisionShape3D   # the cabinet's: its back wall only while the door's open, so the breakers inside can be aimed at
 var _job := ""
 var _held := 0.0
 var _sparked := false
@@ -69,7 +70,7 @@ func _build() -> void:
 			_look.add_child(_door)
 			MHStandIn.box(_door, Vector3(1.0, 1.4, .04), Vector3(.5, .75, 0), "shell")
 			MHStandIn.box(_door, Vector3(.08, .2, .06), Vector3(.88, .8, -.04), "graphite")
-			MHStandIn.collider(self, Vector3(1.0, 1.5, .55), Vector3(0, .75, 0))
+			_hit = MHStandIn.collider(self, Vector3(1.0, 1.5, .55), Vector3(0, .75, 0))
 		"breaker":
 			MHStandIn.box(_look, Vector3(.16, .26, .1), Vector3.ZERO, "graphite")
 			MHStandIn.box(_look, Vector3(.06, .12, .1), Vector3(0, .05, -.06), "orange")
@@ -223,6 +224,7 @@ func interact(_actor: Node = null) -> bool:
 		"display": return _use_display()
 		"cabinet":
 			door_open = not door_open
+			_fit_hit()
 			if _door != null: create_tween().tween_property(_door, "rotation:y", deg_to_rad(-110.0) if door_open else 0.0, .5).set_trans(Tween.TRANS_SINE)
 			MHAudio.sfx_at("door_open" if door_open else "door_close", self, -6.0, .9)
 			return true
@@ -237,6 +239,13 @@ func interact(_actor: Node = null) -> bool:
 	_sparked = false
 	set_process(true)
 	return true
+
+## The cabinet's hit box: the whole box shut; open, only its back half, behind
+## the breakers (2 Dec playtest: "i cant access anything in the cabinet").
+func _fit_hit() -> void:
+	if _hit == null: return
+	(_hit.shape as BoxShape3D).size = Vector3(1.0, 1.5, .55) if not door_open else Vector3(1.0, 1.5, .2)
+	_hit.position = Vector3(0, .75, 0) if not door_open else Vector3(0, .75, .175)
 
 func _hammer_out() -> bool:
 	return FIELD_KIT.holding_in(world, "hammer")

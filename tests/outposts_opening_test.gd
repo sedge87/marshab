@@ -118,6 +118,13 @@ func _initialize() -> void:
 	var brk2 = op.depot.pieces.brk2
 	_check(not brk2.interact(), "BRK 2 can't be reached with the cabinet shut")
 	_check(cabinet.interact() and cabinet.door_open, "open the cabinet")
+	# And you can aim at them: a ray from in front lands on the breaker, not the cabinet.
+	await physics_frame
+	await physics_frame
+	for b in [op.depot.pieces.main, brk2]:
+		var front: Vector3 = (b as Node3D).global_position - (b as Node3D).global_basis.z.normalized() * .9
+		var hit: Dictionary = (world as Node3D).get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(front, (b as Node3D).global_position))
+		_check(not hit.is_empty() and hit.collider == b, "door open: %s can be aimed at (hit %s)" % [b.name, str(hit.get("collider"))])
 	# Mid-repair save: the array brushed.
 	d.mend("array")
 	var saved: Dictionary = world.current_state()

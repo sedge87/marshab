@@ -434,8 +434,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if monitor != null or showcase != null: return   # those handle their own keys
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_S and event.ctrl_pressed:
+	# F5 quicksaves, F8 loads this base's last save (2 Dec playtest: crouch
+	# plus walking backwards was Ctrl+S, and saved by accident).
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F5:
 		save_now()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+		if not MHSaves.current_path.is_empty() and FileAccess.file_exists(MHSaves.current_path): _load_save(MHSaves.current_path)
+		elif weather != null: weather.toast("Nothing to load", "This base hasn't been saved yet: F5 saves.")
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") or MHInput.pressed(event, "pause"):
@@ -1443,7 +1450,7 @@ func capture_picture() -> Image:
 		if is_instance_valid(layer): layer.visible = true
 	return picture
 
-## Save (pause screen or Ctrl+S): updates this base's file, or makes it.
+## Save (pause screen or F5): updates this base's file, or makes it.
 func save_now() -> void:
 	if builder == null or MHGame.showcase: return
 	var picture: Image = await capture_picture()

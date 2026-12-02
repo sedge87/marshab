@@ -182,11 +182,11 @@ func _build_saves() -> Control:
 	text.add_child(_current_label)
 	row.add_child(text)
 	var save := MHStyle.button("Save", "primary", "save", 48)
-	save.tooltip_text = "Save this base (Ctrl+S). The last five saves are kept as backups."
+	save.tooltip_text = "Save this base (F5; F8 loads it). The last five saves are kept as backups."
 	save.custom_minimum_size.x = 170
 	save.pressed.connect(func() -> void: save_requested.emit())
 	row.add_child(save)
-	var cap := MHStyle.keycap("Ctrl+S", true)
+	var cap := MHStyle.keycap("F5", true)
 	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(cap)
 	# Save a copy: a separate named save (a checkpoint).

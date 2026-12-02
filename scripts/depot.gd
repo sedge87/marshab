@@ -196,7 +196,8 @@ func _build_power() -> void:
 	var holder := Node3D.new()
 	holder.name = "Cables"
 	add_child(holder)
-	var route := [array.global_position, j1.global_position, conn.global_position, j2.global_position, ground(Vector3(12, .2, -1.6))]
+	# On past j2 to the cabinet's foot (2 Dec playtest: it stopped short in the dust).
+	var route := [array.global_position, j1.global_position, conn.global_position, j2.global_position, ground(Vector3(12.6, .1, -1.6)), ground(Vector3(13.0, .1, 1.58))]
 	for i in route.size() - 1: MHStandIn.cable(holder, route[i], route[i + 1], ground_fn)
 
 # ---------- the cargo ----------
