@@ -263,10 +263,12 @@ func _initialize() -> void:
 	world.field_kit.held = ""
 	var prompt: Dictionary = piece.interaction_prompt()
 	_check(str(prompt.get("label", "")).contains("hammer out (2)") and not prompt.has("primary"), "no hammer in hand: 'hammer out (2)' (%s)" % str(prompt))
-	_check(not piece.interact(), "and nothing happens")
+	_check(not piece.interact_tool(), "and nothing happens")
 	world.field_kit.held = "hammer"
 	prompt = piece.interaction_prompt()
-	_check(str(prompt.get("primary", "")).begins_with("Hold:"), "hammer out: the hold-E job (%s)" % str(prompt))
+	_check(str(prompt.get("tool", "")).begins_with("Hold:") and not prompt.has("primary"), "hammer out: the job's on the left mouse (%s)" % str(prompt))
+	_check(not piece.interact() and piece.interact_tool(), "E doesn't start it; the left mouse does")
+	piece._job = ""
 	world.field_kit.held = ""
 
 	# ---------- the water story in the Lab ----------

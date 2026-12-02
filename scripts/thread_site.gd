@@ -228,10 +228,10 @@ func _hammer() -> bool:
 func interaction_prompt() -> Dictionary:
 	var label := str(NAMES.get(kind, "Rock"))
 	if not _hammer(): return {"label": label + " · need something to chip it with"}
-	if _holding: return {"label": label, "primary": "Chipping…"}
-	return {"label": label, "primary": "Hold to chip a sample" if kind == "iron" else "Hold to chip ice"}
+	if _holding: return {"label": label, "tool": "Chipping…"}
+	return {"label": label, "tool": "Hold to chip a sample" if kind == "iron" else "Hold to chip ice"}
 
-func interact(_player: Node = null) -> bool:
+func interact_tool(_player: Node = null) -> bool:
 	if not _hammer(): return false
 	_holding = true
 	_held = 0.0
@@ -241,12 +241,12 @@ func interact(_player: Node = null) -> bool:
 func _process(delta: float) -> void:
 	if not _holding: return
 	var player: Node3D = lifepod.world.player
-	if not Input.is_key_pressed(KEY_E) or player.global_position.distance_to(global_position) > 8.0:
+	if not MHInput.held("tool") or player.global_position.distance_to(global_position) > 8.0:
 		_holding = false
 		return
 	chip_for(delta * float(player.get_meta("hands_speed", 1.0)))   # slower hungry or tired (scripts/body.gd)
 
-## Hammer blows while E is held; a chunk comes away at the end.
+## Hammer blows while the left mouse is held; a chunk comes away at the end.
 func chip_for(delta: float) -> bool:
 	_held += delta
 	var blows := floori(_held / CHIP_SECONDS * 4.0)

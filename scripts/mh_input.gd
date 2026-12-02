@@ -33,6 +33,9 @@ const ACTIONS := {
 	"sprint": [KEY_SHIFT, {"pad": JOY_BUTTON_LEFT_STICK}],
 	"crouch": [KEY_CTRL, {"pad": JOY_BUTTON_RIGHT_STICK}],
 	"use": [KEY_E, {"pad": JOY_BUTTON_X}],
+	# The tool in your hand (2 Dec playtest): hammer, corer, stakes, rope, the
+	# repair jobs. E stays for bare hands (doors, breakers, screens).
+	"tool": [{"mouse": MOUSE_BUTTON_LEFT}, {"axis": JOY_AXIS_TRIGGER_RIGHT, "dir": 1}],
 	"lamp": [KEY_F, {"pad": JOY_BUTTON_DPAD_DOWN}],
 	"info": [KEY_I],
 	"sleep": [KEY_Z],

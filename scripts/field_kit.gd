@@ -97,7 +97,7 @@ func select(index: int) -> void:
 		if held.is_empty(): hud.hide_equipment_note("In hand")
 		elif held == "line":
 			var ropes: Node = get_tree().get_first_node_in_group("rope_routes")
-			hud.show_equipment_note("In hand: Line kit", "%s Aim at bare rock near an edge: tap E to test it, hold E to set an anchor. 6 again puts it away." % (str(ropes.kit_text()) if ropes != null else ""))
+			hud.show_equipment_note("In hand: Line kit", "%s Aim at bare rock near an edge: click to test it, hold the left mouse to set an anchor. 6 again puts it away." % (str(ropes.kit_text()) if ropes != null else ""))
 		else: hud.show_equipment_note("In hand: " + label(held), "%d again puts it away." % (index + 1))
 
 func _unhandled_input(event: InputEvent) -> void:

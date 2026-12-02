@@ -172,13 +172,13 @@ func _process(delta: float) -> void:
 	var mode := prompt()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused
 	# Ice is cut by hand, stroke by stroke (scripts/ice_cut.gd): a tap of E starts it.
-	var cut_down := captured and MHInput.held("use")
+	var cut_down := captured and MHInput.held("tool")
 	if mode == "cut" and cut_down and not _cut_was_down and not ice_cut.active:
 		var rock := _rock_target()
 		if not rock.is_empty(): ice_cut.begin(rock)
 	_cut_was_down = cut_down
 	if ice_cut.active: mode = ""
-	var holding := captured and MHInput.held("use") and mode in ["chip", "scoop", "ore"]
+	var holding := captured and MHInput.held("tool") and mode in ["chip", "scoop", "ore"]
 	_held = _held + delta if holding else 0.0
 	var need: float = {"chip": CHIP_SECONDS, "cut": CUT_SECONDS, "ore": MHMaterials.PULL_SECONDS}.get(mode, SCOOP_SECONDS)
 	_ring.visible = _held > .15

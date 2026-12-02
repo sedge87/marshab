@@ -217,7 +217,7 @@ func interaction_prompt() -> Dictionary:
 	var verb: String = MHRepairKit.VERBS.get(job, "Work on it")
 	if job == "pull" and machine.state_of(pid) == "good": verb = "Pull the part (strip it)"
 	if _job == job and _held > 0.0: verb += "…"
-	return {"label": text, "primary": "Hold: " + verb}
+	return {"label": text, "tool": "Hold: " + verb}
 
 func interact(_actor: Node = null) -> bool:
 	match kind:
@@ -229,6 +229,11 @@ func interact(_actor: Node = null) -> bool:
 			MHAudio.sfx_at("door_open" if door_open else "door_close", self, -6.0, .9)
 			return true
 		"breaker": return _flip()
+	return false
+
+## Left mouse with the tool out (2 Dec playtest): the hand jobs, held.
+func interact_tool(_actor: Node = null) -> bool:
+	if kind in ["display", "cabinet", "breaker", "junction"]: return false
 	var job := _job_here()
 	if job.is_empty(): return false
 	if not _hammer_out():
@@ -277,7 +282,7 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	var player := world.get("player") as Node3D if world != null else null
-	var still := Input.is_key_pressed(KEY_E) and player != null and player.global_position.distance_to(global_position) < REACH + 1.0
+	var still := MHInput.held("tool") and player != null and player.global_position.distance_to(global_position) < REACH + 1.0
 	if not still:
 		_job = ""
 		_held = 0.0

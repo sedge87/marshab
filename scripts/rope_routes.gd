@@ -242,7 +242,7 @@ func _process(delta: float) -> void:
 		_climb(delta)
 		return
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused
-	var down := captured and MHInput.held("use") and not _busy
+	var down := captured and MHInput.held("tool") and not _busy
 	var at := _aim() if down or _was_down else Vector3.INF
 	if down and at != Vector3.INF:
 		_down += delta

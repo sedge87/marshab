@@ -80,6 +80,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if MHInput.held("wrist") and suit != null and suit.eat_bar(): pass
 		elif not _use_looked_at_interactable("interact"):
 			_toggle_nearby_airlock_door()
+	# Left mouse: the tool in your hand on what you're looking at (a repair job).
+	if exploring and MHInput.pressed(event, "tool"):
+		_use_looked_at_interactable("interact_tool")
 	if exploring and MHInput.pressed(event, "lamp"):
 		# Focused equipment retains its contextual secondary action (such as a
 		# bunk reading light); otherwise F always operates the suit flashlight.

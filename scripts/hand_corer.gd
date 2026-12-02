@@ -149,7 +149,7 @@ func prompt_verb() -> String:
 ## Pumping faster than a stroke takes disturbs the layers: a partial read.
 ## The regolith shoe skids on ice; R swaps in the ice shoe, by hand.
 func _process(delta: float) -> void:
-	var down := MHInput.held("use") and not world.get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var down := MHInput.held("tool") and not world.get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var press := down and not _was_down
 	_was_down = down
 	_clock += delta

@@ -78,7 +78,7 @@ func begin(rock: Dictionary) -> bool:
 	_build()
 	_ring.visible = true
 	MHAudio.sfx_at("suit_clamp", world.player, -8.0, 1.4)
-	_note("Cut a block", "Aim at each side of the outline and strike (E) as the ring closes on the band. Then hold E to prise it out.")
+	_note("Cut a block", "Aim at each side of the outline and strike (left mouse) as the ring closes on the band. Then hold the left mouse to prise it out.")
 	return true
 
 func abandon() -> void:
@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 	_beat = fmod(_beat + delta / BEAT, 1.0)
 	_aimed = _side_aimed()
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused
-	var down := captured and MHInput.held("use")
+	var down := captured and MHInput.held("tool")
 	var pressed := down and not _was_down
 	_was_down = down
 	if _cut.size() < 4:
@@ -139,7 +139,7 @@ func _strike(side: String) -> void:
 	MHAudio.sfx_at("land", world.player, -10.0 if clean else -4.0, 1.9 if clean else 1.4)
 	if not clean: _crack(side)
 	if _cut.size() == 4:
-		_note("Scored all round", "Hold E to prise it out." if _cracks() < 2 else "It's cracked in places. Hold E to prise out what's left.")
+		_note("Scored all round", "Hold the left mouse to prise it out." if _cracks() < 2 else "It's cracked in places. Hold the left mouse to prise out what's left.")
 
 func _cracks() -> int:
 	return _cut.values().count("cracked")

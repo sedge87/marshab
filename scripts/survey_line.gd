@@ -184,7 +184,7 @@ func prompt_text() -> String:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	var down := MHInput.held("use") and not world.get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var down := MHInput.held("tool") and not world.get_tree().paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var press := down and not _was_down
 	_was_down = down
 	if press and running.is_empty() and not _looking_at_something():

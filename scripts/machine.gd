@@ -454,9 +454,9 @@ func card_lines() -> Array:
 			var spec := part(id)
 			var line := "%s: %s." % [label(id), _state_words(state_of(id))]
 			match state_of(id):
-				"dusty": line += " Brush it off (hold E)."
-				"frozen": line += " Thaw it with the hand heater (hold E)."
-				"cracked": line += " Splice it (hold E)."
+				"dusty": line += " Brush it off (hammer out, hold the left mouse)."
+				"frozen": line += " Thaw it with the hand heater (hold the left mouse)."
+				"cracked": line += " Splice it (hammer out, hold the left mouse)."
 				"bad": line += " Pull it and fit a good one."
 				"missing": line += " Fit a good %s." % str(spec.get("part", "part")).replace("_", " ")
 			if not str(spec.get("behind", "")).is_empty() and not reachable(id): line += " It's behind the %s." % label(str(spec.behind)).to_lower()
@@ -498,18 +498,18 @@ func next_step() -> String:
 		var spec := part(id)
 		var what := label(id).to_lower()
 		if bool(spec.get("live", false)) and main_closed:
-			return "open %s in the cabinet: the %s is live." % [main_name, what]
+			return "open %s in the cabinet (E): the %s is live." % [main_name, what]
 		if not str(spec.get("behind", "")).is_empty() and not reachable(id):
 			return "open the %s to reach the %s." % [label(str(spec.behind)).to_lower(), what]
 		match state_of(id):
-			"dusty": return "hammer out (2), then hold E on the %s to brush it off." % what
-			"frozen": return "hold E on the %s with the hand heater to thaw it." % what
-			"cracked": return "hammer out (2), then hold E on the %s to splice it." % what
-			"bad": return "hammer out (2), then hold E on the %s to pull it." % what
+			"dusty": return "hammer out (2), then hold the left mouse on the %s to brush it off." % what
+			"frozen": return "hold the left mouse on the %s with the hand heater to thaw it." % what
+			"cracked": return "hammer out (2), then hold the left mouse on the %s to splice it." % what
+			"bad": return "hammer out (2), then hold the left mouse on the %s to pull it." % what
 			"missing": return "fit a good %s in the %s." % [str(spec.get("part", "part")).replace("_", " "), what]
-	if not main.is_empty() and not main_closed: return "close %s in the cabinet: the line's mended." % main_name
+	if not main.is_empty() and not main_closed: return "close %s in the cabinet (E): the line's mended." % main_name
 	for b in breakers:
-		if not bool(breakers[b]): return "close %s in the cabinet." % str(data.breakers[b].get("label", b))
+		if not bool(breakers[b]): return "close %s in the cabinet (E)." % str(data.breakers[b].get("label", b))
 	if display_state() != "live": return "go to the screen."
 	var st := current_step()
 	if st.is_empty(): return ""
