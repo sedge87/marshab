@@ -78,11 +78,11 @@ Castellanos: I'd start at the post by the beacon mast. Clip your jump pack on it
 => END
 
 ~ oo_ask_cable
-Castellanos: Its screen can't see its generator. Follow the cable out from the post. Something between them isn't connected. [ID:oo_ask_cable_01]
+Castellanos: Its screen can't see the power unit in the mast's base. Look round the foot of the mast. Something there isn't connected. [ID:oo_ask_cable_01]
 => END
 
 ~ oo_ask_jump
-Castellanos: The generator's back, but those batteries sat flat for two years. They've locked themselves out. They need a jump. Your pack can do it, from the screen. [ID:oo_ask_jump_01]
+Castellanos: The power unit's back, but those batteries sat flat for two years. They've locked themselves out. They need a jump. Your pack can do it, from the screen. [ID:oo_ask_jump_01]
 => END
 
 ~ oo_ask_restart
@@ -102,15 +102,15 @@ Castellanos: It's slow with that load. Walk with it, or meet it there. [ID:oo_as
 => END
 
 ~ oo_ask_home
-Castellanos: Bring some rations home from the pallets on the pad, and get some sleep. Tomorrow's yours. [ID:oo_ask_home_01]
+Castellanos: Open the crates in your hab: food, spares, your field kit. Then get some sleep. Tomorrow's yours. [ID:oo_ask_home_01]
 => END
 
 ~ oo_ask_free
 Castellanos: Nobody's writing you a list. If it were me, I'd start with the last-heard list on your slate. [ID:oo_ask_free_01]
 => END
 
-# Phase 3: the last drop's manifest, read on the landing pad's screen.
+# Phase 3: the hab's stores manifest, read on the landing pad's screen (§18).
 ~ oo_manifest
-Castellanos: Lander Seven. That was the last drop. It came down after they'd all gone quiet, and nobody ever unpacked it. [ID:oo_manifest_01]
-Castellanos: Walker spares, food for you, your field kit. Somebody planned ahead. Shame it was for robots that stopped listening. [ID:oo_manifest_02]
+Castellanos: Your hab's stores. Packed on Earth for whoever came first, and sealed ever since. Walker 1 had them on its back the whole time it stood out there. [ID:oo_manifest_01]
+Castellanos: Spares, food, a field kit with a proper jump pack. Open them once the hab's down. Somebody planned ahead. [ID:oo_manifest_02]
 => END

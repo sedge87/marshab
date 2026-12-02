@@ -169,10 +169,10 @@ func _initialize() -> void:
 	_check(str(pad.screen_lines()).contains("LOW-VOLTAGE LOCKOUT"), "its log: the batteries locked out")
 	var pflags := []
 	for e in pad.path_view(): pflags.append(str(e.flag))
-	_check(pflags[1] == "unknown", "the path: a ? on the cable past the generator (%s)" % str(pflags))
+	_check(pflags[1] == "unknown", "the path: a ? on the cable past the power unit (%s)" % str(pflags))
 	_check(pad.fix_for("conn") == "reseat" and not pad.live_at("conn"), "the connector's loose: reseat it by hand, nothing live")
 	_check(pad.next_step().contains("push it home"), "guided: reseat the connector (%s)" % pad.next_step())
-	_check(pad.mend("conn") and pad.bus_live() and pad.display_state() == "live", "reseated: the generator's through, the screen's live")
+	_check(pad.mend("conn") and pad.bus_live() and pad.display_state() == "live", "reseated: the power unit's through, the screen's live")
 	pad.tick(.1)
 	_check(pad.wants_precharge() and bool(pad.current_step().get("jump", false)) and pad.next_step().contains("jump"), "next: jump the batteries (%s)" % pad.next_step())
 	_check(pad.close_contactor(MHMachine.BANK_VOLTS) and pad.next_step().contains("light the beacon"), "jumped: next, light the beacon (%s)" % pad.next_step())

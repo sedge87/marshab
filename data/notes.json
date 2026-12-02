@@ -297,7 +297,7 @@
         "start": "The landing pad. Its beacon should be pulsing and talking to me. It's dark, and nothing's answering. Power first, I think.",
         "running": "The beacon's lit. A slow amber pulse, and the pad's lights in a ring. Strange how much better that feels."
       },
-      "journal": "Lit the pad's beacon: a generator cable worked loose, and batteries that needed a jump."
+      "journal": "Lit the pad's beacon: a cable joint on the mast's base worked loose, and batteries that needed a jump."
     },
     "jump_pack": {
       "stages": {
@@ -356,9 +356,9 @@
     },
     "last_drop": {
       "stages": {
-        "start": "The last drop came down after everything had gone quiet. Nobody unpacked it. Spares for Walker 1, food for me, a field kit. Somebody on Earth was still planning when the robots had stopped answering."
+        "start": "Walker 1 has had my hab's stores on its back the whole time: spares, food, a field kit, packed on Earth for whoever came first. Three crates, still sealed. Somebody planned ahead."
       },
-      "journal": "The pallets on the pad are the last drop, never unloaded."
+      "journal": "The hab came with three crates of stores, packed on Earth and never opened."
     },
     "neutron_counter": {
       "stages": {

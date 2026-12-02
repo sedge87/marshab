@@ -38,7 +38,7 @@ func _initialize() -> void:
 	await _shot("1_woken_path")
 	view.close_now()
 	await create_timer(.8).timeout
-	# Reseated: the generator's through; the batteries want a jump.
+	# Reseated: the power unit's through; the batteries want a jump.
 	d.mend("conn")
 	d.tick(.1)
 	display.interact()
@@ -56,16 +56,16 @@ func _initialize() -> void:
 	await _shot("3_card")
 	world.pda.close()
 	await create_timer(.5).timeout
-	# The generator and its connector.
-	var gen: Node3D = op.depot.pieces.generator
+	# The cable joint on the mast's base.
+	var gen: Node3D = op.depot.pieces.conn
 	for layer in world.find_children("*", "CanvasLayer", true, false): (layer as CanvasLayer).visible = false
 	var cam := Camera3D.new()
 	world.add_child(cam)
 	cam.current = true
 	cam.global_position = gen.to_global(Vector3(-4, 3.2, -6))
-	cam.look_at(gen.global_position + Vector3(0, 1, 0))
+	cam.look_at(gen.global_position + Vector3(0, .3, 0))
 	await create_timer(1.0).timeout
-	await _shot("4_generator")
+	await _shot("4_cable_joint")
 	quit()
 
 func _shot(shot_name: String) -> void:

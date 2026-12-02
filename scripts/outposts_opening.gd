@@ -3,8 +3,9 @@ extends Node3D
 ## The silent-outposts opening (opening version 5; docs/silent-outposts.md
 ## §14, rounds 7 and 8, and §17, 2 Dec): you land beside the robots' landing
 ## pad, dark since sol -707. Wake it with the repair kit (scripts/machine.gd,
-## machine_piece.gd): the jump pack on its service post, the generator's loose
-## cable connector reseated, the locked-out batteries jumped, the beacon lit.
+## machine_piece.gd): the jump pack on its service post, the loose cable joint
+## on the beacon mast's base reseated, the locked-out batteries jumped, the
+## beacon lit. The hab's stores ride in it as three crates (§18, 3 Dec).
 ## Walker 1, frozen mid-carry with your hab on its back since it lost the
 ## beacon's fix, hears it, stands and walks in to the pad, ready. You choose
 ## one of four surveyed home sites on the pad's screen, and it walks the hab
@@ -19,7 +20,8 @@ const DEPOT := preload("res://scripts/depot.gd")
 const VIEW := preload("res://scripts/machine_view.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const BUILD_RULES := preload("res://scripts/build_rules.gd")
-const RATIONS_PER_TRIP := 6     # packs you can carry back at once
+const HAB_CRATE := preload("res://scripts/hab_crate.gd")
+const LANDER_RATIONS := 4       # the lander's own packs: enough until the hab's down (§18)
 const NEAR_DEPOT := 60.0
 const NEAR_WALKER := 40.0
 
@@ -27,7 +29,7 @@ var world: Node
 var data: Dictionary = {}
 var pad_power: MHMachine        # the landing pad (data/machines/pad_power.json)
 var depot: Node3D               # scripts/depot.gd: the landing pad and its yard
-var opened: Array = []          # the last drop's pallets opened
+var opened: Array = []          # the hab's store crates emptied ("spares", "rations", "kit")
 var rations_left := 0
 var library := false            # downloaded the pad's library
 var pad_ran := false            # the pad's beacon has been lit
@@ -50,7 +52,7 @@ const GARY_NEAR := 7.0          # close enough: the held look
 const GARY_HOLD := 6.0          # seconds of it (skippable: hold Space)
 var _walker_moment := -1.0      # the held look at Walker 1 standing: seconds in, or -1
 const WALKER_HOLD := 6.0
-var _ration_stack: Node
+var _crates: Dictionary = {}    # id -> scripts/hab_crate.gd, in the hab once it's down
 var _check := 0.0
 
 ## The home sites the robots graded flat, for the ground (MHSiteTerrain.graded_sites):
@@ -91,9 +93,9 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	gary_arrived = bool(saved.get("gary_arrived", false))
 	sol_two = bool(saved.get("sol_two", false))
 	_cabinet_state = saved.get("cabinet", {}) as Dictionary
-	# The last drop's ration stack replaces the lander's two packs (round 8).
+	# The lander carries a few packs; the rest come in the hab's rations crate (§18).
 	var pod: Node = world.get("lifepod")
-	if pod != null and saved.is_empty(): pod.rations = 0
+	if pod != null and saved.is_empty(): pod.rations = LANDER_RATIONS
 	MHRepairKit.load_state(saved.get("kit", {}) as Dictionary)
 	MHRepairKit.carried = true
 	pad_power.ran.connect(_pad_running)
@@ -180,7 +182,7 @@ func _build_depot() -> void:
 	var at := depot_spot()
 	depot.global_position = at
 	depot.rotation.y = deg_to_rad(float(data.depot.get("yaw_deg", 0.0)))
-	depot.setup(self, pad_power, opened)
+	depot.setup(self, pad_power)
 	_build_silhouettes()
 	_build_pads()
 	_build_lost_drone()
@@ -191,6 +193,7 @@ func attach_walker(w: Node3D) -> void:
 	if home_down:
 		_relevel_home()
 		_place_cabinet.call_deferred()
+		_place_crates.call_deferred()
 	if w == null: return
 	if not w.set_down.is_connected(_home_set_down): w.set_down.connect(_home_set_down)
 	if w.has_signal("came_in") and not w.came_in.is_connected(_walker_came_in): w.came_in.connect(_walker_came_in)
@@ -423,7 +426,7 @@ func _pad_running() -> void:
 	if pad_ran: return
 	pad_ran = true
 	MHAudio.sfx("ui_confirm", -2.0)
-	MHNotices.post("valid", "The beacon's lit", "The pad's batteries are charging off its generator, and its beacon's calling.", "", 1)
+	MHNotices.post("valid", "The beacon's lit", "The pad's batteries are charging off the power unit in the mast's base, and its beacon's calling.", "", 1)
 	_ring("oo_depot_running")
 	var notes: Node = world.get("notes")
 	if notes != null:
@@ -445,13 +448,14 @@ var _show_heard := false
 var _show_manifest := false
 var manifest_read := false      # saved: Castle's line has been and gone
 
-## The last drop (phase 3): landed after the outposts went quiet, never unpacked.
+## The hab's stores (phase 3; §18, 3 Dec): packed on Earth for the first crew,
+## riding in the hab on Walker 1's back, never opened.
 const MANIFEST := [
-	"LAST DROP · CARGO LANDER 7 · LANDED SOL -688",
-	"STATUS: NOT UNLOADED · NO ROBOT ANSWERED",
-	"1 · WALKER 1 SPARES · RELAY K4 · ORDERED SOL -741 (K4 FAULT)",
+	"HAB 1 · CREW STORES · PACKED ON EARTH",
+	"STATUS: SEALED · ABOARD HAB 1 · ON WALKER 1",
+	"1 · SPARES · RELAY K4",
 	"2 · RATIONS · 30 PACKS · FOR THE FIRST CREW",
-	"3 · CREW FIELD KIT · LINERS · TAPE · NEUTRON COUNTER",
+	"3 · CREW FIELD KIT · JUMP PACK · LINERS · TAPE · NEUTRON COUNTER",
 ]
 
 func pad_menu() -> Array:
@@ -462,7 +466,7 @@ func pad_menu() -> Array:
 		if _show_heard:
 			var notes: Node = world.get("notes")
 			if notes != null: notes.think("last_heard")})
-	out.append({"label": "Hide the manifest" if _show_manifest else "The last drop's manifest", "run": func() -> void:
+	out.append({"label": "Hide the manifest" if _show_manifest else "The hab's stores manifest", "run": func() -> void:
 		_show_manifest = not _show_manifest
 		if _show_manifest: _read_manifest()})
 	out.append({"label": "Library downloaded" if library else "Download the library", "off": library, "run": download_library})
@@ -612,55 +616,91 @@ func _home_set_down() -> void:
 	_place_cabinet()
 	if pad == _changed_pad():
 		MHNotices.post("warn", "It settled", "The hab sank a little on the soft side as the walker let go. It leans, just slightly. Something to shore up later.", "log")
-	MHNotices.post("valid", "Home's down", "Your hab's on home site %s for good. Walker 1's heading back to the landing pad to haul cargo." % pad, "", 1)
+	_place_crates()
+	MHNotices.post("valid", "Home's down", "Your hab's on home site %s for good, its three crates of stores inside. Walker 1's heading back to the landing pad to haul cargo." % pad, "", 1)
 	_ring("oo_home_down")
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.think("home_down")
 		notes.answer("home_down")
 
-# ---------- the last drop's cargo ----------
+# ---------- the hab's stores ----------
 
-func pallet_opened(id: String) -> void:
-	if opened.has(id): return
-	opened.append(id)
+const CRATES := [
+	{"id": "spares", "title": "Spares crate"},
+	{"id": "rations", "title": "Rations crate"},
+	{"id": "kit", "title": "Crew field kit crate"},
+]
+
+## The crates still sealed, along the hab's long wall (once it's down).
+func _place_crates() -> void:
+	var builder: Node = world.get("builder")
+	if builder == null: return
+	var core: Dictionary = BUILD_RULES.module_zone(builder, "w1")
+	if core.is_empty(): return
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for c in core.cells:
+		lo = Vector2(minf(lo.x, c.x), minf(lo.y, c.y))
+		hi = Vector2(maxf(hi.x, c.x), maxf(hi.y, c.y))
+	var cell := float(builder.CELL)
+	var centre := (lo + hi) * .5 * cell
+	var long_z := (hi.y - lo.y) >= (hi.x - lo.x)
+	var along := Vector2(0, 1) if long_z else Vector2(1, 0)
+	var across := Vector2(1, 0) if long_z else Vector2(0, 1)
+	var wall := ((hi.x - lo.x) if long_z else (hi.y - lo.y)) * .5 * cell + cell * .5
+	var floor_y := float(core.get("y", builder.habitat_base_y))
+	for i in CRATES.size():
+		var spec: Dictionary = CRATES[i]
+		var id := str(spec.id)
+		if not crate_sealed(id) or (_crates.has(id) and is_instance_valid(_crates[id])): continue
+		var spot := centre + across * (wall - .7) + along * (i - 1) * 1.3
+		var crate: StaticBody3D = HAB_CRATE.new()
+		world.add_child(crate)
+		crate.setup(self, id, str(spec.title))
+		crate.global_position = Vector3(spot.x, floor_y, spot.y)
+		crate.rotation.y = atan2(across.x, across.y)   # its front faces into the room
+		_crates[id] = crate
+
+## This crate's still to be emptied (an old save's half-taken ration stack counts).
+func crate_sealed(id: String) -> bool:
+	if id == "rations": return not opened.has(id) or rations_left > 0
+	return not opened.has(id)
+
+## What's in a crate, for its equipment list: [{name, text}].
+func crate_items(id: String) -> Array:
+	match id:
+		"spares":
+			return [{"name": "Relay K4, sealed in its bag", "text": "A good relay for any machine with a burnt one. Goes in your pocket."}]
+		"rations":
+			return [{"name": "%d ration packs" % rations_left, "text": "About a fortnight's food. They go on the shelf by the grow cabinet."}]
+		"kit":
+			return [
+				{"name": "Crew jump pack, five charges, full", "text": "Replaces the small pack on your belt: more charges to wake dead machines."},
+				{"name": "Neutron counter", "text": "Clips into the corer's probe."},
+				{"name": "Tie-downs, spare liners, a tape roll", "text": "Odds and ends for the field."},
+			]
+	return []
+
+## "Take it all" on a crate's list: it's yours and the crate's gone.
+func crate_taken(id: String) -> void:
+	if not crate_sealed(id): return
+	if not opened.has(id): opened.append(id)
 	match id:
 		"spares":
 			MHRepairKit.add_part("relay")
-			MHNotices.post("info", "Spares", "A good relay, sealed in its bag. In your pocket.", "log")
 		"rations":
-			MHNotices.post("info", "Rations", "A stack of %d ration packs: about a fortnight's food, set down ahead for the first crew." % rations_left, "log")
+			var pod: Node = world.get("lifepod")
+			if pod != null: pod.rations += rations_left
+			rations_left = 0
 		"kit":
-			MHNotices.post("info", "Crew field kit", "Tie-downs, spare liners, a tape roll, a small neutron counter for the corer's probe, and a crew jump pack: five charges, full.", "log")
 			if MHRepairKit.upgrade_pack(MHRepairKit.PACK_SIZES[1]): MHAudio.sfx("ui_confirm", -6.0)
 			var counter: Node = world.get("corer_counter")
 			if counter != null: counter.fit()
-
-## The ration stack in the open pallet: take a few at a time.
-func ration_stack() -> Node:
-	if rations_left <= 0: return null
-	if _ration_stack == null or not is_instance_valid(_ration_stack):
-		_ration_stack = RationStack.new()
-		_ration_stack.opening = self
-		add_child(_ration_stack)
-	return _ration_stack
-
-class RationStack extends Node:
-	var opening: Node
-	func interaction_prompt() -> Dictionary:
-		return {"label": "Ration stack · %d packs" % int(opening.rations_left), "primary": "Take %d" % mini(int(opening.RATIONS_PER_TRIP), int(opening.rations_left))}
-	func interact(_actor: Node = null) -> bool:
-		return opening.take_rations()
-
-func take_rations() -> bool:
-	if rations_left <= 0: return false
-	var n := mini(RATIONS_PER_TRIP, rations_left)
-	rations_left -= n
-	var pod: Node = world.get("lifepod")
-	if pod != null: pod.pocket_rations(n)
-	MHAudio.sfx("place", -6.0)
-	MHNotices.post("valid", "Rations", "%d packs in your pockets: %d left in the stack." % [n, rations_left], "log")
-	return true
+	MHAudio.sfx("place", -4.0)
+	var crate: Node = _crates.get(id)
+	if crate != null and is_instance_valid(crate): crate.queue_free()
+	_crates.erase(id)
 
 func _ring(section: String) -> void:
 	var radio: Node = world.get("radio")

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Screenshots of the slate held as a camera (phase 3, scripts/slate_lens.gd):
 ## the lens wheel, Spectrum settled on a rock, Scan part-way round the
-## Depot's shelf rack, Signal turning towards the lost drone, Photo; and the
+## pad's lamp posts, Signal turning towards the lost drone, Photo; and the
 ## corer's neutron counter.
 ##   godot --path . --script res://tools/lens_look.gd -- [out_dir]
 
@@ -31,7 +31,9 @@ func _initialize() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	world.overlay_layer.visible = true
 	# Facing the yard from outside it.
-	var rack: Node3D = op.depot.get_node("ShelfRack")
+	var rack: Node3D = null
+	for n in world.get_tree().get_nodes_in_group("scannable"):
+		if str((n as Node).get_meta("scan_id", "")) == "yard_lamp": rack = n
 	var centre: Vector3 = lens.scan_centre(rack)
 	var stand: Vector3 = centre + rack.global_basis.x.normalized() * 3.2
 	stand.y = maxf(MHSiteTerrain.height(stand.x, stand.z), rack.global_position.y)
@@ -47,13 +49,13 @@ func _initialize() -> void:
 	# Scan, two sides in.
 	lens.choose("scan")
 	lens.scanning = true
-	var have: Array = lens.faces("depot_rack")
+	var have: Array = lens.faces("yard_lamp")
 	have[0] = 1.0; have[1] = 1.0
 	await create_timer(.8).timeout
 	await _shot("1_scan")
 	# Closed: the stamp.
 	for f in have.size(): have[f] = 1.0
-	lens._scan_finish("depot_rack")
+	lens._scan_finish("yard_lamp")
 	await create_timer(.6).timeout
 	await _shot("1b_scan_done")
 	lens.scanning = false

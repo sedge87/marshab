@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Screenshots of the landing pad yard (pad + beacon, service post, generator).
+## Screenshots of the landing pad yard (pad + beacon, service post, the mast's cable joint).
 ##   godot --path . --script res://tools/depot_look.gd -- [out_dir]
 
 var out_dir := "user://depot_look/"

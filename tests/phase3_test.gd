@@ -2,11 +2,11 @@ extends SceneTree
 
 # Phase 3 (docs/silent-outposts.md §16): the slate as a camera with lenses on
 # C (no menu), the lens wheel's directions, Spectrum on a rock settling to a
-# rough name and a lead, Scan round the Depot's shelf rack to a print file,
+# rough name and a lead, Scan round a pad lamp post to a print file,
 # Signal hearing the lost survey drone and peaking towards it, its data card;
-# the corer's neutron counter fitted from the last drop's kit pallet, the
+# the corer's neutron counter fitted from the hab's field-kit crate, the
 # count falling over ice and a dip allowing a core; the hammer gate on hand
-# repairs; the last drop's manifest; the water-story minerals in the Lab;
+# repairs; the hab's stores manifest; the water-story minerals in the Lab;
 # and the lens's record saved and loaded.
 # Run with: godot --headless --path . --script res://tests/phase3_test.gd
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
@@ -158,9 +158,11 @@ func _initialize() -> void:
 	lens._e_held = false
 	lens.lower()
 
-	# ---------- Scan: the Depot's shelf rack ----------
-	var rack: Node3D = op.depot.get_node_or_null("ShelfRack")
-	_check(rack != null and rack.is_in_group("scannable"), "the yard's shelf rack is scannable")
+	# ---------- Scan: one of the pad's lamp posts (§18: the shelf rack's gone) ----------
+	var rack: Node3D = null
+	for n in get_nodes_in_group("scannable"):
+		if str((n as Node).get_meta("scan_id", "")) == "yard_lamp": rack = n
+	_check(rack != null, "the pad's lamp posts are scannable")
 	_check(not MHChapterOne.plan_known("high_light_post"), "the lamp post's print file isn't known until it's scanned")
 	if rack != null:
 		lens.raise("scan")
@@ -174,20 +176,20 @@ func _initialize() -> void:
 			for i in 50:
 				_stand(world, spot, centre)
 				lens._scan_tick(1.0 / 60.0)
-		var have: Array = lens.faces("depot_rack")
+		var have: Array = lens.faces("yard_lamp")
 		_check(have.slice(0, 4).all(func(v): return float(v) >= lens.SCAN_NEED), "walked round: four sides captured (%s)" % str(have))
-		_check(not lens.scanned.has("depot_rack"), "not whole yet: its top's open")
-		var part_way: float = lens.scan_progress("depot_rack")
+		_check(not lens.scanned.has("yard_lamp"), "not whole yet: its head's not seen")
+		var part_way: float = lens.scan_progress("yard_lamp")
 		_check(part_way > .5 and part_way < 1.0, "the progress bar's part way (%.2f)" % part_way)
 		var top: Vector3 = rack.global_transform * Vector3(lens.scan_box(rack).get_center().x, lens.scan_box(rack).end.y, lens.scan_box(rack).get_center().z)
-		var over: Vector3 = centre + rb.x.normalized() * .7   # stepped up to it, looking down
+		var over: Vector3 = centre + rb.x.normalized() * .7   # close under it, looking up at its head
 		over.y = rack.global_position.y   # on the pad, beside it
 		for i in 60:
 			_stand(world, over, top)
 			lens._scan_tick(1.0 / 60.0)
-		_check(lens.scanned.has("depot_rack") and MHChapterOne.known.has("spare_parts_rack"), "the top too: closed, a print file (%s)" % str(lens.faces("depot_rack")))
+		_check(lens.scanned.has("yard_lamp") and MHChapterOne.known.has("high_light_post"), "its head too: closed, a print file (%s)" % str(lens.faces("yard_lamp")))
 		_check(lens.scan_points(rack).size() > 50, "tracked points on every face")
-		_check(lens.scan_progress("depot_rack") == 1.0 and lens.just_scanned == "depot_rack", "full bar, and the done stamp's up")
+		_check(lens.scan_progress("yard_lamp") == 1.0 and lens.just_scanned == "yard_lamp", "full bar, and the done stamp's up")
 		lens.lower()
 
 	# ---------- Signal ----------
@@ -215,18 +217,18 @@ func _initialize() -> void:
 		lens.lower()
 		_check(drone.interact() and op.drone_card and bool(drone.get_meta("signal_off")), "its data card: in your pocket, its locator off")
 
-	# ---------- the last drop ----------
+	# ---------- the hab's stores (§18) ----------
 	var counter = world.corer_counter
 	_check(not counter.fitted, "no counter until the field kit's opened")
-	op.depot.pallets.kit.open(false)
-	_check(counter.fitted, "the field-kit pallet: the neutron counter, clipped into the corer")
+	op.crate_taken("kit")
+	_check(counter.fitted, "the field-kit crate: the neutron counter, clipped into the corer")
 	op._show_manifest = false
 	var d: MHMachine = op.pad_power
 	d.running = true
 	for entry in op.pad_menu():
 		if str(entry.label).contains("manifest"): entry.run.call()
-	_check(str(op.pad_lines()).contains("LAST DROP") and op.manifest_read, "the pad's screen: the last drop's manifest, and Castle's line")
-	_check(op.depot.get_node_or_null("DescentStage") != null, "its spent descent stage, off the pad")
+	_check(str(op.pad_lines()).contains("CREW STORES") and op.manifest_read, "the pad's screen: the hab's stores manifest, and Castle's line")
+	_check(op.depot.get_node_or_null("DescentStage") == null, "no descent stage: the pad stands alone")
 
 	# ---------- the neutron counter ----------
 	# The ice the corer proves is the home base's (founded at a pad); the counter reads the same.
@@ -307,7 +309,7 @@ func _initialize() -> void:
 	for i in 3: await process_frame
 	MHSamples.placed_rocks.clear()
 	var again = await _world(saved)
-	_check(again.slate_lens != null and again.slate_lens.scanned.has("depot_rack") and again.slate_lens.heard.has("lost_drone"), "loaded: the scan and the drone kept")
+	_check(again.slate_lens != null and again.slate_lens.scanned.has("yard_lamp") and again.slate_lens.heard.has("lost_drone"), "loaded: the scan and the drone kept")
 	_check(again.corer_counter.fitted and not (again.corer_counter.lows as Array).is_empty(), "loaded: the counter fitted, its dips kept")
 	_check(again.outposts.manifest_read and again.outposts.drone_card, "loaded: the manifest read, the card taken")
 	_check(str(again.slate_lens.lens) == "signal", "loaded: the last lens used")

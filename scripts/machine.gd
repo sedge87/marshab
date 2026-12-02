@@ -407,7 +407,7 @@ func _short(pid: String) -> String:
 		"array": return "SOLAR"
 		"junction": return "J-BOX"
 		"connector": return "CABLE JOINT"
-		"generator": return "GENERATOR"
+		"power_unit": return "POWER UNIT"
 		"joint": return "ACTUATOR"
 		"socket": return str(part(pid).get("label", pid)).to_upper()
 	return label(pid).to_upper()

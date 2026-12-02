@@ -23,7 +23,7 @@
     "medical_cabinet": {"source": "sent", "after": "sol_10", "salvage_kg": 10},
     "regolith_shield_block": {"source": "discovered", "after": "discovery:basalt"},
     "water_wall_panel": {"source": "discovered", "after": "discovery:soil_water", "metal_kg": 10},
-    "spare_parts_rack": {"source": "sent", "after": "first_job", "after_any": ["scan:depot_rack"], "metal_kg": 15},
+    "spare_parts_rack": {"source": "sent", "after": "first_job", "metal_kg": 15},
     "high_light_post": {"source": "scanned", "after": "scan:yard_lamp", "metal_kg": 8, "salvage_kg": 3, "_comment": "Phase 3: scan the landing pad's floodlight post with the slate's Scan lens (data/scannables.json); the lamp head's driver board is salvage."},
     "camera_mast": {"source": "scanned", "after": "scan:pad_post", "metal_kg": 6, "salvage_kg": 4, "_comment": "Phase 3: scan a pad survey post; its camera board is salvage."},
     "urine_processor": {"source": "discovered", "after": "water", "feedstock_kg": 100, "hours": 8, "metal_kg": 10, "salvage_kg": 8},

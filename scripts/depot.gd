@@ -1,29 +1,26 @@
 extends Node3D
 
-## The landing pad (docs/silent-outposts.md §17, 2 Dec): the robots' pad you
-## land beside, dark since sol -707. The Depot's shelter, screen and cabinet
-## are gone (2 Dec playtest): the machine you fix is the pad itself. A
-## radioisotope generator (like the rovers' MMRTG) sits off the apron and feeds
-## the pad's batteries and its beacon; its cable's connector backed out of the
-## socket, the batteries ran flat and locked out. Reseat it, jump them from the
-## service post at the beacon mast's foot, light the beacon, and Walker 1,
-## frozen out on the plain without its beacon fix, comes in.
-## Also here: apron floodlights that come up once it runs, and the last drop's
-## three pallets (phase 3, §16) with its spent descent stage off the pad. The
-## shelf rack and the flood posts are scannable (data/scannables.json).
+## The landing pad (docs/silent-outposts.md §17, 2 Dec; §18, 3 Dec): the
+## robots' pad you land beside, dark since sol -707, and the only thing here.
+## The machine you fix is the pad itself: its beacon mast's squat base holds
+## its batteries and a small sealed power unit. The power unit's cable joint
+## on the side of that base backed out, the batteries ran flat and locked
+## out. Reseat it, jump them from the service post at the mast's foot, light
+## the beacon, and Walker 1, frozen out on the plain without its beacon fix,
+## comes in. Also here: the four corner lamp posts that come up once it runs
+## (scannable, data/scannables.json). The generator, the shelf rack, the last
+## drop's pallets and its descent stage are gone (3 Dec): the stores ride in
+## the hab now (scripts/hab_crate.gd).
 ## The power logic is data/machines/pad_power.json (scripts/machine.gd);
 ## the opening's flow is scripts/outposts_opening.gd.
 
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
-const PALLET := preload("res://scripts/cargo_pallet.gd")
 const PIECE := preload("res://scripts/machine_piece.gd")
-const GENERATOR_OUT := 15.0   # the generator, out past the mast from the pad
 
 var opening: Node      # scripts/outposts_opening.gd
 var world: Node
 var machine: MHMachine
 var pieces: Dictionary = {}    # pid -> piece
-var pallets: Dictionary = {}   # id -> cargo_pallet
 var _lamps: Array = []         # yard lights
 var _beacon_lamp: MeshInstance3D
 var _guide_lamps: MeshInstance3D
@@ -32,23 +29,13 @@ var mast_foot := Vector3.ZERO   # local: the beacon mast's foot (from the model'
 var _clock := 0.0
 var _pad_top := -INF            # the landing pad's surface height
 
-## One pallet's "drop" (scripts/cargo_pallet.gd asks its drop for the world,
-## what's inside, and tells it when it opens).
-class PalletDrop extends Node:
-	var world: Node
-	var depot: Node
-	var id := ""
-	func inside_of() -> Node: return depot.inside_of(id)
-	func pallet_opened() -> void: depot.pallet_opened(id)
-
-func setup(target_opening: Node, target_machine: MHMachine, opened: Array) -> void:
+func setup(target_opening: Node, target_machine: MHMachine) -> void:
 	opening = target_opening
 	world = opening.world
 	machine = target_machine
 	name = "PadYard"
 	_build_yard()
 	_build_power()
-	_build_cargo(opened)
 	machine.changed.connect(_refresh)
 	_refresh()
 
@@ -89,6 +76,9 @@ func _build_yard() -> void:
 		light.visible = false
 		post.add_child(light)
 		_lamps.append([head, light])
+		post.add_to_group("scannable")   # simple frames to scan
+		post.set_meta("scan_id", "yard_lamp")
+		post.set_meta("scan_name", "Yard lamp post")
 
 const PAD_MODEL := "res://assets/models/chunk2/landing_pad_and_beacon.glb"
 const PAD_RADIUS := 9.0          # the model's pad, flat to flat about 18 m
@@ -204,124 +194,16 @@ func _build_power() -> void:
 	var post_at := mast_foot + side * 1.4
 	var display := _piece("display", "display", post_at, _yaw_to(post_at, Vector3.ZERO))
 	display.on_screen = func(p: Node) -> void: opening.open_pad_screen(p)
-	# The generator, out past the mast on its own gravel, behind a ring of low posts.
-	var gen_at := mast_foot + out * GENERATOR_OUT
-	var generator := _piece("generator", "generator", gen_at, _yaw_to(gen_at, post_at))
-	var conn_at := gen_at + (post_at - gen_at).normalized() * 1.1
-	var conn := _piece("conn", "connector", conn_at, _yaw_to(conn_at, gen_at) + PI * .5)
-	for k in 8:
-		var a := k * TAU / 8.0 + PI / 8.0
-		var stake := Node3D.new()
-		_put(stake, gen_at + Vector3(cos(a), 0, sin(a)) * 3.2)
-		MHStandIn.cylinder(stake, .04, .8, Vector3(0, .4, 0), "orange")
+	# The power unit's cable joint, on the outer side of the mast's base.
+	var conn_at := mast_foot + out * .9
+	var conn := _piece("conn", "connector", conn_at, _yaw_to(conn_at, mast_foot) + PI * .5)
 	var ground_fn := func(x: float, z: float) -> float: return _ground_at(x, z)
 	var holder := Node3D.new()
 	holder.name = "Cables"
 	add_child(holder)
-	# From the generator's connector in along the ground to the post's foot.
-	var route := [conn.global_position, ground(conn_at.lerp(post_at, .5) + Vector3(0, .1, 0)), ground(post_at + out * .3 + Vector3(0, .1, 0))]
+	# From the joint round the mast's foot to the post.
+	var route := [conn.global_position, ground(mast_foot + out * .7 + side * .9 + Vector3(0, .1, 0)), ground(post_at + out * .3 + Vector3(0, .1, 0))]
 	for i in route.size() - 1: MHStandIn.cable(holder, route[i], route[i + 1], ground_fn)
-	generator.set_meta("warm", true)
-
-# ---------- the cargo ----------
-
-const CARGO := [
-	{"id": "spares", "label": "Last drop · pallet 1", "at": Vector3(-3.0, 0, 3.0)},
-	{"id": "rations", "label": "Last drop · pallet 2", "at": Vector3(-1.0, 0, 4.4)},
-	{"id": "kit", "label": "Last drop · pallet 3", "at": Vector3(1.4, 0, 3.6)},
-]
-const DESCENT_STAGE_AT := Vector3(-24.0, 0, 14.0)   # off the pad, where it flew clear and came down
-const RACK_AT := Vector3(8.4, 0, 3.2)               # beside the pallets
-
-
-func _build_cargo(opened: Array) -> void:
-	_build_descent_stage()
-	_build_rack()
-	for i in _lamps.size():   # the yard lamp posts: simple frames to scan
-		var post: Node3D = (_lamps[i][0] as Node).get_parent()
-		post.add_to_group("scannable")
-		post.set_meta("scan_id", "yard_lamp")
-		post.set_meta("scan_name", "Yard lamp post")
-	for spec in CARGO:
-		var drop := PalletDrop.new()
-		drop.world = world
-		drop.depot = self
-		drop.id = spec.id
-		drop.name = "Drop_" + str(spec.id)
-		add_child(drop)
-		var pallet: Node3D = PALLET.new()
-		_put(pallet, spec.at, randf_range(-.3, .3))
-		pallet.setup(drop, opened.has(spec.id), str(spec.label))
-		pallets[spec.id] = pallet
-
-## The last drop's spent descent stage (a stand-in until its model): a squat
-## ring frame on four legs, four engine bells under it, empty tanks, scorched
-## ground round it. It came down a little off the pad and leans on a crushed leg.
-func _build_descent_stage() -> void:
-	var stage := DescentStage.new()
-	stage.name = "DescentStage"
-	_put(stage, DESCENT_STAGE_AT, .6)
-	stage.rotation.z = deg_to_rad(4.0)
-	var scorch := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 5.5
-	disc.bottom_radius = 5.5
-	disc.height = .02
-	scorch.mesh = disc
-	var soot := StandardMaterial3D.new()
-	soot.albedo_color = Color(.12, .08, .06, .55)
-	soot.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	soot.roughness = 1.0
-	scorch.material_override = soot
-	scorch.position = Vector3(0, .03, 0)
-	stage.add_child(scorch)
-	MHStandIn.cylinder(stage, 1.7, .55, Vector3(0, 1.35, 0), "frame")       # the deck ring
-	MHStandIn.box(stage, Vector3(2.6, .12, 2.6), Vector3(0, 1.66, 0), "dark_alloy")   # the cargo deck, empty
-	for k in 2:   # the tanks, spent
-		MHStandIn.cylinder(stage, .55, 1.1, Vector3(-.75 + 1.5 * k, .85, .9), "white_painted")
-	for k in 4:
-		var a := k * TAU / 4.0 + PI / 4.0
-		var out := Vector3(cos(a), 0, sin(a))
-		MHStandIn.cylinder(stage, .26, .5, out * .7 + Vector3(0, .8, 0), "graphite")   # engine bells
-		var leg := Node3D.new()
-		stage.add_child(leg)
-		leg.position = out * 1.6 + Vector3(0, 1.2, 0)
-		leg.rotation = Vector3(0, -a, deg_to_rad(28.0) * (1.0 if k != 2 else .4))   # one leg crushed
-		MHStandIn.cylinder(leg, .06, 1.5, Vector3(.35, -.6, 0), "frame")
-		MHStandIn.cylinder(stage, .28, .06, out * 2.35 + Vector3(0, .03, 0), "frame")   # foot pads
-	MHStandIn.collider(stage, Vector3(3.6, 1.9, 3.6), Vector3(0, .95, 0))
-
-class DescentStage extends StaticBody3D:
-	func _ready() -> void:
-		set_meta("interaction_target", self)
-	func interaction_prompt() -> Dictionary:
-		return {"label": "Spent descent stage · the last drop's · tanks empty, a leg crushed"}
-	func interact(_actor: Node = null) -> bool:
-		return false
-
-## The yard's shelf rack (stand-in): a low steel rack, robot-printed, waist
-## high so its top can be looked down on (the Scan lens needs every side).
-func _build_rack() -> void:
-	var rack := StaticBody3D.new()
-	rack.name = "ShelfRack"
-	_put(rack, RACK_AT, PI * .5)
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			MHStandIn.box(rack, Vector3(.06, .9, .06), Vector3(sx * .7, .45, sz * .3), "frame")
-	for y in [.12, .5, .88]:
-		MHStandIn.box(rack, Vector3(1.46, .04, .66), Vector3(0, y, 0), "dark_alloy")
-	MHStandIn.collider(rack, Vector3(1.5, .9, .7), Vector3(0, .45, 0))
-	rack.add_to_group("scannable")
-	rack.set_meta("scan_id", "depot_rack")
-	rack.set_meta("scan_name", "Shelf rack")
-
-## What lies in an open pallet that you can take (the ration stack), or null.
-func inside_of(id: String) -> Node:
-	if id == "rations": return opening.ration_stack()
-	return null
-
-func pallet_opened(id: String) -> void:
-	opening.pallet_opened(id)
 
 # ---------- running ----------
 

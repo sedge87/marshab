@@ -1,14 +1,15 @@
 extends SceneTree
 
 # The silent-outposts opening end to end (opening version 5;
-# docs/silent-outposts.md §14, §17): a new game by the dark landing pad, no
-# lander rations; GAR-Y comes over a rise and finds you (the held look); the
+# docs/silent-outposts.md §14, §17, §18): a new game by the dark landing pad,
+# four lander rations; GAR-Y comes over a rise and finds you (the held look); the
 # home-site posts and site B's changed ground on a survey line; the pad's
-# screen woken by the jump pack, the generator's loose connector reseated, the
-# jump, the beacon lit, the last-heard list on the slate, the library; the
-# cargo (the good relay, the ration stack); Walker 1 called in by the beacon
+# screen woken by the jump pack, the mast's loose cable joint reseated, the
+# jump, the beacon lit, the last-heard list on the slate, the library;
+# Walker 1 called in by the beacon
 # and ready at the pad; a home site chosen; the carry and set-down for good;
-# no refold; the grow cabinet, rations home, sol 2; no plans on timers; the
+# no refold; the hab's three store crates (equipment list, take it all), the
+# grow cabinet, rations home, sol 2; no plans on timers; the
 # silhouettes; the descent's landing circle and safe spots off the yard.
 # Saved and loaded mid-repair and mid-carry.
 # Run with: godot --headless --path . --script res://tests/outposts_opening_test.gd
@@ -54,7 +55,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_check(not world.gary_met and world.scout_rover == null, "GAR-Y isn't met yet")
-	_check(int(world.lifepod.rations) == 0, "no lander rations: the last drop's stack replaces them")
+	_check(int(world.lifepod.rations) == op.LANDER_RATIONS, "the lander's few packs: the rest ride in the hab")
 	# The home sites: survey posts with their readings; the changed one shows only on a survey line.
 	_check(op._pad_posts.size() == 4 and str(op.pad_reading("A")).contains("m to the landing pad"), "four home-site posts with readings (%s)" % str(op.pad_reading("A")).replace("
 ", " | "))
@@ -84,9 +85,10 @@ func _initialize() -> void:
 		_check(not bool(world.player.get_meta("ui_freeze", false)) and world.notes.is_open("not_alone"), "then you're free, and not alone")
 	var stall: Vector3 = op.walker_stall_spot()
 	_check(Vector2(w.global_position.x - stall.x, w.global_position.z - stall.z).length() < 1.0, "at its stall spot")
-	_check(op.depot != null and op.depot.pieces.size() == 3 and op.depot.pallets.size() == 3, "the pad's post, generator, connector and the cargo are there")
+	_check(op.depot != null and op.depot.pieces.size() == 2, "the pad's post and the mast's cable joint are there, nothing else")
+	_check(op.depot.get_node_or_null("DescentStage") == null and op.depot.get_node_or_null("ShelfRack") == null, "no descent stage, no shelf rack")
 	var d: MHMachine = op.pad_power
-	_check(not d.running and d.state_of("conn") == "loose", "dark: the pad's off, its generator cable loose")
+	_check(not d.running and d.state_of("conn") == "loose", "dark: the pad's off, its cable joint loose")
 	# The prompts read.
 	var display = op.depot.pieces.display
 	_check(str(display.interaction_prompt().get("primary", "")).contains("jump pack"), "the dead display offers the jump pack")
@@ -112,7 +114,7 @@ func _initialize() -> void:
 	var saved: Dictionary = world.current_state()
 	_check(saved.has("outposts") and int(saved.opening_days.version) == 5, "the save carries the opening")
 	conn._finish("reseat")
-	_check(d.state_of("conn") == "good" and d.display_state() == "live", "reseated: the screen comes up on the generator")
+	_check(d.state_of("conn") == "good" and d.display_state() == "live", "reseated: the screen comes up on the power unit")
 	d.tick(.1)
 	_check(op.ask_section() == "oo_ask_jump" and d.wants_precharge(), "the batteries want a jump")
 	charges = MHRepairKit.jump_charges
@@ -132,14 +134,6 @@ func _initialize() -> void:
 	slate.free()
 	op.download_library()
 	_check(op.library and MHChapterOne.known.has("core_heavy_power") and MHChapterOne.known.has("core_lab_services"), "the library downloaded: its print files known")
-	# The cargo: the good relay and the rations.
-	op.depot.pallets.spares.open(false)
-	_check(MHRepairKit.has_part("relay"), "the spares pallet: a good relay in your pocket")
-	op.depot.pallets.rations.open(false)
-	var stack = op.ration_stack()
-	var carried := int(world.lifepod.rations_carried)
-	_check(stack != null and stack.interact(), "the ration stack: take some")
-	_check(int(world.lifepod.rations_carried) == carried + 6 and op.rations_left == 24, "six packs in your pockets, 24 left")
 	# Walker 1 walks in and kneels by the pad.
 	_check(not op.can_call("A"), "no calling it from a post until it's in")
 	w.global_position = w.home + Vector3(0, 0, 1.0)
@@ -175,6 +169,19 @@ func _initialize() -> void:
 	_check(bool(w._going_back), "Walker 1 walks back to the landing pad")
 	w.refold()
 	_check(str(w.state) == "done", "the carrier never refolds")
+	# The hab's stores: three crates inside, each an equipment list; take it all and it's gone.
+	await process_frame
+	var crates: Array = get_nodes_in_group("hab_crate")
+	_check(crates.size() == 3, "three store crates in the hab (%d)" % crates.size())
+	for c in crates: _check(world.builder.is_inside((c as Node3D).global_position + Vector3(0, .5, 0)), "crate %s is inside" % str(c.id))
+	_check(op.crate_items("kit").size() == 3 and str(op.crate_items("rations")[0].name).contains("30"), "the lists say what's in them")
+	var shelf_before := int(world.lifepod.rations)
+	op.crate_taken("spares")
+	op.crate_taken("rations")
+	op.crate_taken("kit")
+	await process_frame
+	_check(MHRepairKit.has_part("relay") and int(world.lifepod.rations) == shelf_before + 30 and MHRepairKit.jump_capacity == 5, "the relay, 30 packs on the shelf, the five-charge pack")
+	_check(get_nodes_in_group("hab_crate").is_empty(), "the crates are gone")
 	# Home: the grow cabinet, rations stowed, sol 2.
 	var cab = op.cabinet
 	_check(cab != null and world.builder.is_inside(cab.global_position + Vector3(0, 1, 0)), "the grow cabinet's inside the hab")

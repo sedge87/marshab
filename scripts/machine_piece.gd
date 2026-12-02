@@ -3,8 +3,7 @@ extends StaticBody3D
 ## One piece of a broken machine you can put your hands on (the repair kit,
 ## docs/silent-outposts.md §13): its display, its cabinet and breakers, a
 ## junction box and its lamp, a dusty array, a cracked or loose connector,
-## a generator (the landing pad's, docs/silent-outposts.md §17), a frozen
-## joint, an access panel, a part in its socket. Its stand-in shape is built
+## a frozen joint, an access panel, a part in its socket. Its stand-in shape is built
 ## here from its kind (real-look models come later and keep these pieces as
 ## named spots). The machine's logic is scripts/machine.gd.
 ##
@@ -99,16 +98,6 @@ func _build() -> void:
 			MHStandIn.cylinder(_look, .07, .3, Vector3(0, .1, 0), "graphite", Vector3(0, 0, PI * .5))
 			MHStandIn.box(_look, Vector3(.05, .05, .05), Vector3(.05, .17, 0), "orange").name = "Crack"
 			MHStandIn.collider(self, Vector3(.6, .4, .6), Vector3(0, .2, 0))
-		"generator":
-			# A radioisotope generator (like the rovers' MMRTG, scaled up for a
-			# pad): a finned cask on a plinth, warm to the touch. Stand-in.
-			MHStandIn.box(_look, Vector3(1.4, .25, 1.4), Vector3(0, .12, 0), "dark_alloy")
-			MHStandIn.cylinder(_look, .38, 1.1, Vector3(0, .8, 0), "graphite")
-			for k in 8:
-				var a := k * TAU / 8.0
-				MHStandIn.box(_look, Vector3(.04, 1.0, .34), Vector3(cos(a) * .5, .8, sin(a) * .5), "graphite", Vector3(0, -a, 0))
-			MHStandIn.box(_look, Vector3(.22, .16, .12), Vector3(0, .5, -.5), "shell")   # its output socket
-			MHStandIn.collider(self, Vector3(1.4, 1.4, 1.4), Vector3(0, .7, 0))
 		"joint":
 			MHStandIn.cylinder(_look, .35, .5, Vector3.ZERO, "graphite", Vector3(0, 0, PI * .5))
 			var frost := MHStandIn.cylinder(_look, .37, .52, Vector3.ZERO, "white", Vector3(0, 0, PI * .5))
@@ -172,7 +161,7 @@ func _mark() -> void:
 			_marker = null
 		return
 	if _marker != null: return
-	var height := {"array": 2.6, "generator": 1.7, "connector": .7, "joint": .9, "socket": .35, "junction": 1.0}
+	var height := {"array": 2.6, "connector": .7, "joint": .9, "socket": .35, "junction": 1.0}
 	_marker = MHStandIn.lamp(self, Vector3(0, float(height.get(kind, 1.0)), 0), .07)
 	MHStandIn.set_lamp(_marker, "amber")
 	var pulse := _marker.create_tween().set_loops()
@@ -184,7 +173,6 @@ func _mark() -> void:
 func _job_here() -> String:
 	match kind:
 		"array", "connector", "joint": return machine.fix_for(pid)
-		"generator": return ""
 		"panel": return "panel" if machine.state_of(pid) != "open" else ""
 		"socket":
 			if not machine.reachable(pid): return ""

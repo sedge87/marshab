@@ -1,10 +1,10 @@
 extends SceneTree
 
 ## A run-through of the silent-outposts opening and phase 3 in a real window,
-## before a hand-play: wake, GAR-Y, the pad's beacon lit, the last drop's pallets
-## and manifest, Walker 1 carrying home to pad C, then the lenses on the real
-## water-story exposures, the corer's counter over pad C's ice, scanning the
-## shelf rack, Signal to the lost drone and its card. Each stage prints OK or
+## before a hand-play: wake, GAR-Y, the pad's beacon lit, the hab's stores
+## manifest, Walker 1 carrying home to pad C, then the lenses on the real
+## water-story exposures, the corer's counter over pad C's ice, scanning a
+## pad lamp post, Signal to the lost drone and its card. Each stage prints OK or
 ## FAIL and saves a screenshot with the frame rate.
 ##   godot --path . --script res://tools/opening_runthrough.gd -- [out_dir]
 
@@ -72,22 +72,12 @@ func _initialize() -> void:
 	await create_timer(1.0).timeout
 	await _shot("03_depot_running")
 
-	# ---------- the last drop ----------
-	for id in ["spares", "rations", "kit"]:
-		var pallet = op.depot.pallets.get(id)
-		_ok(pallet != null, "pallet '%s' is there" % id)
-		if pallet != null: pallet.open(false)
-	_ok(world.corer_counter.fitted, "the kit pallet fits the neutron counter")
+	# ---------- the hab's stores (§18): on the pad's screen; the crates ride in the hab ----------
 	for entry in op.pad_menu():
 		if str(entry.label).contains("manifest"): (entry.run as Callable).call()
-	_ok(str(op.pad_lines()).contains("LAST DROP") and op.manifest_read, "the manifest reads on the pad's screen")
-	var descent: Node3D = op.depot.get_node_or_null("DescentStage")
-	if descent == null: descent = world.find_child("DescentStage", true, false) as Node3D
-	_ok(descent != null, "the descent stage lies off the yard")
-	if descent != null:
-		_stand(descent.global_position + Vector3(8, 0, 6), descent.global_position)
-		await create_timer(.8).timeout
-		await _shot("04_descent_stage")
+	_ok(str(op.pad_lines()).contains("CREW STORES") and op.manifest_read, "the manifest reads on the pad's screen")
+	op.crate_taken("kit")
+	_ok(world.corer_counter.fitted, "the field-kit crate fits the neutron counter")
 
 	# ---------- Walker 1 comes in to the beacon, then carries home to site C ----------
 	var w = world.walker
@@ -180,9 +170,11 @@ func _initialize() -> void:
 	await _shot("07_counter_pad_c")
 	world.field_kit.select(0)   # put it away
 
-	# ---------- Scan the shelf rack ----------
-	var rack: Node3D = op.depot.get_node_or_null("ShelfRack")
-	_ok(rack != null, "the shelf rack's in the yard")
+	# ---------- Scan a pad lamp post ----------
+	var rack: Node3D = null
+	for n in world.get_tree().get_nodes_in_group("scannable"):
+		if str((n as Node).get_meta("scan_id", "")) == "yard_lamp": rack = n
+	_ok(rack != null, "the pad's lamp posts are scannable")
 	if rack != null:
 		lens.raise("scan")
 		lens._scan_toggle()
@@ -205,7 +197,7 @@ func _initialize() -> void:
 			_stand(over, top)
 			lens._scan_tick(1.0 / 60.0)
 			await process_frame
-		_ok(lens.scanned.has("depot_rack") and MHChapterOne.known.has("spare_parts_rack"), "the rack scanned into a print file (%s)" % str(lens.faces("depot_rack")))
+		_ok(lens.scanned.has("yard_lamp") and MHChapterOne.known.has("high_light_post"), "the lamp post scanned into a print file (%s)" % str(lens.faces("yard_lamp")))
 		await _shot("09_scan_closed")
 		lens.lower()
 		for i in 5: await process_frame

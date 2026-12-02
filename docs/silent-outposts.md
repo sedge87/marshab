@@ -1001,3 +1001,24 @@ Built as above; not hand-played. `repair_kit_test` passes; the other changed scr
   - **Earthworks:** the land round the squares spans 4 m (B) to 16 m (A, the ridge) within 15 m of their edges, so A has the steepest banks.
   - **Settings:** `data/outposts.json` "site_grade". It only applies in outposts-opening games, set before the ground is built (`mars_world.gd`).
   - **Moved:** the Mn oxide exposure, off site C's square.
+
+## 18. The pad alone, the stores in the hab (3 Dec, round 10)
+
+The user's call after §17: the generator was a model with no reason to be there, and a shelf rack, pallets and a descent stage made no sense in a landing zone. The pad stands alone, and the stores ride in the hab.
+
+**Decided (all the recommended options):**
+- **No generator.** The beacon mast's squat base holds the pad's batteries and a small sealed power unit, with no separate model. The repair is all at the mast: reseat the power unit's loose cable joint on the side of the base (E, bare hands), jump the batteries from the service post at the mast's foot, then light the beacon. `data/machines/pad_power.json`: the chain is `unit` (kind `power_unit`, POWER UNIT on the screen) to `conn`.
+- **The pad alone.** The shelf rack, the three pallets and the spent descent stage are gone. Only the landing pad, its beacon mast, the service post and the four corner lamp posts stay. The lamp posts light when it runs and are still scannable.
+- **The stores ride in the hab.** Three crates (spares, rations, crew field kit) were packed on Earth for the first crew and stayed sealed on Walker 1's back. Once the hab is down they stand along its long wall (`scripts/hab_crate.gd`, placed by `outposts_opening.gd` `_place_crates`).
+  - **Opening one:** E shows its equipment list (`scripts/crate_list_card.gd`), with every item and a line on what it does.
+  - **Take it all** (Enter or E) takes the lot and the crate disappears. **Leave it for now** (Esc) leaves it shut.
+  - **Spares:** relay K4, to your pocket.
+  - **Rations:** 30 packs, onto the shelf.
+  - **Kit:** the five-charge jump pack (it replaces yours), the neutron counter (fitted to the corer), and tie-downs, liners and tape.
+- **Food before the hab.** The lander carries 4 ration packs (`LANDER_RATIONS`), enough until the hab is down.
+- **The manifest** on the pad's screen is now the hab's stores ("HAB 1 · CREW STORES · PACKED ON EARTH"). Castle's two manifest lines, the cable, jump and home ask lines, and the last-drop note are reworded and re-voiced.
+- **Scan.** The shelf rack's print file (the spare parts rack) now just arrives after the first job. The Scan lens's first easy target is a pad lamp post (high light post).
+
+**Old saves:** pallets already opened count as their crates emptied. A half-taken ration stack leaves the rations crate in the hab with what's left.
+
+**Not done:** the crates use the cargo pallet model at 0.62 scale as a stand-in. They haven't been hand-played or checked against the hab's furniture.
