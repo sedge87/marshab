@@ -42,6 +42,12 @@ var machine: MHMachine
 var extra_menu: Callable
 ## The owner's extra lines under the machine's (a Callable returning Array of strings).
 var extra_lines: Callable
+## The owner's side page (3 Dec: the landing pad's home sites map): a Callable
+## returning {} for none, or {"draw": Callable(Control)}. While it's up the
+## text takes the left half, the page draws on the right, the power path hides.
+var extra_side: Callable
+var _side: Control
+var _side_page: Dictionary = {}
 var _viewport: SubViewport
 var _bg: ColorRect
 var _panel: MeshInstance3D
@@ -65,12 +71,13 @@ var _flicker := 0.0
 var _bus := 0.0              # pre-charge: the bus side's volts
 var _banged := 0.0
 
-func setup(target_world: Node, display_piece: Node3D, target_machine: MHMachine, menu := Callable(), lines := Callable()) -> Control:
+func setup(target_world: Node, display_piece: Node3D, target_machine: MHMachine, menu := Callable(), lines := Callable(), side := Callable()) -> Control:
 	world = target_world
 	piece = display_piece
 	machine = target_machine
 	extra_menu = menu
 	extra_lines = lines
+	extra_side = side
 	return self
 
 func _ready() -> void:
@@ -98,6 +105,13 @@ func _ready() -> void:
 	_diagram.size = Vector2(1200, 230)
 	_diagram.draw.connect(_draw_diagram)
 	_viewport.add_child(_diagram)
+	_side = Control.new()
+	_side.position = Vector2(680, 32)
+	_side.size = Vector2(560, 738)
+	_side.visible = false
+	_side.draw.connect(func() -> void:
+		if _side_page.has("draw"): (_side_page.draw as Callable).call(_side))
+	_viewport.add_child(_side)
 	_kit = Control.new()
 	_kit.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_kit.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -159,7 +173,16 @@ func _process(delta: float) -> void:
 	if _flicker > 0.0: glow = .02 + randf() * .1
 	_bg.color = Color(glow * .5, glow, glow * .85)
 	_text.visible = lit and not (_flicker > 0.0 and randf() < .4)
-	_diagram.visible = machine.display_state() != "dark"
+	_side_page = extra_side.call() if extra_side.is_valid() and machine.display_state() == "live" and mode == "" else {}
+	var paged := not _side_page.is_empty()
+	if paged != (_text.size.x < 1000.0):
+		_text.size = Vector2(600, 738) if paged else Vector2(1184, 500)
+		var font_px := 24 if paged else 30
+		_text.add_theme_font_size_override("normal_font_size", font_px)
+		_text.add_theme_font_size_override("bold_font_size", font_px)
+	_side.visible = paged
+	if paged: _side.queue_redraw()
+	_diagram.visible = machine.display_state() != "dark" and not paged
 	_diagram.queue_redraw()
 	_kit.queue_redraw()
 	_redraw -= delta
@@ -292,6 +315,7 @@ func _draw_screen() -> void:
 		lines.append("[color=#%s]%s[/color]" % [DIM.to_html(false), "▮".repeat(roundi(_booted / BOOT_NEED * 24.0)) + "▯".repeat(24 - roundi(_booted / BOOT_NEED * 24.0))])
 	else:
 		var screen := machine.screen_lines()
+		if not _side_page.is_empty(): screen = screen.slice(0, 1)   # a page up: just the machine's name
 		for i in screen.size():
 			var line := str(screen[i])
 			lines.append(("[b]%s[/b]" % line) if i == 0 else line)

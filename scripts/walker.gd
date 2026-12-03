@@ -106,7 +106,7 @@ signal set_down
 signal came_in
 var depot_spot := Vector3.INF     # where it walks back to (the Depot)
 var _going_back := false
-const CARRY_SPEED := 1.4          # m/s: a slow, heavy walk you can keep up with
+const CARRY_SPEED := 3.0          # m/s: its steady pace even loaded (3 Dec playtest: 1.4 was a 7-minute wait); you can still walk beside it
 
 var world: Node
 var base_id := "w1"              # its base's id (A4): Walker n seeds base "wn"
@@ -996,7 +996,7 @@ func _process(delta: float) -> void:
 		"lowering": _lower(delta)
 		"done":
 			# The carrier, its job done: back to the Depot.
-			if carrier and _going_back and not is_inf(depot_spot.x) and _can_move() and _drive(depot_spot, delta, INF, CARRY_SPEED * 1.5):
+			if carrier and _going_back and not is_inf(depot_spot.x) and _can_move() and _drive(depot_spot, delta, INF, SPEED):
 				_going_back = false
 	_last_hour = MHGame.sol_hour
 	_run_ladder(delta)

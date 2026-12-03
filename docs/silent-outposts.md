@@ -1024,3 +1024,10 @@ The user's call after §17: the generator was a model with no reason to be there
 **Not done:** the crates use the cargo pallet model at 0.62 scale as a stand-in. They haven't been hand-played or checked against the hab's furniture.
 
 **Home sites blended in (3 Dec playtest).** The hard square of cracked "clay" looked pasted down. The region's own ground now stays underneath, with a patchy coat of trodden gravel over it (Terrain3D overlay, `_level_graded`). The gravel is strongest in the middle and fades out across a ragged edge about 14 m in to 8 m out. The earthworks' foot also wanders (the level ground runs a few metres further in places, never less than the square), and rocks are cleared only from the inner square. Look tool: `tools/site_look.gd`.
+
+**Home sites on the pad's screen, choose first, faster carry (3 Dec playtest).** Walking Walker 1 in to the pad and then out again was slow, and choosing before seeing the sites risked taking the first one you reached.
+- **The Home sites page.** Once the beacon's lit, the pad's screen has a Home sites page. On the right is an overhead map of the region's relief round the pad and the four sites, showing Walker 1, you, north and a 200 m scale. Below the map is the focused site's post-camera still.
+- **Each site's card.** On the left is the site's card: its distance and time from Walker 1 and from you, the ground readings and the trade-off. It also says "last surveyed before sol -707: the ground may have changed", so site B's soft patch is still found on foot.
+- **Sending it.** "Send Walker 1 to site X" needs two presses. The menu never changes length while the page is up. The page uses `machine_view.gd` `extra_side`; the code is in `outposts_opening.gd` (`sites_menu`, `sites_lines`, `pad_side`, `_take_still`).
+- **Choose first.** You can choose from the moment the beacon lights, on the screen or at a post. Walker 1 walks straight from where it stands to the site, with no stop at the pad.
+- **Faster carry.** It carries at 3 m/s (was 1.4).

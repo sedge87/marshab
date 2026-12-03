@@ -51,7 +51,7 @@ Castellanos: I've got the pad's telemetry. First thing from the surface in two y
 
 ~ oo_walker_coming
 Castellanos: Look out on the plain. Walker 1's lamp just went green. [ID:oo_walker_coming_01]
-Castellanos: It heard the beacon. It's coming to you. [ID:oo_walker_coming_02]
+Castellanos: It heard the beacon, and it's coming in. The pad's screen has the four home sites now, maps and cameras. Pick one there, or walk out and call it from a post, and it'll go straight to it. [ID:oo_walker_coming_02]
 => END
 
 ~ oo_walker_in
@@ -94,7 +94,7 @@ Castellanos: Give it time. It's slow with that load, and it's walking in to the 
 => END
 
 ~ oo_ask_pad
-Castellanos: Four home sites, each a trade, and their posts are lit. I'd walk out to them and read the ground before deciding. Call it from the one you like. [ID:oo_ask_pad_01]
+Castellanos: Four home sites, each a trade. The pad's screen shows them all, with cameras on each. I'd still walk the one you like before you commit. [ID:oo_ask_pad_01]
 => END
 
 ~ oo_ask_carry

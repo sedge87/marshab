@@ -134,13 +134,12 @@ func _initialize() -> void:
 	slate.free()
 	op.download_library()
 	_check(op.library and MHChapterOne.known.has("core_heavy_power") and MHChapterOne.known.has("core_lab_services"), "the library downloaded: its print files known")
-	# Walker 1 walks in and kneels by the pad.
-	_check(not op.can_call("A"), "no calling it from a post until it's in")
-	w.global_position = w.home + Vector3(0, 0, 1.0)
-	var until_in := Time.get_ticks_msec() + 15000
-	while str(w.state) != "ready" and Time.get_ticks_msec() < until_in:
-		await process_frame
-	_check(str(w.state) == "ready", "Walker 1's at the pad, ready (%s)" % str(w.state))
+	# 3 Dec: you choose while it walks in: the pad's Home sites page, or a post.
+	_check(str(w.state) == "walking" and op.can_call("A"), "the sites can be chosen while it walks in")
+	op.open_sites()
+	op._site_focus = "C"
+	_check(str(op.pad_lines()).contains("HOME SITE C") and str(op.pad_lines()).contains("FROM WALKER 1") and not op.pad_side().is_empty(), "the Home sites page: site C's card and the map")
+	op._sites_open = false
 	op._refresh_posts()
 	_check(op.can_call("A") and op._pad_posts.A.is_in_group("landmark") and bool(op._pad_posts.A.light.visible), "the four posts are lit and on the compass")
 	_check(str(op._pad_posts.A.interaction_prompt().get("primary", "")) == "Call Walker 1 here", "a post: call Walker 1 here")

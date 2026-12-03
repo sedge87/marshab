@@ -238,8 +238,11 @@ func call_walker(watch := true) -> void:
 		var player := world.get("player") as Node3D
 		if player != null: player.set_meta("ui_freeze", true)
 	_ring("oo_walker_coming")
+	_refresh_posts()
 	var notes: Node = world.get("notes")
-	if notes != null: notes.answer("walker_frozen")
+	if notes != null:
+		notes.answer("walker_frozen")
+		notes.think("choose_pad")
 
 func _hold_on_walker(delta: float) -> void:
 	_walker_moment += delta
@@ -437,12 +440,13 @@ func _pad_running() -> void:
 
 # ---------- the screens ----------
 
-func _open(piece: Node, machine: MHMachine, menu: Callable, lines: Callable) -> void:
+func _open(piece: Node, machine: MHMachine, menu: Callable, lines: Callable, side := Callable()) -> void:
 	if world.has_method("_open_live_view") and world.get("player") != null:
-		world._open_live_view(VIEW.new().setup(world, piece, machine, menu, lines))
+		world._open_live_view(VIEW.new().setup(world, piece, machine, menu, lines, side))
 
 func open_pad_screen(piece: Node) -> void:
-	_open(piece, pad_power, pad_menu, pad_lines)
+	_sites_open = false
+	_open(piece, pad_power, pad_menu, pad_lines, pad_side)
 
 var _show_heard := false
 var _show_manifest := false
@@ -460,7 +464,10 @@ const MANIFEST := [
 
 func pad_menu() -> Array:
 	if not pad_power.running: return []
+	if _sites_open: return sites_menu()
 	var out: Array = []
+	if not home_down:
+		out.append({"label": "Home sites", "run": func() -> void: open_sites()})
 	out.append({"label": "Hide the last-heard list" if _show_heard else "Last heard from the outposts", "run": func() -> void:
 		_show_heard = not _show_heard
 		if _show_heard:
@@ -492,6 +499,7 @@ func last_heard() -> Array:
 
 func pad_lines() -> Array:
 	if not pad_power.running: return []
+	if _sites_open: return sites_lines()
 	var out: Array = home_site_lines()
 	if _show_manifest: out += [""] + MANIFEST
 	if _show_heard: out += ["", "LAST HEARD"] + last_heard()
@@ -509,20 +517,255 @@ func download_library() -> void:
 	for id in learned: names.append(MHChapterOne.label(str(id)))
 	MHNotices.post("valid", "Library downloaded", "The pad's print files are on the slate%s." % ((": " + ", ".join(names)) if not names.is_empty() else ""), "log")
 
-## The home sites (2 Dec playtest: a one-key menu here sent Walker 1 blind,
-## and its lines slid under the highlight as they appeared). You choose with
-## your feet now: once Walker 1's in, each site's survey post lights a tall
-## amber lamp and goes on the compass, and you call it from the post you like.
-## The pad's screen only says so.
+## The home sites, under the pad's own lines: a pointer to the Home sites page.
 func home_site_lines() -> Array:
 	if not choosing(): return []
-	return ["", "WALKER 1 IN · YOUR HAB ON ITS BACK", "FOUR SURVEYED HOME SITES · THEIR POSTS ARE LIT", "WALK OUT, READ THE GROUND, CALL IT FROM ONE"]
+	var w := _walker()
+	var where := "WALKER 1 WALKING IN" if str(w.state) == "walking" else ("WALKER 1 IN" if str(w.state) == "ready" else "WALKER 1 CARRYING TO SITE " + pad)
+	return ["", where + " · YOUR HAB ON ITS BACK", "HOME SITES: ON THIS SCREEN, AND THEIR POSTS ARE LIT"]
+
+# ---------- the Home sites page (3 Dec playtest) ----------
+# The pad's screen shows the four surveyed sites as soon as the beacon's lit:
+# an overhead map (the region's relief, as the landing showed it), and a card
+# per site with its post camera's still, the robots' readings, and how far
+# Walker 1 and you are from it. Send Walker 1 from here (press twice), or
+# walk out and call it from a post. The menu never changes length while it's
+# up (2 Dec: lines sliding under the highlight sent Walker 1 blind).
+
+var _sites_open := false
+var _site_focus := ""
+var _site_stills: Dictionary = {}   # id -> ImageTexture, the post camera's still
+var _stills_pending: Dictionary = {}
+var _map_tex: Texture2D
+const SITE_MAP_MARGIN := 140.0      # metres round the pad and sites on the map
+
+func open_sites() -> void:
+	_sites_open = true
+	if _site_focus.is_empty(): _site_focus = "A"
+	_take_still(_site_focus)
+
+func sites_menu() -> Array:
+	var out: Array = []
+	for p in pads():
+		var id := str(p.id)
+		out.append({"label": "Site %s · %s%s" % [id, str(p.name), " · shown" if id == _site_focus else ""], "run": func() -> void:
+			_site_focus = id
+			_armed = ""
+			_take_still(id)})
+	var can := not _site_focus.is_empty() and can_call(_site_focus)
+	var label := "Send Walker 1 to site %s" % _site_focus
+	if armed(_site_focus): label = "Press again: home site %s, for good" % _site_focus
+	elif not _site_focus.is_empty() and _site_focus == pad: label = "Walker 1's heading for site %s" % pad
+	elif home_down: label = "Home's down"
+	out.append({"label": label, "off": not can, "run": func() -> void: call_from_post(_site_focus)})
+	out.append({"label": "Back", "run": func() -> void:
+		_sites_open = false
+		_armed = ""})
+	return out
+
+func sites_lines() -> Array:
+	var w := _walker()
+	var out: Array = ["", "HOME SITES · SURVEYED BEFORE THE SILENCE"]
+	if w != null:
+		match str(w.state):
+			"stalled": out.append("WALKER 1 · NO BEACON FIX")
+			"walking": out.append("WALKER 1 · WALKING IN · YOUR HAB ON ITS BACK")
+			"ready": out.append("WALKER 1 · AT THE PAD · YOUR HAB ON ITS BACK")
+			"carrying", "lowering": out.append("WALKER 1 · CARRYING YOUR HAB TO SITE " + pad)
+			_: out.append("WALKER 1 · " + str(w.state).to_upper())
+	var p := _pad(_site_focus)
+	if p.is_empty(): return out
+	var at := pad_spot(_site_focus)
+	out.append("")
+	out.append("[b]HOME SITE %s · %s[/b]" % [_site_focus, str(p.name).to_upper()])
+	if w != null:
+		var m := _flat(w.global_position, at)
+		out.append("FROM WALKER 1 · %d M · ABOUT %s" % [roundi(m), _minutes(m / CARRY_SPEED_MS)])
+	var you := world.get("player") as Node3D
+	if you != null:
+		var m := _flat(you.global_position, at)
+		out.append("FROM YOU · %d M · ABOUT %s ON FOOT" % [roundi(m), _minutes(m / WALK_SPEED_MS)])
+	for line in pad_stats(_site_focus): out.append(str(line).to_upper())
+	if _site_focus == pad and home_down: out.append("HOME.")
+	elif changed_seen(_site_focus): out.append("YOUR SURVEY LINE: SOFT GROUND UNDER ONE CORNER. IT'S CHANGED.")
+	else: out.append("LAST SURVEYED BEFORE SOL %d · THE GROUND MAY HAVE CHANGED SINCE" % int((data.get("walker", {}) as Dictionary).get("quiet", -707)))
+	return out
+
+const CARRY_SPEED_MS := 3.0   # Walker 1 with the hab (scripts/walker.gd CARRY_SPEED)
+const WALK_SPEED_MS := 5.0    # you, on foot (scripts/player.gd WALK_SPEED)
+
+static func _minutes(seconds: float) -> String:
+	var m := roundi(seconds / 60.0)
+	return "A MINUTE" if m <= 1 else "%d MIN" % m
+
+## A site's readings: the ground (sun, nights, ice, slope), the robots' cores, the trade.
+func pad_stats(id: String) -> Array:
+	var p := _pad(id)
+	if p.is_empty(): return []
+	var at := to_world(p.at)
+	var out: Array = []
+	var map: Node = world.get("region_map")
+	var buried := not (p.get("ice", []) as Array).is_empty()
+	if map != null and map.has_method("site_check"):
+		var words := str(map.site_check(Vector2(at.x, at.z)).words)
+		# Buried ice doesn't show in the ground's own units: the robots'
+		# survey cored it (data/outposts.json pads[].ice).
+		if buried: words = RegEx.create_from_string("ice \\d+% near").sub(words, "ice buried near")
+		out.append(words)
+	if buried: out.append("Survey cores: ice under the dust, 40 to 90 m from the post. Nothing on the surface shows it.")
+	out.append("Good: %s · Cost: %s" % [str(p.good), str(p.cost)])
+	return out
+
+## The page's right half: the overhead map, then the focused site's camera.
+func pad_side() -> Dictionary:
+	if not _sites_open or not pad_power.running: return {}
+	return {"draw": _draw_sites}
+
+func _draw_sites(c: Control) -> void:
+	var font := ThemeDB.fallback_font
+	var ink := Color(.45, .95, .65)
+	var dim := Color(.3, .55, .42)
+	var amber := Color(1.0, .7, .3)
+	# ---- the map: a square across the top ----
+	var side := c.size.x
+	var square := Rect2(Vector2.ZERO, Vector2(side, side * .78))
+	c.draw_rect(square, Color(.02, .05, .04))
+	var o := Vector2.ZERO
+	var map: Node = world.get("region_map")
+	if map != null: o = map.origin()
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var pts: Array = [Vector2(float(data.depot.at[0]), float(data.depot.at[1]))]
+	for p in pads(): pts.append(Vector2(float(p.at[0]), float(p.at[1])))
+	for v: Vector2 in pts:
+		lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
+		hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
+	lo -= Vector2.ONE * SITE_MAP_MARGIN
+	hi += Vector2.ONE * SITE_MAP_MARGIN
+	# Fit the area to the map's shape, keeping metres square.
+	var view := Rect2(lo, hi - lo)
+	var aspect := square.size.x / square.size.y
+	if view.size.x / view.size.y < aspect:
+		var w := view.size.y * aspect
+		view = Rect2(view.position - Vector2((w - view.size.x) * .5, 0), Vector2(w, view.size.y))
+	else:
+		var h := view.size.x / aspect
+		view = Rect2(view.position - Vector2(0, (h - view.size.y) * .5), Vector2(view.size.x, h))
+	var to_map := func(region: Vector2) -> Vector2: return square.position + (region - view.position) / view.size.x * square.size.x
+	var from_world := func(v: Vector3) -> Vector2: return to_map.call(Vector2(v.x + o.x, v.z + o.y))
+	if _map_tex == null:
+		var RT := MHSiteTerrain.RegionTerrain
+		var id := str(RT.meta().get("id", ""))
+		var detail := RT.DIRECTORY + id + "/map_detail.jpg"
+		_map_tex = load(detail if ResourceLoader.exists(detail) else RT.DIRECTORY + id + "/map.png") as Texture2D
+	if _map_tex != null:
+		var half := float(MHSiteTerrain.RegionTerrain.meta().get("half", 3072.0))
+		var per_metre := _map_tex.get_width() / (half * 2.0)
+		c.draw_texture_rect_region(_map_tex, square, Rect2((view.position + Vector2(half, half)) * per_metre, view.size * per_metre), Color(.55, .8, .62, .75))
+	c.draw_rect(square, dim, false, 2.0)
+	# The pad and its beacon.
+	var pad_at: Vector2 = from_world.call(depot_spot())
+	c.draw_circle(pad_at, 9.0, Color(0, 0, 0, .5))
+	c.draw_arc(pad_at, 9.0, 0, TAU, 24, amber, 2.5)
+	_map_label(c, font, "PAD", pad_at + Vector2(13, 6), amber)
+	# The sites.
+	var w := _walker()
+	for p in pads():
+		var id := str(p.id)
+		var at: Vector2 = from_world.call(pad_spot(id))
+		var focus := id == _site_focus
+		var chosen := id == pad
+		var colour := Color.WHITE if focus else ink
+		if chosen: c.draw_circle(at, 13.0, Color(ink, .45))
+		c.draw_arc(at, 13.0, 0, TAU, 32, colour, 3.0 if focus else 2.0)
+		c.draw_string(font, at + Vector2(-6, 7), id, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, colour)
+		if focus: _map_label(c, font, str(p.name).to_upper(), at + Vector2(18, -10), colour)
+	# Walker 1, and where it's heading.
+	if w != null:
+		var wat: Vector2 = from_world.call(w.global_position)
+		if not pad.is_empty() and not home_down:
+			_dashed(c, wat, from_world.call(pad_spot(pad)), ink)
+		c.draw_rect(Rect2(wat - Vector2(6, 6), Vector2(12, 12)), amber if fmod(Time.get_ticks_msec() / 1000.0, 1.0) < .6 else Color(amber, .4))
+		_map_label(c, font, "WALKER 1", wat + Vector2(10, 18), amber)
+	# You.
+	var you := world.get("player") as Node3D
+	if you != null:
+		var yat: Vector2 = from_world.call(you.global_position)
+		var fwd := Vector2(-sin(you.rotation.y), -cos(you.rotation.y))
+		var right := Vector2(-fwd.y, fwd.x)
+		c.draw_colored_polygon(PackedVector2Array([yat + fwd * 10.0, yat - fwd * 6.0 + right * 6.0, yat - fwd * 6.0 - right * 6.0]), Color.WHITE)
+	# North and a scale bar.
+	var north := square.position + Vector2(square.size.x - 22, 26)
+	c.draw_colored_polygon(PackedVector2Array([north + Vector2(0, -12), north + Vector2(6, 6), north + Vector2(-6, 6)]), ink)
+	_map_label(c, font, "N", north + Vector2(-5, 26), ink)
+	var scale := square.size.x / view.size.x
+	var foot := square.position + Vector2(14, square.size.y - 14)
+	c.draw_line(foot, foot + Vector2(200.0 * scale, 0), ink, 3.0)
+	_map_label(c, font, "200 M", foot + Vector2(200.0 * scale + 6, 6), ink)
+	# ---- the camera still, below ----
+	var shot := Rect2(Vector2(0, square.size.y + 16), Vector2(side, c.size.y - square.size.y - 16))
+	c.draw_rect(shot, Color(.02, .05, .04))
+	var still: Texture2D = _site_stills.get(_site_focus)
+	if still != null:
+		var img := Vector2(still.get_width(), still.get_height())
+		var fit := minf(shot.size.x / img.x, (shot.size.y - 28.0) / img.y)
+		var r := Rect2(shot.position + Vector2((shot.size.x - img.x * fit) * .5, 28), img * fit)
+		c.draw_texture_rect(still, r, false, Color(.85, 1.0, .9))
+	else:
+		c.draw_string(font, shot.position + Vector2(16, shot.size.y * .55), "CAMERA · RECEIVING", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, dim)
+	c.draw_string(font, shot.position + Vector2(4, 20), "POST CAMERA · SITE %s" % _site_focus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, dim)
+	c.draw_rect(shot, dim, false, 2.0)
+
+func _map_label(c: Control, font: Font, text: String, at: Vector2, colour: Color) -> void:
+	c.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0, 0, 0, .85))
+	c.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, colour)
+
+func _dashed(c: Control, a: Vector2, b: Vector2, colour: Color) -> void:
+	var d := b - a
+	var n := maxi(1, int(d.length() / 10.0))
+	for i in n:
+		if i % 2 == 0: c.draw_line(a + d * (float(i) / n), a + d * (float(i + 1) / n), colour, 2.0)
+
+## The site post's camera: one still, from the lamp head, looking across the
+## square away from the pad. Kept once taken.
+func _take_still(id: String) -> void:
+	if id.is_empty() or _site_stills.has(id) or _stills_pending.has(id): return
+	if DisplayServer.get_name() == "headless": return
+	var post: Node3D = _pad_posts.get(id)
+	if post == null or not is_instance_valid(post): return
+	_stills_pending[id] = true
+	var at := post.global_position
+	var away := at - depot_spot()
+	away.y = 0.0
+	away = away.normalized() if away.length() > 1.0 else Vector3.FORWARD
+	var view := SubViewport.new()
+	view.size = Vector2i(960, 540)
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	view.world_3d = world.get_viewport().world_3d
+	var cam := Camera3D.new()
+	cam.fov = 62.0
+	cam.far = 4000.0
+	view.add_child(cam)
+	add_child(view)
+	var eye := at - away * 12.0
+	eye.y = MHSiteTerrain.height(eye.x, eye.z) + 4.0
+	var look := at + away * 25.0
+	look.y = MHSiteTerrain.height(look.x, look.z)
+	cam.look_at_from_position(eye, look, Vector3.UP)
+	cam.current = true
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var image := view.get_texture().get_image()
+	view.queue_free()
+	_stills_pending.erase(id)
+	if image != null and not image.is_empty(): _site_stills[id] = ImageTexture.create_from_image(image)
 
 ## Walker 1's waiting for a home site (or walking one you can still change).
 func choosing() -> bool:
 	var w := _walker()
 	if w == null or home_down: return false
-	return (str(w.state) == "ready" and pad.is_empty()) or str(w.state) == "carrying"
+	# From the moment it stands (3 Dec playtest): it walks straight to your pick.
+	return (str(w.state) in ["walking", "ready"] and pad.is_empty()) or str(w.state) == "carrying"
 
 ## You can call Walker 1 from this site's post now.
 func can_call(id: String) -> bool:
@@ -561,7 +804,7 @@ func choose_pad(id: String) -> bool:
 	var w := _walker()
 	var builder: Node = world.get("builder")
 	var at := pad_spot(id)
-	if w == null or builder == null or is_inf(at.x) or not str(w.state) in ["ready", "carrying"] or id == pad: return false
+	if w == null or builder == null or is_inf(at.x) or not str(w.state) in ["walking", "ready", "carrying"] or id == pad: return false
 	# Changed your mind while it walks: the plan at the old site goes.
 	var redirect := str(w.state) == "carrying"
 	if redirect:
@@ -1003,16 +1246,7 @@ func pad_reading(id: String) -> String:
 	if p.is_empty(): return ""
 	var at := to_world(p.at)
 	var text := "Home site %s · %s · %d m to the landing pad" % [id, str(p.name), roundi(_flat(at, depot_spot()))]
-	var map: Node = world.get("region_map")
-	var buried := not (p.get("ice", []) as Array).is_empty()
-	if map != null and map.has_method("site_check"):
-		var words := str(map.site_check(Vector2(at.x, at.z)).words)
-		# Buried ice doesn't show in the ground's own units: the robots'
-		# survey cored it (data/outposts.json pads[].ice).
-		if buried: words = RegEx.create_from_string("ice \\d+% near").sub(words, "ice buried near")
-		text += "\n" + words
-	if buried: text += "\nSurvey cores: ice under the dust, 40 to 90 m from the post. Nothing on the surface shows it."
-	text += "\nGood: %s · Cost: %s" % [str(p.good), str(p.cost)]
+	for line in pad_stats(id): text += "\n" + str(line)
 	if id == pad and home_down: text += "\nHome."
 	elif changed_seen(id): text += "\nThe survey line reads soft ground under one corner: it's changed since the robots surveyed it."
 	return text
@@ -1107,8 +1341,8 @@ func ask_section() -> String:
 		if pad_power.state_of("conn") == "loose": return "oo_ask_cable"
 		if pad_power.wants_precharge(): return "oo_ask_jump"
 		return "oo_ask_restart"
-	if w != null and str(w.state) in ["stalled", "walking"]: return "oo_ask_walker"
-	if w != null and str(w.state) in ["ready", "parked"]: return "oo_ask_pad"
+	if w != null and str(w.state) == "stalled": return "oo_ask_walker"
+	if w != null and str(w.state) in ["walking", "ready", "parked"]: return "oo_ask_pad"
 	if w != null and str(w.state) in ["carrying", "lowering"]: return "oo_ask_carry"
 	if not sol_two: return "oo_ask_home"
 	return "oo_ask_free"
