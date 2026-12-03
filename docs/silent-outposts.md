@@ -985,7 +985,7 @@ Built as above; not hand-played. `repair_kit_test` passes; the other changed scr
 - **The glove heater** comes from the Power Farm's maintenance robot (an easy walk, about 800 m east). It's built when the Power Farm is.
 - **The gear list** above stays a proposal. Go through it piece by piece in a design talk before it's written in.
 - **The fold-out solar charger** goes in: a printable item you set down anywhere, giving about one charge per hour of sun and nothing at night. The lit pad and Walker 1 don't charge the pack.
-- **The generator model:** brief in `docs/assets-pad-generator.md`, for ChatGPT.
+- **The generator model:** brief in `docs/assets-pad-generator.md`, for ChatGPT. *(Not needed since 3 Dec: the generator was cut, §18.)*
 
 ### Playtest fixes (2 Dec, after the second hand-play)
 

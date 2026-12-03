@@ -1,5 +1,7 @@
 # Asset brief: the landing pad's generator
 
+> **NOT NEEDED: do not make this model (3 Dec 2026).** The generator was cut from the game (`docs/silent-outposts.md` §18). The pad's power unit now sits inside the beacon mast's base, with no model of its own. This brief is kept only as a record.
+
 *For the user to build with ChatGPT, 2 Dec 2026. The scene is `docs/silent-outposts.md` §17 (the landing pad opening). The package rules are the same as chunk 1 (`docs/assets-chunk1.md`, "What every package needs"): .glb plus previews, metres at real size, house-role materials in the mesh names (`docs/house-style.md`), pivots where things move, empties for attach points, worn field hardware, and **no text, logos, numbers or symbols on the model** (no radiation trefoil either: the game says what it is).*
 
 ---
