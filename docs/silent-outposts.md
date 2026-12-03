@@ -1022,3 +1022,5 @@ The user's call after §17: the generator was a model with no reason to be there
 **Old saves:** pallets already opened count as their crates emptied. A half-taken ration stack leaves the rations crate in the hab with what's left.
 
 **Not done:** the crates use the cargo pallet model at 0.62 scale as a stand-in. They haven't been hand-played or checked against the hab's furniture.
+
+**Home sites blended in (3 Dec playtest).** The hard square of cracked "clay" looked pasted down. The region's own ground now stays underneath, with a patchy coat of trodden gravel over it (Terrain3D overlay, `_level_graded`). The gravel is strongest in the middle and fades out across a ragged edge about 14 m in to 8 m out. The earthworks' foot also wanders (the level ground runs a few metres further in places, never less than the square), and rocks are cleared only from the inner square. Look tool: `tools/site_look.gd`.

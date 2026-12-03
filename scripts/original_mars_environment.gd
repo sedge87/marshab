@@ -575,13 +575,28 @@ func _level_pad(terrain: Terrain3D, zone: Dictionary) -> void:
 	terrain.data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
 
 ## Terrain3D's ground over the graded home sites (MHSiteTerrain.graded_sites),
-## from MHSiteTerrain.height so both agree, and the level square painted as
-## compacted ground (the region's "clay": fine and smooth).
+## from MHSiteTerrain.height so both agree. The level ground is worked into
+## the land round it, not stamped on (3 Dec playtest: a hard square of cracked
+## clay looked pasted down): the region's own ground stays underneath, a coat
+## of trampled gravel lies over it, patchy, strongest in the middle and fading
+## out across a ragged edge.
+const GRADED_FADE_IN := 14.0     # metres inside the square's edge where the gravel's at full strength
+const GRADED_FADE_OUT := 8.0     # metres past it where it's gone
+const GRADED_RAGGED := 9.0       # how far the edge wanders in and out
+const GRADED_STRENGTH := .8      # the gravel's most (the ground under it always shows a little)
+
 func _level_graded(terrain: Terrain3D, zone: Dictionary) -> void:
 	var spacing := terrain.vertex_spacing
 	var origin := Vector2(float(zone.centre[0]), float(zone.centre[1]))
-	var compacted := MHSiteTerrain.RegionTerrain.texture_names().find("clay")
-	if compacted < 0: compacted = MHSiteTerrain.RegionTerrain.texture_names().find("gravel")
+	var names: Array = MHSiteTerrain.RegionTerrain.texture_names()
+	var trodden := names.find("gravel")
+	if trodden < 0: trodden = names.find("basalt_dust")
+	var edge_noise := FastNoiseLite.new()
+	edge_noise.seed = 4117
+	edge_noise.frequency = .035
+	var patch_noise := FastNoiseLite.new()
+	patch_noise.seed = 9203
+	patch_noise.frequency = .09
 	for site: Dictionary in MHSiteTerrain.graded_sites:
 		var c: Vector2 = (site.centre as Vector2) - origin
 		var half := float(site.half)
@@ -594,11 +609,18 @@ func _level_graded(terrain: Terrain3D, zone: Dictionary) -> void:
 				var z := gz * spacing
 				var at := Vector3(x, 0, z)
 				terrain.data.set_height(at, MHSiteTerrain.height(x, z))
-				if compacted >= 0 and absf(x - c.x) <= half + 1.0 and absf(z - c.y) <= half + 1.0:
-					terrain.data.set_control_auto(at, false)
-					terrain.data.set_control_base_id(at, compacted)
-					terrain.data.set_control_overlay_id(at, compacted)
-					terrain.data.set_control_blend(at, 0.0)
+				if trodden < 0: continue
+				# Signed distance to the square's edge (negative inside), made ragged.
+				var dx := absf(x - c.x) - half
+				var dz := absf(z - c.y) - half
+				var edge := Vector2(maxf(dx, 0.0), maxf(dz, 0.0)).length() + minf(maxf(dx, dz), 0.0)
+				edge += edge_noise.get_noise_2d(x, z) * GRADED_RAGGED
+				var weight := 1.0 - smoothstep(-GRADED_FADE_IN, GRADED_FADE_OUT, edge)
+				weight *= .65 + .35 * (patch_noise.get_noise_2d(x, z) * .5 + .5)
+				weight *= GRADED_STRENGTH
+				if weight < .04: continue
+				terrain.data.set_control_overlay_id(at, trodden)
+				terrain.data.set_control_blend(at, maxf(weight, terrain.data.get_control_blend(at) if terrain.data.get_control_overlay_id(at) == trodden else 0.0))
 	terrain.data.update_maps(Terrain3DRegion.TYPE_HEIGHT)
 	terrain.data.update_maps(Terrain3DRegion.TYPE_CONTROL)
 
@@ -649,7 +671,7 @@ func _scatter_region_rocks(terrain: Terrain3D, area: Rect2) -> void:
 		var x := rng.randf_range(area.position.x, area.end.x)
 		var z := rng.randf_range(area.position.y, area.end.y)
 		if absf(x) < pad and absf(z) < pad: continue
-		if MHSiteTerrain.in_graded(x, z, 6.0): continue   # the graded home sites: kept clear
+		if MHSiteTerrain.in_graded(x, z, -4.0): continue   # the graded home sites: kept clear, their edges left to the land
 		var here := MHSiteTerrain.RegionTerrain.rock_density(x + origin.x, z + origin.y)
 		if rng.randf() > here.x: continue
 		var y := MHSiteTerrain.height(x, z)

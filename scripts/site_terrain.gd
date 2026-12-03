@@ -229,12 +229,23 @@ static func graded_level(site: Dictionary) -> float:
 	_graded_levels[key] = total / count
 	return float(_graded_levels[key])
 
+static var _bank: FastNoiseLite
+static func _bank_noise() -> FastNoiseLite:
+	if _bank == null:
+		_bank = FastNoiseLite.new()
+		_bank.seed = 5521
+		_bank.frequency = .03
+	return _bank
+
 static func _graded_height(region: Vector2, raw: float) -> float:
 	for site: Dictionary in graded_sites:
 		var c: Vector2 = site.centre
 		var half := float(site.half)
 		var apron := float(site.apron)
 		var outside := Vector2(maxf(0.0, absf(region.x - c.x) - half), maxf(0.0, absf(region.y - c.y) - half)).length()
+		# A wandering foot to the earthworks (3 Dec): the level ground runs on
+		# a little further here and there, never less than the square.
+		outside = maxf(0.0, outside - (_bank_noise().get_noise_2d(region.x, region.y) * .5 + .5) * 8.0)
 		if outside >= apron: continue
 		return lerpf(graded_level(site), raw, smoothstep(0.0, 1.0, outside / apron))
 	return raw
