@@ -182,7 +182,7 @@ func _build_saves() -> Control:
 	text.add_child(_current_label)
 	row.add_child(text)
 	var save := MHStyle.button("Save", "primary", "save", 48)
-	save.tooltip_text = "Save this base (F5; F8 loads it). The last five saves are kept as backups."
+	save.tooltip_text = "Save this base (F5; F9 loads it). The last five saves are kept as backups."
 	save.custom_minimum_size.x = 170
 	save.pressed.connect(func() -> void: save_requested.emit())
 	row.add_child(save)

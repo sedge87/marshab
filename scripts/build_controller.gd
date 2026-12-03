@@ -529,7 +529,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				open_outdoor_build()
 			else:
 				_toggle()
-		elif event.keycode == KEY_F9:
+		elif event.keycode == KEY_F9 and event.ctrl_pressed:   # F9 alone is quickload
 			_toggle_backing_debug_visibility()
 		elif build_mode and event.keycode==KEY_V and _freeform_mode_available():
 			room_draw_mode = "freeform" if room_draw_mode == "rectangle" else "rectangle"
@@ -3887,7 +3887,7 @@ func _toggle_backing_debug_visibility() -> void:
 	_debug_backings_visible = not _debug_backings_visible
 	for backing in get_tree().get_nodes_in_group("habitat_wall"):
 		_set_visual_children(backing, _debug_backings_visible)
-	_flash_notice("info", "Wall backing debug", "Backing boxes %s · F9 toggles them." % ["visible" if _debug_backings_visible else "hidden"])
+	_flash_notice("info", "Wall backing debug", "Backing boxes %s · Ctrl+F9 toggles them." % ["visible" if _debug_backings_visible else "hidden"])
 
 func _add_showcase_basis(scene: PackedScene, position: Vector3, basis: Basis, model_scale: Vector3) -> Node3D:
 	var asset := scene.instantiate() as Node3D

@@ -4,7 +4,7 @@ extends RefCounted
 ## Documents/Outpost One/Saves. (27 Oct: replaces the six numbered slots and
 ## the separate habitat library with one system.)
 ##
-## - Save (pause screen, or F5; F8 loads it) updates the file of the base you're in;
+## - Save (pause screen, or F5; F9 loads it) updates the file of the base you're in;
 ##   the first save of a new colony makes its file, named after the colony.
 ## - Save a copy makes a separate named file (a checkpoint); you keep playing
 ##   the original.

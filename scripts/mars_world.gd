@@ -438,13 +438,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if monitor != null or showcase != null: return   # those handle their own keys
-	# F5 quicksaves, F8 loads this base's last save (2 Dec playtest: crouch
-	# plus walking backwards was Ctrl+S, and saved by accident).
+	# F5 quicksaves, F9 loads this base's last save (2 Dec playtest: crouch
+	# plus walking backwards was Ctrl+S, and saved by accident; 3 Dec: F8 is
+	# the Godot editor's stop key, so it quit the game when run from there).
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F5:
 		save_now()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9 and not event.ctrl_pressed:
 		if not MHSaves.current_path.is_empty() and FileAccess.file_exists(MHSaves.current_path): _load_save(MHSaves.current_path)
 		elif weather != null: weather.toast("Nothing to load", "This base hasn't been saved yet: F5 saves.")
 		get_viewport().set_input_as_handled()
