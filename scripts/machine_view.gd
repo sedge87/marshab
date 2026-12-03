@@ -177,7 +177,7 @@ func _process(delta: float) -> void:
 	var paged := not _side_page.is_empty()
 	if paged != (_text.size.x < 1000.0):
 		_text.size = Vector2(600, 738) if paged else Vector2(1184, 500)
-		var font_px := 24 if paged else 30
+		var font_px := 19 if paged else 30   # 3 Dec playtest: at 24 the menu ran off the glass
 		_text.add_theme_font_size_override("normal_font_size", font_px)
 		_text.add_theme_font_size_override("bold_font_size", font_px)
 	_side.visible = paged

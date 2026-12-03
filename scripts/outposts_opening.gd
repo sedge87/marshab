@@ -266,6 +266,7 @@ func _walker_came_in() -> void:
 
 func _process(delta: float) -> void:
 	pad_power.tick(delta)
+	_site_cam_tick(delta)
 	if _walker_moment >= 0.0: _hold_on_walker(delta)
 	_gary_tick(delta)
 	_check -= delta
@@ -534,8 +535,6 @@ func home_site_lines() -> Array:
 
 var _sites_open := false
 var _site_focus := ""
-var _site_stills: Dictionary = {}   # id -> ImageTexture, the post camera's still
-var _stills_pending: Dictionary = {}
 var _map_tex: Texture2D
 const SITE_MAP_MARGIN := 140.0      # metres round the pad and sites on the map
 
@@ -705,7 +704,7 @@ func _draw_sites(c: Control) -> void:
 	# ---- the camera still, below ----
 	var shot := Rect2(Vector2(0, square.size.y + 16), Vector2(side, c.size.y - square.size.y - 16))
 	c.draw_rect(shot, Color(.02, .05, .04))
-	var still: Texture2D = _site_stills.get(_site_focus)
+	var still: Texture2D = _cam_view.get_texture() if _cam_view != null else null
 	if still != null:
 		var img := Vector2(still.get_width(), still.get_height())
 		var fit := minf(shot.size.x / img.x, (shot.size.y - 28.0) / img.y)
@@ -713,7 +712,7 @@ func _draw_sites(c: Control) -> void:
 		c.draw_texture_rect(still, r, false, Color(.85, 1.0, .9))
 	else:
 		c.draw_string(font, shot.position + Vector2(16, shot.size.y * .55), "CAMERA · RECEIVING", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, dim)
-	c.draw_string(font, shot.position + Vector2(4, 20), "POST CAMERA · SITE %s" % _site_focus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, dim)
+	c.draw_string(font, shot.position + Vector2(4, 20), "POST CAMERA · SITE %s · A / D TURN" % _site_focus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, dim)
 	c.draw_rect(shot, dim, false, 2.0)
 
 func _map_label(c: Control, font: Font, text: String, at: Vector2, colour: Color) -> void:
@@ -726,39 +725,64 @@ func _dashed(c: Control, a: Vector2, b: Vector2, colour: Color) -> void:
 	for i in n:
 		if i % 2 == 0: c.draw_line(a + d * (float(i) / n), a + d * (float(i + 1) / n), colour, 2.0)
 
-## The site post's camera: one still, from the lamp head, looking across the
-## square away from the pad. Kept once taken.
+## The site post's camera, live while the page is up (3 Dec playtest: "let
+## the player get a good view of the site"): it circles the site slowly from
+## its mast, looking in across the square; A and D (or the arrows) turn it.
+var _cam_view: SubViewport
+var _cam: Camera3D
+var _cam_yaw := 0.0
+var _cam_held := 0.0          # seconds since you last turned it: it waits, then drifts on
+const CAM_RADIUS := 34.0
+const CAM_HEIGHT := 9.0
+const CAM_DRIFT := .12        # rad/s on its own
+const CAM_TURN := 1.1         # rad/s while you hold A or D
+
 func _take_still(id: String) -> void:
-	if id.is_empty() or _site_stills.has(id) or _stills_pending.has(id): return
-	if DisplayServer.get_name() == "headless": return
-	var post: Node3D = _pad_posts.get(id)
-	if post == null or not is_instance_valid(post): return
-	_stills_pending[id] = true
-	var at := post.global_position
-	var away := at - depot_spot()
-	away.y = 0.0
-	away = away.normalized() if away.length() > 1.0 else Vector3.FORWARD
-	var view := SubViewport.new()
-	view.size = Vector2i(960, 540)
-	view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	view.world_3d = world.get_viewport().world_3d
-	var cam := Camera3D.new()
-	cam.fov = 62.0
-	cam.far = 4000.0
-	view.add_child(cam)
-	add_child(view)
-	var eye := at - away * 12.0
-	eye.y = MHSiteTerrain.height(eye.x, eye.z) + 4.0
-	var look := at + away * 25.0
-	look.y = MHSiteTerrain.height(look.x, look.z)
-	cam.look_at_from_position(eye, look, Vector3.UP)
-	cam.current = true
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var image := view.get_texture().get_image()
-	view.queue_free()
-	_stills_pending.erase(id)
-	if image != null and not image.is_empty(): _site_stills[id] = ImageTexture.create_from_image(image)
+	if id.is_empty() or DisplayServer.get_name() == "headless": return
+	if _cam_view == null or not is_instance_valid(_cam_view):
+		_cam_view = SubViewport.new()
+		_cam_view.size = Vector2i(800, 450)
+		_cam_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_cam_view.world_3d = world.get_viewport().world_3d
+		_cam = Camera3D.new()
+		_cam.fov = 60.0
+		_cam.far = 4000.0
+		_cam_view.add_child(_cam)
+		add_child(_cam_view)
+		_cam.current = true
+	# Start behind the site, looking out the way you'd face from the pad.
+	var away := pad_spot(id) - depot_spot()
+	_cam_yaw = atan2(away.x, away.z) + PI
+	_cam_held = 0.0
+	_aim_cam()
+
+func _aim_cam() -> void:
+	if _cam == null or _site_focus.is_empty(): return
+	var c := pad_spot(_site_focus)
+	if is_inf(c.x): return
+	var eye := c + Vector3(sin(_cam_yaw), 0, cos(_cam_yaw)) * CAM_RADIUS
+	eye.y = maxf(MHSiteTerrain.height(eye.x, eye.z), c.y) + CAM_HEIGHT
+	_cam.look_at_from_position(eye, c + Vector3(0, 1.5, 0), Vector3.UP)
+
+## Each frame while the page is up: drift, or turn on A/D; gone when it's down.
+func _site_cam_tick(delta: float) -> void:
+	if _cam_view == null: return
+	var up := _sites_open and world.get("monitor") != null and is_instance_valid(world.get("monitor"))
+	if not up:
+		_cam_view.queue_free()
+		_cam_view = null
+		_cam = null
+		return
+	var turn := 0.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): turn -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): turn += 1.0
+	if turn != 0.0:
+		_cam_yaw += turn * CAM_TURN * delta
+		_cam_held = 0.0
+	else:
+		_cam_held += delta
+		if _cam_held > 3.0: _cam_yaw += CAM_DRIFT * delta
+	_aim_cam()
 
 ## Walker 1's waiting for a home site (or walking one you can still change).
 func choosing() -> bool:
