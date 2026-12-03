@@ -726,14 +726,15 @@ func _dashed(c: Control, a: Vector2, b: Vector2, colour: Color) -> void:
 		if i % 2 == 0: c.draw_line(a + d * (float(i) / n), a + d * (float(i + 1) / n), colour, 2.0)
 
 ## The site post's camera, live while the page is up (3 Dec playtest: "let
-## the player get a good view of the site"): it circles the site slowly from
-## its mast, looking in across the square; A and D (or the arrows) turn it.
+## the player get a good view of the site"): on the mast's head, panning
+## slowly round from there across the site and the land past it (not looking
+## in at its own mast); A and D (or the arrows) turn it.
 var _cam_view: SubViewport
 var _cam: Camera3D
 var _cam_yaw := 0.0
 var _cam_held := 0.0          # seconds since you last turned it: it waits, then drifts on
-const CAM_RADIUS := 34.0
-const CAM_HEIGHT := 9.0
+const CAM_HEIGHT := 4.0       # the lamp mast's head
+const CAM_DIP := -.12         # looking a little down, across the ground
 const CAM_DRIFT := .12        # rad/s on its own
 const CAM_TURN := 1.1         # rad/s while you hold A or D
 
@@ -750,19 +751,19 @@ func _take_still(id: String) -> void:
 		_cam_view.add_child(_cam)
 		add_child(_cam_view)
 		_cam.current = true
-	# Start behind the site, looking out the way you'd face from the pad.
+	# Start looking away from the pad, the way you'd face arriving from it.
 	var away := pad_spot(id) - depot_spot()
-	_cam_yaw = atan2(away.x, away.z) + PI
+	_cam_yaw = atan2(away.x, away.z)
 	_cam_held = 0.0
 	_aim_cam()
 
 func _aim_cam() -> void:
 	if _cam == null or _site_focus.is_empty(): return
-	var c := pad_spot(_site_focus)
-	if is_inf(c.x): return
-	var eye := c + Vector3(sin(_cam_yaw), 0, cos(_cam_yaw)) * CAM_RADIUS
-	eye.y = maxf(MHSiteTerrain.height(eye.x, eye.z), c.y) + CAM_HEIGHT
-	_cam.look_at_from_position(eye, c + Vector3(0, 1.5, 0), Vector3.UP)
+	var post: Node3D = _pad_posts.get(_site_focus)
+	if post == null or not is_instance_valid(post): return
+	var eye := post.to_global(Vector3(.5, CAM_HEIGHT, .3))   # just above the lamp, so the mast stays out of shot
+	var dir := Vector3(sin(_cam_yaw), CAM_DIP, cos(_cam_yaw))
+	_cam.look_at_from_position(eye, eye + dir, Vector3.UP)
 
 ## Each frame while the page is up: drift, or turn on A/D; gone when it's down.
 func _site_cam_tick(delta: float) -> void:
