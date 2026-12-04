@@ -104,6 +104,8 @@ var carrier := false
 signal set_down
 ## The carrier (the outposts opening, §17): the pad's beacon called it in and it's knelt beside the pad, ready.
 signal came_in
+## The carrier reached its home site with the hab: it kneels for you to place it (3 Dec).
+signal at_site
 var depot_spot := Vector3.INF     # where it walks back to (the Depot)
 var _going_back := false
 const CARRY_SPEED := 3.0          # m/s: its steady pace even loaded (3 Dec playtest: 1.4 was a 7-minute wait); you can still walk beside it
@@ -228,6 +230,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 		_deck.setup(self)
 		# Saved while the set-down outline was up: back to ready.
 		if state == "parked" and world.get("builder") != null and BUILD_RULES.module_zone(world.builder, base_id).is_empty(): state = "ready"
+	if carrier and state == "parked": ladder_out = 1.0   # knelt on its home site, waiting for your plan
 
 static func _vec(a: Variant) -> Vector3:
 	if a is Array and (a as Array).size() == 3: return Vector3(float(a[0]), float(a[1]), float(a[2]))
@@ -685,8 +688,10 @@ func interaction_prompt() -> Dictionary:
 		match state:
 			"stalled": return {"label": walker_name + " · frozen mid-stride, your hab module on its back · its lamp blinks: no beacon fix"}
 			"walking": return {"label": walker_name + " · walking in to the landing pad's beacon, your hab on its back"}
-			"ready", "parked": return {"label": walker_name + " · knelt by the landing pad, your hab on its back · choose a home site on the pad's screen"}
-			"carrying", "lowering": return {"label": walker_name + " · carrying your hab to its home site"}
+			"ready": return {"label": walker_name + " · knelt by the landing pad, your hab on its back · choose a home site on the pad's screen"}
+			"heading": return {"label": walker_name + " · carrying your hab to its home site"}
+			"parked": return {"label": walker_name + " · knelt on its home site, your hab on its back", "primary": "Plan where the hab goes"}
+			"carrying", "lowering": return {"label": walker_name + " · setting your hab down"}
 			"done": return {"label": walker_name + (" · walking back to the landing pad" if _going_back else " · at the landing pad, hauling cargo")}
 	if _v3():
 		match state:
@@ -710,6 +715,10 @@ func interaction_prompt() -> Dictionary:
 	return {"label": walker_name}
 
 func interact(_actor: Node = null) -> bool:
+	# 3 Dec playtest: you choose where the hab sits and which way it faces.
+	if carrier and state == "parked" and world.get("builder") != null:
+		world.builder.open_from_terminal()
+		return true
 	if state == "coming" and (fault_found or _v3()) and _near_fault() and _have_patch_kit():
 		patch_seal()
 		return true
@@ -952,7 +961,7 @@ func _process(delta: float) -> void:
 	if _nav_mat != null:
 		_nav_mat.albedo_color = Color(.35, .95, .6) if calibrated else Color(.95, .55, .12).lerp(Color(1.0, .8, .4), .5 + .5 * sin(_clock * 2.4))
 	# Headlights while it walks, carries, or you're aboard.
-	var lights := state in ["walking", "carrying", "lowering"] or riding
+	var lights := state in ["walking", "heading", "carrying", "lowering"] or riding
 	for light in _headlights: (light as SpotLight3D).visible = lights
 	if _text_left > 0.0:
 		_text_left -= delta
@@ -991,6 +1000,13 @@ func _process(delta: float) -> void:
 			if hours > 2.0: hours = 0.0
 			var metres := hours * travel_per_hour()
 			if _can_move() and metres > 0.0 and _drive(spot, delta, INF, metres / maxf(delta, .0001)): _arrive()
+		"heading":
+			# The carrier, to the home site you sent it to: there it kneels and waits.
+			if _can_move() and _drive(spot, delta, INF, CARRY_SPEED):
+				state = "parked"
+				ladder_out = 0.0
+				_place_ladder()
+				at_site.emit()
 		"carrying":
 			if _can_move() and _drive(target, delta, target_yaw, CARRY_SPEED if carrier else SPEED): _start_lowering()
 		"lowering": _lower(delta)
@@ -1128,7 +1144,7 @@ func _step_off() -> void:
 	if _deck != null and _deck.siting: _deck.cancel()
 	remove_from_group("riding_prompt")
 	if _nav != null and is_instance_valid(_nav): _nav.close()
-	_clear = state in ["walking", "carrying"]
+	_clear = state in ["walking", "heading", "carrying"]
 	var spot := to_global(STEP_OFF)
 	# Never into the rooms it's just set down (the airlock can face the ladder).
 	var step := 1

@@ -57,8 +57,8 @@ func _initialize() -> void:
 	_check(not world.gary_met and world.scout_rover == null, "GAR-Y isn't met yet")
 	_check(int(world.lifepod.rations) == op.LANDER_RATIONS, "the lander's few packs: the rest ride in the hab")
 	# The home sites: survey posts with their readings; the changed one shows only on a survey line.
-	_check(op._pad_posts.size() == 4 and str(op.pad_reading("A")).contains("m to the landing pad"), "four home-site posts with readings (%s)" % str(op.pad_reading("A")).replace("
-", " | "))
+	_check(op._site_marks.size() == 4 and str(op.pad_reading("A")).contains("m to the landing pad"), "four home sites, marked, with readings")
+	_check(get_nodes_in_group("scannable").filter(func(n): return str(n.get_meta("scan_id", "")) == "pad_post").is_empty(), "no survey posts or masts on the sites (3 Dec)")
 	_check(not op.changed_seen("B") and not str(op.pad_reading("B")).contains("soft ground"), "pad B looks fine until a line crosses it")
 	var patch: Vector2 = op._soft_patch()
 	_check(world._survey.void_at(patch) > .8 and world._survey.void_at(patch + Vector2(40, 0)) < .3, "the survey line reads the soft patch hollow")
@@ -140,27 +140,45 @@ func _initialize() -> void:
 	op._site_focus = "C"
 	_check(str(op.pad_lines()).contains("HOME SITE C") and str(op.pad_lines()).contains("FROM WALKER 1") and not op.pad_side().is_empty(), "the Home sites page: site C's card and the map")
 	op._sites_open = false
-	op._refresh_posts()
-	_check(op.can_call("A") and op._pad_posts.A.is_in_group("landmark") and bool(op._pad_posts.A.light.visible), "the four posts are lit and on the compass")
-	_check(str(op._pad_posts.A.interaction_prompt().get("primary", "")) == "Call Walker 1 here", "a post: call Walker 1 here")
-	_check(op._pad_posts.B.interact() and op.pad.is_empty() and op.armed("B"), "the first press only asks")
-	_check(str(op._pad_posts.B.interaction_prompt().get("primary", "")).contains("home for good"), "and says it's for good")
-	_check(op._pad_posts.B.interact() and op.pad == "B" and str(w.state) == "carrying", "the second press sends it to site B")
-	_check(op.can_call("A") and not op.can_call("B"), "while it walks, another post can call it instead")
+	op._refresh_marks()
+	_check(op._site_marks.A.is_in_group("landmark"), "the four sites are on the compass")
+	_check(op.send_walker("B") and op.pad.is_empty() and op.armed("B"), "the first Send only asks")
+	_check(op.send_walker("B") and op.pad == "B" and str(w.state) == "heading", "the second sends it to site B")
+	_check(BUILD_RULES.module_zone(world.builder, "w1").is_empty(), "nothing's planned for you: you place the hab")
+	_check(op.can_call("A") and not op.can_call("B"), "while it walks, you can send it to another site instead")
 	op.choose_pad("A")
-	_check(op.pad == "A" and str(w.state) == "carrying" and BUILD_RULES.module_zone(world.builder, "w1").size() > 0, "changed your mind: it turns for site A")
-	_check(world.builder.zones.filter(func(z): return str(z.get("base", "")) == "w1").size() == 2, "only the new site's core and airlock are planned")
-	var floor_y := float(world.builder.bases.w1.y)
-	_check(absf(floor_y - float(world.builder._proposed_base_y(BUILD_RULES.module_zone(world.builder, "w1").cells))) < .01 and floor_y > op.pad_spot("A").y - 3.0, "its floor sits on site A's ground (%.1f)" % floor_y)
-	var floor_b := float(world.builder._proposed_base_y([Vector2i(roundi(op.pad_spot("B").x / world.builder.CELL), roundi(op.pad_spot("B").z / world.builder.CELL))]))
-	_check(floor_b < op.pad_spot("B").y + 2.0, "site B in its hollow: a floor on its own ground, not on stilts (%.1f vs ground %.1f)" % [floor_b, op.pad_spot("B").y])
-	_check(op.ask_section() == "oo_ask_carry", "walking: Castle says walk with it")
+	_check(op.pad == "A" and str(w.state) == "heading" and w.spot.distance_to(op.pad_spot("A")) < 1.0, "changed your mind: it turns for site A")
+	_check(op.ask_section() == "oo_ask_pad", "heading: Castle talks sites")
 	# Site A it is.
 	var mid_carry: Dictionary = world.current_state()
-	# Most of the way there.
-	w.global_position = w.target + Vector3(0, 0, 2.0)
-	for i in 120: await process_frame
-	var until := Time.get_ticks_msec() + 25000
+	w.global_position = w.spot + Vector3(0, 0, 2.0)
+	var until := Time.get_ticks_msec() + 15000
+	while str(w.state) != "parked" and Time.get_ticks_msec() < until:
+		await process_frame
+	_check(str(w.state) == "parked" and BUILD_RULES.stage(world.builder) == "set_down", "on site A it kneels and waits for your plan (%s)" % str(w.state))
+	_check(str(w.interaction_prompt().get("primary", "")).contains("Plan where"), "E on it: plan where the hab goes")
+	_check(op.ask_section() == "oo_ask_place", "Castle: your call where it sits")
+	# You place it: turned, off-centre, on the levelled square.
+	var b = world.builder
+	b.active_base = "w1"
+	b.kind = "general"
+	b.equipment_id = ""
+	b._rotate_airlock()
+	var site_cell := Vector2i(roundi(op.pad_spot("A").x / b.CELL) + 2, roundi(op.pad_spot("A").z / b.CELL) - 1)
+	world.player.global_position = op.pad_spot("A") + Vector3(40, 2, 40)
+	var cells: Array = BUILD_RULES.fixed_cells(b, "general", site_cell)
+	_check(cells.size() == 6 and b._invalid_reason(cells) == "", "a turned hab fits on the square (%s)" % b._invalid_reason(cells))
+	var far_cells: Array = BUILD_RULES.fixed_cells(b, "general", site_cell + Vector2i(30, 0))
+	_check(b._invalid_reason(far_cells) != "", "off the levelled ground it won't go (%s)" % b._invalid_reason(far_cells))
+	var core := {"kind": "general", "cells": cells, "door_direction": b.airlock_direction, "cost": 0}
+	BUILD_RULES.placed(b, core)
+	b.zones.append(core)
+	BUILD_RULES.with_airlock(b, core)
+	_check(bool(core.carried) and b.zones.filter(func(z): return str(z.kind) == "airlock" and str(z.get("base", "")) == "w1").size() == 1, "one click: the module and its airlock")
+	_check(not op.can_call("B"), "planned: the site's settled")
+	BUILD_RULES.plan_closed(b)
+	_check(str(w.state) == "carrying", "the plan closes: it carries it to your spot")
+	until = Time.get_ticks_msec() + 30000
 	while str(w.state) != "done" and Time.get_ticks_msec() < until:
 		await process_frame
 	_check(str(w.state) == "done" and op.home_down, "set down: home's down (%s)" % str(w.state))
@@ -208,6 +226,17 @@ func _initialize() -> void:
 		if str(MHChapterOne.plans_data().plans[id].get("after", "")) in ["sol_10", "sol_30"] and MHChapterOne.known.has(id): timed = true
 	_check(not timed, "no plans arrive on timers")
 	world.builder.simulation().hours_run = 30.0
+	# The core can come down once it's empty (3 Dec playtest: complete freedom).
+	var core_at: int = world.builder.zones.find(BUILD_RULES.module_zone(world.builder, "w1"))
+	var why: String = BUILD_RULES.core_down_reason(world.builder, world.builder.zones[core_at])
+	if why.is_empty():
+		world.builder._take_core_down(core_at)
+		_check(not BUILD_RULES.module_zone(world.builder, "w1").is_empty(), "the first click only asks")
+		world.builder._take_core_down(core_at)
+		_check(BUILD_RULES.module_zone(world.builder, "w1").is_empty() and BUILD_RULES.stowed(world.builder, "w1") and world.module_life == null and op.cabinet == null, "the second: the core's down, packed in the store")
+		_check(BUILD_RULES.offered(world.builder, "general") and BUILD_RULES.cost(world.builder, "general") == 0, "and it goes back up from the Rooms bar, free")
+	else:
+		_check(why.contains("inside"), "it comes down only empty (%s)" % why)
 	var after: Dictionary = world.current_state()
 	world.queue_free()
 	for i in 5: await process_frame
@@ -215,7 +244,7 @@ func _initialize() -> void:
 	var again = await _world(mid_carry)
 	_check(again.outposts != null and again.walker != null and bool(again.walker.carrier), "loaded mid-carry: the opening and the carrier are back")
 	for i in 10: await process_frame
-	_check(str(again.walker.state) == "done", "loaded mid-carry: it's down (%s)" % str(again.walker.state))
+	_check(str(again.walker.state) == "heading" and again.outposts.pad == "A", "loaded on its way: still heading for site A (%s)" % str(again.walker.state))
 	_check(again.outposts.pad_power.running and again.outposts.library, "the pad's still lit, the library still downloaded")
 	again.queue_free()
 	for i in 5: await process_frame

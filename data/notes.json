@@ -326,9 +326,15 @@
     },
     "choose_pad": {
       "stages": {
-        "start": "The beacon's woken Walker 1, my hab on its back. The pad's screen shows the four home sites the robots surveyed: map, cameras, the trade-offs. Their posts are lit too. I can send it from the screen or from a post, and it'll walk straight there. Wherever it sets the hab down, that's home for good."
+        "start": "The beacon's woken Walker 1, my hab on its back. The pad's screen shows the four home sites the robots surveyed: map, footage, the trade-offs, and they're on my compass. Maybe walk the one I like first, then send it from the screen."
       },
       "journal": "Chose where home goes."
+    },
+    "place_hab": {
+      "stages": {
+        "start": "It's knelt on the site. I get to say where the hab sits, and which way the door looks. E on it, or B."
+      },
+      "journal": "Planned where the hab sits."
     },
     "home_down": {
       "stages": {

@@ -34,6 +34,5 @@
     {"rock": "jarosite", "at": [-1566, 826], "size": 1.8},
     {"rock": "fe_clay", "at": [-1684, 758], "size": 2.4},
     {"rock": "siderite", "at": [-1792, 704], "size": 1.6},
-    {"rock": "mn_oxide", "at": [-1340, 520], "size": 1.4}]},
-  "pad_chips": {"_about": "The pad survey posts' locator chips: weak, short range.", "power_dbm": -52, "range_m": 380}
+    {"rock": "mn_oxide", "at": [-1340, 520], "size": 1.4}]}
 }

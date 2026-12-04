@@ -43,7 +43,7 @@ var _skip_held := 0.0
 var cabinet: Node3D             # the hab's grow cabinet (scripts/grow_cabinet.gd), once it's down
 var _cabinet_state := {}
 var sol_two := false            # woke on sol 2 at home
-var _pad_posts: Dictionary = {}
+var _site_marks: Dictionary = {}
 const GROW_CABINET := preload("res://scripts/grow_cabinet.gd")
 const SOFT_RADIUS := 9.0        # the changed pad's soft patch
 const GARY_AFTER := 22.0        # seconds after the first step: his light crests the rise
@@ -197,6 +197,7 @@ func attach_walker(w: Node3D) -> void:
 	if w == null: return
 	if not w.set_down.is_connected(_home_set_down): w.set_down.connect(_home_set_down)
 	if w.has_signal("came_in") and not w.came_in.is_connected(_walker_came_in): w.came_in.connect(_walker_came_in)
+	if w.has_signal("at_site") and not w.at_site.is_connected(_walker_at_site): w.at_site.connect(_walker_at_site)
 	# Lit before a save but it never set off (or an old save): call it now.
 	if pad_power.running and str(w.state) == "stalled": call_walker(false)
 
@@ -238,7 +239,7 @@ func call_walker(watch := true) -> void:
 		var player := world.get("player") as Node3D
 		if player != null: player.set_meta("ui_freeze", true)
 	_ring("oo_walker_coming")
-	_refresh_posts()
+	_refresh_marks()
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.answer("walker_frozen")
@@ -258,8 +259,8 @@ func _hold_on_walker(delta: float) -> void:
 
 ## It's knelt beside the pad with your hab: choose a home site on the pad's screen.
 func _walker_came_in() -> void:
-	MHNotices.post("valid", "Walker 1's at the pad", "Your hab's on its back. The four surveyed home sites' posts are lit amber, and on your compass: walk out, read the ground at each, and call Walker 1 from the one you choose.", "", 1)
-	_refresh_posts()
+	MHNotices.post("valid", "Walker 1's at the pad", "Your hab's on its back. The pad's screen shows the four surveyed home sites, and they're on your compass: walk out and look, then send Walker 1 from the screen.", "", 1)
+	_refresh_marks()
 	_ring("oo_walker_in")
 	var notes: Node = world.get("notes")
 	if notes != null: notes.think("choose_pad")
@@ -278,7 +279,7 @@ func _process(delta: float) -> void:
 	var notes: Node = world.get("notes")
 	if notes == null: return
 	if not pad_ran and _flat(you, depot_spot()) < NEAR_DEPOT: notes.think("depot")
-	_refresh_posts()
+	_refresh_marks()
 	_home_tick(you, notes)
 	var w := _walker()
 	if w != null and str(w.state) == "stalled":
@@ -522,15 +523,15 @@ func download_library() -> void:
 func home_site_lines() -> Array:
 	if not choosing(): return []
 	var w := _walker()
-	var where := "WALKER 1 WALKING IN" if str(w.state) == "walking" else ("WALKER 1 IN" if str(w.state) == "ready" else "WALKER 1 CARRYING TO SITE " + pad)
-	return ["", where + " · YOUR HAB ON ITS BACK", "HOME SITES: ON THIS SCREEN, AND THEIR POSTS ARE LIT"]
+	var where := "WALKER 1 WALKING IN" if str(w.state) == "walking" else ("WALKER 1 IN" if str(w.state) == "ready" else ("WALKER 1 KNELT ON SITE " + pad if str(w.state) == "parked" else "WALKER 1 CARRYING TO SITE " + pad))
+	return ["", where + " · YOUR HAB ON ITS BACK", "HOME SITES: ON THIS SCREEN, AND ON YOUR COMPASS"]
 
 # ---------- the Home sites page (3 Dec playtest) ----------
 # The pad's screen shows the four surveyed sites as soon as the beacon's lit:
 # an overhead map (the region's relief, as the landing showed it), and a card
-# per site with its post camera's still, the robots' readings, and how far
-# Walker 1 and you are from it. Send Walker 1 from here (press twice), or
-# walk out and call it from a post. The menu never changes length while it's
+# per site with the robots' survey footage, their readings, and how far
+# Walker 1 and you are from it. Send Walker 1 from here (press twice): it
+# walks there and kneels, and you plan where the hab sits (3 Dec). The menu never changes length while it's
 # up (2 Dec: lines sliding under the highlight sent Walker 1 blind).
 
 var _sites_open := false
@@ -554,9 +555,9 @@ func sites_menu() -> Array:
 	var can := not _site_focus.is_empty() and can_call(_site_focus)
 	var label := "Send Walker 1 to site %s" % _site_focus
 	if armed(_site_focus): label = "Press again: home site %s, for good" % _site_focus
-	elif not _site_focus.is_empty() and _site_focus == pad: label = "Walker 1's heading for site %s" % pad
+	elif not _site_focus.is_empty() and _site_focus == pad: label = ("Walker 1's knelt on site %s" if _walker() != null and str(_walker().state) == "parked" else "Walker 1's heading for site %s") % pad
 	elif home_down: label = "Home's down"
-	out.append({"label": label, "off": not can, "run": func() -> void: call_from_post(_site_focus)})
+	out.append({"label": label, "off": not can, "run": func() -> void: send_walker(_site_focus)})
 	out.append({"label": "Back", "run": func() -> void:
 		_sites_open = false
 		_armed = ""})
@@ -570,7 +571,9 @@ func sites_lines() -> Array:
 			"stalled": out.append("WALKER 1 · NO BEACON FIX")
 			"walking": out.append("WALKER 1 · WALKING IN · YOUR HAB ON ITS BACK")
 			"ready": out.append("WALKER 1 · AT THE PAD · YOUR HAB ON ITS BACK")
-			"carrying", "lowering": out.append("WALKER 1 · CARRYING YOUR HAB TO SITE " + pad)
+			"heading": out.append("WALKER 1 · CARRYING YOUR HAB TO SITE " + pad)
+			"parked": out.append("WALKER 1 · KNELT ON SITE %s · PLAN WHERE THE HAB GOES" % pad)
+			"carrying", "lowering": out.append("WALKER 1 · SETTING YOUR HAB DOWN ON SITE " + pad)
 			_: out.append("WALKER 1 · " + str(w.state).to_upper())
 	var p := _pad(_site_focus)
 	if p.is_empty(): return out
@@ -712,7 +715,7 @@ func _draw_sites(c: Control) -> void:
 		c.draw_texture_rect(still, r, false, Color(.85, 1.0, .9))
 	else:
 		c.draw_string(font, shot.position + Vector2(16, shot.size.y * .55), "CAMERA · RECEIVING", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, dim)
-	c.draw_string(font, shot.position + Vector2(4, 20), "POST CAMERA · SITE %s · A / D TURN" % _site_focus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, dim)
+	c.draw_string(font, shot.position + Vector2(4, 20), "SURVEY FOOTAGE · SITE %s · A / D TURN" % _site_focus, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, dim)
 	c.draw_rect(shot, dim, false, 2.0)
 
 func _map_label(c: Control, font: Font, text: String, at: Vector2, colour: Color) -> void:
@@ -725,15 +728,15 @@ func _dashed(c: Control, a: Vector2, b: Vector2, colour: Color) -> void:
 	for i in n:
 		if i % 2 == 0: c.draw_line(a + d * (float(i) / n), a + d * (float(i + 1) / n), colour, 2.0)
 
-## The site post's camera, live while the page is up (3 Dec playtest: "let
-## the player get a good view of the site"): on the mast's head, panning
-## slowly round from there across the site and the land past it (not looking
-## in at its own mast); A and D (or the arrows) turn it.
+## The robots' survey footage of a site, live while the page is up (3 Dec
+## playtest): from the site's middle, 4 m up, panning slowly round across the
+## site and the land past it; A and D (or the arrows) turn it. (No masts out
+## there now: one stood on inside the hab once it was down.)
 var _cam_view: SubViewport
 var _cam: Camera3D
 var _cam_yaw := 0.0
 var _cam_held := 0.0          # seconds since you last turned it: it waits, then drifts on
-const CAM_HEIGHT := 4.0       # the lamp mast's head
+const CAM_HEIGHT := 4.0       # the survey drone's height
 const CAM_DIP := -.12         # looking a little down, across the ground
 const CAM_DRIFT := .12        # rad/s on its own
 const CAM_TURN := 1.1         # rad/s while you hold A or D
@@ -759,9 +762,9 @@ func _take_still(id: String) -> void:
 
 func _aim_cam() -> void:
 	if _cam == null or _site_focus.is_empty(): return
-	var post: Node3D = _pad_posts.get(_site_focus)
-	if post == null or not is_instance_valid(post): return
-	var eye := post.to_global(Vector3(.5, CAM_HEIGHT, .3))   # just above the lamp, so the mast stays out of shot
+	var at := pad_spot(_site_focus)
+	if is_inf(at.x): return
+	var eye := at + Vector3(0, CAM_HEIGHT, 0)
 	var dir := Vector3(sin(_cam_yaw), CAM_DIP, cos(_cam_yaw))
 	_cam.look_at_from_position(eye, eye + dir, Vector3.UP)
 
@@ -785,22 +788,29 @@ func _site_cam_tick(delta: float) -> void:
 		if _cam_held > 3.0: _cam_yaw += CAM_DRIFT * delta
 	_aim_cam()
 
-## Walker 1's waiting for a home site (or walking one you can still change).
+## Walker 1's waiting for a home site, or carrying the hab to one you can
+## still change (until you've planned the hab there).
 func choosing() -> bool:
 	var w := _walker()
 	if w == null or home_down: return false
 	# From the moment it stands (3 Dec playtest): it walks straight to your pick.
-	return (str(w.state) in ["walking", "ready"] and pad.is_empty()) or str(w.state) == "carrying"
+	match str(w.state):
+		"walking", "ready": return pad.is_empty()
+		"heading": return true
+		"parked":
+			var builder: Node = world.get("builder")
+			return builder != null and BUILD_RULES.module_zone(builder, str(w.base_id)).is_empty()
+	return false
 
-## You can call Walker 1 from this site's post now.
+## You can send Walker 1 to this site now.
 func can_call(id: String) -> bool:
 	return choosing() and id != pad
 
-var _armed := ""          # the post you've pressed once: press again to confirm
+var _armed := ""          # the site you've pressed once: press again to confirm
 var _armed_until := 0.0
 
-## E at a post: the first press asks, the second sends it (home for good).
-func call_from_post(id: String) -> bool:
+## Send on the pad's screen: the first press asks, the second sends it.
+func send_walker(id: String) -> bool:
 	if not can_call(id): return false
 	var now := Time.get_ticks_msec() / 1000.0
 	if _armed != id or now > _armed_until:
@@ -814,70 +824,53 @@ func call_from_post(id: String) -> bool:
 func armed(id: String) -> bool:
 	return _armed == id and Time.get_ticks_msec() / 1000.0 <= _armed_until
 
-## The posts' lamps follow the choice (from the 0.5 s check).
-func _refresh_posts() -> void:
+## The sites' compass marks follow the choice (from the 0.5 s check): all four
+## while you're choosing, then just the one it's heading for, then none.
+func _refresh_marks() -> void:
 	var on := choosing()
-	for id in _pad_posts:
-		var post: Node = _pad_posts[id]
-		if is_instance_valid(post): post.set_lit(on and str(id) != pad, str(id) == pad and not home_down)
+	for id in _site_marks:
+		var mark: Node = _site_marks[id]
+		if not is_instance_valid(mark): continue
+		var want := (on and str(id) != pad) or (str(id) == pad and not home_down)
+		if want and not mark.is_in_group("landmark"): mark.add_to_group("landmark")
+		elif not want and mark.is_in_group("landmark"): mark.remove_from_group("landmark")
 
 # ---------- the pad and the set-down ----------
 
-## Send Walker 1 with the hab to pad `id`: the core and its airlock go in the
-## plan there, the airlock facing the landing pad, and it walks.
+## Send Walker 1 with the hab to home site `id` (3 Dec playtest: "so it's
+## theirs"): it walks there and kneels, and you plan where on the levelled
+## square the hab sits and which way its airlock faces (E on it, or B).
 func choose_pad(id: String) -> bool:
 	var w := _walker()
 	var builder: Node = world.get("builder")
 	var at := pad_spot(id)
-	if w == null or builder == null or is_inf(at.x) or not str(w.state) in ["walking", "ready", "carrying"] or id == pad: return false
-	# Changed your mind while it walks: the plan at the old site goes.
-	var redirect := str(w.state) == "carrying"
-	if redirect:
-		var keep: Array = (builder.zones as Array).filter(func(z): return str(z.get("base", "")) != str(w.base_id))
-		builder.zones.clear()
-		builder.zones.append_array(keep)
+	if w == null or builder == null or is_inf(at.x) or not can_call(id): return false
+	var redirect := str(w.state) in ["heading", "parked"]
 	pad = id
+	builder.found_base(str(w.base_id), Vector2(at.x, at.z))
+	builder.active_base = str(w.base_id)
+	builder.habitat_base_y = float(builder.bases[str(w.base_id)].y)
+	# Its airlock arrow starts pointing back at the landing pad (R turns it).
 	var toward := depot_spot() - at
 	var dir := Vector2i(signi(roundi(toward.x)), 0) if absf(toward.x) > absf(toward.z) else Vector2i(0, signi(roundi(toward.z)))
-	if dir == Vector2i.ZERO: dir = Vector2i(0, 1)
-	var cell := float(builder.CELL)
-	var centre := Vector2i(roundi(at.x / cell), roundi(at.z / cell))
-	var size: Vector2i = BUILD_RULES.MODULE_CELLS if dir.y != 0 else Vector2i(BUILD_RULES.MODULE_CELLS.y, BUILD_RULES.MODULE_CELLS.x)
-	var start := centre - Vector2i(size.x / 2, size.y / 2)
-	var cells: Array = []
-	for x in size.x:
-		for z in size.y: cells.append(start + Vector2i(x, z))
-	var mid := Vector2i(start.x + (size.x - 1) / 2, start.y + (size.y - 1) / 2)
-	var airlock := Vector2i(start.x + size.x if dir.x > 0 else (start.x - 1 if dir.x < 0 else mid.x),
-		start.y + size.y if dir.y > 0 else (start.y - 1 if dir.y < 0 else mid.y))
-	var middle := Vector2.ZERO
-	for c in cells: middle += Vector2(c.x, c.y) * cell
-	middle /= float(cells.size())
-	w.state = "parked"
-	builder.found_base(str(w.base_id), middle)
-	if redirect: builder.habitat_base_y = float(builder.bases[str(w.base_id)].y)
-	builder.airlock_direction = dir
-	var core := _place(builder, "general", cells, dir, str(w.base_id))
-	core["carried"] = true
-	core["cost"] = 0
-	_place(builder, "airlock", [airlock], dir, str(w.base_id))
-	builder.set("_history", [])   # set down for good: undo never takes it back
-	builder._rebuild()
-	w.deliver(core)
+	builder.airlock_direction = dir if dir != Vector2i.ZERO else Vector2i(0, 1)
+	w.spot = at
+	w.state = "heading"
 	MHAudio.sfx("place", -4.0)
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("choose_pad")
-	MHNotices.post("info", "Walker 1's turning round" if redirect else "Walker 1's walking", "To home site %s with your hab. It's a slow walk: keep up, or meet it there. Until it sets the hab down, you can still call it from another lit post." % id, "", 1)
-	_refresh_posts()
+	MHNotices.post("info", "Walker 1's turning round" if redirect else "Walker 1's walking", "To home site %s with your hab. There it kneels, and you choose where on the site the hab sits and which way its door faces. Until then you can still send it to another site." % id, "", 1)
+	_refresh_marks()
 	var view: Node = world.get("monitor")
 	if view != null and view.has_method("close_now"): view.close_now()
 	return true
 
-func _place(builder: Node, kind: String, cells: Array, dir: Vector2i, base := "w1") -> Dictionary:
-	if builder.zones.is_empty(): builder.habitat_base_y = builder._proposed_base_y(cells)
-	var zone := {"kind": kind, "cells": cells, "door_direction": dir, "cost": 0, "base": base}
-	builder.zones.append(zone)
-	return zone
+## It's knelt on the home site: your call where the hab goes.
+func _walker_at_site() -> void:
+	MHNotices.post("valid", "Walker 1's on site " + pad, "It's knelt with your hab. Press E on it, or B: plan where on the levelled ground the hab sits. R turns it, so the airlock faces where you like.", "", 1)
+	_ring("oo_walker_at_site")
+	var notes: Node = world.get("notes")
+	if notes != null: notes.think("place_hab")
 
 func _home_set_down() -> void:
 	home_down = true
@@ -891,6 +884,25 @@ func _home_set_down() -> void:
 	if notes != null:
 		notes.think("home_down")
 		notes.answer("home_down")
+		notes.answer("place_hab")
+
+## The core taken down (scripts/build_controller.gd _take_core_down): the grow
+## cabinet packs away, its state kept for when the core goes back up.
+func core_taken_down() -> void:
+	if cabinet != null and is_instance_valid(cabinet):
+		_cabinet_state = cabinet.export_state()
+		cabinet.queue_free()
+	cabinet = null
+
+func core_back_up() -> void:
+	_place_cabinet()
+
+## Crates still sealed in the hab.
+func sealed_crates() -> int:
+	var n := 0
+	for spec in CRATES:
+		if crate_sealed(str(spec.id)): n += 1
+	return n
 
 # ---------- the hab's stores ----------
 
@@ -1046,55 +1058,26 @@ func _build_silhouettes() -> void:
 
 # ---------- the pads ----------
 
-## The robots' old survey stakes at each pad: four corner stakes and a post
-## with the survey plate. At the post you read the ground (region_map.site_check).
+## The robots' old survey stakes at each home site: four orange corner stakes
+## round its levelled square, and a compass mark at its middle while you're
+## choosing (3 Dec playtest: no posts or masts; the pad's screen has the data).
 func _build_pads() -> void:
 	for p in pads():
 		var id := str(p.id)
 		var at := to_world(p.at)
-		var post := PadPost.new()
-		post.opening = self
-		post.id = id
-		post.name = "Pad_" + id
-		world.add_child(post)
-		post.global_position = at
-		MHStandIn.cylinder(post, .05, 1.4, Vector3(0, .7, 0), "frame")
-		MHStandIn.box(post, Vector3(.3, .22, .03), Vector3(0, 1.3, -.06), "shell")
-		MHStandIn.collider(post, Vector3(.3, 1.4, .3), Vector3(0, .7, 0))
-		# Its locator chip: weak, for the Signal lens (scripts/slate_lens.gd).
-		var chips: Dictionary = data.get("pad_chips", {})
-		post.add_to_group("signal_source")
-		post.set_meta("signal_id", "pad_" + id)
-		post.set_meta("signal_name", "Pad %s's locator chip" % id)
-		post.set_meta("signal_power", float(chips.get("power_dbm", -52.0)))
-		post.set_meta("signal_range", float(chips.get("range_m", 380.0)))
-		# A simple frame to scan.
-		post.add_to_group("scannable")
-		post.set_meta("scan_id", "pad_post")
-		post.set_meta("scan_name", "Pad survey post")
+		var mark := Node3D.new()
+		mark.name = "Site_" + id
+		world.add_child(mark)
+		mark.global_position = at
+		mark.set_meta("landmark_label", "SITE " + id)
 		var g := float((data.get("site_grade", {}) as Dictionary).get("half", 30.0))
 		for corner in [Vector2(-g, -g), Vector2(g, -g), Vector2(-g, g), Vector2(g, g)]:
 			var stake := Node3D.new()
-			post.add_child(stake)
+			mark.add_child(stake)
 			var c := Vector3(at.x + corner.x, 0, at.z + corner.y)
 			stake.global_position = Vector3(c.x, MHSiteTerrain.height(c.x, c.z), c.z)
 			MHStandIn.cylinder(stake, .03, .6, Vector3(0, .3, 0), "orange")
-		# Its lamp: a tall mast with an amber head, lit while you're choosing,
-		# so the four sites can be seen from the pad.
-		var mast := Node3D.new()
-		mast.name = "Lamp"
-		post.add_child(mast)
-		mast.position = Vector3(.5, 0, .3)
-		MHStandIn.cylinder(mast, .04, 3.6, Vector3(0, 1.8, 0), "frame")
-		post.head = MHStandIn.lamp(mast, Vector3(0, 3.7, 0), .16)
-		post.light = OmniLight3D.new()
-		post.light.light_color = Color("#ffb04a")
-		post.light.omni_range = 14.0
-		post.light.position = Vector3(0, 3.7, 0)
-		post.light.visible = false
-		mast.add_child(post.light)
-		post.set_meta("landmark_label", "SITE " + id)
-		_pad_posts[id] = post
+		_site_marks[id] = mark
 
 # ---------- the lost survey drone (phase 3) ----------
 
@@ -1222,38 +1205,6 @@ func drain_cell(cell_id: String, whose: String) -> bool:
 	MHNotices.post("valid", "Cell drained", "%d charge%s out of %s cell: %d of %d in the jump pack. It's flat now." % [got, "" if got == 1 else "s", whose, MHRepairKit.jump_charges, MHRepairKit.jump_capacity], "log")
 	return true
 
-class PadPost extends StaticBody3D:
-	var opening: Node
-	var id := ""
-	var head: MeshInstance3D
-	var light: OmniLight3D
-	var _lit := false
-	var _clock := 0.0
-	func _ready() -> void:
-		set_meta("interaction_target", self)
-		set_process(false)
-	func interaction_prompt() -> Dictionary:
-		var p := {"label": opening.pad_reading(id)}
-		if opening.can_call(id):
-			if opening.armed(id): p["primary"] = "Press again: Walker 1 sets your hab down here, home for good"
-			else: p["primary"] = "Call Walker 1 here" if str(opening.pad).is_empty() else "Call Walker 1 here instead"
-		return p
-	func interact(_actor: Node = null) -> bool:
-		return opening.call_from_post(id)
-	## Lit: amber, pulsing, on the compass. `chosen`: steady, where it's heading.
-	func set_lit(on: bool, chosen := false) -> void:
-		var want := on or chosen
-		if want == _lit and not chosen: return
-		_lit = want
-		if want: add_to_group("landmark")
-		elif is_in_group("landmark"): remove_from_group("landmark")
-		if light != null: light.visible = want
-		if head != null: MHStandIn.set_lamp(head, "amber" if want else "off")
-		set_process(on and not chosen)
-	func _process(delta: float) -> void:
-		_clock += delta
-		if light != null: light.light_energy = 1.2 + 1.4 * maxf(0.0, sin(_clock * 3.0))
-
 func _pad(id: String) -> Dictionary:
 	for p in pads():
 		if str(p.id) == id: return p
@@ -1264,7 +1215,7 @@ func _changed_pad() -> String:
 		if bool(p.get("changed", false)): return str(p.id)
 	return ""
 
-## What the post and the ground say: the trade-off, the readings, how far
+## What the survey says: the trade-off, the readings, how far
 ## to the landing pad, and (once a survey line has crossed it) the changed ground.
 func pad_reading(id: String) -> String:
 	var p := _pad(id)
@@ -1367,7 +1318,9 @@ func ask_section() -> String:
 		if pad_power.wants_precharge(): return "oo_ask_jump"
 		return "oo_ask_restart"
 	if w != null and str(w.state) == "stalled": return "oo_ask_walker"
-	if w != null and str(w.state) in ["walking", "ready", "parked"]: return "oo_ask_pad"
+	if w != null and str(w.state) == "parked" and not choosing(): return "oo_ask_carry"
+	if w != null and str(w.state) == "parked": return "oo_ask_place"
+	if w != null and str(w.state) in ["walking", "ready", "heading"]: return "oo_ask_pad"
 	if w != null and str(w.state) in ["carrying", "lowering"]: return "oo_ask_carry"
 	if not sol_two: return "oo_ask_home"
 	return "oo_ask_free"

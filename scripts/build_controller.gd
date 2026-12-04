@@ -488,6 +488,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if build_mode: _toggle()
 			elif not BUILD_RULES.b_reason(self).is_empty(): _flash_notice("info", BUILD_RULES.b_reason(self), BUILD_RULES.b_detail(self))
 			elif player_can_furnish(): interior_build_requested.emit()
+			elif BUILD_RULES.stage(self) == "set_down": open_from_terminal()
 			elif BUILD_RULES.slice(self): open_outdoor_build()
 			else: _toggle()
 			get_viewport().set_input_as_handled()
@@ -523,6 +524,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_flash_notice("info", BUILD_RULES.b_reason(self), BUILD_RULES.b_detail(self))
 			elif not event.shift_pressed and player_can_furnish():
 				interior_build_requested.emit()
+			elif BUILD_RULES.stage(self) == "set_down":
+				open_from_terminal()   # the walker's knelt with the hab: plan where it goes
 			elif BUILD_RULES.slice(self):
 				# 23 Nov: outside, B places outdoor gear (first person, on the
 				# ground). Rooms are planned at a Site plan terminal.
@@ -620,6 +623,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var zone := {"kind":kind,"cells":cells,"door_direction":airlock_direction,"cost":_zone_cost(cells)}
 				BUILD_RULES.placed(self, zone)
 				zones.append(zone); _history.append({"type":"zone","zone":zone}); _learn(str(zone.kind))
+				BUILD_RULES.with_airlock(self, zone)
 				_rebuild()
 				_after_room_placed()
 				MHAudio.sfx("place")
@@ -5845,7 +5849,7 @@ func _remove_at(cell: Vector2i) -> void:
 	for index in range(zones.size()-1,-1,-1):
 		if zones[index] == selected_zone:
 			if bool(zones[index].get("carried", false)) and BUILD_RULES.stage(self) != "set_down":
-				_flash_notice("invalid", "The core stays", "It's the base's heart, set down whole. Refold it from its panel to move the base.")
+				_take_core_down(index)
 				return
 			# In the story game the pad's not on the bar (build_rules.gd offered),
 			# so one placed before that rule can still be taken up (23 Nov).
@@ -6838,6 +6842,33 @@ func climate_at(point: Vector3) -> Dictionary:
 func _camera() -> void:
 	pivot=Node3D.new(); world.add_child(pivot); camera=Camera3D.new(); camera.rotation_degrees=Vector3(-50,0,0); camera.fov=55; pivot.add_child(camera); _zoom()
 func _zoom() -> void: camera.position=Vector3(0,.77,.64).normalized()*zoom
+## The core comes down (3 Dec playtest): once it's empty, a second click
+## within 8 s packs the module into the store whole (place it again from the
+## Rooms bar, free). Its life support stops; the rooms round it stay.
+var _core_down_armed := -1.0
+func _take_core_down(index: int) -> void:
+	var zone: Dictionary = zones[index]
+	var why := BUILD_RULES.core_down_reason(self, zone)
+	if not why.is_empty():
+		_flash_notice("invalid", "Empty it first", why + ".")
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if _core_down_armed < 0.0 or now > _core_down_armed:
+		_core_down_armed = now + 8.0
+		_flash_notice("warn", "Take the core down?", "Its air and power go with it, and the grow cabinet's packed away. Click it again to take it down; it goes into the store whole.")
+		return
+	_core_down_armed = -1.0
+	var base := str(zone.get("base", "w1"))
+	zones.remove_at(index)
+	_history = _history.filter(func(step): return not (str(step.get("type", "")) == "zone" and is_same(step.zone, zone)))
+	if bases.has(base): bases[base]["core_stowed"] = true
+	if world.has_method("fold_core"): world.fold_core(base)
+	var opening: Node = world.get("outposts")
+	if opening != null and opening.has_method("core_taken_down"): opening.core_taken_down()
+	_rebuild()
+	MHAudio.sfx("place", -4.0)
+	_flash_notice("valid", "Core down", "The module's packed into the store whole. Place it again from the Rooms bar, free, wherever you like.")
+
 func _rotate_airlock() -> void: airlock_direction=Vector2i(-airlock_direction.y,airlock_direction.x); MHAudio.sfx("rotate")
 func _direction_yaw(direction: Vector2i) -> float:
 	if direction==Vector2i(0,-1): return 0.0

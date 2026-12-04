@@ -51,12 +51,16 @@ Castellanos: I've got the pad's telemetry. First thing from the surface in two y
 
 ~ oo_walker_coming
 Castellanos: Look out on the plain. Walker 1's lamp just went green. [ID:oo_walker_coming_01]
-Castellanos: It heard the beacon, and it's coming in. The pad's screen has the four home sites now, maps and cameras. Pick one there, or walk out and call it from a post, and it'll go straight to it. [ID:oo_walker_coming_02]
+Castellanos: It heard the beacon, and it's coming in. The pad's screen has the four home sites now, maps and survey footage. Pick one there, and it'll go straight to it. [ID:oo_walker_coming_02]
 => END
 
 ~ oo_walker_in
-Castellanos: That's your hab on its back, all of it. Where it goes is your call. The four sites' posts are lit: go and call it from the one you like. [ID:oo_walker_01]
+Castellanos: That's your hab on its back, all of it. Where it goes is your call. The four sites are on your compass: go and look, then send it from the pad's screen. [ID:oo_walker_01]
 Castellanos: Honest opinion? The hollow's warm and close, but I'd want someone to look at the ground first. Your scout can read it. [ID:oo_walker_02]
+=> END
+
+~ oo_walker_at_site
+Castellanos: It's there. Your call where it sits, and which way the door faces. [ID:oo_walker_at_site_01]
 => END
 
 ~ oo_home_down
@@ -94,7 +98,11 @@ Castellanos: Give it time. It's slow with that load, and it's walking in to the 
 => END
 
 ~ oo_ask_pad
-Castellanos: Four home sites, each a trade. The pad's screen shows them all, with cameras on each. I'd still walk the one you like before you commit. [ID:oo_ask_pad_01]
+Castellanos: Four home sites, each a trade. The pad's screen shows them all, with the survey footage. I'd still walk the one you like before you commit. [ID:oo_ask_pad_01]
+=> END
+
+~ oo_ask_place
+Castellanos: It's knelt on your site, waiting on you. Press E on it, or B, and plan where the hab sits. Face the door where you'll come and go. [ID:oo_ask_place_01]
 => END
 
 ~ oo_ask_carry

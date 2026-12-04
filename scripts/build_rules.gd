@@ -19,6 +19,7 @@ extends RefCounted
 ## its walker, its core.
 
 const CELL := 3.0
+const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 ## The module as the walker carries it: 2 × 3 cells (6 × 9 m).
 const MODULE_CELLS := Vector2i(2, 3)
 ## Seen this much on the Map (scripts/known_things.gd seen_at) counts as explored.
@@ -56,7 +57,7 @@ static func active(builder: Node) -> bool:
 static func stage(builder: Node) -> String:
 	if not active(builder) or walker(builder) == null: return ""
 	match str(walker(builder).get("state")):
-		"stalled", "walking", "ready", "travelling": return "waiting"
+		"stalled", "walking", "ready", "travelling", "heading": return "waiting"
 		"parked": return "set_down"
 		"coming": return "delivering" if bool(walker(builder).get("marked")) else "set_down"   # v2: mark the spot while it crawls home
 		"carrying", "lowering": return "delivering"
@@ -93,7 +94,7 @@ static func offered(builder: Node, kind: String) -> bool:
 	if stage(builder) == "set_down": return kind in ["general", "airlock"]
 	# The core comes only on a walker (one walker, one base; A3, 14 Nov):
 	# never drawn by hand once there's a walker in the world. Creative still can.
-	if kind == "general" and active(builder): return false
+	if kind == "general" and active(builder): return stowed(builder)   # a core you took down goes back up from the store
 	# The story game: the crew's pad goes where you've proven the ground
 	# (the new job, docs/opening-slice.md Scene 12), not straight off the
 	# bar (23 Nov playtest). Until that's built, it isn't offered.
@@ -123,7 +124,7 @@ static func fixed_cells(builder: Node, kind: String, at: Vector2i) -> Array:
 ## The cargo a placement costs, or -1 to use the usual cost. The carried
 ## module came down whole: nothing to pay.
 static func cost(builder: Node, kind: String) -> int:
-	if kind == "general" and stage(builder) == "set_down": return 0
+	if kind == "general" and (stage(builder) == "set_down" or stowed(builder)): return 0
 	# 23 Nov playtest: the first Quarters is paid like any room, as big as
 	# the regolith allows (the Print Shop's sack and the starter bin).
 	if first_quarters(builder, kind) and not slice(builder): return 0
@@ -151,6 +152,11 @@ static func zone_reason(builder: Node, kind: String, cells: Array) -> String:
 		if not offered(builder, kind): return "Only the core and its airlock for now"
 		if kind == "general" and not module_zone(builder).is_empty(): return "There's only the one module: undo it to move it"
 		if kind == "airlock" and module_zone(builder).is_empty(): return "Set the module down first"
+		# The silent-outposts carrier (3 Dec): anywhere on its site's levelled square.
+		if kind in ["general", "airlock"] and bool(walker(builder).get("carrier")):
+			for cell in cells:
+				if not MHSiteTerrain.in_graded(cell.x * CELL, cell.y * CELL, -1.5): return "Keep it on the levelled ground"
+			return ""
 	if kind != "trench":
 		for cell in cells:
 			if not explored(builder, Vector2(cell.x * CELL, cell.y * CELL)): return "Only where you've explored: walk there first"
@@ -165,12 +171,68 @@ static func explored(builder: Node, site: Vector2) -> bool:
 
 ## A zone just placed: the module is marked as carried (free, one only).
 static func placed(builder: Node, zone: Dictionary) -> void:
-	if str(zone.kind) == "general" and stage(builder) == "set_down":
+	if str(zone.kind) == "general" and (stage(builder) == "set_down" or stowed(builder)):
+		if stowed(builder): zone["rebuilt"] = true
 		zone["carried"] = true
 		zone["cost"] = 0
 	elif first_quarters(builder, str(zone.kind)) and not slice(builder):
 		zone["kit"] = true   # A6: the first Quarters liner came in Walker 1's kit (not the story game, 23 Nov)
 		zone["cost"] = 0
+
+## The carrier's hab (3 Dec playtest: "so it's theirs"): one click places the
+## module and its airlock together, the airlock out the middle of the side
+## the arrow points to. Placing again (after an undo) replaces the old one.
+static func with_airlock(builder: Node, zone: Dictionary) -> void:
+	if bool(zone.get("rebuilt", false)):
+		zone.erase("rebuilt")
+		var base := str(builder.get("active_base"))
+		zone["base"] = base
+		(builder.get("bases")[base] as Dictionary).erase("core_stowed")
+		var world: Node = builder.get("world")
+		builder.call("_rebuild")
+		if world != null and world.has_method("start_core"): world.start_core(base)
+		var opening: Node = world.get("outposts") if world != null else null
+		if opening != null and opening.has_method("core_back_up"): opening.core_back_up()
+		builder.call("_flash_notice", "valid", "The core's back up", "Its life support's starting. The grow cabinet's back in its place.")
+		return
+	if str(zone.kind) != "general" or not bool(zone.get("carried", false)) or walker(builder) == null or not bool(walker(builder).get("carrier")): return
+	var base := str(builder.get("active_base"))
+	var zones: Array = builder.get("zones")
+	for i in range(zones.size() - 1, -1, -1):
+		if str(zones[i].kind) == "airlock" and str(zones[i].get("base", "w1")) == base: zones.remove_at(i)
+	var dir: Vector2i = builder.get("airlock_direction")
+	var lo := Vector2i(1 << 30, 1 << 30)
+	var hi := -lo
+	for c in zone.cells:
+		lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
+		hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
+	var mid := (lo + hi) / 2
+	var at := Vector2i(hi.x + 1 if dir.x > 0 else (lo.x - 1 if dir.x < 0 else mid.x), hi.y + 1 if dir.y > 0 else (lo.y - 1 if dir.y < 0 else mid.y))
+	zone["base"] = base
+	zones.append({"kind": "airlock", "cells": [at], "door_direction": dir, "cost": 0, "base": base})
+	builder.call("_flash_notice", "valid", "Your hab's planned here", "Undo (Ctrl+Z) to move it; R turns it before you click. Close the plan (B) and Walker 1 sets it down here, for good.")
+
+## Taking the core down (3 Dec playtest: "complete freedom for their base"):
+## the base's core module whose walker has gone, packed into the store whole.
+static func stowed(builder: Node, base := "") -> bool:
+	if base.is_empty(): base = str(builder.get("active_base"))
+	return bool((builder.get("bases") as Dictionary).get(base, {}).get("core_stowed", false))
+
+## Why this core can't come down yet ("" when it can): it comes down empty.
+static func core_down_reason(builder: Node, zone: Dictionary) -> String:
+	var cells: Array = zone.cells
+	var things := 0
+	for item in builder.get("placed_equipment"):
+		if cells.has(item.get("cell", Vector2i(9999, 9999))): things += 1
+	for item in builder.get("placed_interior"):
+		if cells.has(item.get("zone_cell", Vector2i(9999, 9999))): things += 1
+	var world: Node = builder.get("world")
+	var opening: Node = world.get("outposts") if world != null else null
+	var crates := int(opening.sealed_crates()) if opening != null and opening.has_method("sealed_crates") and str(zone.get("base", "w1")) == "w1" else 0
+	if things > 0 and crates > 0: return "%d thing%s inside, and %d sealed crate%s: take them out first" % [things, "" if things == 1 else "s", crates, "" if crates == 1 else "s"]
+	if things > 0: return "%d thing%s inside: take %s out first (Delete on each)" % [things, "" if things == 1 else "s", "it" if things == 1 else "them"]
+	if crates > 0: return "%d sealed crate%s inside: open %s first" % [crates, "" if crates == 1 else "s", "it" if crates == 1 else "them"]
+	return ""
 
 ## The plan closed: with the module and an airlock placed, the walker goes.
 static func plan_closed(builder: Node) -> void:

@@ -25,7 +25,7 @@
     "water_wall_panel": {"source": "discovered", "after": "discovery:soil_water", "metal_kg": 10},
     "spare_parts_rack": {"source": "sent", "after": "first_job", "metal_kg": 15},
     "high_light_post": {"source": "scanned", "after": "scan:yard_lamp", "metal_kg": 8, "salvage_kg": 3, "_comment": "Phase 3: scan the landing pad's floodlight post with the slate's Scan lens (data/scannables.json); the lamp head's driver board is salvage."},
-    "camera_mast": {"source": "scanned", "after": "scan:pad_post", "metal_kg": 6, "salvage_kg": 4, "_comment": "Phase 3: scan a pad survey post; its camera board is salvage."},
+    "camera_mast": {"source": "sent", "after": "first_job", "metal_kg": 6, "salvage_kg": 4, "_comment": "3 Dec: the home sites' survey posts are gone (the pad's screen holds their footage); the plan comes with the pad's first job."},
     "urine_processor": {"source": "discovered", "after": "water", "feedstock_kg": 100, "hours": 8, "metal_kg": 10, "salvage_kg": 8},
     "sabatier_reactor": {"source": "discovered", "after": "oxygen", "feedstock_kg": 120, "hours": 8, "metal_kg": 20, "salvage_kg": 15},
     "methane_tank": {"source": "discovered", "after": "oxygen", "feedstock_kg": 80, "hours": 4, "metal_kg": 25},
