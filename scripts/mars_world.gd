@@ -1,5 +1,6 @@
 extends Node3D
 const MHPack := preload("res://scripts/pack.gd")
+const MHLocker := preload("res://scripts/locker.gd")
 const MHSaves := preload("res://scripts/saves.gd")   # named saves, one file per base
 
 const WEATHER_SCRIPT := preload("res://scripts/weather.gd")
@@ -46,6 +47,7 @@ const HAND_CORER := preload("res://scripts/hand_corer.gd")
 const SURVEY_STAKES := preload("res://scripts/survey_stakes.gd")
 const SAMPLE_TOOLS := preload("res://scripts/sample_tools.gd")
 const JOURNAL_KEEPER := preload("res://scripts/journal_keeper.gd")
+const LOCKER_KEEPER := preload("res://scripts/locker_keeper.gd")
 const SLATE_CAMERA := preload("res://scripts/slate_camera.gd")
 const LAB_SCREEN := preload("res://scripts/lab_screen.gd")
 const FABRICATOR_SCREEN := preload("res://scripts/fabricator_screen.gd")
@@ -402,6 +404,7 @@ func _ready() -> void:
 		field_kit = preload("res://scripts/field_kit.gd").new()
 		add_child(field_kit)
 		field_kit.setup(self, MHGame.pending_save_state.get("field_kit", {}))
+		add_child(LOCKER_KEEPER.new().setup(self))   # inventory step 2: E on a locker
 		journal_keeper = JOURNAL_KEEPER.new().setup(self)
 		add_child(journal_keeper)
 		slate_camera = SLATE_CAMERA.new().setup(self)
@@ -1518,6 +1521,7 @@ func current_state() -> Dictionary:
 		"chapter_one": MHChapterOne.export_state(),
 		"samples": MHSamples.export_state(),
 		"pack": MHPack.export_state(),
+		"lockers": MHLocker.export_state(),
 		"journal": MHJournal.export_state(),
 		"resupply": {"kg": MHGame.resupply_kg, "count": MHGame.resupply_count, "landers": resupply_landers.duplicate(true)},
 		"mission_control": earth_link.export_state() if earth_link != null else _earth_link_state,
@@ -1640,6 +1644,7 @@ func _restore_pending_habitat() -> void:
 	MHGame.pending_save_state = {}
 	MHChapterOne.load_state(state.get("chapter_one", {}) as Dictionary, state.has("chapter_one"))
 	MHSamples.load_state(state.get("samples", {}) as Dictionary)
+	MHLocker.load_state(state.get("lockers", {}) as Dictionary)
 	MHPack.load_state(state.get("pack", {}) as Dictionary)   # an old save: its case, parts and rock go in where they fit
 	MHJournal.load_state(state.get("journal", {}) as Dictionary)
 	# Older saves have no tutorial: first-time hints as before.

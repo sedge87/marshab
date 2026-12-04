@@ -20,6 +20,7 @@ const DEPOT := preload("res://scripts/depot.gd")
 const VIEW := preload("res://scripts/machine_view.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const BUILD_RULES := preload("res://scripts/build_rules.gd")
+const MHLocker := preload("res://scripts/locker.gd")
 const HAB_CRATE := preload("res://scripts/hab_crate.gd")
 const LANDER_RATIONS := 4       # the lander's own packs: enough until the hab's down (§18)
 const NEAR_DEPOT := 60.0
@@ -970,6 +971,7 @@ func crate_items(id: String) -> Array:
 				{"name": "Crew jump pack, five charges, full", "text": "Replaces the small pack on your belt: more charges to wake dead machines."},
 				{"name": "Neutron counter", "text": "Clips into the corer's probe."},
 				{"name": "Tie-downs, spare liners, a tape roll", "text": "Odds and ends for the field."},
+				{"name": "Suit locker, flat-packed", "text": "Shelves and bags for what you bring in: E on it puts your pack and the locker side by side. Set it up inside with B."},
 			]
 		"workshop":
 			return [
@@ -987,13 +989,14 @@ func crate_taken(id: String) -> void:
 	if not opened.has(id): opened.append(id)
 	match id:
 		"spares":
-			MHRepairKit.add_part("relay")
+			MHLocker.add_part(world.get("builder"), "relay")   # the pack if it fits, else a locker
 		"rations":
 			var pod: Node = world.get("lifepod")
 			if pod != null: pod.rations += rations_left
 			rations_left = 0
 		"kit":
 			if MHRepairKit.upgrade_pack(MHRepairKit.PACK_SIZES[1]): MHAudio.sfx("ui_confirm", -6.0)
+			MHChapterOne.stock["suit_locker"] = int(MHChapterOne.stock.get("suit_locker", 0)) + 1
 			var counter: Node = world.get("corer_counter")
 			if counter != null: counter.fit()
 		"workshop":

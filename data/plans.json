@@ -24,6 +24,8 @@
     "regolith_shield_block": {"source": "discovered", "after": "discovery:basalt"},
     "water_wall_panel": {"source": "discovered", "after": "discovery:soil_water", "metal_kg": 10},
     "spare_parts_rack": {"source": "sent", "after": "first_job", "metal_kg": 15},
+    "suit_locker": {"source": "brought", "metal_kg": 6, "salvage_kg": 2, "hours": 2, "_comment": "5 Dec, inventory step 2: one comes in the crew field kit crate; print more for other bases."},
+    "stores_locker": {"source": "sent", "after": "first_job", "metal_kg": 12, "salvage_kg": 4, "hours": 4},
     "high_light_post": {"source": "scanned", "after": "scan:yard_lamp", "metal_kg": 8, "salvage_kg": 3, "_comment": "Phase 3: scan the landing pad's floodlight post with the slate's Scan lens (data/scannables.json); the lamp head's driver board is salvage."},
     "camera_mast": {"source": "sent", "after": "first_job", "metal_kg": 6, "salvage_kg": 4, "_comment": "3 Dec: the home sites' survey posts are gone (the pad's screen holds their footage); the plan comes with the pad's first job."},
     "urine_processor": {"source": "discovered", "after": "water", "feedstock_kg": 100, "hours": 8, "metal_kg": 10, "salvage_kg": 8},

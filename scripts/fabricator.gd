@@ -12,6 +12,7 @@ extends Node3D
 ## Iron-rich rock in the store goes in through the hopper by hand (E), at
 ## the smelter's yield. Older models, then boxes, stand in if it's missing.
 
+const MHLocker := preload("res://scripts/locker.gd")
 const MHPalette := preload("res://scripts/mh_palette.gd")
 const MODEL := "res://assets/models/chunk3/print_shop_printer.glb"
 const OLD_MODEL := "res://assets/equipment/mars_chapter_one_v1/models/fabricator.glb"
@@ -169,14 +170,18 @@ func placement() -> String:
 
 ## Iron-rich rock waits in the store and there's no Workshop smelter for it.
 func _rock_for_hopper() -> bool:
-	return MHMaterials.on() and MHMaterials.ore_kg() > 0.0 and MHMaterials.smelters(_builder()).is_empty()
+	return MHMaterials.on() and _rock_here() > 0.0 and MHMaterials.smelters(_builder()).is_empty()
+
+## Iron-rich rock the hopper can reach: the store's, your pack's, the lockers' nearby (inventory step 2).
+func _rock_here() -> float:
+	return MHMaterials.ore_kg() + MHMaterials.carried_kg() + MHLocker.rock_near(_builder(), global_position)
 
 func interaction_prompt() -> Dictionary:
 	var here := placement()
 	var part := str(MHChapterOne.tray.get(here, ""))
 	if not part.is_empty(): return {"primary": "Take the %s" % MHChapterOne.label(part).to_lower(), "label": "Print Shop · %s in the drawer" % MHChapterOne.label(part).to_lower()}
 	if _rock_for_hopper():
-		return {"primary": "Feed the rock into the hopper", "label": "Print Shop · %s of iron-rich rock in the store" % MHStyle.kg(roundi(MHMaterials.ore_kg()))}
+		return {"primary": "Feed the rock into the hopper", "label": "Print Shop · %s of iron-rich rock (store, pack and lockers)" % MHStyle.kg(roundi(_rock_here()))}
 	var work := MHChapterOne.printer_work(here) if MHChapterOne.jobs.has(here) else {}
 	var current: Dictionary = work.get("current", {})
 	var waiting := (work.get("queue", []) as Array).size()
@@ -196,6 +201,8 @@ func interact(_actor: Node = null) -> bool:
 		get_tree().call_group("habitat_world", "show_chapter_messages", [{"id": "part", "title": MHChapterOne.label(part), "text": "In your field kit." if part == "beacon_connector" else "Ready to fit to the sled's frame.", "tone": "valid"}])
 		return true
 	if _rock_for_hopper():
+		MHMaterials.unload()
+		MHLocker.rock_to_store(_builder(), global_position)
 		var rock := MHMaterials.ore_kg()
 		var made := MHMaterials.feed_hopper()
 		_open_hopper()

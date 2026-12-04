@@ -70,6 +70,18 @@
       }
     ]
   },
+  "suit_locker": {
+    "actions": [
+      {"key": "secondary", "type": "hinge", "doors": [{"parts": ["Locker_Door"], "edge": "min_x", "angle": 100}],
+       "label_on": "Close the door", "label_off": "Open the door", "state": "door"}
+    ]
+  },
+  "stores_locker": {
+    "actions": [
+      {"key": "secondary", "type": "hinge", "doors": [{"parts": ["Locker_Door_L"], "edge": "min_x", "angle": 100}, {"parts": ["Locker_Door_R"], "edge": "max_x", "angle": -100}],
+       "label_on": "Close the doors", "label_off": "Open the doors", "state": "door"}
+    ]
+  },
   "locker": {
     "actions": [
       {

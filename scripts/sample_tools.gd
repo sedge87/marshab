@@ -14,6 +14,7 @@ extends Node
 ## Workbench or the Sample Storage Cabinet unloads the case, and E on a
 ## workbench opens the lab.
 
+const MHLocker := preload("res://scripts/locker.gd")
 const FIELD_KIT := preload("res://scripts/field_kit.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const CHIP_SECONDS := 1.6
@@ -193,9 +194,8 @@ func _process(delta: float) -> void:
 		_held = 0.0
 		_ring.visible = false
 		_take(mode)
-	# A5: back inside a base, the suit's rock goes into the store.
-	if not MHMaterials.carried.is_empty() and world.player != null and world.builder.is_inside(world.player.global_position):
-		world.call("show_chapter_messages", MHMaterials.unload())
+	# Inventory step 2 (5 Dec): rock stays in the pack until you stow it at a
+	# locker, or the Print Shop's hopper or the smelter takes it.
 	# The suit logs its readings at a cave's reading spot.
 	_reading_check -= delta
 	if _reading_check <= 0.0 and MHSamples.on() and world.player != null:
@@ -281,10 +281,17 @@ func _equipment(target: Node) -> Array:
 		node = node.get_parent()
 	return [str(target.get("equipment_id")) if target != null else "", ""]
 
+## The pack's rock and the rock in lockers nearby go to the ore store (the smelter, the hopper).
+func _rock_in(target: Node) -> void:
+	MHMaterials.unload()
+	MHLocker.rock_to_store(world.builder, (target as Node3D).global_position if target is Node3D else world.player.global_position)
+
 func claim_label(target: Node) -> String:
 	if not MHSamples.on() or target == null: return ""
 	var id: String = _equipment(target)[0]
-	if id in ["science_workbench", "sample_storage_cabinet"] and not MHSamples.case_items.is_empty(): return "Unload the sample case (%d)" % MHSamples.case_items.size()
+	if id in ["science_workbench", "sample_storage_cabinet"]:
+		var waiting := MHSamples.case_items.size() + MHLocker.samples_near(world.builder, (target as Node3D).global_position if target is Node3D else world.player.global_position)
+		if waiting > 0: return "Take in your samples (%d, pack and lockers)" % waiting
 	if id == "sample_display_case": return "Look at the samples"
 	# A5: a sample being done by hand, station by station, then the workbench.
 	if not MHSamples.hand.is_empty():
@@ -313,13 +320,15 @@ func claim(target: Node, method_name: String) -> bool:
 		if shelves != null: world.call("_open_live_view", SAMPLE_DISPLAY_VIEW.new().setup(world, shelves))
 		return true
 	if id == "smelter":
+		_rock_in(target)
 		world.call("show_chapter_messages", [MHMaterials.smelt_by_hand()].filter(func(m): return not m.is_empty()))
 		return true
 	if id == "regolith_washer":
 		world.call("show_chapter_messages", MHGreenhouse.washer_use(world.builder))
 		return true
-	if not MHSamples.case_items.is_empty():
-		var count := MHSamples.unload()
+	var from_lockers := MHLocker.samples_to_store(world.builder, (target as Node3D).global_position if target is Node3D else world.player.global_position) if id in ["science_workbench", "sample_storage_cabinet"] else 0
+	if not MHSamples.case_items.is_empty() or from_lockers > 0:
+		var count := MHSamples.unload() + from_lockers
 		world.call("show_chapter_messages", [{"id": "unloaded", "title": "Sample case unloaded", "text": "%d sample%s in the lab's store. Analyse them at a Science Workbench." % [count, "" if count == 1 else "s"], "tone": "valid"}])
 		return true
 	world.call("open_lab", str(found[1]))

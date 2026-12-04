@@ -144,7 +144,7 @@ static func pull(rock: String, key: String) -> Dictionary:
 	pulled[key] = int(pulled.get(key, 0)) + 1
 	carried[rock] = float(carried.get(rock, 0.0)) + PULL_KG
 	MHPack.sync()
-	return {"id": "ore", "title": "Iron-rich rock: %s" % MHSamples.rock_label(rock).to_lower(), "text": "%s lump in the pack (%s carried). It goes into the store when you're back inside a base. %s" % [MHStyle.kg(roundi(PULL_KG)), MHStyle.kg(roundi(carried_kg())), MHPack.line()], "tone": "info"}
+	return {"id": "ore", "title": "Iron-rich rock: %s" % MHSamples.rock_label(rock).to_lower(), "text": "%s lump in the pack (%s carried). The Print Shop's hopper takes it from your pack, or Stow all at a locker. %s" % [MHStyle.kg(roundi(PULL_KG)), MHStyle.kg(roundi(carried_kg())), MHPack.line()], "tone": "info"}
 
 ## Inside a base: the suit's rock goes into the shared store.
 static func unload() -> Array:

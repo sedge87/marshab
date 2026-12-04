@@ -61,7 +61,7 @@
 
 ## Build order
 1. The grid and the Pack page, with samples, parts, rock and cells moved in, and old saves converted.
-2. Lockers, the two-sided screen, Stow all, and the hopper and Lab taking from the pack.
+2. Lockers, the two-sided screen, Stow all, and the hopper and Lab taking from the pack (built 5 Dec).
 3. Bigger pack frames as files, and dropped items in the world.
 
 ## As built: step 1 (5 Dec)
@@ -81,3 +81,28 @@
 - **I opens it** when you're not looking at something with a card. I again (or Tab) puts the slate down.
 - **Saves:** the layout is saved under "pack". An old save's samples, parts and rock go in where they fit, and the rest show loose.
 - **Tests:** `tests/pack_test.gd`. A look: `tools/pack_look.gd`.
+
+## As built: step 2 (5 Dec)
+- **Two real lockers** (Blender, HQ kit, house style; `asset_packs/outpost_lockers_v1/source/build_lockers.py`):
+  - **Suit Locker** (1 cell, 8 × 6 inside): one tall door with an inspection window and an orange latch. Inside are soft stowage bags and bins on three shelves, gloves on a hook bar, a coiled tether and a warm strip light.
+  - **Stores Locker** (2 × 1 cells, 10 × 6): two doors, deep shelves of bins and bags, and a pull-out drawer along the bottom.
+  - The doors swing on the rig's hinge (`data/equipment_rigs.json`, secondary action). The door opens by itself when you open the locker.
+- **Where they come from:**
+  - The crew field kit crate brings one Suit Locker, placed with B.
+  - More Suit Lockers are a Print Shop file. The Stores Locker file is sent with the first job. Both are on the Upkeep tab.
+- **`scripts/locker.gd`** (preloaded as `MHLocker`):
+  - Each placed locker keeps its own grid, under its placement id. It is saved under "lockers".
+  - Unlike the pack, a locker holds its things itself: a sample's whole record, a part's kind, a 10 kg lump of rock.
+- **The two-sided screen:** E on a locker brings the slate up on the Pack page, with the pack on the left and the locker on the right (`pack_page.gd`, `at_locker`).
+  - Drag across: things land where you drop them. R turns. Q only works from the pack.
+  - **Stow all:** the pack's samples go to the base's sample store and its rock to the ore store. Its parts go into this locker where they fit.
+- **Reaching lockers** (within 16 m):
+  - The Science Workbench and the sample cabinet take in samples from your pack and from nearby lockers ("Take in your samples").
+  - The Print Shop's hopper and the smelter take rock from the store, your pack and nearby lockers.
+- **Rock no longer unloads itself when you walk in.** It stays in the pack until you stow it or feed it in.
+- **Crates:** a part from a crate goes in the pack if it fits, else into the base's first locker with room, else loose.
+- **Tests:** `tests/locker_test.gd`; the opening test checks the kit crate's locker and the two-sided slate.
+- **Looks:**
+  - `tools/pack_look.gd -- out.png locker`
+  - `docs/screens/locker_two_sided.png`
+  - the model previews in `asset_packs/outpost_lockers_v1/previews/`.

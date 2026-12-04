@@ -4500,6 +4500,77 @@
       "pack": "mars_living_on_mars_v1"
     },
     {
+      "group": "storage",
+      "status": "catalogue",
+      "icon": "package",
+      "height": 2.02,
+      "cargo_cost": 60,
+      "placement": "floor",
+      "effects": {},
+      "system_links": [
+        "Storage"
+      ],
+      "pack": "outpost_lockers_v1",
+      "id": "suit_locker",
+      "label": "Suit Locker",
+      "role": "Holds 8 × 6 of what you bring in: open it for your pack and the locker side by side",
+      "primary_action": "Open the locker",
+      "valid_zones": [
+        "general",
+        "airlock",
+        "storage",
+        "vehicle_bay",
+        "corridor"
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "size_m": [
+        0.991,
+        2.02,
+        0.715
+      ],
+      "description": "A tall stowage locker by the suit-up point: soft cargo bags and bins on three shelves, gloves on the hook bar.",
+      "system_note": "On the ISS almost everything lives in soft cargo transfer bags on racks, each one logged. Here, what you carry in from the field gets the same treatment: into the locker, packed by hand.",
+      "asset_scene": "res://assets/equipment/outpost_lockers_v1/suit_locker.tscn"
+    },
+    {
+      "group": "storage",
+      "status": "catalogue",
+      "icon": "package",
+      "height": 2.02,
+      "cargo_cost": 90,
+      "placement": "floor",
+      "effects": {},
+      "system_links": [
+        "Storage"
+      ],
+      "pack": "outpost_lockers_v1",
+      "id": "stores_locker",
+      "label": "Stores Locker",
+      "role": "Holds 10 × 6: open it for your pack and the locker side by side",
+      "primary_action": "Open the locker",
+      "valid_zones": [
+        "storage",
+        "general",
+        "engineering",
+        "vehicle_bay"
+      ],
+      "footprint": [
+        2,
+        1
+      ],
+      "size_m": [
+        1.951,
+        2.02,
+        0.715
+      ],
+      "description": "A double-doored stores locker: deep shelves of bins and bags, a pull-out drawer along the bottom.",
+      "system_note": "Storage rooms hold the bulk: what you don't need on the next trip out waits here, sorted, so you can find it again.",
+      "asset_scene": "res://assets/equipment/outpost_lockers_v1/stores_locker.tscn"
+    },
+    {
       "id": "lounge_sofa",
       "label": "Lounge Sofa",
       "group": "recreation",

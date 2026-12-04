@@ -23,7 +23,7 @@ const ITEM_TABS := {
 	"airlock": "Outside", "regolith_intake": "Outside", "regolith_printer": "Outside", "regolith_shield_block": "Outside", "water_wall_panel": "Outside", "eva_tool_station": "Outside",
 	"fire_safety_station": "Safety", "emergency_supply_lockbox": "Safety", "first_aid_kit": "Safety", "first_aid_kit_wall": "Safety", "storm_shelter_locker": "Safety", "hull_patch_kit": "Safety",
 	"crew_chair": "Crew", "wall_cabin_heater": "Crew", "portable_utility_heater": "Crew",
-	"spares_kit": "Upkeep", "spare_parts_rack": "Upkeep", "supply_crate_small": "Upkeep", "supply_crate_medium": "Upkeep", "supply_crate_large": "Upkeep", "open_shelving": "Upkeep", "toolbox": "Upkeep",
+	"spares_kit": "Upkeep", "spare_parts_rack": "Upkeep", "suit_locker": "Upkeep", "stores_locker": "Upkeep", "supply_crate_small": "Upkeep", "supply_crate_medium": "Upkeep", "supply_crate_large": "Upkeep", "open_shelving": "Upkeep", "toolbox": "Upkeep",
 	"sample_jars": "Work", "plant_pot": "Decor", "retro_mars_poster": "Decor",
 }
 const GROUP_TABS := {

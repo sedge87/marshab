@@ -1,6 +1,7 @@
 class_name MHChapterOne
 extends RefCounted
 const MHPack := preload("res://scripts/pack.gd")
+const MHLocker := preload("res://scripts/locker.gd")
 
 ## The start and chapter one (core-loop step 4, docs/start-and-chapter-one.md):
 ## the precursor crates instead of a tonnes budget, plans and the fabricator,
@@ -144,6 +145,7 @@ static func reset() -> void:
 	crates_landing = false
 	MHSamples.reset()   # step 5's samples and journal start with the chapter
 	MHPack.reset()
+	MHLocker.reset()
 	MHMaterials.reset() # A5: metal and salvage come with the Print Shop's stock crate
 	MHGreenhouse.reset()
 	MHRoomTypes.reset() # no core upgrades fitted yet

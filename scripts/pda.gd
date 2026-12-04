@@ -11,6 +11,7 @@ extends Node3D
 ## A child of the first-person camera, like the wrist pad (wrist_pad.gd).
 
 const PDA_SCREEN := preload("res://scripts/pda_screen.gd")
+const PACK_PAGE := preload("res://scripts/pack_page.gd")
 
 ## Put down (Tab or Esc): the opening's next beat waits for it (scripts/mars_world.gd).
 signal lowered
@@ -247,6 +248,7 @@ func close() -> void:
 		if is_instance_valid(entry[0]): entry[0].visible = bool(entry[1])
 	_hidden.clear()
 	MHNotices.hidden = false
+	PACK_PAGE.at_locker = ""   # opened at a locker: the next I is the pack alone
 	screen.closed()
 	MHAudio.sfx("ui_back", -12.0)
 	lowered.emit()

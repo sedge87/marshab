@@ -203,7 +203,7 @@ func _initialize() -> void:
 	var crates: Array = get_nodes_in_group("hab_crate")
 	_check(crates.size() == 4, "four store crates in the hab (%d)" % crates.size())
 	for c in crates: _check(world.builder.is_inside((c as Node3D).global_position + Vector3(0, .5, 0)), "crate %s is inside" % str(c.id))
-	_check(op.crate_items("kit").size() == 3 and str(op.crate_items("rations")[0].name).contains("30"), "the lists say what's in them")
+	_check(op.crate_items("kit").size() == 4 and str(op.crate_items("rations")[0].name).contains("30"), "the lists say what's in them")
 	var shelf_before := int(world.lifepod.rations)
 	op.crate_taken("spares")
 	op.crate_taken("rations")
@@ -213,6 +213,14 @@ func _initialize() -> void:
 	await process_frame
 	_check(MHRepairKit.has_part("relay") and int(world.lifepod.rations) == shelf_before + 30 and MHRepairKit.jump_capacity == 5, "the relay, 30 packs on the shelf, the five-charge pack")
 	_check(get_nodes_in_group("hab_crate").is_empty(), "the crates are gone")
+	# Inventory step 2: the kit crate brings a suit locker; E on one opens the slate two-sided.
+	_check(int(MHChapterOne.stock.get("suit_locker", 0)) == 1, "the kit crate: a suit locker to place")
+	var keeper: Node = null
+	for n in world.get_children(): if n.has_method("open_locker"): keeper = n
+	var page_script := preload("res://scripts/pack_page.gd")
+	_check(keeper != null and bool(keeper.open_locker("test_locker", "suit_locker")) and bool(world.pda.is_open) and page_script.at_locker == "test_locker", "a locker opens the slate, two-sided")
+	world.pda.close()
+	_check(page_script.at_locker == "", "put down, the next I is the pack alone")
 	# Setting up home: Castle nudges the next step (5 Dec).
 	_check(int(MHChapterOne.stock.get("solar_array", 0)) == 1, "the Print Shop crate brings a solar array for the intake")
 	var bl = world.builder
