@@ -195,6 +195,7 @@ func attach_walker(w: Node3D) -> void:
 		_relevel_home()
 		_place_cabinet.call_deferred()
 		_place_crates.call_deferred()
+	if pad_ran and not library: download_library.call_deferred()   # saves from before it came on its own
 	if w == null: return
 	if not w.set_down.is_connected(_home_set_down): w.set_down.connect(_home_set_down)
 	if w.has_signal("came_in") and not w.came_in.is_connected(_walker_came_in): w.came_in.connect(_walker_came_in)
@@ -434,6 +435,7 @@ func _pad_running() -> void:
 	MHAudio.sfx("ui_confirm", -2.0)
 	MHNotices.post("valid", "The beacon's lit", "The pad's batteries are charging off the power unit in the mast's base, and its beacon's calling.", "", 1)
 	_ring("oo_depot_running")
+	download_library()   # 5 Dec playtest: a menu line was too easy to miss; the slate takes it as the pad wakes
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.think("depot", "running")

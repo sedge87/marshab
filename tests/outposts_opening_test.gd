@@ -132,7 +132,6 @@ func _initialize() -> void:
 	var tab_ids: Array = slate.tabs("radio").map(func(t): return str(t[0]))
 	_check(tab_ids.has("heard"), "the slate's Radio app has the last-heard page (%s)" % str(tab_ids))
 	slate.free()
-	op.download_library()
 	_check(op.library and MHChapterOne.known.has("core_heavy_power") and MHChapterOne.known.has("core_lab_services"), "the library downloaded: its print files known")
 	# 3 Dec: you choose while it walks in: the pad's Home sites page, or a post.
 	_check(str(w.state) == "walking" and op.can_call("A"), "the sites can be chosen while it walks in")
@@ -195,6 +194,7 @@ func _initialize() -> void:
 	await process_frame
 	_check(bool(world.interior_builder.active), "B inside the hab opens interior build (%s)" % BUILD_RULES.b_reason(world.builder))
 	if bool(world.interior_builder.active): world.interior_builder.exit()
+	_check(world.interior_builder._buildable("site_plan_terminal") and world.interior_builder._unpacked_ids().has("site_plan_terminal"), "the Site plan terminal is on B's list, ready to place")
 	_check(bool(w._going_back), "Walker 1 walks back to the landing pad")
 	w.refold()
 	_check(str(w.state) == "done", "the carrier never refolds")
