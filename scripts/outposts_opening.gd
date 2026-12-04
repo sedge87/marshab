@@ -191,6 +191,7 @@ func _build_depot() -> void:
 ## Called once the world has its Walker 1 (scripts/mars_world.gd).
 func attach_walker(w: Node3D) -> void:
 	if home_down:
+		_kit_unpacked()
 		_relevel_home()
 		_place_cabinet.call_deferred()
 		_place_crates.call_deferred()
@@ -872,8 +873,14 @@ func _walker_at_site() -> void:
 	var notes: Node = world.get("notes")
 	if notes != null: notes.think("place_hab")
 
+## The hab's fit-out kit comes ready to place (5 Dec playtest: "b did nothing
+## inside"): this opening has no kit box to open, so B furnishes from the start.
+func _kit_unpacked() -> void:
+	MHChapterOne.unpacked["kit_box"] = true
+
 func _home_set_down() -> void:
 	home_down = true
+	_kit_unpacked()
 	_place_cabinet()
 	if pad == _changed_pad():
 		MHNotices.post("warn", "It settled", "The hab sank a little on the soft side as the walker let go. It leans, just slightly. Something to shore up later.", "log")

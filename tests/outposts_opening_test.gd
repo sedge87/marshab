@@ -183,6 +183,18 @@ func _initialize() -> void:
 		await process_frame
 	_check(str(w.state) == "done" and op.home_down, "set down: home's down (%s)" % str(w.state))
 	_check(world.module_life != null, "its life support starts")
+	# B inside the new hab furnishes it (5 Dec playtest: "b did nothing inside").
+	var inside_at := Vector2.ZERO
+	for c in BUILD_RULES.module_zone(world.builder, "w1").cells: inside_at += Vector2(c) * world.builder.CELL
+	inside_at /= 6.0
+	world.player.global_position = Vector3(inside_at.x, float(world.builder.bases.w1.y) + .2, inside_at.y)
+	var b_key := InputEventKey.new()
+	b_key.keycode = KEY_B
+	b_key.pressed = true
+	world.builder._unhandled_input(b_key)
+	await process_frame
+	_check(bool(world.interior_builder.active), "B inside the hab opens interior build (%s)" % BUILD_RULES.b_reason(world.builder))
+	if bool(world.interior_builder.active): world.interior_builder.exit()
 	_check(bool(w._going_back), "Walker 1 walks back to the landing pad")
 	w.refold()
 	_check(str(w.state) == "done", "the carrier never refolds")
