@@ -1,0 +1,87 @@
+# The loop: Subnautica vs Outpost One (5 Dec)
+
+The user's aim: "a Subnautica on Mars" for their wife to play. Get a working loop first, so the narrative can be built on top of it later.
+
+This doc compares the two loops piece by piece. It names what we have, what's half there and what's missing, and gives a build order to a loop that works. We copy how Subnautica's systems work, not its content (no names, creatures, story or look).
+
+## The loop in one line
+
+- **Subnautica:** grab stuff → craft better gear → go further and deeper → find rarer stuff and blueprints → build a better base → repeat. The story pulls you to places on the way.
+- **Ours today:** land → wake the pad → send Walker 1 → place the hab → unpack crates → print base machines from bulk kg → take samples to the Lab. Building the base is strong. **The "craft better gear → go further" half is missing.** Nothing the Print Shop makes helps *you* go further.
+
+## Piece by piece
+
+Each row gives the Subnautica piece, what it does for the loop, ours today, and the gap.
+
+**Have** means it's built and does the job. **Partly** means it's built but thin or not tied into the loop. **Missing** means it's not there.
+
+| Subnautica | What it does for the loop | Ours today | Gap |
+|---|---|---|---|
+| Lifepod: fabricator, storage, radio, medkit | A safe home in minute one, with crafting from the start | The lander is the lifepod, with rations, radio (Castle) and GAR-Y. **No crafting until the hab and Print Shop are up**, likely 30–60 min in | **Missing:** crafting from minute one |
+| O2, food, water, health | Constant gentle pressure to go out and come back | Suit air + power, turn-back number, slow hunger, tiredness | **Have** (deliberately light) |
+| Raw materials everywhere (outcrops break into titanium, copper; quartz, salt lying around) | The small, constant reward of picking things up | Samples (science only), iron-rich rock lumps, salvage parts from wrecks. Regolith comes in bulk from the intake. **Few things worth picking up, and they mostly turn into kg in a store** | **Partly:** not enough kinds of pickup, and not items you craft with |
+| Recipes with ingredients (2 titanium + 1 copper) | Each find has a use you can see; "I need 2 more quartz" sends you out | Print Shop costs are kg of feedstock, iron and salvage | **Missing:** recipes that name items |
+| Personal gear from the fabricator (tanks, fins, lamp, knife, scanner, repair tool) | Every trip home makes the next trip longer or easier | Field kit, corer, hammer, jump pack, slate are all **given**. The jump pack upgrade comes from a crate | **Missing:** gear you make |
+| Blueprints from scanning fragments and data boxes | Exploring pays off in new things to build | Print files: the pad library download, Scan lens on real objects, salvage | **Have** (our version) |
+| Biomes with their own materials (deeper = rarer) | The map *is* the progression: you need the far place's stuff | Six regions with their own look and ground kits; plains home, two far sides, the deep. **Minerals and finds parked 30 Nov** | **Partly:** places look different but don't give different stuff |
+| Vehicles: Seaglide → Seamoth → Cyclops/Prawn, from the Mobile Vehicle Bay | Big leaps in range; a home that moves | Buggy, rover (HabRover), dock-flown drone are **built**, but only as test spawns or wrecks for later. No way to make or earn one in a new game | **Partly:** built, not in the loop |
+| Upgrades: depth modules, vehicle upgrade console, modification station | Each upgrade unlocks somewhere you couldn't go | Jump pack charges; glove heater (planned at the Power Farm) | **Missing** |
+| Habitat builder, rooms, power, hull | A base to grow | B build mode, site plan, rooms, corridors, several bases, power + hull | **Have** (strong) |
+| Lockers and inventory | Carrying is a decision; the base is where things live | Pack + Suit/Stores Lockers (5 Dec) | **Have** |
+| Grow beds, water filtration | Food and water become yours | Grow cabinet, grow trays, ice extractor, water reclaimer | **Have** |
+| Scanner room, beacons, signals | Find things without wandering blind | Compass marks, Signal lens, camera mast plan, stake trails (designed) | **Partly** |
+| Danger (leviathans, pressure, dark) | Fear at the edge of where you can reach | Mars: cold, dark, storms, quakes, steep ground; turn back | **Have** (ours is Mars itself) |
+| Story signals pulling you to places | Purpose to each trip | Silent outposts, GAR-Y's memory, Castle's radio, the Heart | **Partly:** later, as the user said |
+
+## The three big gaps
+
+1. **Crafting from minute one.** Subnautica's lifepod fabricator makes a scanner and a knife in the first two minutes.
+   - **Ours:** a small **suit printer in the lander**, for personal gear. The Print Shop stays for big base machines. Real-world hook: the ISS has had a 3D printer since 2014.
+2. **Things worth picking up, used by name in recipes.** Mars stand-ins for Subnautica's raw materials. Each is real Mars geology:
+   - **Iron** from hematite concretions ("blueberries") and nickel-iron meteorites. This is our titanium: everywhere, the basic metal.
+   - **Copper wire** from salvage: robot stops, wrecks, the pad. Copper is rare on Mars, so salvage is the source.
+   - **Silica** from opaline silica (Spirit found it at Home Plate). Melted into **glass**, our quartz.
+   - **Salts** (chlorides, perchlorates): our salt. Used for fuel and oxidiser chemistry, and as a hazard.
+   - **Gypsum / sulphates** from the layered canyon walls. Used for plaster and fertiliser.
+   - **Basalt fibre**, spun from basalt (a real process). Used for rope, cloth and composites.
+   - **Mars plastic** from the air: CO2 + hydrogen → methane → polymer (Sabatier, already a plan). This is our "silicone rubber".
+   - **Clay** (smectite, in old lakebeds). Used for ceramics and seals.
+   - **Magnetite** from the dark sand. Used for magnets and motors, our "magnetite".
+   - **Ice** at the ice edge and in caves. Used for water and air.
+   - **Rare finds at the far places** (from the parked minerals-and-finds list) for the late gear.
+3. **Gear you make, each piece opening somewhere new.** This is Subnautica's spine: tanks and fins, then the Seaglide, the Seamoth, and depth modules. On Mars:
+
+   | Subnautica | Ours | Opens |
+   |---|---|---|
+   | O2 tank → high-capacity tank | Spare air bottle → big bottle | Longer trips |
+   | Rebreather | CO2 scrubber pack | Air lasts longer when you work hard |
+   | Fins | Lope boots | Faster on flat ground |
+   | Flashlight | Helmet lamp+ | The dark: caves, night |
+   | Radiation suit | Storm cape / thermal layer | Night cold, the high ground |
+   | Seaglide | Cargo trike (unpressurised) | The near region, with more carried |
+   | Mobile Vehicle Bay | The Garage (a room) | Building vehicles |
+   | Seamoth | Buggy (built) | The far sides |
+   | Depth modules | Rover range packs, wheels, heaters | The deep, the canyon floor |
+   | Cyclops | HabRover (built) | A home that moves |
+   | Prawn suit + grapple | Climbing kit / rope launcher (ropes built) | The cliffs, the pit, the tube |
+   | Scanner room | Survey mast + drone (both built) | Finding things from home |
+
+## A build order to a working loop
+
+Small steps. Each one is playable and a rundown comes first ([[phase-rundowns]] still applies).
+
+1. **Materials as items.** Add the Mars raw materials above as pack items with shapes. Put pickups where the regions' ground says they'd be: break outcrops with the hammer, pick up loose pieces. Iron-rich rock already works this way; this widens it.
+2. **The suit printer in the lander.** Recipes that name items (2 iron + 1 copper wire). It starts with a few files: spare air bottle, helmet lamp+, lope boots, a beacon stake.
+3. **Gear slots on the suit** (the Pack page grows a "Worn" strip: tank, boots, lamp, layer). Worn gear changes the numbers: air time, speed, light, cold.
+4. **Region materials gate the gear.** Each far place has what the next piece needs: silica for the glass, gypsum, magnetite for motors. This is when the map becomes the progression.
+5. **The Garage and the cargo trike, then the buggy**, built from parts and files. The rover and drone follow.
+6. **Base recipes by item** where it matters (glass for the greenhouse, magnetite for the turbine). The bulk regolith kg for building shells stays: that works and reads as real.
+7. **Shorten the start**, so the first craft comes within minutes. The opening becomes: land, the lander's printer, a first short trip, then the pad and the hab. The story beats stay; the waiting goes.
+
+After this the loop runs, and the narrative (outposts, GAR-Y, the Heart) is laid over places the loop already sends you to.
+
+## Questions for the user
+- Personal gear and vehicles from item recipes, while building shells stay in bulk kg: yes?
+- The suit printer in the lander, crafting from minute one: yes?
+- The opening shortened so you're in the loop within minutes?
+- Food and water are light today (slow hunger, a drink bag). Subnautica's are a steady push to go out. Keep ours light, or make them a real push?
