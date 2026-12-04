@@ -1,5 +1,6 @@
 class_name MHSamples
 extends RefCounted
+const MHPack := preload("res://scripts/pack.gd")
 
 ## Samples, the lab and discoveries (core-loop step 5, docs/samples-lab-journal.md).
 ## You take regolith, rock and ice-core samples outside into a six-slot case,
@@ -244,14 +245,16 @@ static func rock_key(point: Vector2) -> String:
 
 # ---------- taking and carrying ----------
 
-static func case_full() -> bool:
-	return case_items.size() >= CASE_SLOTS
+## No room in the suit pack for another (scripts/pack.gd, 5 Dec).
+static func case_full(kind := "regolith") -> bool:
+	return not MHPack.room_for(kind)
 
 ## Bag a sample into the case. Returns a message (and the record under "sample").
 static func take(kind: String, point: Vector2, hours: float, extra := {}) -> Dictionary:
-	if case_full(): return {"id": "case_full", "title": "The sample case is full", "text": "Head home and unload it, or hold I to leave one behind.", "tone": "warn"}
+	if case_full(kind): return MHPack.full_message("another sample")
 	var record := _record(kind, point, hours, extra)
 	case_items.append(record)
+	MHPack.sync()
 	var what := sample_label(record)
 	return {"id": "sample", "title": "Sample bagged: %s" % what, "text": "Labelled with its place and sol. %s" % case_line(), "tone": "info", "sample": record}
 
@@ -286,8 +289,11 @@ static func sample_label(record: Dictionary) -> String:
 			return "ice core%s, %.1f m" % [(" " + source) if not source.is_empty() else "", float(record.get("depth_m", 0.0))]
 	return "regolith"
 
-## "Case: 2 regolith, 1 rock · 3 free"
+## The pack's line (5 Dec: the case is part of the pack now).
 static func case_line() -> String:
+	return MHPack.line()
+
+static func _old_case_line() -> String:
 	var counts := {}
 	for record in case_items: counts[str(record.kind)] = int(counts.get(str(record.kind), 0)) + 1
 	var bits: Array = []
@@ -307,6 +313,7 @@ static func unload() -> int:
 	var count := case_items.size()
 	store.append_array(case_items)
 	case_items = []
+	MHPack.sync()
 	return count
 
 ## Something GAR-Y brings in goes straight to the store.

@@ -1,4 +1,5 @@
 extends Node3D
+const MHPack := preload("res://scripts/pack.gd")
 const MHSaves := preload("res://scripts/saves.gd")   # named saves, one file per base
 
 const WEATHER_SCRIPT := preload("res://scripts/weather.gd")
@@ -1516,6 +1517,7 @@ func current_state() -> Dictionary:
 		"day_night": day_night.export_state() if day_night != null else {},
 		"chapter_one": MHChapterOne.export_state(),
 		"samples": MHSamples.export_state(),
+		"pack": MHPack.export_state(),
 		"journal": MHJournal.export_state(),
 		"resupply": {"kg": MHGame.resupply_kg, "count": MHGame.resupply_count, "landers": resupply_landers.duplicate(true)},
 		"mission_control": earth_link.export_state() if earth_link != null else _earth_link_state,
@@ -1638,6 +1640,7 @@ func _restore_pending_habitat() -> void:
 	MHGame.pending_save_state = {}
 	MHChapterOne.load_state(state.get("chapter_one", {}) as Dictionary, state.has("chapter_one"))
 	MHSamples.load_state(state.get("samples", {}) as Dictionary)
+	MHPack.load_state(state.get("pack", {}) as Dictionary)   # an old save: its case, parts and rock go in where they fit
 	MHJournal.load_state(state.get("journal", {}) as Dictionary)
 	# Older saves have no tutorial: first-time hints as before.
 	_tutorial_state = state.get("tutorial", {"mode": "hints"}) as Dictionary

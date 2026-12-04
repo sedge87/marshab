@@ -1,4 +1,5 @@
 extends Node3D
+const MHPack := preload("res://scripts/pack.gd")
 
 ## Rescue in the pit prototype (docs/pit-prototype.md §6).
 ## - One rule for being down: out of suit air or at zero health, GAR-Y comes,
@@ -184,6 +185,7 @@ func leave_finds(fell: Vector3) -> String:
 	if samples.is_empty() and carried.is_empty(): return ""
 	MHSamples.case_items.clear()
 	MHMaterials.carried.clear()
+	MHPack.sync()
 	var at := Vector3(fell.x, MHSiteTerrain.height(fell.x, fell.z), fell.z)
 	left.append({"at": at, "samples": samples, "carried": carried})
 	_mark(left.size() - 1)
@@ -206,11 +208,13 @@ func pick_up(index: int) -> bool:
 	var entry: Dictionary = left[index]
 	var room := 0
 	for record in entry.samples:
-		if MHSamples.case_full(): break
+		if MHSamples.case_full(str(record.kind)): break
 		MHSamples.case_items.append(record)
+		MHPack.sync()
 		room += 1
 	var rest: Array = (entry.samples as Array).slice(room)
 	for k in entry.carried: MHMaterials.carried[k] = float(MHMaterials.carried.get(k, 0.0)) + float(entry.carried[k])
+	MHPack.sync()
 	var known: Node = world.get("known")
 	if rest.is_empty():
 		left[index] = {}

@@ -63,3 +63,21 @@
 1. The grid and the Pack page, with samples, parts, rock and cells moved in, and old saves converted.
 2. Lockers, the two-sided screen, Stow all, and the hopper and Lab taking from the pack.
 3. Bigger pack frames as files, and dropped items in the world.
+
+## As built: step 1 (5 Dec)
+- **`scripts/pack.gd`** (preloaded as `MHPack`): the grid model.
+  - The samples, parts and rock stay in their own systems.
+  - The pack keeps where each thing sits, gives first fit, and answers `room_for(kind)`.
+  - `sync()` places new things and frees the space of gone ones.
+  - Iron-rich rock shows as one 2 × 2 lump per 10 kg.
+- **Taking things:**
+  - A sample, a rock lump or a pulled part is only taken if it fits. If not: "No room in the pack".
+  - A part from a crate goes in regardless, loose if it must.
+  - The old 30 kg rock limit is gone; the pack's space is the limit.
+- **`scripts/pack_page.gd`** is the slate's Pack page, the sixth app.
+  - It shows the grid, with each thing at its shape and coloured by kind.
+  - Drag to move, R to turn (the held one, or the one under the mouse), Q to leave one behind, right-click for its card.
+  - Loose things (no room) show below the grid.
+- **I opens it** when you're not looking at something with a card. I again (or Tab) puts the slate down.
+- **Saves:** the layout is saved under "pack". An old save's samples, parts and rock go in where they fit, and the rest show loose.
+- **Tests:** `tests/pack_test.gd`. A look: `tools/pack_look.gd`.

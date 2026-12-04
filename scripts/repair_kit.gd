@@ -1,5 +1,6 @@
 class_name MHRepairKit
 extends RefCounted
+const MHPack := preload("res://scripts/pack.gd")
 
 ## What you carry for repairs (docs/silent-outposts.md §13-14): the jump
 ## pack on your belt, and the parts in your pockets: pulled, found in cargo
@@ -57,8 +58,11 @@ static func take_part(kind: String) -> bool:
 	pocket.remove_at(i)
 	return true
 
+## Into the pack (scripts/pack.gd): a part always goes in; if there's no
+## space it waits loose until you repack.
 static func add_part(kind: String) -> void:
 	pocket.append(kind)
+	MHPack.sync()
 
 ## "relay" → "Relay"; "bad:relay" → "Scorched relay".
 static func part_label(kind: String) -> String:

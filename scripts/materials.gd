@@ -1,5 +1,6 @@
 class_name MHMaterials
 extends RefCounted
+const MHPack := preload("res://scripts/pack.gd")
 
 ## The four materials (docs/pillars.md, master-design §4; built in A5, 15 Nov):
 ##   - regolith: MHChapterOne.feedstock_kg, from the intake: bulk print stock;
@@ -134,7 +135,7 @@ static func known_rock(rock: String) -> bool:
 static func pull_reason(rock: String, key: String) -> String:
 	if not on() or not iron_rich(rock) or not known_rock(rock): return "not_ore"
 	if int(pulled.get(key, 0)) >= PULLS_PER_ROCK: return "Nothing more worth breaking off this one"
-	if carried_kg() + PULL_KG > CARRY_KG + .001: return "The suit can't carry more rock (%s): take it home" % MHStyle.kg(roundi(carried_kg()))
+	if not MHPack.room_for("ore"): return "No room in the pack for another lump: repack it (I), or take it home"
 	return ""
 
 static func pull(rock: String, key: String) -> Dictionary:
@@ -142,7 +143,8 @@ static func pull(rock: String, key: String) -> Dictionary:
 	if not why.is_empty(): return {"id": "ore", "title": "Can't take more", "text": why + ".", "tone": "warn"}
 	pulled[key] = int(pulled.get(key, 0)) + 1
 	carried[rock] = float(carried.get(rock, 0.0)) + PULL_KG
-	return {"id": "ore", "title": "Iron-rich rock: %s" % MHSamples.rock_label(rock).to_lower(), "text": "%s in the suit's bag (%s of %s). It goes into the store when you're back inside a base." % [MHStyle.kg(roundi(PULL_KG)), MHStyle.kg(roundi(carried_kg())), MHStyle.kg(roundi(CARRY_KG))], "tone": "info"}
+	MHPack.sync()
+	return {"id": "ore", "title": "Iron-rich rock: %s" % MHSamples.rock_label(rock).to_lower(), "text": "%s lump in the pack (%s carried). It goes into the store when you're back inside a base. %s" % [MHStyle.kg(roundi(PULL_KG)), MHStyle.kg(roundi(carried_kg())), MHPack.line()], "tone": "info"}
 
 ## Inside a base: the suit's rock goes into the shared store.
 static func unload() -> Array:
@@ -150,6 +152,7 @@ static func unload() -> Array:
 	var kg := carried_kg()
 	for rock in carried: ore[rock] = float(ore.get(rock, 0.0)) + float(carried[rock])
 	carried = {}
+	MHPack.sync()
 	return [{"id": "ore_in", "title": "Iron-rich rock stored", "text": "%s for the smelter. %s" % [MHStyle.kg(roundi(kg)), "A smelter in the Workshop turns it into metal." if not smelted_by_hand else "The smelter will get to it."], "tone": "valid"}]
 
 ## Chunk 3: the Print Shop's hopper takes the store's iron-rich rock by hand

@@ -311,7 +311,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
-		if key.pressed and not key.echo and (key.keycode == KEY_TAB or key.keycode == KEY_ESCAPE) and not screen.typing():
+		if key.pressed and not key.echo and (key.keycode == KEY_TAB or key.keycode == KEY_ESCAPE or (key.keycode == KEY_I and str(screen.app) == "pack")) and not screen.typing():
 			close()
 		else:
 			_view.push_input(event)

@@ -1,4 +1,5 @@
 extends StaticBody3D
+const MHPack := preload("res://scripts/pack.gd")
 
 ## One piece of a broken machine you can put your hands on (the repair kit,
 ## docs/silent-outposts.md §13): its display, its cabinet and breakers, a
@@ -382,11 +383,14 @@ func _finish(job: String) -> void:
 			machine.set_state(pid, "open")
 			MHAudio.sfx_at("suit_clamp", self, -2.0, .6)
 		"pull":
+			if not MHPack.room_for("part"):
+				MHNotices.post("warn", "No room in the pack", "Repack it (I), or leave something behind (Q), then pull it.", "log")
+				return
 			var got := machine.pull(pid)
 			if not got.is_empty():
 				MHRepairKit.add_part(got)
 				MHAudio.sfx_at("remove", self, -4.0, .6)
-				MHNotices.post("info", "In your pocket", MHRepairKit.part_label(got) + ".", "log")
+				MHNotices.post("info", "In the pack", MHRepairKit.part_label(got) + ".", "log")
 		"fit":
 			var want := str(machine.part(pid).get("part", pid))
 			if MHRepairKit.take_part(want) and machine.fit(pid, want):

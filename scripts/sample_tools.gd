@@ -9,8 +9,8 @@ extends Node
 ##   - in a cave, aim at the wall and hold E: chip it (one per 3 m of wall),
 ##     or cut ice in the ice cave and at the lava tube's ice; the suit logs
 ##     its readings at the tube's reading spot by itself (cave_climate).
-## The case shows as six pips at the visor's bottom edge; I gives its line,
-## holding I leaves the last sample behind. Back at base, E on a Science
+## Samples go in the suit pack (scripts/pack.gd, 5 Dec): I opens it on the
+## slate, where Q leaves one behind. Back at base, E on a Science
 ## Workbench or the Sample Storage Cabinet unloads the case, and E on a
 ## workbench opens the lab.
 
@@ -206,14 +206,7 @@ func _process(delta: float) -> void:
 		# The air (mars_air): logged by day and by night, away from the base's own exhaust.
 		elif out_here and world.player.global_position.distance_to(world.lander.global_position) > AIR_READING_M:
 			world.call("show_chapter_messages", MHSamples.log_reading("mars_air", daylight, _now()))
-	# I: the case's line; hold I: leave the last sample behind.
-	var info := captured and out_here and Input.is_physical_key_pressed(KEY_I) and world.explore_hud.call("_looked_at_interactable") == null
-	if info:
-		if _info_held == 0.0: world.explore_hud.call("show_equipment_note", "Sample case", MHSamples.case_line())
-		_info_held += delta
-		if _info_held >= 1.0 and _info_held - delta < 1.0: world.call("show_chapter_messages", [MHSamples.drop_last()].filter(func(m): return not m.is_empty()))
-	else:
-		_info_held = 0.0
+	# I (5 Dec): the slate's Pack page now (scripts/player.gd), not the case's line.
 
 func _now() -> float:
 	return float(world.builder.simulation().hours_run)

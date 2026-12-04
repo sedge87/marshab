@@ -16,11 +16,13 @@ const APPS := [
 	{"id": "base", "label": "Base", "icon": "gauge", "built": true, "what": "Power, heat and air at each base, and your field kit."},
 	{"id": "radio", "label": "Radio", "icon": "satellite", "built": true, "what": "Messages, discoveries, and everything you've been told."},
 	{"id": "camera", "label": "Camera", "icon": "camera", "built": true, "what": "Photos for the journal."},
+	{"id": "pack", "label": "Pack", "icon": "package", "built": true, "what": "What you're carrying: samples, parts, rock. I opens it."},
 ]
 ## The old app names, still used by callers and notices: [page, tab].
 const ALIASES := {"notes": ["today", ""], "goals": ["today", ""], "site": ["map", "site"], "comms": ["radio", "messages"], "log": ["radio", "log"], "discoveries": ["radio", "discoveries"]}
 ## Which notice channels (MHNotices.unread) light each page's dot.
-const DOTS := {"today": ["notes", "goals"], "map": ["map", "site"], "base": ["base", "kit"], "radio": ["comms", "log"], "camera": ["camera"]}
+const DOTS := {"today": ["notes", "goals"], "map": ["map", "site"], "base": ["base", "kit"], "radio": ["comms", "log"], "camera": ["camera"], "pack": []}
+const PACK_PAGE := preload("res://scripts/pack_page.gd")
 const SCALE := 1.25
 const PIXELS := Vector2(1280, 800)
 const SIZE := PIXELS / SCALE      # the page's own size, drawn SCALE times larger
@@ -222,6 +224,10 @@ func _rebuild() -> void:
 				_comms_tab = "discoveries" if tab == "discoveries" else "messages"
 				body = _comms_page()
 		"camera": body = _camera_page()
+		"pack":
+			var pack: Control = PACK_PAGE.new()
+			pack.world = world
+			body = pack
 		_: body = _notes_page()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if (app == "base" and tab == "base") or (app == "today" and world != null and world.get("tutorial") == null):   # taller than the screen (several bases; notes and open goals): it scrolls
