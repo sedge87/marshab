@@ -5,7 +5,7 @@ extends Node3D
 ## pad, dark since sol -707. Wake it with the repair kit (scripts/machine.gd,
 ## machine_piece.gd): the jump pack on its service post, the loose cable joint
 ## on the beacon mast's base reseated, the locked-out batteries jumped, the
-## beacon lit. The hab's stores ride in it as three crates (§18, 3 Dec).
+## beacon lit. The hab's stores ride in it as four crates (§18, 3 Dec; the Print Shop crate 5 Dec).
 ## Walker 1, frozen mid-carry with your hab on its back since it lost the
 ## beacon's fix, hears it, stands and walks in to the pad, ready. You choose
 ## one of four surveyed home sites on the pad's screen, and it walks the hab
@@ -465,6 +465,7 @@ const MANIFEST := [
 	"1 · SPARES · RELAY K4",
 	"2 · RATIONS · 30 PACKS · FOR THE FIRST CREW",
 	"3 · CREW FIELD KIT · JUMP PACK · LINERS · TAPE · NEUTRON COUNTER",
+	"4 · PRINT SHOP · REGOLITH INTAKE · SOLAR ARRAY · FEEDSTOCK · EVA STATION · RADIO · SALVAGE TUB",
 ]
 
 func pad_menu() -> Array:
@@ -887,7 +888,7 @@ func _home_set_down() -> void:
 	if pad == _changed_pad():
 		MHNotices.post("warn", "It settled", "The hab sank a little on the soft side as the walker let go. It leans, just slightly. Something to shore up later.", "log")
 	_place_crates()
-	MHNotices.post("valid", "Home's down", "Your hab's on home site %s for good, its three crates of stores inside. Walker 1's heading back to the landing pad to haul cargo." % pad, "", 1)
+	MHNotices.post("valid", "Home's down", "Your hab's on home site %s for good, its four crates of stores inside. Walker 1's heading back to the landing pad to haul cargo." % pad, "", 1)
 	_ring("oo_home_down")
 	var notes: Node = world.get("notes")
 	if notes != null:
@@ -919,6 +920,7 @@ const CRATES := [
 	{"id": "spares", "title": "Spares crate"},
 	{"id": "rations", "title": "Rations crate"},
 	{"id": "kit", "title": "Crew field kit crate"},
+	{"id": "workshop", "title": "Print Shop crate"},   # 5 Dec: it came in the old opening's kit box, so it never arrived
 ]
 
 ## The crates still sealed, along the hab's long wall (once it's down).
@@ -943,7 +945,7 @@ func _place_crates() -> void:
 		var spec: Dictionary = CRATES[i]
 		var id := str(spec.id)
 		if not crate_sealed(id) or (_crates.has(id) and is_instance_valid(_crates[id])): continue
-		var spot := centre + across * (wall - .7) + along * (i - 1) * 1.3
+		var spot := centre + across * (wall - .7) + along * (i - (CRATES.size() - 1) * .5) * 1.3
 		var crate: StaticBody3D = HAB_CRATE.new()
 		world.add_child(crate)
 		crate.setup(self, id, str(spec.title))
@@ -969,6 +971,14 @@ func crate_items(id: String) -> Array:
 				{"name": "Neutron counter", "text": "Clips into the corer's probe."},
 				{"name": "Tie-downs, spare liners, a tape roll", "text": "Odds and ends for the field."},
 			]
+		"workshop":
+			return [
+				{"name": "The Print Shop, folded", "text": "Prints parts from regolith feedstock: airlocks, solar arrays, the ice extractor. Set it up inside with B."},
+				{"name": "Regolith intake", "text": "Scoops and sieves the ground outside into feedstock for the Print Shop. Set it up outside, on the Site plan."},
+				{"name": "A solar array, folded", "text": "Power for the base's own machines outside: the intake doesn't run without it. On the Site plan, beside the intake."},
+				{"name": "A starter sack of feedstock, %d kg" % int(BUILD_RULES.PRINT_SHOP_FEEDSTOCK_KG), "text": "Enough for the first prints."},
+				{"name": "EVA station, base radio, salvage tub", "text": "A place to suit up, Castle on a proper set, and a tub for stripped parts."},
+			]
 	return []
 
 ## "Take it all" on a crate's list: it's yours and the crate's gone.
@@ -986,6 +996,10 @@ func crate_taken(id: String) -> void:
 			if MHRepairKit.upgrade_pack(MHRepairKit.PACK_SIZES[1]): MHAudio.sfx("ui_confirm", -6.0)
 			var counter: Node = world.get("corer_counter")
 			if counter != null: counter.fit()
+		"workshop":
+			BUILD_RULES.unpack_print_shop()
+			# 5 Dec: the intake runs on the base's grid, and with no array it sat dead.
+			MHChapterOne.stock["solar_array"] = int(MHChapterOne.stock.get("solar_array", 0)) + 1
 	MHAudio.sfx("place", -4.0)
 	var crate: Node = _crates.get(id)
 	if crate != null and is_instance_valid(crate): crate.queue_free()
@@ -1331,8 +1345,22 @@ func ask_section() -> String:
 	if w != null and str(w.state) == "parked": return "oo_ask_place"
 	if w != null and str(w.state) in ["walking", "ready", "heading"]: return "oo_ask_pad"
 	if w != null and str(w.state) in ["carrying", "lowering"]: return "oo_ask_carry"
+	var step := home_step()
+	if not step.is_empty(): return step
 	if not sol_two: return "oo_ask_home"
 	return "oo_ask_free"
+
+## Setting up home, one step at a time (5 Dec: "the player places the base
+## and can start to establish and expand"): Castle's nudge for the next one.
+func home_step() -> String:
+	var builder: Node = world.get("builder")
+	if not home_down or builder == null: return ""
+	if sealed_crates() > 0: return "oo_ask_home"
+	if MHChapterOne.placed_count("site_plan_terminal", builder) == 0: return "oo_ask_terminal"
+	if MHChapterOne.placed_count("fabricator", builder) == 0: return "oo_ask_printshop"
+	if MHChapterOne.placed_count("regolith_intake", builder) == 0 or MHChapterOne.placed_count("solar_array", builder) == 0: return "oo_ask_intake"
+	if (builder.zones as Array).filter(func(z): return str(z.get("kind", "")) == "science").is_empty(): return "oo_ask_lab"
+	return ""
 
 ## Castle calls with it (again, if you ask again). False when she's busy or out of contact.
 func ask_next() -> bool:

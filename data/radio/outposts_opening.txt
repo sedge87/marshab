@@ -113,6 +113,22 @@ Castellanos: It's slow with that load. Walk with it, or meet it there. [ID:oo_as
 Castellanos: Open the crates in your hab: food, spares, your field kit. Then get some sleep. Tomorrow's yours. [ID:oo_ask_home_01]
 => END
 
+~ oo_ask_terminal
+Castellanos: The site plan terminal's in your kit. Press B in the hab and set it up. Everything you build starts there. [ID:oo_ask_terminal_01]
+=> END
+
+~ oo_ask_printshop
+Castellanos: Get the Print Shop out of its crate and set it up inside, with B. Whatever you need next, it prints. [ID:oo_ask_printshop_01]
+=> END
+
+~ oo_ask_intake
+Castellanos: At the terminal: the solar array and the regolith intake, outside. The intake's dead without power. Then it's feedstock while you sleep. [ID:oo_ask_intake_01]
+=> END
+
+~ oo_ask_lab
+Castellanos: Fit the lab services upgrade at the core's rack, then plan a Lab at the terminal. Print its bench and saw, and bring rocks home. I want to know what's out there. [ID:oo_ask_lab_01]
+=> END
+
 ~ oo_ask_free
 Castellanos: Nobody's writing you a list. If it were me, I'd start with the last-heard list on your slate. [ID:oo_ask_free_01]
 => END

@@ -201,16 +201,31 @@ func _initialize() -> void:
 	# The hab's stores: three crates inside, each an equipment list; take it all and it's gone.
 	await process_frame
 	var crates: Array = get_nodes_in_group("hab_crate")
-	_check(crates.size() == 3, "three store crates in the hab (%d)" % crates.size())
+	_check(crates.size() == 4, "four store crates in the hab (%d)" % crates.size())
 	for c in crates: _check(world.builder.is_inside((c as Node3D).global_position + Vector3(0, .5, 0)), "crate %s is inside" % str(c.id))
 	_check(op.crate_items("kit").size() == 3 and str(op.crate_items("rations")[0].name).contains("30"), "the lists say what's in them")
 	var shelf_before := int(world.lifepod.rations)
 	op.crate_taken("spares")
 	op.crate_taken("rations")
 	op.crate_taken("kit")
+	op.crate_taken("workshop")
+	_check(int(MHChapterOne.stock.get("fabricator", 0)) == 1 and int(MHChapterOne.stock.get("regolith_intake", 0)) == 1, "the Print Shop crate: the Print Shop and the intake, ready to place")
 	await process_frame
 	_check(MHRepairKit.has_part("relay") and int(world.lifepod.rations) == shelf_before + 30 and MHRepairKit.jump_capacity == 5, "the relay, 30 packs on the shelf, the five-charge pack")
 	_check(get_nodes_in_group("hab_crate").is_empty(), "the crates are gone")
+	# Setting up home: Castle nudges the next step (5 Dec).
+	_check(int(MHChapterOne.stock.get("solar_array", 0)) == 1, "the Print Shop crate brings a solar array for the intake")
+	var bl = world.builder
+	_check(op.ask_section() == "oo_ask_terminal", "Castle: set up the site plan terminal (%s)" % op.ask_section())
+	bl.placed_interior.append({"placement_id": "t1", "id": "site_plan_terminal", "position": Vector3.ZERO, "zone_cell": Vector2i.ZERO})
+	_check(op.ask_section() == "oo_ask_printshop", "then the Print Shop (%s)" % op.ask_section())
+	bl.placed_interior.append({"placement_id": "t2", "id": "fabricator", "position": Vector3.ZERO, "zone_cell": Vector2i.ZERO})
+	_check(op.ask_section() == "oo_ask_intake", "then the array and the intake (%s)" % op.ask_section())
+	var tmp := [{"kind": "solar", "cells": [Vector2i(900, 900)], "base": "w1", "cost": 0}, {"kind": "regolith_intake", "cells": [Vector2i(902, 900)], "base": "w1", "cost": 0}]
+	bl.zones.append_array(tmp)
+	_check(op.ask_section() == "oo_ask_lab", "then the Lab (%s)" % op.ask_section())
+	for z in tmp: bl.zones.erase(z)
+	bl.placed_interior = bl.placed_interior.filter(func(i): return not str(i.placement_id) in ["t1", "t2"])
 	# Home: the grow cabinet, rations stowed, sol 2.
 	var cab = op.cabinet
 	_check(cab != null and world.builder.is_inside(cab.global_position + Vector3(0, 1, 0)), "the grow cabinet's inside the hab")
