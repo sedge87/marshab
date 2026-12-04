@@ -85,3 +85,55 @@ After this the loop runs, and the narrative (outposts, GAR-Y, the Heart) is laid
 - The suit printer in the lander, crafting from minute one: yes?
 - The opening shortened so you're in the loop within minutes?
 - Food and water are light today (slow hunger, a drink bag). Subnautica's are a steady push to go out. Keep ours light, or make them a real push?
+
+## Decided (5 Dec)
+- **Recipes:** gear by items. Personal gear and vehicles need named items you pick up; building shells and rooms keep bulk regolith/iron/salvage kg.
+- **The lander printer:** yes, crafting from minute one. The tiny printer already on the lander's bench (`scripts/lifepod.gd`, `lifepod_bench.gd`) becomes it. Today it's a box of plain parts spending a generic "parts" count, and it gets a real Blender model.
+- **The opening:** shortened, so you're in the loop within minutes.
+- **Food and water:** a gentle push, felt every trip or two and easy to meet at home. Still body cues, no HUD bars.
+
+## Loop slice 1: rundown (for the user's go)
+The first working turn of the loop: pick up → print at the lander → go further.
+
+- **What it is:**
+  - five Mars materials as pack items;
+  - pickups of them in the world;
+  - the lander's printer making personal gear from them by recipe;
+  - a "Worn" strip on the Pack page for that gear.
+- **Materials (first five):**
+  - iron (hematite lumps, already in);
+  - copper wire (from salvage);
+  - silica (pale opaline nodules);
+  - basalt fibre (spun at the printer from basalt chips);
+  - salts (white crusts).
+
+  Each is a shaped item in the pack. Gypsum, magnetite and clay come in slice 2, with the far places.
+- **Pickups:**
+  - E (or the hammer) on outcrops and loose pieces, placed by what the ground is: salt crusts in hollows, silica near the warm ground, basalt everywhere.
+  - Salvage (already in) gives copper wire.
+  - The pickups get real models: small rock and crust meshes in the house style, not placeholder boxes.
+- **The lander printer:**
+  - a new Blender model (compact desktop printer, build chamber window, material hopper, live screen);
+  - E opens a recipe screen like the Print Shop's;
+  - each recipe shows its items and what you're short of;
+  - prints take seconds;
+  - the old "parts" count turns into copper wire and iron (saves convert).
+- **First gear, each with a real effect:**
+  - **Spare air bottle** (iron + copper wire): +25% air. Worn.
+  - **Helmet lamp+** (copper wire + silica glass): brighter, longer beam. Worn.
+  - **Lope boots** (basalt fibre + iron): faster on flat ground. Worn.
+  - **Beacon stake** (iron + copper wire): placed, shows on the compass.
+  - **Suit heater** (salts + copper wire; the plan exists today): night cold costs less. Worn.
+- **Worn strip:** four slots on the Pack page (tank, lamp, boots, layer). Drag a printed piece on to wear it.
+- **What the player can try:**
+  - land;
+  - pick up basalt and salvage near the lander;
+  - print the lamp;
+  - go further for silica;
+  - print the bottle;
+  - reach the far rim and get home with air to spare.
+- **Choices for later:**
+  - exact numbers (air +25%?);
+  - which far place holds silica;
+  - whether the hammer is needed for outcrops.
+- **Not in slice 1:** the shortened opening (slice 3), vehicles (slice 4), food and water push (slice 2).
