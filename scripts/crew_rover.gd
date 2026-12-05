@@ -891,6 +891,48 @@ func make_wreck() -> void:
 	repair = "part" if kind == "buggy" else "parts"
 	if kind == "rover": wheels = 60.0
 	_model.rotation = Vector3(.05, 0, -.08)
+	_sync_scannable()
+
+## Loop slice 4 (docs/subnautica-loop-gap.md): the found buggy wreck is a
+## thing to scan (the slate's Scan lens teaches the Garage's vehicle bay),
+## then strip for its two motors. It doesn't drive again.
+const WRECK_SCAN := "buggy_wreck"
+const STRIP_MAGNETITE := 2
+const MHPack := preload("res://scripts/pack.gd")
+const MHItems := preload("res://scripts/items.gd")
+func _sync_scannable() -> void:
+	var can := wrecked and kind == "buggy" and repair == "part"
+	if can and not is_in_group("scannable"):
+		add_to_group("scannable")
+		set_meta("scan_id", WRECK_SCAN)
+		set_meta("scan_name", "Wrecked scout buggy")
+	elif not can and is_in_group("scannable"):
+		remove_from_group("scannable")
+
+func _wreck_scanned() -> bool:
+	var world := get_tree().get_first_node_in_group("habitat_world")
+	var lens: Node = world.get("slate_lens") if world != null else null
+	return lens != null and (lens.scanned as Dictionary).has(WRECK_SCAN)
+
+## Strip the two drive motors: magnetite into the pack, a hulk left behind.
+func _strip_motors() -> bool:
+	if not _wreck_scanned():
+		_refuse("Scan it first (C, the slate's Scan lens, and walk round it): once the motors are out, its frame won't hold its shape.")
+		return false
+	var got := 0
+	for i in STRIP_MAGNETITE:
+		if not MHPack.room_for("magnetite"): break
+		MHItems.carried.append("magnetite")
+		got += 1
+	MHPack.sync()
+	if got == 0:
+		get_tree().call_group("explore_hud", "show_equipment_note", label(), "Your pack's full: make room for the motors' magnetite.")
+		return false
+	repair = "stripped" if got == STRIP_MAGNETITE else "part"
+	_sync_scannable()
+	MHAudio.sfx("place", -4.0)
+	_note(label(), "%d drive motor%s out, worth their magnetite. %s" % [got, "" if got == 1 else "s", "The rest is a hulk now: its shape's in your slate." if repair == "stripped" else "Make room for the other one."])
+	return true
 
 func _wreck_prompt() -> Dictionary:
 	var prompt := _wreck_prompt_main()
@@ -901,12 +943,15 @@ func _wreck_prompt() -> Dictionary:
 
 ## A found wreck (not your own crash) whose locator cell is still there.
 func _cell_to_drain() -> bool:
-	return wrecked and repair in ["part", "parts", "battery"] and MHRepairKit.carried and not MHRepairKit.cell_drained("wreck_" + kind) and not MHRepairKit.pack_full()
+	return wrecked and repair in ["part", "parts", "battery", "stripped"] and MHRepairKit.carried and not MHRepairKit.cell_drained("wreck_" + kind) and not MHRepairKit.pack_full()
 
 func _wreck_prompt_main() -> Dictionary:
 	var what := "Wrecked %s" % label().to_lower()
 	match repair:
-		"part": return {"label": what + " · a steering link sheared", "primary": "Fit a printed part (spares kit, %d in store)" % int(MHChapterOne.stock.get("spares_kit", 0)), "info": "About"}
+		"part":
+			if kind == "buggy": return {"label": what + (" · scanned" if _wreck_scanned() else " · scan it with the slate (C)"), "primary": "Strip its two drive motors (%d magnetite)" % STRIP_MAGNETITE, "info": "About"}
+			return {"label": what + " · a steering link sheared", "primary": "Fit a printed part (spares kit, %d in store)" % int(MHChapterOne.stock.get("spares_kit", 0)), "info": "About"}
+		"stripped": return {"label": what + " · stripped, motors gone", "info": "About"}
 		"battery": return {"label": what + " · battery dead", "primary": "Bridge its battery from your suit (%d%% of your power)" % roundi(BUGGY_BRIDGE_POWER * 100.0), "info": "About"}
 		"parts": return {"label": what + " · drive train and seals damaged", "primary": "Repair it (%d spares kits, %s)" % [ROVER_FIX.spares, MHMaterials.cost_line(ROVER_FIX.cost).trim_prefix("0 kg · ")], "info": "About"}
 		"crash":
@@ -934,6 +979,7 @@ func _work_on_wreck() -> bool:
 			_note(label(), "Fixed: bent parts swapped from the spares kits, and it's back on its wheels.")
 			return true
 		"part":
+			if kind == "buggy": return _strip_motors()
 			if int(MHChapterOne.stock.get("spares_kit", 0)) < 1:
 				_refuse("You need a spares kit (the Print Shop prints them) to make a new steering link.")
 				return false
@@ -2588,6 +2634,7 @@ func restore_state(state: Dictionary) -> void:
 	_safe = state.get("safe", Vector3.INF)
 	if state.get("stash") is Dictionary: stash = (state.stash as Dictionary).duplicate()
 	if wrecked: _model.rotation = Vector3(.05, 0, -.08)
+	_sync_scannable()
 	if bool(state.get("recalling", false)):
 		_start_recall.call_deferred()
 	_set_lights(bool(state.get("lights", false)))

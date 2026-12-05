@@ -1,6 +1,7 @@
 {
   "_about": "Phase 3 (docs/silent-outposts.md §16): objects the slate's Scan lens can turn into print files (scripts/slate_lens.gd). Walk round one with the lens up until its little model closes; plans.json entries with after 'scan:<id>' then arrive. Simple structural parts only: the electronics inside are named as parts to salvage. Nodes join the 'scannable' group with meta scan_id and scan_name.",
   "objects": {
-    "yard_lamp": {"name": "Yard lamp post", "plan": "high_light_post", "parts": ["a lamp head and its driver board"]}
+    "yard_lamp": {"name": "Yard lamp post", "plan": "high_light_post", "parts": ["a lamp head and its driver board"]},
+    "buggy_wreck": {"name": "Wrecked scout buggy", "plan": "core_vehicle_charging", "parts": ["two drive motors (magnetite)", "its battery and dash"]}
   }
 }
