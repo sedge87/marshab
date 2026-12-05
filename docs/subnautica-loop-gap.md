@@ -228,3 +228,56 @@ Each one is placed on the matching ground in one of the far regions, not near ho
 - whether the back slot is new or the scrubber shares the tank slot.
 
 **Not in slice 2:** the shorter opening (slice 3), vehicles (slice 4).
+
+## As built: loop slice 2 (5 Dec)
+The user said "you decide", so these are the defaults from the rundown:
+- hunger at 8 and 14 hours;
+- no slower work;
+- the scrubber has its own Back slot;
+- materials are placed on the map's real ground.
+
+**Food and water** (`scripts/body.gd`, `grow_cabinet.gd`, `survival_core.gd`):
+- **Hunger:** peckish at **8 h** and hungry at **14 h**; starving stays at 72 h.
+  - Hungry means walking at ×0.92 and air at ×1.1.
+  - Hands are no slower (that slowdown is removed).
+  - The inner voice's hungry line now points to a hot meal.
+- **Water:** with the drink bag dry outside, tiredness builds 1.5× as fast. The body line says "thirsty", and there's a new inner-voice thought, `dry`.
+- **Cooking:** when the grow cabinet has greens and the lander has a ration, E cooks a **hot meal**.
+  - A hot meal keeps you fed 1.5× longer: peckish at 12 h, hungry at 21 h. The body line says "well fed".
+  - Its inner-voice thought, `well_fed`, also has a journal page.
+  - The second action eats just the greens.
+- **Fertiliser** (the cabinet's second action, when you carry some) makes the greens grow twice as fast for 72 hours. It's saved.
+- **Water filter** (printed, then fitted in the lander's water loop) gives back 40% of what you drink. The ISS recovers nearly all of it; a printed ceramic filter recovers less.
+- **Cooking happens at the grow cabinet, not a habitat galley.** That's where greens and rations meet in the early game. The habitat galley isn't wired to the hot meal yet.
+
+**Far materials** (`scripts/item_field.gd`): placed from the map's anchors, so they follow the land editor. They're the same in every game, wherever you land.
+
+| Material | Where | About |
+|---|---|---|
+| Gypsum ×7 | veins along the dry channel's walls (`channel.start`→`end`) | 600 m from the plains |
+| Clay ×6 | along the raised riverbeds (`raised_riverbeds.start`→`end`) | 1.5 km |
+| Magnetite ×6 | on the dark dune sea (`dune_sea.centre`, 260 m round) | 2.7 km |
+
+- The printer's "short of" hint names the place, for example "about 600 m east of the lander, in the dry channel's walls".
+- The old 44 spots keep their numbers, so saves still match.
+
+**New prints** (`scripts/lifepod.gd`; all can be printed again):
+
+| Print | Needs | Slot | Does |
+|---|---|---|---|
+| Big air bottle | 2 iron, 2 basalt, 1 magnetite | Tank (instead of the spare) | +6 h air (the spare gives +3) |
+| CO2 scrubber | 2 clay, 1 copper | **Back** (new, sixth slot) | hard breathing ×0.8 (never below a walk's) |
+| Storm cape | 3 basalt, 1 gypsum | Layer (instead of the heater) | does the heater's night job, and the cold's cues are halved |
+| Fertiliser | 2 gypsum | not worn | grow cabinet ×2 for 3 sols |
+| Water filter | 1 clay, 1 silica | not worn | lander gives back 40% of drinking water |
+
+- **Slots:** the Worn strip has six slots: Tank, Back, Lamp, Boots, Layer, Power. A slot can take one of two pieces (`MHItems.worn_in`).
+- **Models:** three new Blender pickups in `outpost_loop_v1`:
+  - gypsum veins standing proud of red mudstone layers;
+  - mud-cracked clay plates;
+  - a dark magnetite drift with glinting grains.
+- **Storm cape and dust:** the cape doesn't cut radiation harm. Cloth does little against solar-storm protons, so only shelter does.
+- **Tests:**
+  - `tests/loop_items_test.gd`: the far spots sit further out in turn, plus the slots.
+  - `tests/outposts_opening_test.gd`: printing and wearing the big bottle and the scrubber, the filter, hunger at 8 and 14 h, the hot meal, the fertiliser.
+  - Both pass. Not hand-played.

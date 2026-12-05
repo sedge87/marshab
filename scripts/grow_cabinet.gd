@@ -10,10 +10,14 @@ extends StaticBody3D
 
 const HOURS_PER_MEAL := 20.0
 const MAX_READY := 2
+const MHItems := preload("res://scripts/items.gd")
+const MHPack := preload("res://scripts/pack.gd")
+const FERTILISED_H := 72.0       # loop slice 2: gypsum fertiliser, three sols of growing twice as fast
 
 var world: Node
 var grown := 0.0      # hours towards the next meal
 var meals := 0        # meals of greens to pick
+var fertilised := 0.0 # hours of fast growing left (saved)
 var _last_hour := -1.0
 var _leaves: Array = []
 
@@ -24,6 +28,7 @@ func setup(target_world: Node, saved: Dictionary) -> Node3D:
 	set_meta("interaction_target", self)
 	grown = float(saved.get("grown", HOURS_PER_MEAL * .6))   # its first greens are just sprouting
 	meals = int(saved.get("ready", 0))
+	fertilised = float(saved.get("fertilised", 0.0))
 	MHStandIn.box(self, Vector3(.9, 1.8, .6), Vector3(0, .9, 0), "white")
 	MHStandIn.box(self, Vector3(.78, 1.0, .02), Vector3(0, 1.1, -.31), "glass")
 	var lamp := MHStandIn.box(self, Vector3(.7, .03, .4), Vector3(0, 1.58, 0), "white")
@@ -44,7 +49,7 @@ func setup(target_world: Node, saved: Dictionary) -> Node3D:
 	return self
 
 func export_state() -> Dictionary:
-	return {"grown": grown, "ready": meals}
+	return {"grown": grown, "ready": meals, "fertilised": fertilised}
 
 func _process(_delta: float) -> void:
 	var hour := MHGame.sol_hour
@@ -55,7 +60,9 @@ func _process(_delta: float) -> void:
 
 func grow(hours: float) -> void:
 	if meals >= MAX_READY: return
-	grown += hours
+	var fast := minf(hours, fertilised)
+	fertilised = maxf(0.0, fertilised - hours)
+	grown += hours + fast
 	while grown >= HOURS_PER_MEAL and meals < MAX_READY:
 		grown -= HOURS_PER_MEAL
 		meals += 1
@@ -73,13 +80,21 @@ func interaction_prompt() -> Dictionary:
 	var packs := int(pod.rations) if pod != null else 0
 	var label := "Grow cabinet · " + ("greens ready to pick" if meals > 0 else "greens growing (%d%%)" % roundi(grown / HOURS_PER_MEAL * 100.0))
 	if packs > 0: label += " · %d ration pack%s on the shelf" % [packs, "" if packs == 1 else "s"]
-	if not MHGame.needs_food_water(): return {"label": label}
-	if meals > 0: return {"label": label, "primary": "Pick and eat the greens"}
-	if packs > 0: return {"label": label, "primary": "Eat a ration"}
-	return {"label": label}
+	if fertilised > 0.0: label += " · fertilised (%d h)" % roundi(fertilised)
+	var out := {"label": label}
+	if MHItems.count("fertiliser") > 0 and fertilised <= 0.0: out["secondary"] = "Feed it fertiliser"
+	if not MHGame.needs_food_water(): return out
+	if meals > 0 and packs > 0:
+		out["primary"] = "Cook a hot meal (greens + a ration)"
+		if not out.has("secondary"): out["secondary"] = "Just eat the greens"
+	elif meals > 0: out["primary"] = "Pick and eat the greens"
+	elif packs > 0: out["primary"] = "Eat a ration"
+	return out
 
 func interact(_actor: Node = null) -> bool:
 	if not MHGame.needs_food_water(): return false
+	var pod := _pod()
+	if meals > 0 and pod != null and int(pod.rations) > 0: return cook()
 	if meals > 0:
 		meals -= 1
 		_show_growth()
@@ -88,5 +103,42 @@ func interact(_actor: Node = null) -> bool:
 		MHAudio.sfx("ration_eat", -4.0, .06)
 		MHNotices.post("valid", "Fresh greens", "Not much, but fresh. The next lot's growing.", "log")
 		return true
-	var pod := _pod()
 	return pod != null and pod.eat_ration()
+
+func interact_secondary(_actor: Node = null) -> bool:
+	if MHItems.count("fertiliser") > 0 and fertilised <= 0.0: return feed()
+	if meals <= 0 or not MHGame.needs_food_water(): return false
+	meals -= 1
+	_show_growth()
+	var body: Node = world.get("body")
+	if body != null: body.eat()
+	MHAudio.sfx("ration_eat", -4.0, .06)
+	MHNotices.post("valid", "Fresh greens", "Not much, but fresh. The next lot's growing.", "log")
+	return true
+
+## Loop slice 2: greens and a ration warmed together. Well fed: it keeps
+## you going half as long again (scripts/body.gd).
+func cook() -> bool:
+	var pod := _pod()
+	if meals <= 0 or pod == null or int(pod.rations) <= 0: return false
+	meals -= 1
+	pod.rations = int(pod.rations) - 1
+	_show_growth()
+	var body: Node = world.get("body")
+	if body != null: body.eat(true)
+	MHAudio.sfx("ration_eat", -2.0, .06)
+	MHNotices.post("valid", "A hot meal", "Well fed: it keeps you going half as long again.", "log")
+	var notes: Node = world.get("notes")
+	if notes != null:
+		notes.answer("first_meal")
+		notes.think("well_fed")
+	return true
+
+## Gypsum fertiliser from the pack: twice as fast for three sols.
+func feed() -> bool:
+	if not MHItems.take("fertiliser"): return false
+	MHPack.sync()
+	fertilised = FERTILISED_H
+	MHAudio.sfx("place", -6.0)
+	MHNotices.post("valid", "Fertilised", "The greens grow twice as fast for three sols.", "log")
+	return true

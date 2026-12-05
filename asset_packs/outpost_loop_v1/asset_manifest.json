@@ -253,6 +253,107 @@
         "Pole_frame",
         "Spike_dark"
       ]
+    },
+    {
+      "id": "gypsum_vein",
+      "file": "gypsum_vein.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.168,
+          -0.0,
+          -0.129
+        ],
+        [
+          0.22,
+          0.101,
+          0.136
+        ]
+      ],
+      "triangles": 6732,
+      "named_components": [
+        "Bed_crust",
+        "Layer_0_mudstone",
+        "Layer_1_mudstone",
+        "Layer_2_mudstone",
+        "Vein_0_gypsum",
+        "Vein_1_gypsum",
+        "Vein_2_gypsum",
+        "Vein_3_gypsum"
+      ]
+    },
+    {
+      "id": "clay_lump",
+      "file": "clay_lump.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.169,
+          0.0,
+          -0.129
+        ],
+        [
+          0.149,
+          0.022,
+          0.143
+        ]
+      ],
+      "triangles": 11080,
+      "named_components": [
+        "Base_crust",
+        "Plate_0_clay",
+        "Plate_10_clay",
+        "Plate_11_clay",
+        "Plate_12_clay",
+        "Plate_13_clay",
+        "Plate_14_clay",
+        "Plate_15_clay",
+        "Plate_1_clay",
+        "Plate_2_clay",
+        "Plate_3_clay",
+        "Plate_4_clay",
+        "Plate_5_clay",
+        "Plate_6_clay",
+        "Plate_7_clay",
+        "Plate_8_clay",
+        "Plate_9_clay"
+      ]
+    },
+    {
+      "id": "magnetite_sand",
+      "file": "magnetite_sand.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.138,
+          -0.0,
+          -0.122
+        ],
+        [
+          0.186,
+          0.054,
+          0.126
+        ]
+      ],
+      "triangles": 3674,
+      "named_components": [
+        "Drift_magnetite",
+        "Grain_0_magnetite",
+        "Grain_10_magnetite",
+        "Grain_11_magnetite",
+        "Grain_12_magnetite",
+        "Grain_13_magnetite",
+        "Grain_1_magnetite",
+        "Grain_2_magnetite",
+        "Grain_3_magnetite",
+        "Grain_4_magnetite",
+        "Grain_5_magnetite",
+        "Grain_6_magnetite",
+        "Grain_7_magnetite",
+        "Grain_8_magnetite",
+        "Grain_9_magnetite",
+        "Ripple_magnetite"
+      ]
     }
   ]
 }

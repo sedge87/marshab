@@ -25,8 +25,15 @@ const COLLAPSE_HOURS := 4.0
 const WAKE_HEALTH := 25.0
 const SPEED := 120.0             # clock speed while you're out (as when asleep)
 ## Step 4a, the needs (docs/systems-and-items.md §1.5, §1.6), in game hours.
-const PECKISH_H := 12.0
-const HUNGRY_H := 24.0
+## Loop slice 2 (docs/subnautica-loop-gap.md, 5 Dec): a gentle push. Peckish
+## inside a long trip, hungry on the way back from a long one.
+const PECKISH_H := 8.0
+const HUNGRY_H := 14.0
+const HUNGRY_WALK := .92         # hungry: walking a little slower
+const HUNGRY_O2 := 1.1           # and breathing a little harder (no slower hands: 5 Dec)
+const WELL_FED := 1.5            # a hot meal keeps you fed half as long again
+const DRY_TIRES := .5            # the drink bag dry: tiredness builds this much faster again
+const CAPE_COLD := .5            # the storm cape: the cold's cues at half
 const STARVING_H := 72.0
 const STARVING_HARM := 1.0       # health an hour
 const TIRED_H := 24.0
@@ -61,6 +68,7 @@ var _clock := 0.0
 var fed_hours := 0.0             # since you last ate (saved)
 var awake_hours := 0.0           # since you last slept it off (saved)
 var rested_hours := 0.0          # well rested for this much longer (saved)
+var fed_stretch := 1.0           # 1.5 after a hot meal (saved)
 var _lid := 0.0                  # 0 open, 1 shut: blinks and dozes
 var _blink_in := 6.0
 var _yawn_in := 40.0
@@ -105,6 +113,7 @@ func setup(target_world: Node, state: Dictionary = {}) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	health = clampf(float(state.get("health", 100.0)), 0.0, 100.0)
 	fed_hours = maxf(0.0, float(state.get("fed_hours", 0.0)))
+	fed_stretch = clampf(float(state.get("fed_stretch", 1.0)), 1.0, WELL_FED)
 	awake_hours = maxf(0.0, float(state.get("awake_hours", 0.0)))
 	rested_hours = maxf(0.0, float(state.get("rested_hours", 0.0)))
 	_layer = CanvasLayer.new()
@@ -197,7 +206,9 @@ func _process(delta: float) -> void:
 		_voice()
 	var air := surroundings()
 	var cue := cues_for(air)
-	cold = move_toward(cold, float(cue.cold), delta * .5)
+	var suit: Node = world.get("suit")
+	var cape := suit != null and bool(suit.has_addon("cape")) and str(suit.get("where")) == "outside"
+	cold = move_toward(cold, float(cue.cold) * (CAPE_COLD if cape else 1.0), delta * .5)
 	stale = move_toward(stale, float(cue.stale), delta * .3)
 	hypoxia = move_toward(hypoxia, float(cue.hypoxia), delta * .4)
 	var harm := harm_for(air)
@@ -231,7 +242,7 @@ func solar_storm() -> bool:
 ## Speed while you walk: cold and low oxygen slow you; hunger a little; rest quickens you.
 func speed_factor() -> float:
 	var base := clampf(1.0 - .3 * cold - .3 * hypoxia - .3 * (1.0 - health / 100.0) * float(health < 50.0), .45, 1.0)
-	if hungry(): base *= .9
+	if hungry(): base *= HUNGRY_WALK
 	if rested(): base *= RESTED_WALK
 	return base
 
@@ -264,23 +275,32 @@ func tick_needs(hours: float, asleep: bool, out_cold := false) -> void:
 	if asleep:
 		awake_hours = maxf(0.0, awake_hours - hours * SLEEP_CLEARS)
 	else:
-		awake_hours = minf(awake_hours + hours, 24.0 * 5.0)
+		awake_hours = minf(awake_hours + hours * (1.0 + (DRY_TIRES if dry() else 0.0)), 24.0 * 5.0)
 		rested_hours = maxf(0.0, rested_hours - hours)
 
 ## You ate (a ration pack, or the suit's food bar). `meals` counts them this
 ## session (not saved): scripts/crew_presence.gd hears the first one.
 var meals := 0
-func eat() -> void:
+## `hot`: a hot meal (greens and a ration, cooked at the grow cabinet) keeps
+## you fed half as long again ("well fed").
+func eat(hot := false) -> void:
 	fed_hours = 0.0
+	fed_stretch = WELL_FED if hot else 1.0
 	meals += 1
+
+## Out on the suit with its drink bag empty: you tire faster.
+func dry() -> bool:
+	var suit: Node = world.get("suit") if world != null else null
+	return hunger_on() and suit != null and str(suit.get("where")) == "outside" and float(suit.get("drink_l")) <= 0.0
 
 ## You slept `hours` (scripts/sleep.gd, on waking).
 ## `longer`: Quarters' full night (scripts/room_types.gd) stretches it.
 func slept(hours: float, longer := 1.0) -> void:
 	if tiredness_on() and hours >= RESTED_SLEEP_H: rested_hours = RESTED_FOR_H * longer
 
-func peckish() -> bool: return hunger_on() and fed_hours >= PECKISH_H
-func hungry() -> bool: return hunger_on() and fed_hours >= HUNGRY_H
+func peckish() -> bool: return hunger_on() and fed_hours >= PECKISH_H * fed_stretch
+func hungry() -> bool: return hunger_on() and fed_hours >= HUNGRY_H * fed_stretch
+func well_fed() -> bool: return hunger_on() and fed_stretch > 1.0 and not peckish()
 func starving() -> bool: return hunger_on() and fed_hours >= STARVING_H
 func tired() -> bool: return tiredness_on() and awake_hours >= TIRED_H
 func doze_risk() -> bool: return tiredness_on() and awake_hours >= DOZE_H
@@ -290,14 +310,14 @@ func rested() -> bool: return tiredness_on() and rested_hours > 0.0 and not tire
 ## them, rest quickens them.
 func hands_factor() -> float:
 	var f := 1.0
-	if hungry(): f /= 1.25
 	if tired(): f /= 1.1
 	if rested(): f *= RESTED_WORK
 	return f
 
-## The suit's oxygen use (scripts/suit.gd): a little less when well rested.
+## The suit's oxygen use (scripts/suit.gd): a little less when well rested,
+## a little more when hungry.
 func o2_factor() -> float:
-	return RESTED_O2 if rested() else 1.0
+	return (RESTED_O2 if rested() else 1.0) * (HUNGRY_O2 if hungry() else 1.0)
 
 ## A word or two for the slate's body line: "" when all's well.
 func needs_words() -> Array:
@@ -305,6 +325,8 @@ func needs_words() -> Array:
 	if starving(): out.append("weak with hunger")
 	elif hungry(): out.append("hungry")
 	elif peckish(): out.append("peckish")
+	elif well_fed(): out.append("well fed")
+	if dry(): out.append("thirsty")
 	if doze_risk(): out.append("exhausted")
 	elif tired(): out.append("tired")
 	elif rested(): out.append("well rested")
@@ -375,6 +397,8 @@ func _voice() -> void:
 	elif hungry(): notes.think("hungry", "hungry")
 	elif peckish(): notes.think("hungry")
 	elif notes.is_open("hungry"): notes.let_go("hungry")
+	if dry(): notes.think("dry")
+	elif notes.is_open("dry"): notes.let_go("dry")
 	if doze_risk(): notes.think("tired", "exhausted")
 	elif tired(): notes.think("tired")
 	else:
@@ -507,4 +531,4 @@ func _wake() -> void:
 	tween.tween_callback(dark.queue_free)
 
 func export_state() -> Dictionary:
-	return {"health": health, "fed_hours": fed_hours, "awake_hours": awake_hours, "rested_hours": rested_hours}
+	return {"health": health, "fed_hours": fed_hours, "awake_hours": awake_hours, "rested_hours": rested_hours, "fed_stretch": fed_stretch}

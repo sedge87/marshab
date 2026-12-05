@@ -33,19 +33,25 @@ const PALLET_RATIONS := 10      # pallet 1's: about five sols, two a sol
 ## [kind, nearest, furthest, the ground it wants]
 # The ice wall first: it is a fixed landform (B5), the iron goes where there is room.
 const THREADS := [["ice_wall", 1000.0, 1500.0, "low"], ["iron", 1000.0, 1400.0, "rough"]]
-const PLANS := [["hitch", "the sled hitch", "print_hitch_parts", 3.0], ["pick", "an ice pick head", "print_pick_parts", 2.0], ["bladder", "a water bladder", "print_bladder_parts", 2.0], ["seal", "a wheel seal for Walker 1", "print_seal_parts", 3.0], ["battery", "a spare suit battery", "print_battery_parts", 3.0], ["heater", "a suit heater pack", "print_heater_parts", 3.0], ["air_pack", "a spare air bottle", "print_air_pack_parts", 4.0], ["lamp", "a helmet lamp+", "print_lamp_parts", 2.0], ["boots", "lope boots", "print_boots_parts", 3.0], ["beacon", "two beacon stakes", "print_beacon_parts", 2.0]]
+const PLANS := [["hitch", "the sled hitch", "print_hitch_parts", 3.0], ["pick", "an ice pick head", "print_pick_parts", 2.0], ["bladder", "a water bladder", "print_bladder_parts", 2.0], ["seal", "a wheel seal for Walker 1", "print_seal_parts", 3.0], ["battery", "a spare suit battery", "print_battery_parts", 3.0], ["heater", "a suit heater pack", "print_heater_parts", 3.0], ["air_pack", "a spare air bottle", "print_air_pack_parts", 4.0], ["lamp", "a helmet lamp+", "print_lamp_parts", 2.0], ["boots", "lope boots", "print_boots_parts", 3.0], ["beacon", "two beacon stakes", "print_beacon_parts", 2.0], ["big_bottle", "a big air bottle", "print_big_bottle_parts", 4.0], ["scrubber", "a CO2 scrubber", "print_scrubber_parts", 3.0], ["cape", "a storm cape", "print_cape_parts", 3.0], ["fertiliser", "a bag of fertiliser", "print_fertiliser_parts", 1.0], ["filter", "a water filter", "print_filter_parts", 2.0]]
 ## Loop slice 1 (docs/subnautica-loop-gap.md, 5 Dec): the suit printer works by
 ## recipe from what's in your pack ("ore" is a 10 kg lump of iron-rich rock).
 const RECIPES := {
 	"air_pack": {"ore": 1, "copper": 1}, "lamp": {"copper": 1, "silica": 1}, "boots": {"basalt": 2, "ore": 1},
 	"beacon": {"ore": 1, "copper": 1}, "heater": {"salt": 1, "copper": 2}, "battery": {"copper": 2, "salt": 1},
 	"pick": {"ore": 1, "basalt": 1}, "bladder": {"basalt": 3}, "hitch": {"ore": 1, "copper": 1}, "seal": {"basalt": 1, "copper": 1},
+	# Loop slice 2: the far places' materials.
+	"big_bottle": {"ore": 2, "basalt": 2, "magnetite": 1}, "scrubber": {"clay": 2, "copper": 1}, "cape": {"basalt": 3, "gypsum": 1},
+	"fertiliser": {"gypsum": 2}, "filter": {"clay": 1, "silica": 1},
 }
+## The printed water filter gives back this share of what you drink (the ISS
+## recovers nearly all of it; a printed ceramic one, less).
+const FILTER_RECOVERS := .4
 ## Printed again whenever you like (gear can be lost or left in a locker).
-const AGAIN := ["air_pack", "lamp", "boots", "heater", "battery", "beacon"]
+const AGAIN := ["air_pack", "lamp", "boots", "heater", "battery", "beacon", "big_bottle", "scrubber", "cape", "fertiliser"]
 ## Suit add-ons (scripts/suit.gd): printable once you hold the plan's
 ## cartridge (docs/pillars.md: plans are things you find).
-const ADDON_PLANS := ["battery", "heater", "air_pack", "lamp", "boots"]
+const ADDON_PLANS := ["battery", "heater", "air_pack", "lamp", "boots", "big_bottle", "scrubber", "cape"]
 ## Plans that need their cartridge found first (15 Nov playtest: the printer
 ## offered all of these on day 1, with no reason to want them yet).
 ## Loop slice 1: the air bottle, lamp, boots, heater and stakes are on it from day one.
@@ -109,6 +115,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 		var p: Array = find.at
 		_spawn_find(str(find.kind), float(find.kg), str(find.source), Vector3(float(p[0]), float(p[1]), float(p[2])))
 	if prints.has("bladder"): _apply_bladder(false)
+	if prints.has("filter") and core() != null: core().recovers = FILTER_RECOVERS
 	if parts > 0: _parts_to_copper.call_deferred()
 
 ## Saves from before loop slice 1: the printer's parts become copper wire in the pack.
@@ -599,7 +606,7 @@ func _printed() -> void:
 			if gary != null and is_instance_valid(gary): gary.call("_say", "happy")
 			var radio: Node = world.get("radio")
 			if radio != null: radio.ring("d3_seal")
-		"battery", "heater", "air_pack", "lamp", "boots":
+		"battery", "heater", "air_pack", "lamp", "boots", "big_bottle", "scrubber", "cape":
 			# Loop slice 1: into the pack; you wear it from the Worn strip (I).
 			MHItems.carried.append("gear:" + id)
 			MHPack.sync()
@@ -609,6 +616,13 @@ func _printed() -> void:
 			MHItems.carried.append("beacon")
 			MHPack.sync()
 			MHNotices.post("valid", "Printed: two beacon stakes", "In your pack. Q on one (I) plants it where you stand; its light shows on your compass.", "log")
+		"fertiliser":
+			MHItems.carried.append("fertiliser")
+			MHPack.sync()
+			MHNotices.post("valid", "Printed: fertiliser", "In your pack. E on the grow cabinet's second action feeds it: twice as fast for three sols.", "log")
+		"filter":
+			if core() != null: core().recovers = FILTER_RECOVERS
+			MHNotices.post("valid", "Printed: water filter", "Fitted in the lander's water loop: it gives back about %d%% of what you drink." % roundi(FILTER_RECOVERS * 100.0), "log")
 		"bladder":
 			_apply_bladder(true)
 			MHNotices.post("valid", "Printed: water bladder", "The lander keeps %d L more water." % roundi(n("water_bladder_l", 6.0)), "log")

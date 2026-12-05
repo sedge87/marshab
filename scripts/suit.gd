@@ -63,9 +63,11 @@ const DRINK_L := 1.0             # the in-suit drink bag (step 4a): about 8 game
 ## Add-ons (docs/range-ladder.md, 14 Nov): the suit starts bare (about a 600 m
 ## reach from a refill, no heater pack) and takes add-ons in a few slots. The
 ## old suit's numbers are the bare suit plus its air pack, battery and heater.
-const SLOTS := 5                 # loop slice 1 (5 Dec): one each of tank, lamp, boots, layer, power (scripts/items.gd)
+const SLOTS := 6                 # loop slices 1–2 (5 Dec): one each of tank, back, lamp, boots, layer, power (scripts/items.gd)
 const BOOTS_SPEED := 1.18        # lope boots: faster over flat ground outside
 const AIR_PACK_HOURS := 3.0      # the bare suit holds O2_HOURS less this
+const BIG_BOTTLE_HOURS := 6.0    # loop slice 2: the big bottle, in the tank slot instead of the spare
+const SCRUBBED := .8             # the CO2 scrubber (back slot): hard breathing costs this much of the air
 const BATTERY_HOURS := 2.0       # the bare suit's battery holds POWER_HOURS less this
 const BARE_NIGHT_POWER := 1.7    # no heater pack: the night costs more battery
 const ADDONS := {
@@ -74,6 +76,9 @@ const ADDONS := {
 	"heater": {"name": "heater pack", "says": "Nights cost the battery much less."},
 	"lamp": {"name": "helmet lamp+", "says": "A wider, brighter beam."},
 	"boots": {"name": "lope boots", "says": "Faster over flat ground."},
+	"big_bottle": {"name": "big air bottle", "says": "About six more hours of air."},
+	"scrubber": {"name": "CO2 scrubber", "says": "Easier breathing when you lope or work hard."},
+	"cape": {"name": "storm cape", "says": "Warm at night, and the cold stays off you."},
 }
 
 var world: Node
@@ -391,6 +396,8 @@ func breathing_rate() -> float:
 	rate *= load_factor()
 	if power <= 0.0: rate *= COLD
 	if scrubber <= 0.0: rate *= STALE
+	# The CO2 scrubber (loop slice 2): working hard costs less air.
+	if has_addon("scrubber") and rate > 1.0: rate = maxf(1.0, rate * SCRUBBED)
 	return rate
 
 # ---------- topping up ----------
@@ -448,7 +455,18 @@ func has_addon(id: String) -> bool:
 	return addons.has(id)
 
 func o2_hours() -> float:
-	return O2_HOURS - (0.0 if has_addon("air_pack") else AIR_PACK_HOURS)
+	return O2_HOURS - AIR_PACK_HOURS + _tank_h("big_bottle" if has_addon("big_bottle") else ("air_pack" if has_addon("air_pack") else ""))
+
+## The hours of air a tank add-on adds (0 for anything else).
+static func _tank_h(id: String) -> float:
+	match id:
+		"air_pack": return AIR_PACK_HOURS
+		"big_bottle": return BIG_BOTTLE_HOURS
+	return 0.0
+
+## Warm at night: the heater pack, or the storm cape that does its job.
+func warm_layer() -> bool:
+	return has_addon("heater") or has_addon("cape")
 
 ## The guided chapters were tuned for the old battery and heater: the bare
 ## battery and the heater pack only matter once they're over (until the
@@ -505,7 +523,7 @@ func drains() -> Dictionary:
 	return {"air": air, "power": power_why}
 
 func night_power() -> float:
-	return NIGHT_POWER if has_addon("heater") or _chapters_kit() else BARE_NIGHT_POWER
+	return NIGHT_POWER if warm_layer() or _chapters_kit() else BARE_NIGHT_POWER
 
 func _chapters_kit() -> bool:
 	return world != null and is_inside_tree() and _guided()
@@ -526,7 +544,7 @@ func take_off(id: String) -> void:
 	var air := o2 * o2_hours()
 	var charge := power * power_hours()
 	addons.erase(id)
-	if id == "air_pack": o2 = clampf((air - AIR_PACK_HOURS) / o2_hours(), 0.0, 1.0)
+	if _tank_h(id) > 0.0: o2 = clampf((air - _tank_h(id)) / o2_hours(), 0.0, 1.0)
 	if id == "battery": power = clampf((charge - BATTERY_HOURS) / power_hours(), 0.0, 1.0)
 	if not stowed.has(id): stowed.append(id)
 	MHAudio.sfx("suit_clamp", -10.0)
@@ -552,7 +570,7 @@ func wear(id: String) -> bool:
 	addons.append(id)
 	waiting.erase(id)
 	stowed.erase(id)
-	if id == "air_pack": o2 = minf(1.0, (air_before + AIR_PACK_HOURS) / o2_hours())
+	if _tank_h(id) > 0.0: o2 = minf(1.0, (air_before + _tank_h(id)) / o2_hours())
 	if id == "battery": power = minf(1.0, (charge_before + BATTERY_HOURS) / power_hours())
 	MHAudio.sfx("suit_clamp", -8.0)
 	_sync_lamp()
@@ -564,7 +582,7 @@ func unwear(id: String) -> bool:
 	var air := o2 * o2_hours()
 	var charge := power * power_hours()
 	addons.erase(id)
-	if id == "air_pack": o2 = clampf((air - AIR_PACK_HOURS) / o2_hours(), 0.0, 1.0)
+	if _tank_h(id) > 0.0: o2 = clampf((air - _tank_h(id)) / o2_hours(), 0.0, 1.0)
 	if id == "battery": power = clampf((charge - BATTERY_HOURS) / power_hours(), 0.0, 1.0)
 	MHAudio.sfx("suit_clamp", -10.0)
 	_sync_lamp()
@@ -594,7 +612,7 @@ func fit_waiting() -> void:
 		var air_before := o2 * o2_hours()
 		var charge_before := power * power_hours()
 		addons.append(id)
-		if id == "air_pack": o2 = minf(1.0, (air_before + AIR_PACK_HOURS) / o2_hours())
+		if _tank_h(id) > 0.0: o2 = minf(1.0, (air_before + _tank_h(id)) / o2_hours())
 		if id == "battery": power = minf(1.0, (charge_before + BATTERY_HOURS) / power_hours())
 		MHAudio.sfx("suit_clamp", -8.0)
 		MHNotices.post("valid", "Fitted: " + str(ADDONS[id].name), str(ADDONS[id].says), "log")

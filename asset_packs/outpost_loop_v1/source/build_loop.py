@@ -18,6 +18,12 @@ Run:  blender --background --python build_loop.py -- <out_dir> [id ...]
   copper_scrap     a torn harness of copper wiring on a bracket, from the descent stage
   beacon_stake     a planted marker: a pole, an orange band, a lit head
 
+Loop slice 2 (the far materials):
+  gypsum_vein      a slab of red-brown layered mudstone crossed by bright
+                   white gypsum veins (the dry channel's walls; Gale's veins)
+  clay_lump        a mud-cracked lump of grey-tan smectite clay (the raised riverbeds)
+  magnetite_sand   a small drift of black, glinting magnetite sand (the dune sea)
+
 Built with the HQ kit (asset_packs/mars_hq_v1/source/hq_kit.py): metres,
 mesh names component_material, no lettering. The printer's screen is
 display_screen_glass_printer.
@@ -48,6 +54,11 @@ def loop_materials():
     pbr("copper_metal", srgb("#B86B3E"), .35, metal=1.0, rough_var=.12, bump=.05, bump_scale=200, grime=.2)
     pbr("wire_insulation", srgb("#C9C3B5"), .6, grime=.2, bump=.05)
     plain("beacon_led_glow", srgb("#FF9A4A"), .3, emission=3.5)
+    pbr("mudstone_red", srgb("#7A4A36"), .82, bump=.4, bump_scale=80, grime=.18)
+    pbr("gypsum_white", srgb("#F2EEE6"), .45, bump=.2, bump_scale=140, grime=.08)
+    pbr("clay_tan", srgb("#8E806E"), .88, bump=.3, bump_scale=60, grime=.2)
+    pbr("magnetite_black", srgb("#232427"), .6, metal=.35, bump=.5, bump_scale=220, grime=.05)
+    pbr("magnetite_glint", srgb("#4A4D55"), .25, metal=.9)
 
 
 hq_materials = loop_materials
@@ -269,6 +280,43 @@ def copper_scrap():
     cyl("Tie_frame_graphite", (-0.02, 0.0, 0.03), 0.04, 0.01, "frame_graphite", axis="x", verts=16)
 
 
+def gypsum_vein():
+    """Red-brown mudstone in thin layers, cut by white gypsum veins that stand
+    proud where the softer rock has worn back."""
+    random.seed(61)
+    for i in range(3):
+        rock(f"Layer_{i}_mudstone_red", (random.uniform(-.01, .01), random.uniform(-.01, .01), i * 0.032), (0.17 - i * .025, 0.12 - i * .018, 0.02), 61 + i, "mudstone_red", "slab", chips=.05)
+    for i, (a, w) in enumerate([(.35, .2), (-.5, .16), (1.2, .13), (.1, .09)]):
+        # Upright sheets standing a little proud of the worn-back layers.
+        v = rock(f"Vein_{i}_gypsum_white", (0, 0, 0.0), (w * .55, 0.006 + i * .001, 0.064 - i * .004), 71 + i, "gypsum_white", "rounded", chips=.02, grain=.01)
+        v.rotation_euler = (0, 0, a)
+        v.location = (random.uniform(-.04, .04), random.uniform(-.03, .03), 0.0)
+    rock("Bed_crust_dust", (0.02, 0, 0), (0.21, 0.16, 0.012), 79, "crust_dust", "slab", chips=.02)
+
+
+def clay_lump():
+    """Mud-cracked clay: a low lump split into curled polygon plates."""
+    rock("Base_crust_dust", (0, 0, 0), (0.18, 0.15, 0.015), 81, "crust_dust", "slab", chips=.02)
+    random.seed(82)
+    k = 0
+    for ring, count in [(0.0, 1), (0.062, 6), (0.12, 9)]:
+        for i in range(count):
+            a = i / max(count, 1) * math.tau + random.uniform(-.2, .2)
+            rock(f"Plate_{k}_clay_tan", (math.cos(a) * ring, math.sin(a) * ring * .85, 0.01), (0.038, 0.035, 0.014 + random.uniform(0, .008)), 83 + k, "clay_tan", "slab", chips=.06, grain=.02)
+            k += 1
+
+
+def magnetite_sand():
+    """A small rippled drift of black sand with a few glinting grains."""
+    rock("Drift_magnetite_black", (0, 0, 0), (0.2, 0.13, 0.035), 91, "magnetite_black", "rounded", chips=.03, grain=.05)
+    rock("Ripple_magnetite_black", (0.05, 0.08, 0), (0.12, 0.04, 0.02), 92, "magnetite_black", "rounded", chips=.02, grain=.05)
+    random.seed(93)
+    for i in range(14):
+        a = random.uniform(0, math.tau)
+        r = random.uniform(0, .13)
+        sphere(f"Grain_{i}_magnetite_glint", (math.cos(a) * r, math.sin(a) * r * .6, 0.032 - r * .12), random.uniform(.006, .01), "magnetite_glint", segments=8)
+
+
 def beacon_stake():
     """A planted marker: a graphite pole on a spike, an orange band, a lit head."""
     cyl("Spike_dark_alloy", (0, 0, 0.06), 0.012, 0.12, "dark_alloy", verts=12, radius2=0.002)
@@ -289,6 +337,9 @@ MODELS = [
     ("silica_nodule", silica_nodule, "floor"),
     ("copper_scrap", copper_scrap, "floor"),
     ("beacon_stake", beacon_stake, "floor"),
+    ("gypsum_vein", gypsum_vein, "floor"),
+    ("clay_lump", clay_lump, "floor"),
+    ("magnetite_sand", magnetite_sand, "floor"),
 ]
 
 if FAST:

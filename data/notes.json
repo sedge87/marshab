@@ -163,10 +163,22 @@
     "hungry": {
       "stages": {
         "start": "Stomach's starting to talk. There are rations in the crate by the airlock, if I want to keep my strength up.",
-        "hungry": "Properly hungry now, and my hands feel slow. A ration from the cabin crate would fix that.",
+        "hungry": "Properly hungry now. Legs heavy, breathing harder than the walk deserves. Something hot back at the lander: greens and a ration in the cooker.",
         "starving": "I haven't eaten in days and everything's an effort. Food, before anything else, or nothing else gets done."
       },
       "journal": ""
+    },
+    "dry": {
+      "stages": {
+        "start": "Drink bag's sucking air. I'm tiring faster without water: the lander's tank refills it."
+      },
+      "journal": ""
+    },
+    "well_fed": {
+      "stages": {
+        "start": "A hot meal. Greens and a ration warmed together, and I feel it all the way down. That'll keep me going a good while longer."
+      },
+      "journal": "First hot meal: the cabinet's greens stirred into a warmed ration. Nothing has ever tasted this good."
     },
     "first_meal": {
       "stages": {

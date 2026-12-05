@@ -79,6 +79,7 @@ var pack_kwh := 0.0              # and its battery, added to the cabin's
 var water_cap := 7.5             # the lander's water tank (L); a printed bladder adds to it
 var water_l := 7.5
 var dry_hours := 0.0             # hours with nothing to drink
+var recovers := 0.0              # share of what you drink given back (the printed water filter, loop slice 2)
 ## With the power out the fans stop, and your own breath pools round you (a
 ## real ISS hazard): the CO₂ you feel climbs well before the room's average
 ## does. Docs/hab-supply.md: stale air about half a sol after the power goes.
@@ -176,7 +177,7 @@ func advance(hours: float, start_hour: float) -> void:
 func step(dt: float, outside: float, sun: float) -> void:
 	# You drink wherever you are: from the tank, or out on the suit from its bag.
 	if drinks and not sipping_suit and not self_sufficient:
-		water_l = maxf(0.0, water_l - n("water_per_sol_l", 3.0) / 24.0 * dt)
+		water_l = maxf(0.0, water_l - n("water_per_sol_l", 3.0) * (1.0 - recovers) / 24.0 * dt)
 		dry_hours = dry_hours + dt if water_l <= 0.0 else 0.0
 	# The lander's recycler gives back what you drink, and tops up what the suit's bag took.
 	if self_sufficient: water_l = minf(water_cap, water_l + n("water_per_sol_l", 3.0) * 1.5 / 24.0 * dt)

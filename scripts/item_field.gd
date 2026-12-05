@@ -14,6 +14,12 @@ const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 ## - salt crusts in the low spots;
 ## - opaline silica on one patch of pale ground about a kilometre out.
 ##
+## Loop slice 2: three far materials on real ground, from the map's anchors
+## (scripts/region_anchors.gd), so the map itself is the progression:
+## - gypsum veins in the dry channel's walls (about 600 m from the plains);
+## - clay on the raised riverbeds (about 1.5 km);
+## - magnetite sand on the dark dune sea (about 2.7 km).
+##
 ## The spots come from the lander's position (the same every load); what's
 ## taken and the planted stakes are saved. Models: asset_packs/outpost_loop_v1.
 
@@ -28,6 +34,14 @@ const SPREAD := [
 	["silica", "silica_nodule", 6, 850.0, 1050.0],
 ]
 const COPPER_PER_SCRAP := 2
+## Loop slice 2: kind, model, count, from anchor, to anchor (or "" for round
+## the first), spread across (m). Placed along the line between the anchors.
+const FAR := [
+	["gypsum", "gypsum_vein", 7, "channel.start", "channel.end", 30.0],
+	["clay", "clay_lump", 6, "raised_riverbeds.start", "raised_riverbeds.end", 14.0],
+	["magnetite", "magnetite_sand", 6, "dune_sea.centre", "", 260.0],
+]
+const PLACES := {"gypsum": "in the dry channel's walls", "clay": "on the raised riverbeds", "magnetite": "on the dark dune sea"}
 
 var world: Node
 var taken := {}                 # spot index -> true (saved)
@@ -54,7 +68,7 @@ func _home() -> Vector3:
 	return lander.global_position if lander != null else Vector3.ZERO
 
 ## The spots, worked out the same way every time from where you landed.
-func make_spots(home: Vector3) -> Array:
+func make_spots(home: Vector3, origin := Vector2.ZERO) -> Array:
 	var out: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector2i(roundi(home.x), roundi(home.z)))
@@ -83,10 +97,34 @@ func make_spots(home: Vector3) -> Array:
 				at = Vector3(home.x + sin(a) * r, 0, home.z + cos(a) * r)
 			at.y = MHSiteTerrain.height(at.x, at.z)
 			out.append({"kind": str(spec[0]), "model": str(spec[1]), "at": at, "yaw": rng.randf() * TAU})
+	# The far materials: fixed to the land, not to where you landed.
+	var far_rng := RandomNumberGenerator.new()
+	far_rng.seed = 5122025
+	for spec in FAR:
+		var a := MHRegion.anchor_position(str(spec[3]))
+		if is_inf(a.x): continue
+		var b := MHRegion.anchor_position(str(spec[4])) if str(spec[4]) != "" else a
+		var along := (b - a).normalized() if b != a else Vector2.RIGHT
+		var side := Vector2(-along.y, along.x)
+		for n in int(spec[2]):
+			var p: Vector2
+			if b == a:
+				p = a + Vector2.from_angle(far_rng.randf() * TAU) * sqrt(far_rng.randf()) * float(spec[5])
+			else:
+				var t := (n + .5) / float(spec[2]) + far_rng.randf_range(-.04, .04)
+				var off := far_rng.randf_range(.5, 1.0) * float(spec[5]) * (1.0 if n % 2 == 0 else -1.0)
+				p = a.lerp(b, t) + side * off
+			p -= origin
+			out.append({"kind": str(spec[0]), "model": str(spec[1]), "at": Vector3(p.x, MHSiteTerrain.height(p.x, p.y), p.y), "yaw": far_rng.randf() * TAU})
 	return out
 
+## The landing zone's centre, region metres (the world is centred on it).
+func _origin() -> Vector2:
+	var known: Node = world.get("known") if world != null else null
+	return known.origin as Vector2 if known != null else Vector2.ZERO
+
 func _place() -> void:
-	spots = make_spots(_home())
+	spots = make_spots(_home(), _origin())
 	for i in spots.size():
 		if taken.has(i): continue
 		_nodes[i] = _spawn(i)
@@ -164,7 +202,8 @@ func hint(kind: String) -> String:
 	var bearing := fposmod(atan2(off.x, -off.y), TAU)
 	var dir: String = names[roundi(bearing / (TAU / 8.0)) % 8]
 	var dist := "%d m" % (roundi(best / 50.0) * 50) if best >= 100.0 else "close by"
-	return "about %s %s of the lander" % [dist, dir] if best >= 100.0 else "close by the lander"
+	var place := (", " + str(PLACES[kind])) if PLACES.has(kind) else ""
+	return ("about %s %s of the lander%s" % [dist, dir, place]) if best >= 100.0 else "close by the lander"
 
 # ---------- beacon stakes ----------
 
@@ -235,6 +274,7 @@ class Pickup extends StaticBody3D:
 
 	func interaction_prompt() -> Dictionary:
 		var words: String = "Haematite (iron)" if kind == "ore" else MHItems.label(kind)
+		if kind == "gypsum": words = "Gypsum vein"
 		return {"label": words, "primary": "Pick up"}
 
 	func interact(_player: Node = null) -> bool:

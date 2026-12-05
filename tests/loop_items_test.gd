@@ -51,11 +51,24 @@ func _initialize() -> void:
 	var home := Vector3(-1560, 0, 1040)
 	var a: Array = field.make_spots(home)
 	var b: Array = field.make_spots(home)
-	_check(a.size() == 44 and (a[3].at as Vector3).is_equal_approx(b[3].at), "44 spots, the same each load")
+	_check(a.size() == 63 and (a[3].at as Vector3).is_equal_approx(b[3].at), "63 spots, the same each load (%d)" % a.size())
+	# Loop slice 2: the far materials sit on their real ground, further out in turn.
+	var mean := func(kind: String) -> float:
+		var these := a.filter(func(s): return str(s.kind) == kind)
+		var sum := 0.0
+		for s in these: sum += Vector2(s.at.x - home.x, s.at.z - home.z).length()
+		return sum / maxf(1.0, these.size())
+	var g: float = mean.call("gypsum")
+	var c: float = mean.call("clay")
+	var m: float = mean.call("magnetite")
+	_check(g > 300.0 and g < c and c < m and m > 2000.0, "gypsum, clay, magnetite further out in turn (%d, %d, %d m)" % [g, c, m])
 	var silica := a.filter(func(s): return str(s.kind) == "silica")
 	var far := silica.all(func(s): return Vector2(s.at.x - home.x, s.at.z - home.z).length() > 750.0)
 	var together := silica.all(func(s): return (s.at as Vector3).distance_to(silica[0].at) < 400.0)
 	_check(far and together, "silica lies far out, on one patch")
 	field.free()
+	# Slice 2 gear: two things can share a slot; the worn one is found.
+	_check(MHItems.worn_in("tank", ["lamp", "big_bottle"]) == "big_bottle" and MHItems.worn_in("layer", ["cape"]) == "cape" and MHItems.slot_of("scrubber") == "back", "slots: big bottle in the tank, cape in the layer, scrubber on the back")
+	_check(MHItems.SLOTS.size() == 6, "six worn slots")
 	print("loop_items_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures > 0 else 0)

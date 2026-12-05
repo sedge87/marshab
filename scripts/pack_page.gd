@@ -17,7 +17,8 @@ const CELL := 70.0
 const CELL_TWO := 50.0      # both grids side by side
 const GAP := 4.0
 const COLOURS := {"regolith": Color("#b98a5e"), "rock": Color("#8f9aa6"), "ice_core": Color("#9fd3ea"), "part": Color("#d9b34a"), "ore": Color("#a0563c"),
-	"copper": Color("#c27a45"), "silica": Color("#e0d6c0"), "basalt": Color("#77726c"), "salt": Color("#ece7dc"), "beacon": Color("#e98a45")}
+	"copper": Color("#c27a45"), "silica": Color("#e0d6c0"), "basalt": Color("#77726c"), "salt": Color("#ece7dc"), "beacon": Color("#e98a45"),
+	"gypsum": Color("#f4f1ea"), "magnetite": Color("#2f3136"), "clay": Color("#a98466"), "fertiliser": Color("#9fc27a")}
 const GEAR_COLOUR := Color("#6fb2c9")
 const SLOT_PX := 62.0
 
@@ -85,7 +86,7 @@ func _key_at(grid: String, cell: Vector2i) -> String:
 	if grid.is_empty(): return ""
 	return str(_taken(grid).get(cell, ""))
 
-## The Worn strip (pack alone): one slot each for tank, lamp, boots, layer, power.
+## The Worn strip (pack alone): one slot each for tank, back, lamp, boots, layer, power.
 func _slot_rect(i: int) -> Rect2:
 	var side := Vector2(_origin("pack").x + MHPack.size.x * CELL + 30, _origin("pack").y)
 	return Rect2(side + Vector2(i * (SLOT_PX + 10), 342), Vector2(SLOT_PX, SLOT_PX))
@@ -102,8 +103,7 @@ func _suit() -> Node:
 ## The add-on worn in a slot ("" for none).
 func _worn(slot: String) -> String:
 	var suit := _suit()
-	var addon := MHItems.addon_for(slot)
-	return addon if suit != null and (suit.addons as Array).has(addon) else ""
+	return MHItems.worn_in(slot, suit.addons as Array) if suit != null else ""
 
 func _stow_rect() -> Rect2:
 	var o := _origin("locker")

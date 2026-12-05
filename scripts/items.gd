@@ -18,11 +18,18 @@ const KINDS := {
 	"gear:boots": {"label": "Lope boots", "shape": Vector2i(2, 2), "slot": "boots", "what": "Basalt-fibre soles with a sprung heel: faster over flat ground, walking or loping."},
 	"gear:heater": {"label": "Heater pack", "shape": Vector2i(2, 1), "slot": "layer", "what": "Warms the suit through the night: the cold costs the battery much less."},
 	"gear:battery": {"label": "Spare battery", "shape": Vector2i(1, 2), "slot": "power", "what": "A longer charge, for the heater and the lamp."},
+	"gypsum": {"label": "Gypsum", "shape": Vector2i(1, 1), "what": "White calcium sulphate from the veins in the dry channel's walls: water ran through cracks here and left it behind (Curiosity found veins like these at Gale). Plaster, and a fertiliser for the greens."},
+	"magnetite": {"label": "Magnetite sand", "shape": Vector2i(1, 1), "what": "Black, heavy, magnetic sand, sorted out by the wind on the dark dune sea. Magnets and motors: the printer needs it for the big air bottle's regulator."},
+	"clay": {"label": "Clay", "shape": Vector2i(1, 1), "what": "Smectite clay from the raised riverbeds: mud an old river laid down. Fired, it makes ceramic: filters and the scrubber's bed."},
+	"fertiliser": {"label": "Fertiliser", "shape": Vector2i(1, 1), "what": "Gypsum ground fine with a little salt. E on the grow cabinet feeds it: the greens grow twice as fast for three sols."},
+	"gear:big_bottle": {"label": "Big air bottle", "shape": Vector2i(1, 3), "slot": "tank", "what": "A long bottle with a magnetite-motor regulator: about six more hours of air, where the spare gives three."},
+	"gear:scrubber": {"label": "CO2 scrubber", "shape": Vector2i(2, 2), "slot": "back", "what": "A clay-bed scrubber on the back plate: when you lope or work hard you breathe easier, and the air lasts about a quarter longer."},
+	"gear:cape": {"label": "Storm cape", "shape": Vector2i(2, 2), "slot": "layer", "what": "Basalt cloth lined with gypsum board: it does the heater pack's job at night, and keeps the cold off you."},
 	"beacon": {"label": "Beacon stake", "shape": Vector2i(1, 2), "what": "Plant it (Q in the pack) and its light shows on your compass. E to pull it up again."},
 }
 ## The Worn strip's slots, in order, and the suit add-on that fits each.
-const SLOTS := ["tank", "lamp", "boots", "layer", "power"]
-const SLOT_LABELS := {"tank": "Tank", "lamp": "Lamp", "boots": "Boots", "layer": "Layer", "power": "Power"}
+const SLOTS := ["tank", "back", "lamp", "boots", "layer", "power"]
+const SLOT_LABELS := {"tank": "Tank", "back": "Back", "lamp": "Lamp", "boots": "Boots", "layer": "Layer", "power": "Power"}
 
 static var carried: Array = []    # kinds, one entry per thing in the pack
 
@@ -44,6 +51,13 @@ static func shape(kind: String) -> Vector2i:
 
 static func slot_of(addon: String) -> String:
 	return str(KINDS.get("gear:" + addon, {}).get("slot", ""))
+
+## The add-on worn in a slot, from the suit's list ("" for none). Some slots
+## take one of two (tank: spare or big bottle; layer: heater or cape).
+static func worn_in(slot: String, addons: Array) -> String:
+	for a in addons:
+		if slot_of(str(a)) == slot: return str(a)
+	return ""
 
 static func addon_for(slot: String) -> String:
 	for kind in KINDS:

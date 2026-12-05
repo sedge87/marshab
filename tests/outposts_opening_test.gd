@@ -223,7 +223,7 @@ func _initialize() -> void:
 	_check(page_script.at_locker == "", "put down, the next I is the pack alone")
 	# Loop slice 1: materials round the lander, the suit printer by recipe, gear worn.
 	var field: Node = world.get("item_field")
-	_check(field != null and (field.spots as Array).size() == 44, "materials lie round the lander")
+	_check(field != null and (field.spots as Array).size() == 63, "materials lie round the lander and out on the far ground")
 	if field != null:
 		var items_script := preload("res://scripts/items.gd")
 		var basalt_at := -1
@@ -243,6 +243,22 @@ func _initialize() -> void:
 		_check(is_equal_approx(float(world.player.get_meta("gear_speed", 1.0)), 1.18), "lope boots: faster outside")
 		world.suit.unwear("boots")
 		_check(str(field.hint("silica")).contains("of the lander"), "the printer can say where silica lies (%s)" % str(field.hint("silica")))
+		# Loop slice 2: far materials into gear.
+		_check(str(field.hint("gypsum")).contains("dry channel"), "and where gypsum lies (%s)" % str(field.hint("gypsum")))
+		for k in ["magnetite", "basalt", "basalt", "clay", "clay", "clay", "silica", "copper"]: items_script.carried.append(k)
+		MHMaterials.carried["hematite"] = float(MHMaterials.carried.get("hematite", 0.0)) + 20.0
+		_check(bool(pod.print_plan("big_bottle")), "the big bottle prints from magnetite, iron and basalt")
+		pod._printed()
+		var bare_air := float(world.suit.o2_hours())
+		_check(bool(world.suit.wear("big_bottle")) and is_equal_approx(float(world.suit.o2_hours()) - bare_air, 6.0), "worn: six more hours of air (%.1f)" % float(world.suit.o2_hours()))
+		world.suit.unwear("big_bottle")
+		_check(bool(pod.print_plan("scrubber")), "the scrubber prints from clay and copper")
+		pod._printed()
+		_check(bool(world.suit.wear("scrubber")) and world.suit.addons.has("scrubber"), "the scrubber on its back slot")
+		world.suit.unwear("scrubber")
+		_check(bool(pod.print_plan("filter")), "the water filter prints from clay and silica")
+		pod._printed()
+		_check(is_equal_approx(float(pod.core().recovers), .4), "the filter's in the lander's water loop")
 	# Setting up home: Castle nudges the next step (5 Dec).
 	_check(int(MHChapterOne.stock.get("solar_array", 0)) == 1, "the Print Shop crate brings a solar array for the intake")
 	var bl = world.builder
@@ -264,6 +280,23 @@ func _initialize() -> void:
 		_check(cab.meals >= 1, "greens ripen in about 20 hours")
 		world.body.fed_hours = 30.0
 		_check(cab.interact() and float(world.body.fed_hours) < 1.0, "pick and eat them: fed")
+		# Loop slice 2: a gentle push, a hot meal, fertiliser.
+		world.body.fed_stretch = 1.0
+		world.body.fed_hours = 9.0
+		_check(world.body.peckish() and not world.body.hungry(), "peckish at 8 hours")
+		world.body.fed_hours = 15.0
+		_check(world.body.hungry() and float(world.body.o2_factor()) >= 1.09 and is_equal_approx(float(world.body.hands_factor()), 1.0), "hungry at 14: harder breathing, hands as quick")
+		cab.meals = 1
+		world.lifepod.rations = maxi(1, int(world.lifepod.rations))
+		var packs_before := int(world.lifepod.rations)
+		_check(cab.interact() and int(world.lifepod.rations) == packs_before - 1 and is_equal_approx(float(world.body.fed_stretch), 1.5), "greens and a ration: a hot meal")
+		world.body.fed_hours = 10.0
+		_check(not world.body.peckish() and "well fed" in world.body.needs_words(), "well fed: not peckish at 10 hours")
+		preload("res://scripts/items.gd").carried.append("fertiliser")
+		var before_grown := float(cab.grown)
+		_check(cab.interact_secondary() and float(cab.fertilised) > 70.0, "fertiliser fed to the cabinet")
+		cab.grow(2.0)
+		_check(is_equal_approx(float(cab.grown) - before_grown, 4.0), "it grows twice as fast")
 	world.player.global_position = cab.global_position + cab.global_basis.z * -1.5 + Vector3.UP * .2 if cab != null else world.player.global_position
 	var on_shelf := int(world.lifepod.rations)
 	world.lifepod.rations_carried = 6

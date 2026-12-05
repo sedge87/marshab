@@ -18,20 +18,22 @@ func _initialize() -> void:
 	root.add_child(sun)
 	var bench: Node3D = (load("res://assets/models/loop/lander_bench.glb") as PackedScene).instantiate()
 	root.add_child(bench)
-	var ids := ["basalt_chip", "hematite_nodule", "salt_crust", "silica_nodule", "copper_scrap"]
+	var far := OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "far"
+	var ids := ["gypsum_vein", "clay_lump", "magnetite_sand"] if far else ["basalt_chip", "hematite_nodule", "salt_crust", "silica_nodule", "copper_scrap"]
 	for i in ids.size():
 		var m: Node3D = (load("res://assets/models/loop/%s.glb" % ids[i]) as PackedScene).instantiate()
 		root.add_child(m)
 		m.scale = Vector3.ONE * 1.6
 		m.position = Vector3(.7 - i * .35, 0, -.75)
+		if far: m.position.z -= 0.0
 	var stake: Node3D = (load("res://assets/models/loop/beacon_stake.glb") as PackedScene).instantiate()
 	root.add_child(stake)
 	stake.position = Vector3(-1.0, -.06, -.4)
 	await process_frame
 	var cam := Camera3D.new()
 	root.add_child(cam)
-	cam.position = Vector3(-.3, 1.5, -2.6)
-	cam.look_at(Vector3(0, .7, 0))
+	cam.position = Vector3(-.3, 1.5, -2.6) if not far else Vector3(.35, .55, -1.55)
+	cam.look_at(Vector3(0, .7, 0) if not far else Vector3(.35, 0, -.75))
 	for i in 40: await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0])
