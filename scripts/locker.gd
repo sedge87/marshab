@@ -14,7 +14,7 @@ const MHItems := preload("res://scripts/items.gd")
 ## back to the system that keeps carried things (MHSamples.case_items,
 ## MHRepairKit.pocket, MHMaterials.carried).
 
-const SIZES := {"suit_locker": Vector2i(8, 6), "stores_locker": Vector2i(10, 6), "trike_rack": Vector2i(6, 4)}
+const SIZES := {"suit_locker": Vector2i(8, 6), "stores_locker": Vector2i(10, 6), "trike_rack": Vector2i(6, 4), "trike_rack_big": Vector2i(8, 5)}
 const IDS := ["suit_locker", "stores_locker"]
 const NEAR_M := 16.0   # the Lab and the Print Shop's hopper reach lockers this close
 
@@ -52,7 +52,7 @@ static func size_of(pid: String) -> Vector2i:
 static func label_of(pid: String) -> String:
 	match str(lockers.get(pid, {}).get("id", "")):
 		"stores_locker": return "STORES LOCKER"
-		"trike_rack": return "TRIKE'S CARGO RACK"
+		"trike_rack", "trike_rack_big": return "TRIKE'S CARGO RACK"
 	return "SUIT LOCKER"
 
 # ---------- the grid (the same shape rules as the pack) ----------

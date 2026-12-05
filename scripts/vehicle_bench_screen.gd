@@ -14,7 +14,7 @@ func _title() -> String: return "Build a vehicle"
 func _signature() -> String:
 	var bench := _bench()
 	if bench == null: return ""
-	return "%s|%s|%d" % [MHPack.line(), str(bench.rows().map(func(r): return str(r.state))), ceili(float(bench.left))]
+	return "%s|%s|%s|%d" % [MHPack.line(), str(bench.rows().map(func(r): return str(r.state))), str(bench.addon_rows().map(func(r): return str(r.state))), ceili(float(bench.left))]
 
 func _fill(into: VBoxContainer) -> void:
 	var bench := _bench()
@@ -41,6 +41,20 @@ func _fill(into: VBoxContainer) -> void:
 			"short": into.add_child(row(icon, str(r.name), "%s. %s" % [str(r.needs), str(r.short)], "", MHStyle.TEXT_MUTED, "Build", Callable(), false, false))
 			"busy": into.add_child(row(icon, str(r.name), str(r.needs), "", MHStyle.TEXT_MUTED, "Build", Callable(), false, false))
 			_: into.add_child(row(icon, str(r.name), str(r.needs), "", MHStyle.TEXT_MUTED, "Build", func() -> void: bench.start(kind), true))
+
+	# Slice 6: add-ons for what's parked in the Garage.
+	var fits: Array = bench.addon_rows()
+	into.add_child(MHStyle.mono("ADD-ONS", 14, MHStyle.TEXT_SECONDARY, 600))
+	if fits.is_empty():
+		into.add_child(row("wrench", "Park a vehicle in the Garage", "Its add-ons are fitted here: plans come from pieces lying by the robots' stalled units.", "", MHStyle.TEXT_MUTED, "", Callable(), false, false))
+	for r in fits:
+		var v: Node = r.vehicle
+		var id := str(r.id)
+		match str(r.state):
+			"fitted": into.add_child(row("wrench", str(r.label), str(r.says), "FITTED", MHStyle.TEXT_MUTED, "", Callable(), false, false))
+			"locked": into.add_child(row("wrench", str(r.label), "Needs its plan: scan its pieces by the robots' stalled units.", "NO PLAN", MHStyle.TEXT_MUTED, "", Callable(), false, false))
+			"short": into.add_child(row("wrench", str(r.label), "%s. %s" % [str(r.needs), str(r.short)], "", MHStyle.TEXT_MUTED, "Fit", Callable(), false, false))
+			_: into.add_child(row("wrench", str(r.label), "%s. %s" % [str(r.needs), str(r.says)], "", MHStyle.TEXT_MUTED, "Fit", func() -> void: v.call("fit_addon", id), true))
 
 func _recall() -> void:
 	var notes: Array = []

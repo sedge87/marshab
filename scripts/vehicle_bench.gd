@@ -1,6 +1,7 @@
 extends Node
 const MHItems := preload("res://scripts/items.gd")
 const MHPack := preload("res://scripts/pack.gd")
+const MHFinds := preload("res://scripts/finds.gd")
 
 ## Loop slice 4 (docs/subnautica-loop-gap.md, 5 Dec): the Garage's vehicle
 ## bench. E on the rover charger in a Garage (room_types.gd vehicle_bay)
@@ -81,6 +82,30 @@ func rows() -> Array:
 func buggy_known() -> bool:
 	var lens: Node = world.get("slate_lens")
 	return lens != null and (lens.scanned as Dictionary).has("buggy_wreck")
+
+## Slice 6: add-ons for the vehicles parked in the Garage (scripts/crew_rover.gd
+## ADDONS), their plans from fragments by the robots' stalled units.
+## [{vehicle, id, label, needs, says, state: fitted/locked/short/ready, short}]
+func addon_rows() -> Array:
+	var out: Array = []
+	for v in get_tree().get_nodes_in_group("vehicle"):
+		if v.get("wrecked") == true or not v.has_method("fit_addon") or not bool(v.call("_in_bay")): continue
+		var kind := str(v.get("kind"))
+		for id in v.ADDONS:
+			var spec: Dictionary = v.ADDONS[id]
+			if not (spec.get("kinds", ["rover"]) as Array).has(kind) or str(id) == "traction_mats": continue
+			var items: Dictionary = spec.get("items", {})
+			var needs := MHMaterials.cost_line(spec.cost)
+			if not items.is_empty(): needs += " · " + MHFinds.line(items)
+			var short := ""
+			if MHGame.simulation_on(): short = MHMaterials.short_of(spec.cost)
+			if short.is_empty(): short = MHFinds.short_line(items, v.get("builder"), (v as Node3D).global_position)
+			var state := "ready"
+			if bool(v.call("has_addon", id)): state = "fitted"
+			elif not MHChapterOne.known.has(id) and str(MHGame.rule("plans")) != "all": state = "locked"
+			elif not short.is_empty(): state = "short"
+			out.append({"vehicle": v, "id": str(id), "label": "%s · %s" % [str(spec.label), str(v.call("label"))], "needs": needs, "says": str(spec.says), "state": state, "short": short})
+	return out
 
 func start(kind: String) -> bool:
 	if building != "" or not RECIPES.has(kind) or have(kind) != null: return false

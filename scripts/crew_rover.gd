@@ -158,11 +158,23 @@ const WEAR_ANY := .0005
 const WHEEL_FIX := 50.0         # % a spares kit gives back in the field
 ## Add-ons (the rover): the dune-wheel plan comes with the rover's wreck.
 const ADDONS := {
-	"dune_wheels": {"slot": "wheels", "label": "Dune wheels", "cost": {"metal_kg": 30.0, "salvage_kg": 10.0},
+	"dune_wheels": {"slot": "wheels", "label": "Dune wheels", "kinds": ["rover"], "cost": {"metal_kg": 30.0, "salvage_kg": 10.0},
 		"says": "Wide mesh wheels that float on sand: no bogging on dune sand, much less on ripples."},
-	"traction_mats": {"slot": "kit", "label": "Traction mats", "cost": {"metal_kg": 3.0, "salvage_kg": 4.0},
+	"traction_mats": {"slot": "kit", "label": "Traction mats", "kinds": ["rover"], "cost": {"metal_kg": 3.0, "salvage_kg": 4.0},
 		"says": "Three printed mats in a rack on the back: L lays one under the wheels when you're bogged."},
+	# Slice 6: plans from fragments by the robots' stalled units (scripts/fragments.gd),
+	# fitted at the Garage's vehicle bench; "items" are named finds (scripts/finds.gd).
+	"rack_extension": {"slot": "rack", "label": "Rack extension", "kinds": ["trike"], "cost": {"metal_kg": 12.0, "salvage_kg": 6.0}, "items": {"copper": 1},
+		"says": "A wider, deeper cargo rack: 8 by 5 instead of 6 by 4."},
+	"range_pack": {"slot": "battery", "label": "Range pack", "kinds": ["trike", "buggy"], "cost": {"metal_kg": 15.0, "salvage_kg": 10.0}, "items": {"copper": 2, "magnetite": 1},
+		"says": "A second battery module under the seat: 40% further on a charge."},
+	"solar_wing": {"slot": "roof", "label": "Solar wing", "kinds": ["trike", "buggy"], "cost": {"metal_kg": 8.0, "salvage_kg": 8.0}, "items": {"silica": 2, "copper": 1},
+		"says": "A fold-out panel over the seat: three times the solar charge by day, and a faster crawl home when both batteries are flat."},
 }
+const RANGE_PACK := 1.4
+const SOLAR_WING := 3.0
+const WING_LIMP_SPEED := 2.0
+const RACK_BIG := "trike_rack_big"
 const MATS := 3
 ## Wrecks (A7 test spawns; C1 places them for real): what each needs.
 const BUGGY_BRIDGE_POWER := .3  # the share of your suit battery that wakes its battery
@@ -885,13 +897,13 @@ func open_rack() -> bool:
 	for node in get_tree().get_nodes_in_group("interaction_claims"):
 		if node.has_method("open_locker"): keeper = node
 	if keeper == null or not keeper.has_method("open_locker"): return false
-	return bool(keeper.open_locker(RACK_ID, RACK_ID))
+	return bool(keeper.open_locker(RACK_ID, RACK_BIG if has_addon("rack_extension") else RACK_ID))
 
 func about() -> String:
 	if kind == "trike":
-		return "A cargo trike, printed and built at your Garage: open, so you stay suited and breathe your own air. About 4 km to a charge at 6 m/s: the dark dune sea and back. Its rack behind the seat holds rock and parts: open it standing beside the trike. It charges at a Garage, slowly by the lander or a core, a little from its panel by day. W/S drive, A/D steer, Space brake, F lights, V view, E get out."
+		return "A cargo trike, printed and built at your Garage: open, so you stay suited and breathe your own air. About 4 km to a charge at 6 m/s: the dark dune sea and back. Its rack behind the seat holds rock and parts: open it standing beside the trike. It charges at a Garage, slowly by the lander or a core, a little from its panel by day. Add-ons (a rack extension, a range pack, a solar wing) are fitted at the Garage's vehicle bench, once you've scanned their plans. W/S drive, A/D steer, Space brake, F lights, V view, E get out."
 	if kind == "buggy":
-		return "An open scout buggy: you stay suited and breathe your own air. About 8 km to a charge, then a short reserve. It charges fast at a Garage, slowly parked by the lander or a base's core, and a little from its solar panel by day. G beside it charges your suit from its battery, and if your air is low it opens its one emergency oxygen bottle (about 30 minutes; a full one at home). W/S drive, A/D steer, Space brake, C cruise, F lights, V cockpit or chase view, R free it if it's wedged, E get out."
+		return "An open scout buggy: you stay suited and breathe your own air. About 8 km to a charge, then a short reserve. It charges fast at a Garage, slowly parked by the lander or a base's core, and a little from its solar panel by day. G beside it charges your suit from its battery, and if your air is low it opens its one emergency oxygen bottle (about 30 minutes; a full one at home). Add-ons (a range pack, a solar wing) are fitted at the Garage's vehicle bench, once you've scanned their plans. W/S drive, A/D steer, Space brake, C cruise, F lights, V cockpit or chase view, R free it if it's wedged, E get out."
 	return "The HabRover: a sealed cabin whose life support runs off its batteries (hull %d%%), with water and food, and about 6 km to a charge at 3 m/s. Parked, Z sleeps and X eats and drinks; your suit tops up from it. It bogs on sand and ripples (dig out, or lay a traction mat with L), and sharp boulders and platy lava wear its wheels (spares kits, or the Garage's wheel bench). Add-ons are fitted at a Garage: dune wheels and traction mats. A Garage charges it fast, mends the hull and restocks its water and food; a patch kit seals a leak in the field." % roundi(hull)
 
 func _note(title: String, text: String) -> void:
@@ -919,6 +931,8 @@ const WRECK_SCAN := "buggy_wreck"
 const STRIP_MAGNETITE := 2
 const MHPack := preload("res://scripts/pack.gd")
 const MHItems := preload("res://scripts/items.gd")
+const MHFinds := preload("res://scripts/finds.gd")
+const MHLocker := preload("res://scripts/locker.gd")
 func _sync_scannable() -> void:
 	var can := wrecked and kind == "buggy" and repair == "part"
 	if can and not is_in_group("scannable"):
@@ -1570,7 +1584,7 @@ func has_addon(id: String) -> bool:
 
 ## 1 / 2 in the cab, parked at a Garage: fit an add-on.
 func fit_addon(id: String) -> bool:
-	if kind != "rover" or not ADDONS.has(id): return false
+	if not ADDONS.has(id) or not (ADDONS[id].get("kinds", ["rover"]) as Array).has(kind): return false
 	if not _in_bay():
 		_refuse("Add-ons are fitted at a Garage's add-on bench: park it in the Garage.")
 		return false
@@ -1586,13 +1600,21 @@ func fit_addon(id: String) -> bool:
 	if has_addon(id):
 		_refuse("%s are already fitted." % str(spec.label))
 		return false
-	if id == "dune_wheels" and not MHChapterOne.known.has(id) and str(MHGame.rule("plans")) != "all":
-		_refuse("You don't have a plan for dune wheels yet.")
+	if id != "traction_mats" and not MHChapterOne.known.has(id) and str(MHGame.rule("plans")) != "all":
+		_refuse("You don't have a plan for %s yet." % str(spec.label).to_lower())
 		return false
+	var finds: Dictionary = spec.get("items", {})
+	if not finds.is_empty():
+		var short := MHFinds.short_line(finds, builder, global_position)
+		if not short.is_empty():
+			_refuse(short + ". Your pack and the lockers in the Garage count.")
+			return false
 	return _pay_then(spec.cost, func():
+		if not finds.is_empty(): MHFinds.take(finds, builder, global_position)
 		addons = addons.filter(func(a): return str(ADDONS[a].slot) != str(spec.slot))
 		addons.append(id)
 		if id == "traction_mats": mats = MATS
+		if id == "rack_extension": MHLocker.ensure(RACK_ID, RACK_BIG)["id"] = RACK_BIG
 		_note(label(), "%s fitted. %s" % [str(spec.label), str(spec.says)]))
 
 func _pay_then(cost: Dictionary, then: Callable) -> bool:
@@ -1903,13 +1925,13 @@ func top_speed() -> float:
 	var top := 0.0
 	if battery > 0.0: top = _max_speed
 	elif reserve > 0.0: top = float(_spec.reserve_speed)
-	else: top = LIMP_SPEED if MHGame.sunlight_fraction > DAYLIGHT else 0.0
+	else: top = (WING_LIMP_SPEED if has_addon("solar_wing") else LIMP_SPEED) if MHGame.sunlight_fraction > DAYLIGHT else 0.0
 	if kind == "rover": top *= (.45 if wheels < 15.0 else (.75 if wheels < 40.0 else 1.0))
 	if limping: top = minf(top, _max_speed * LIMP_SHARE)
 	return top
 
 func _drain_per_m() -> float:
-	return 100.0 / float(_spec.range_m)
+	return 100.0 / (float(_spec.range_m) * (RANGE_PACK if has_addon("range_pack") else 1.0))
 
 func _reserve_drain_per_m() -> float:
 	return 100.0 / float(_spec.reserve_m)
@@ -1936,7 +1958,7 @@ func _battery(_delta: float, moved: float) -> void:
 		match _charging:
 			"garage": add = GARAGE_PER_H
 			"base": add = BASE_PER_H
-			"solar": add = float(_spec.solar_per_h) * clampf(MHGame.sunlight_fraction, 0.0, 1.0)
+			"solar": add = float(_spec.solar_per_h) * (SOLAR_WING if has_addon("solar_wing") else 1.0) * clampf(MHGame.sunlight_fraction, 0.0, 1.0)
 		battery = minf(100.0, battery + add * hours)
 		if _charging == "garage" or _charging == "base":
 			reserve = minf(100.0, reserve + add * hours)

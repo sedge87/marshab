@@ -11,6 +11,9 @@ const BENCH := preload("res://scripts/vehicle_bench.gd")
 # Run with: godot --headless --path . --script res://tests/vehicle_bench_test.gd
 var failures := 0
 
+class BayTrike extends "res://scripts/crew_rover.gd":
+	func _in_bay() -> bool: return true
+
 class FakeLens extends Node:
 	var scanned := {}
 
@@ -97,5 +100,22 @@ func _run() -> void:
 	bench._process(61.0)
 	_check(world.built.size() == 1 and str(world.built[0][0]) == "trike" and str(bench.building) == "", "a minute later it rolls out")
 	_check(str(bench.rows()[0].state) == "have", "one trike at a time")
+	# Slice 6: add-ons, their plans from fragments, fitted at the bench.
+	var bay: CharacterBody3D = BayTrike.new()
+	bay.setup(null, "trike")
+	world.add_child(bay)
+	await process_frame
+	var fits: Array = bench.addon_rows().filter(func(r): return r.vehicle == bay)
+	_check(fits.size() == 3 and fits.all(func(r): return str(r.state) == "locked"), "a parked trike: three add-ons, no plans yet (%s)" % str(fits.map(func(r): return [r.id, r.state])))
+	MHChapterOne.known["range_pack"] = "scanned"
+	MHChapterOne.known["rack_extension"] = "scanned"
+	_check(not bay.fit_addon("range_pack"), "short of finds")
+	var drain: float = bay._drain_per_m()
+	for k in ["copper", "copper", "magnetite", "copper"]: MHItems.carried.append(k)
+	MHPack.sync()
+	_check(bay.fit_addon("range_pack") and bay.has_addon("range_pack") and MHItems.count("magnetite") == 0, "the range pack fitted, its finds taken")
+	_check(is_equal_approx(drain / bay._drain_per_m(), ROVER.RANGE_PACK), "40%% further on a charge (%.3f)" % (drain / bay._drain_per_m()))
+	_check(bay.fit_addon("rack_extension") and MHLocker.size_of(ROVER.RACK_ID) == Vector2i(8, 5), "the rack extension: 8 × 5 (%s)" % str(MHLocker.size_of(ROVER.RACK_ID)))
+	_check(not bay.fit_addon("dune_wheels"), "dune wheels are the HabRover's")
 	print("vehicle_bench_test: ", "PASS" if failures == 0 else "%d FAILED" % failures)
 	quit(failures)
