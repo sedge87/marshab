@@ -5,10 +5,6 @@
    "need": 2,
    "label": "Medical cabinet"
   },
-  "core_shielding": {
-   "need": 3,
-   "label": "Core shielding"
-  },
   "surface_reactor": {
    "need": 3,
    "label": "Surface reactor"

@@ -686,12 +686,13 @@ func take_photo() -> void:
 func interaction_prompt() -> Dictionary:
 	if carrier:
 		match state:
-			"stalled": return {"label": walker_name + " · frozen mid-stride, your hab module on its back · its lamp blinks: no beacon fix"}
-			"walking": return {"label": walker_name + " · walking in to the landing pad's beacon, your hab on its back"}
-			"ready": return {"label": walker_name + " · knelt by the landing pad, your hab on its back · choose a home site on the pad's screen"}
-			"heading": return {"label": walker_name + " · carrying your hab to its home site"}
-			"parked": return {"label": walker_name + " · knelt on its home site, your hab on its back", "primary": "Plan where the hab goes"}
-			"carrying", "lowering": return {"label": walker_name + " · setting your hab down"}
+			"stalled": return {"label": walker_name + " · frozen mid-stride, your hab kit on its back · its lamp blinks: no beacon fix"}
+			"walking": return {"label": walker_name + " · walking in to the landing pad's beacon, your hab kit on its back"}
+			"ready": return {"label": walker_name + " · knelt by the landing pad with your hab kit · choose a home site on the pad's screen"}
+			"heading": return {"label": walker_name + " · carrying your hab kit to its home site"}
+			"parked": return {"label": walker_name + " · knelt at the site's edge · its kit: " + BUILD_RULES.KIT_LINE, "primary": "Plan your hab"}
+			"carrying": return {"label": walker_name + " · walking the kit over to your plan"}
+			"lowering": return {"label": walker_name + " · building your hab, airlock first"}
 			"done": return {"label": walker_name + (" · walking back to the landing pad" if _going_back else " · at the landing pad, hauling cargo")}
 	if _v3():
 		match state:
@@ -1308,6 +1309,15 @@ func _hide_base(hidden: bool) -> void:
 func _start_lowering() -> void:
 	state = "lowering"
 	_lowered = 0.0
+	if carrier:
+		# The kit drop: it builds the airlock first (you can always get in), then
+		# the shell goes up as the stack on its back goes down.
+		var changed := false
+		for zone in world.builder.zones:
+			if str(zone.get("kind", "")) == "airlock" and str(zone.get("base", "w1")) == base_id and zone.has("arriving"):
+				zone.erase("arriving")
+				changed = true
+		if changed: world.builder._rebuild()
 	var core: Dictionary = BUILD_RULES.module_zone(world.builder, base_id)
 	var floor_y := float(core.get("y", world.builder.habitat_base_y))
 	_drop = maxf(.2, global_position.y + MODULE_BOTTOM - floor_y + .35)

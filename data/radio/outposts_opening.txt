@@ -43,7 +43,7 @@ Castellanos: Its motors are still good, by the way. Strip them. Magnetite doesn'
 => END
 
 ~ oo_garage_plan
-Castellanos: Mission Control's sent you a Garage. Vehicle charging at your core's rack, then a bay with a charger in it. The charger builds you a cargo trike. [ID:oo_garage_plan_01]
+Castellanos: That's the haulers' charging dock. Print one, plan a Garage and put it in. Its bench builds you a cargo trike. [ID:oo_garage_plan_01]
 => END
 
 ~ oo_buggy_woken
@@ -90,12 +90,37 @@ Castellanos: It heard the beacon, and it's coming in. The pad's screen has the f
 => END
 
 ~ oo_walker_in
-Castellanos: That's your hab on its back, all of it. Where it goes is your call. The four sites are on your compass: go and look, then send it from the pad's screen. [ID:oo_walker_01]
+Castellanos: That's your hab kit on its back: shell for six cells, an airlock, the terminal and the Print Shop. Where it goes is your call. The four sites are on your compass: go and look, then send it from the pad's screen. [ID:oo_walker_01]
 Castellanos: Honest opinion? The hollow's warm and close, but I'd want someone to look at the ground first. Your scout can read it. [ID:oo_walker_02]
 => END
 
+# The kit drop is the Site plan lesson (docs/first-base-kit.md), a line a step.
+~ oo_lesson_look
+Castellanos: See that glowing square? That's the ground the robots levelled. Have a look round it first. Pan, turn, zoom. [ID:oo_lesson_look_01]
+=> END
+
+~ oo_lesson_place
+Castellanos: The hab's on the bar, bottom of your screen. Click, and you get all six cells. Or drag out your own shape. [ID:oo_lesson_place_01]
+=> END
+
+~ oo_lesson_door
+Castellanos: Mind the door. R turns it. Face it where you'll come and go: the pad, the lander. [ID:oo_lesson_door_01]
+=> END
+
+~ oo_lesson_build
+Castellanos: That looks like a home to me. Hit Build this, and Walker 1 will put it together. [ID:oo_lesson_build_01]
+=> END
+
+~ oo_lesson_solar
+Castellanos: Your solar array's printed. It's on the plan's Resources tab. Click it down on open ground, in the sun. [ID:oo_lesson_solar_01]
+=> END
+
+~ oo_lesson_furnish
+Castellanos: B moves things in here. Click the Print Shop to pick it up, R turns it, click to put it down. [ID:oo_lesson_furnish_01]
+=> END
+
 ~ oo_walker_at_site
-Castellanos: It's there. Your call where it sits, and which way the door faces. [ID:oo_walker_at_site_01]
+Castellanos: It's there. Draw the hab how you want it, six cells at most, and face the door where you'll come and go. [ID:oo_walker_at_site_01]
 => END
 
 ~ oo_home_down
@@ -133,7 +158,7 @@ Castellanos: Four home sites, each a trade. The pad's screen shows them all, wit
 => END
 
 ~ oo_ask_place
-Castellanos: It's knelt on your site, waiting on you. Press E on it, or B, and plan where the hab sits. Face the door where you'll come and go. [ID:oo_ask_place_01]
+Castellanos: It's knelt at your site, waiting on you. Press E on it, or B, and draw the hab. When you're happy, Build this, and it puts it together. Airlock first. [ID:oo_ask_place_01]
 => END
 
 ~ oo_ask_carry
@@ -153,11 +178,11 @@ Castellanos: Get the Print Shop out of its crate and set it up inside, with B. W
 => END
 
 ~ oo_ask_intake
-Castellanos: At the terminal: the solar array and the regolith intake, outside. The intake's dead without power. Then it's feedstock while you sleep. [ID:oo_ask_intake_01]
+Castellanos: Print a solar array and the regolith intake. The Print Shop's got the feedstock; it wants salvage, so strip the debris round the lander. Then place them outside from the terminal. Feedstock while you sleep. [ID:oo_ask_intake_01]
 => END
 
 ~ oo_ask_lab
-Castellanos: Fit the lab services upgrade at the core's rack, then plan a Lab at the terminal. Print its bench and saw, and bring rocks home. I want to know what's out there. [ID:oo_ask_lab_01]
+Castellanos: The weather mast up the north scarp had an instrument bench. Scan it, print one and the saw, plan a Lab, and bring rocks home. I want to know what's out there. [ID:oo_ask_lab_01]
 => END
 
 ~ oo_ask_free
@@ -166,6 +191,6 @@ Castellanos: Nobody's writing you a list. If it were me, I'd start with the last
 
 # Phase 3: the hab's stores manifest, read on the landing pad's screen (§18).
 ~ oo_manifest
-Castellanos: Your hab's stores. Packed on Earth for whoever came first, and sealed ever since. Walker 1 had them on its back the whole time it stood out there. [ID:oo_manifest_01]
-Castellanos: Spares, food, a field kit with a proper jump pack. Open them once the hab's down. Somebody planned ahead. [ID:oo_manifest_02]
+Castellanos: Walker 1's kit. Packed on Earth for whoever came first, and on its back the whole time it stood out there. [ID:oo_manifest_01]
+Castellanos: A hab, a Print Shop and a little food. The rest you'll print, or find. Somebody planned light. [ID:oo_manifest_02]
 => END

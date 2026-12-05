@@ -4,7 +4,7 @@ extends RefCounted
 ## Several bases (A4, 14 Nov 2026; docs/bases-and-vehicles.md "Bases").
 ## One walker, one base. Each base is a record on the builder
 ## (builder.bases, id -> record), keyed by its walker's id ("w1" is Walker 1),
-## so a core keeps its id, and its fitted upgrades (MHRoomTypes.fitted), when
+## so a core keeps its id when
 ## it's refolded and walked somewhere new.
 ## - Every zone belongs to one base ("base") and stands at its own floor
 ##   height ("y"). The first piece of a base (its core) sets the base's

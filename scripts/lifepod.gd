@@ -98,6 +98,15 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	for id in saved.get("jobs", []): jobs[str(id)] = true
 	for id in saved.get("studied", []): studied[str(id)] = true
 	for key in saved.get("stripped", []): stripped_keys[str(key)] = true
+	# 6 Dec: the material rule (docs/unlock-map.md). A save from before it knows them all.
+	far_walked = bool(saved.get("far_walked", not saved.is_empty() and not saved.has("held")))
+	if saved.has("held"):
+		for kind in saved.get("held", []): held[str(kind)] = true
+		for id in saved.get("recipes_told", []): recipes_told[str(id)] = true
+	elif not saved.is_empty():
+		for id in RECIPES:
+			for kind in RECIPES[id]: held[str(kind)] = true
+			recipes_told[str(id)] = true
 	sled_kg = float(saved.get("sled_kg", 0.0))
 	walker_due = bool(saved.get("walker_due", false))
 	walker_moved = bool(saved.get("walker_moved", false))
@@ -276,7 +285,9 @@ func _process(delta: float) -> void:
 	_check -= delta
 	if _check > 0.0 or world.get("player") == null: return
 	_check = .5
+	_note_held()
 	var you: Vector3 = world.player.global_position
+	_check_far(you)
 	_stow_rations()
 	_check_staging()
 	for kind in sites:
@@ -466,6 +477,53 @@ func _plan_cost(index: int) -> int:
 func recipe(id: String) -> Dictionary:
 	return RECIPES.get(id, {})
 
+# ---------- the material rule (6 Dec, docs/unlock-map.md) ----------
+# Subnautica's: a recipe shows once you've held every material in it. Picking
+# up a new kind of rock is how the printer grows.
+var held := {}            # material kinds you've ever had in your pack
+var recipes_told := {}    # recipes already announced
+var far_walked := false   # been 300 m from the lander: beacon stakes make sense (6 Dec)
+const FAR_WALK := 300.0
+
+func _check_far(you: Vector3) -> void:
+	if far_walked or Vector2(you.x - global_position.x, you.z - global_position.z).length() < FAR_WALK: return
+	far_walked = true
+	if not MHChapterOne.on(): return
+	var notes: Node = world.get("notes")
+	if notes != null: notes.think("far_walk")
+	if recipe_known("beacon"):
+		recipes_told["beacon"] = true
+		MHNotices.post("valid", "New recipe at the suit printer", "Two beacon stakes, to mark a trail home.", "log")
+
+## Whether you've met every material this recipe takes (always, outside the new rules).
+func recipe_known(id: String) -> bool:
+	if not MHChapterOne.on(): return true
+	for kind in recipe(id):
+		if not held.has(str(kind)) and MHItems.count(str(kind)) <= 0: return false
+	return true
+
+## New kinds in the pack join what you've held; any recipe that opens is told once.
+func _note_held() -> void:
+	var grew := false
+	for kind in MHItems.carried:
+		var k := str(kind)
+		if k.begins_with("gear:") or held.has(k): continue
+		held[k] = true
+		grew = true
+	if not held.has("ore") and MHItems.count("ore") > 0:   # iron-rich rock rides in the suit's ore bag (MHMaterials)
+		held["ore"] = true
+		grew = true
+	if not grew or not MHChapterOne.on(): return
+	var names: Array = []
+	for i in _open_plans():
+		var id := str(PLANS[int(i)][0])
+		if recipes_told.has(id): continue
+		recipes_told[id] = true
+		names.append(str(PLANS[int(i)][1]))
+	if names.is_empty(): return
+	var line := ", ".join(names)
+	MHNotices.post("valid", "New recipes at the suit printer", line.substr(0, 1).to_upper() + line.substr(1) + ".", "log")
+
 func can_print(id: String) -> bool:
 	return MHItems.short_of(recipe(id)).is_empty()
 
@@ -492,6 +550,8 @@ func _open_plans() -> Array:
 		if str(PLANS[i][0]) == "hitch" and int(world.get("opening_version")) >= 3: continue
 		if str(PLANS[i][0]) == "seal" and not _seal_wanted(): continue
 		if FOUND_PLANS.has(str(PLANS[i][0])) and not cartridges.has(str(PLANS[i][0])): continue
+		if not recipe_known(str(PLANS[i][0])): continue   # 6 Dec: not until you've held its materials
+		if str(PLANS[i][0]) == "beacon" and MHChapterOne.on() and not far_walked: continue   # nor stakes before you've been far
 		if ADDON_PLANS.has(str(PLANS[i][0])):
 			# The suit already has it, or one's waiting to go on.
 			var suit: Node = world.get("suit")
@@ -756,5 +816,5 @@ func export_state() -> Dictionary:
 	var finds: Array = []
 	for find in get_tree().get_nodes_in_group("carried_find"):
 		if not (find as Node).is_queued_for_deletion(): finds.append(find.export_state())
-	return {"parts": parts, "prints": prints.keys(), "cartridges": cartridges.keys(), "jobs": jobs.keys(), "studied": studied.keys(), "stripped": stripped_keys.keys(),
+	return {"far_walked": far_walked, "held": held.keys(), "recipes_told": recipes_told.keys(), "parts": parts, "prints": prints.keys(), "cartridges": cartridges.keys(), "jobs": jobs.keys(), "studied": studied.keys(), "stripped": stripped_keys.keys(),
 		"sled_kg": sled_kg, "walker_due": walker_due, "walker_moved": walker_moved, "photo_nudged": _photo_nudged, "gary_reported": gary_reported, "rations": rations, "rations_carried": rations_carried, "sites": site_state, "finds": finds}

@@ -28,6 +28,7 @@ const LAB_READS := preload("res://scripts/lab_reads.gd")
 const SPECTRUM := preload("res://scripts/lab_spectrometer.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const MHFragments := preload("res://scripts/fragments.gd")
+const MHItems := preload("res://scripts/items.gd")
 const SCANNABLES_PATH := "res://data/scannables.json"
 
 const LENSES := ["photo", "spectrum", "scan", "signal"]
@@ -71,6 +72,14 @@ var scanned: Dictionary = {}     # scannable id -> sol
 var coverage: Dictionary = {}    # scannable id -> [s per face]
 var signal_mark := -1.0          # a compass bearing marked from the signal's peak, or -1
 var heard: Dictionary = {}       # signal source id -> true once stood on
+## 6 Dec (docs/unlock-map.md): lenses open as you first need them, Photo from
+## the start. Not under the new rules (Creative, tests): all open.
+var unlocked: Dictionary = {"photo": true}
+const LENS_LINES := {
+	"signal": ["New lens: Signal", "Something's pinging. Hold C, pick Signal, and turn until it peaks."],
+	"scan": ["New lens: Scan", "Hold C, pick Scan, and walk round it to learn how it's made."],
+	"spectrum": ["New lens: Spectrum", "Hold C, pick Spectrum, and look at the ground to see what it's made of."],
+}
 
 func setup(target_world: Node, saved: Dictionary) -> Node:
 	world = target_world
@@ -83,12 +92,16 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	coverage = (saved.get("coverage", {}) as Dictionary).duplicate(true)
 	signal_mark = float(saved.get("signal_mark", -1.0))
 	heard = (saved.get("heard", {}) as Dictionary).duplicate(true)
+	# A save from before staged lenses has them all.
+	if saved.has("unlocked"): unlocked = (saved.get("unlocked", {}) as Dictionary).duplicate(true)
+	elif not saved.is_empty(): for id in LENSES: unlocked[id] = true
+	unlocked["photo"] = true
 	_spec_reset()
 	_sig_reset()
 	return self
 
 func export_state() -> Dictionary:
-	return {"lens": lens, "spec_reads": spec_reads.duplicate(true), "scanned": scanned.duplicate(true), "coverage": coverage.duplicate(true), "signal_mark": signal_mark, "heard": heard.duplicate(true)}
+	return {"lens": lens, "spec_reads": spec_reads.duplicate(true), "scanned": scanned.duplicate(true), "coverage": coverage.duplicate(true), "signal_mark": signal_mark, "heard": heard.duplicate(true), "unlocked": unlocked.duplicate()}
 
 func _pda() -> Node:
 	return world.get("pda") if world != null else null
@@ -119,7 +132,8 @@ func can_raise() -> bool:
 func raise(which := "") -> void:
 	var pda := _pda()
 	if pda == null: return
-	if not which.is_empty(): lens = which
+	if not which.is_empty() and has_lens(which): lens = which
+	if not has_lens(lens): lens = "photo"
 	if not up:
 		if not pda.open_lens(self): return
 		up = true
@@ -139,15 +153,47 @@ func lowered() -> void:
 	_leave(lens)
 	_e_held = false
 
+## Whether a lens is open to you yet.
+func has_lens(which: String) -> bool:
+	return not MHChapterOne.on() or unlocked.has(which)
+
+## A lens opens: a notice and one line in your head.
+func unlock(which: String) -> void:
+	if unlocked.has(which) or not LENSES.has(which): return
+	unlocked[which] = true
+	if not MHChapterOne.on(): return
+	var line: Array = LENS_LINES.get(which, ["New lens", ""])
+	MHNotices.post("valid", str(line[0]), str(line[1]), "log")
+	_think("lens_" + which)
+	if page != null: page.lens_changed()
+
+## The first time each lens has something to do (checked every few seconds).
+func _check_unlocks() -> void:
+	if not unlocked.has("signal") and not _sources_in_range().is_empty(): unlock("signal")
+	var you: Vector3 = world.player.global_position
+	if not unlocked.has("scan"):
+		for node in get_tree().get_nodes_in_group("scannable"):
+			var n := node as Node3D
+			if n != null and n.is_visible_in_tree() and n.global_position.distance_to(you) < 15.0:
+				unlock("scan")
+				break
+	if not unlocked.has("spectrum"):
+		var rock := MHItems.carried.any(func(k): return str(k) in ["basalt", "ore", "salt", "silica", "gypsum", "clay", "magnetite", "haematite"])
+		if rock or not MHSamples.case_items.is_empty() or not MHSamples.store.is_empty(): unlock("spectrum")
+
 func choose(which: String) -> void:
-	if not LENSES.has(which) or which == lens: return
+	if not LENSES.has(which) or which == lens or not has_lens(which): return
 	_leave(lens)
 	lens = which
 	_enter(lens)
 	MHAudio.sfx("ui_click", -10.0, 0.0)
 
 func next_lens(step := 1) -> void:
-	choose(LENSES[posmod(LENSES.find(lens) + step, LENSES.size())])
+	for k in range(1, LENSES.size()):
+		var which: String = LENSES[posmod(LENSES.find(lens) + step * k, LENSES.size())]
+		if has_lens(which):
+			choose(which)
+			return
 
 func _enter(which: String) -> void:
 	var camera := _camera()
@@ -169,6 +215,7 @@ func _leave(which: String) -> void:
 
 ## Whether a lens has nothing to read yet (shown dim on the wheel).
 func dim(which: String) -> bool:
+	if not has_lens(which): return true
 	if which == "signal": return _sources_in_range().is_empty()
 	return false
 
@@ -268,6 +315,7 @@ func _process(delta: float) -> void:
 	_listen -= delta
 	if _listen <= 0.0 and world != null and world.get("player") != null:
 		_listen = 3.0
+		_check_unlocks()
 		for source in _sources_in_range():
 			if str(source.id) == "lost_drone" and not heard.has("lost_drone"): _think("lost_drone")
 	# C let go while walking (the key-up isn't routed anywhere else).
@@ -612,6 +660,9 @@ func _scan_finish(id: String) -> void:
 	MHAudio.sfx("ui_confirm", -1.0, 0.0)
 	MHAudio.sfx("mode_build", -8.0)
 	var learned := MHChapterOne.learn_after("scan:" + id)
+	if id == "kit_rover_charger":   # 6 Dec: the Garage's dock, scanned by hauler s01
+		var garage: Node = world.get("outposts") if world != null else null
+		if garage != null and garage.has_method("garage_found"): garage.garage_found()
 	if id == "buggy_wreck":   # loop slice 4: Castle on the Garage
 		var opening: Node = world.get("outposts") if world != null else null
 		if opening != null and opening.has_method("wreck_scanned"): opening.wreck_scanned()

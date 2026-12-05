@@ -48,6 +48,8 @@ func _initialize() -> void:
 	var world = await _world()
 	var op = world.outposts
 	var lens = world.slate_lens
+	_check(not lens.has_lens("scan") and lens.has_lens("photo"), "6 Dec: a new game opens with the Photo lens only")
+	for id in lens.LENSES: lens.unlock(str(id))   # the rest of this test uses them all
 	_check(op != null and lens != null and world.corer_counter != null, "the opening, the lenses and the counter are there")
 	if op == null or lens == null:
 		quit(1)
@@ -227,7 +229,7 @@ func _initialize() -> void:
 	d.running = true
 	for entry in op.pad_menu():
 		if str(entry.label).contains("manifest"): entry.run.call()
-	_check(str(op.pad_lines()).contains("CREW STORES") and op.manifest_read, "the pad's screen: the hab's stores manifest, and Castle's line")
+	_check(str(op.pad_lines()).contains("HAB KIT") and op.manifest_read, "the pad's screen: Walker 1's kit manifest, and Castle's line")
 	_check(op.depot.get_node_or_null("DescentStage") == null, "no descent stage: the pad stands alone")
 
 	# ---------- the neutron counter ----------

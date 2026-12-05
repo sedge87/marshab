@@ -109,7 +109,7 @@ func _lens_row(c: Control, which: String) -> void:
 	c.draw_rect(Rect2(0, 0, size.x, 64), Color(.016, .04, .027, .6))
 	var x := 32.0
 	for id in lens_node.LENSES:
-		var words: String = lens_node.NAMES[id]
+		var words: String = lens_node.NAMES[id] if lens_node.has_lens(str(id)) else "· · ·"
 		var on: bool = str(id) == which
 		var colour := INK if on else Color(INK, .15 if lens_node.dim(id) else .4)
 		_text(c, Vector2(x, 44), words, 28, colour)
@@ -313,7 +313,7 @@ func _wheel(c: Control) -> void:
 		var edge := poly.duplicate()
 		edge.append(poly[0])
 		c.draw_polyline(edge, INK if on else Color(INK, .15 if is_dim else .4), 4.0 if on else 2.0)
-		var words: String = lens_node.NAMES[id]
+		var words: String = lens_node.NAMES[id] if lens_node.has_lens(str(id)) else "· · ·"
 		var centre := mid + lift + Vector2.from_angle(a) * (r0 + r1) * .5
 		var colour := Color(INK, .25) if is_dim else (INK if on else Color(INK, .75))
 		_text(c, centre + Vector2(-_width(words, 26) * .5, 10), words, 26, colour)

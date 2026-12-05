@@ -73,25 +73,25 @@ func _run() -> void:
 	_check(stops.strip("s01"), "stripped")
 	_check(MHItems.count("copper") == 2 and is_equal_approx(MHMaterials.salvage_kg - salvage, 15.0), "2 copper and 15 kg salvage (%d, %.1f)" % [MHItems.count("copper"), MHMaterials.salvage_kg - salvage])
 	_check(not stops.strip("s01"), "only once")
-	# Fragments: three different pieces learn core shielding; a fourth is salvage.
+	# Fragments: three different pieces learn the surface reactor; a fourth is salvage.
 	var scanned := {}
 	var ids: Array = []
 	for s in stops.list:
 		for p in stops.fragments_of(str(s.id)):
-			if str(p) == "core_shielding": ids.append(MHFragments.scan_id("core_shielding", str(s.id)))
-	_check(ids.size() == 3, "three core shielding pieces out there (%d)" % ids.size())
+			if str(p) == "surface_reactor": ids.append(MHFragments.scan_id("surface_reactor", str(s.id)))
+	_check(ids.size() == 3, "three surface reactor pieces out there (%d)" % ids.size())
 	var r: Dictionary
 	for id in ids:
-		var was := MHFragments.known("core_shielding")
+		var was := MHFragments.known("surface_reactor")
 		scanned[id] = 1
 		r = MHFragments.scanned_piece(id, scanned, was)
-	_check(bool(r.learned) and MHChapterOne.known.get("core_shielding") == "scanned", "learned at 3 of 3 (%s)" % str(r))
+	_check(bool(r.learned) and MHChapterOne.known.get("surface_reactor") == "scanned", "learned at 3 of 3 (%s)" % str(r))
 	salvage = MHMaterials.salvage_kg
-	scanned["frag:core_shielding:extra"] = 1
-	r = MHFragments.scanned_piece("frag:core_shielding:extra", scanned, true)
+	scanned["frag:surface_reactor:extra"] = 1
+	r = MHFragments.scanned_piece("frag:surface_reactor:extra", scanned, true)
 	_check(bool(r.duplicate) and MHMaterials.salvage_kg - salvage > 0.0, "a spare piece is salvage")
 	var pieces := get_nodes_in_group("scannable").filter(func(n): return str(n.get_meta("scan_id", "")).begins_with("frag:"))
-	_check(pieces.size() == 14, "14 fragment pieces placed (%d)" % pieces.size())
+	_check(pieces.size() == 11, "11 fragment pieces placed (%d)" % pieces.size())
 	# Save round trip.
 	var saved: Dictionary = stops.export_state()
 	var again: Node = ROBOT_STOPS.new()

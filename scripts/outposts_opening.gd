@@ -193,6 +193,7 @@ func _build_depot() -> void:
 	depot.rotation.y = deg_to_rad(float(data.depot.get("yaw_deg", 0.0)))
 	depot.setup(self, pad_power)
 	_build_silhouettes()
+	_build_kit_finds()
 	_build_pads()
 	_build_lost_drone()
 	stops = ROBOT_STOPS.new()
@@ -258,11 +259,7 @@ func call_walker(watch := true) -> void:
 	w.home = depot_walker_spot()
 	w.state = "walking"
 	MHAudio.sfx_at("mode_build", w, -2.0, .5)
-	if watch:
-		_walker_moment = 0.0
-		_skip_held = 0.0
-		var player := world.get("player") as Node3D
-		if player != null: player.set_meta("ui_freeze", true)
+	# 5 Dec (docs/first-base-kit.md): no held look any more; a thought and Castle.
 	_ring("oo_walker_coming")
 	_refresh_marks()
 	var notes: Node = world.get("notes")
@@ -484,12 +481,13 @@ var manifest_read := false      # saved: Castle's line has been and gone
 ## The hab's stores (phase 3; §18, 3 Dec): packed on Earth for the first crew,
 ## riding in the hab on Walker 1's back, never opened.
 const MANIFEST := [
-	"HAB 1 · CREW STORES · PACKED ON EARTH",
-	"STATUS: SEALED · ABOARD HAB 1 · ON WALKER 1",
-	"1 · SPARES · RELAY K4",
-	"2 · RATIONS · 30 PACKS · FOR THE FIRST CREW",
-	"3 · CREW FIELD KIT · JUMP PACK · LINERS · TAPE · NEUTRON COUNTER",
-	"4 · PRINT SHOP · REGOLITH INTAKE · SOLAR ARRAY · FEEDSTOCK · EVA STATION · RADIO · SALVAGE TUB",
+	"WALKER 1 · HAB KIT · PACKED ON EARTH",
+	"STATUS: SEALED · ON WALKER 1'S CRADLE",
+	"1 · HAB SHELL · 6 CELLS (3 × 3 M EACH) · YOU DRAW THE SHAPE",
+	"2 · AIRLOCK · 1",
+	"3 · SITE TERMINAL · PLANS THE BASE · RADIO BUILT IN",
+	"4 · PRINT SHOP · 400 KG FEEDSTOCK IN ITS HOPPER",
+	"5 · RATIONS · 10 PACKS",
 ]
 
 func pad_menu() -> Array:
@@ -503,7 +501,7 @@ func pad_menu() -> Array:
 		if _show_heard:
 			var notes: Node = world.get("notes")
 			if notes != null: notes.think("last_heard")})
-	out.append({"label": "Hide the manifest" if _show_manifest else "The hab's stores manifest", "run": func() -> void:
+	out.append({"label": "Hide the manifest" if _show_manifest else "Walker 1's kit manifest", "run": func() -> void:
 		_show_manifest = not _show_manifest
 		if _show_manifest: _read_manifest()})
 	out.append({"label": "Library downloaded" if library else "Download the library", "off": library, "run": download_library})
@@ -586,14 +584,14 @@ func wreck_scanned() -> void:
 	vehicle_said["scan"] = true
 	_ring("oo_wreck_scanned")
 
-## Loop slice 4 (5 Dec, the user's call): once the base runs, Mission Control
-## sends the Garage (the core's vehicle charging, then a bay with a charger),
-## and the trike is your first vehicle. The buggy is found later, far out.
-func _garage_plan() -> void:
-	var learned := MHChapterOne.learn_after("loop_free")
-	if learned.is_empty() or vehicle_said.has("garage"): return
+## The Garage (6 Dec: Mission Control sends nothing, docs/timed-plans-pass.md):
+## the Garage's GAR-Y Dock is found at hauler s01, the first stop,
+## east of the pad and away from the Vehicle Yard, so the trike comes first.
+## Now a dock standing by it that you scan (scripts/slate_lens.gd calls this).
+func garage_found() -> void:
+	MHNotices.post("valid", "Scanned: the Garage's dock", "The haulers' charging dock, the GAR-Y Dock. Print one, put it in a Garage, and its bench builds a cargo trike.", "log")
+	if vehicle_said.has("garage"): return
 	vehicle_said["garage"] = true
-	MHNotices.post("info", "Plan from Mission Control", "Vehicle charging for the core's rack: it opens a Garage room, and the Garage's charger builds a cargo trike.", "log")
 	_ring("oo_garage_plan")
 
 func first_vehicle(kind: String) -> void:
@@ -866,15 +864,10 @@ func can_call(id: String) -> bool:
 var _armed := ""          # the site you've pressed once: press again to confirm
 var _armed_until := 0.0
 
-## Send on the pad's screen: the first press asks, the second sends it.
+## Send on the pad's screen: one press (5 Dec: you can still change your mind
+## until the hab's built, so no second press).
 func send_walker(id: String) -> bool:
 	if not can_call(id): return false
-	var now := Time.get_ticks_msec() / 1000.0
-	if _armed != id or now > _armed_until:
-		_armed = id
-		_armed_until = now + 8.0
-		MHAudio.sfx("ui_hover", -4.0)
-		return true
 	_armed = ""
 	return choose_pad(id)
 
@@ -911,12 +904,14 @@ func choose_pad(id: String) -> bool:
 	var toward := depot_spot() - at
 	var dir := Vector2i(signi(roundi(toward.x)), 0) if absf(toward.x) > absf(toward.z) else Vector2i(0, signi(roundi(toward.z)))
 	builder.airlock_direction = dir if dir != Vector2i.ZERO else Vector2i(0, 1)
-	w.spot = at
+	# It kneels at the site's edge, toward the pad, out of the way of your plan.
+	var edge := at + Vector3(toward.x, 0, toward.z).normalized() * KIT_EDGE
+	w.spot = Vector3(edge.x, MHSiteTerrain.height(edge.x, edge.z), edge.z)
 	w.state = "heading"
 	MHAudio.sfx("place", -4.0)
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("choose_pad")
-	MHNotices.post("info", "Walker 1's turning round" if redirect else "Walker 1's walking", "To home site %s with your hab. There it kneels, and you choose where on the site the hab sits and which way its door faces. Until then you can still send it to another site." % id, "", 1)
+	MHNotices.post("info", "Walker 1's turning round" if redirect else "Walker 1's walking", "To home site %s with its kit: %s. It kneels at the site's edge, and you draw the hab. Until it's built you can still send it to another site." % [id, BUILD_RULES.KIT_LINE], "", 1)
 	_refresh_marks()
 	var view: Node = world.get("monitor")
 	if view != null and view.has_method("close_now"): view.close_now()
@@ -924,7 +919,7 @@ func choose_pad(id: String) -> bool:
 
 ## It's knelt on the home site: your call where the hab goes.
 func _walker_at_site() -> void:
-	MHNotices.post("valid", "Walker 1's on site " + pad, "It's knelt with your hab. Press E on it, or B: plan where on the levelled ground the hab sits. R turns it, so the airlock faces where you like.", "", 1)
+	MHNotices.post("valid", "Walker 1's on site " + pad, "It carries shell for %d cells and one airlock. Press E on it, or B, and draw your hab on the levelled ground: click for all %d cells, or drag your own rectangle. R turns the door. Then Build this." % [BUILD_RULES.KIT_CELLS, BUILD_RULES.KIT_CELLS], "", 1)
 	_ring("oo_walker_at_site")
 	var notes: Node = world.get("notes")
 	if notes != null: notes.think("place_hab")
@@ -941,8 +936,8 @@ func _home_set_down() -> void:
 	if pad == _changed_pad():
 		MHNotices.post("warn", "It settled", "The hab sank a little on the soft side as the walker let go. It leans, just slightly. Something to shore up later.", "log")
 	_pre_install()
-	_place_crates()
-	MHNotices.post("valid", "Home's down", "Your hab's on home site %s for good: the site plan terminal and the Print Shop stand ready inside, and the stores are in one crate. Walker 1's heading back to the landing pad to haul cargo." % pad, "", 1)
+	_unpack_kit()
+	MHNotices.post("valid", "Your hab's built", "On home site %s. The Site terminal and the Print Shop stand inside (B moves them), with %d kg of feedstock in its hopper: enough for a solar array and the regolith intake, once you've stripped some salvage. %d rations are on the lander's shelf. Walker 1's heading back to the landing pad." % [pad, int(KIT_FEEDSTOCK_KG), KIT_RATIONS], "", 1)
 	_ring("oo_home_down")
 	var notes: Node = world.get("notes")
 	if notes != null:
@@ -986,14 +981,34 @@ func _pre_install() -> void:
 	if builder == null: return
 	var core: Dictionary = BUILD_RULES.module_zone(builder, "w1")
 	if core.is_empty(): return
-	BUILD_RULES.unpack_print_shop()
 	for id in PRE_INSTALLED:
 		if MHChapterOne.placed_count(id, builder) > 0: continue
+		# In stock first: the spot finder only offers what you could place.
+		if MHChapterOne.available(id, builder) <= 0: MHChapterOne.stock[id] = int(MHChapterOne.stock.get(id, 0)) + 1
 		var spot: Dictionary = builder._key_spot(core, id, str(EquipmentCatalog.get_entry(id).get("placement", "floor")) == "floor_wall")
 		if spot.is_empty(): continue
 		var at: Vector3 = spot.position
-		if MHChapterOne.available(id, builder) <= 0: MHChapterOne.stock[id] = int(MHChapterOne.stock.get(id, 0)) + 1
 		builder.place_free_interior_equipment(id, at, float(spot.yaw), Vector2i(roundi(at.x / builder.CELL), roundi(at.z / builder.CELL)), builder.free_interior_visual(id, at, float(spot.yaw)))
+
+## The kit drop's stores (5 Dec, docs/item-review-2026-12-05.md): no crate.
+## The Print Shop comes with its feedstock, the rations go on the lander's
+## shelf; the rest is printed or found (the crew jump pack and the neutron
+## counter at robot stops). Old saves keep their crate.
+const KIT_EDGE := 20.0            # metres from the site's centre, toward the pad
+const KIT_FEEDSTOCK_KG := 400.0   # a solar array (120) and the intake (250)
+const KIT_RATIONS := 10
+func _unpack_kit() -> void:
+	MHChapterOne.unpacked["print_shop"] = true    # no crate goods (the old intake, sack, EVA kit)
+	MHChapterOne.unpacked["eva_station"] = true
+	MHChapterOne.unpacked["starter_feedstock"] = true
+	if not MHChapterOne.unpacked.has("kit_drop"):
+		MHChapterOne.unpacked["kit_drop"] = true
+		MHChapterOne.feedstock_kg += KIT_FEEDSTOCK_KG
+		var pod: Node = world.get("lifepod")
+		if pod != null: pod.rations += KIT_RATIONS
+	for spec in CRATES:
+		if not opened.has(str(spec.id)): opened.append(str(spec.id))
+	rations_left = 0
 
 ## The hab's stores: one crate, one list (slice 3), along the long wall.
 const ONE_CRATE := "hab"
@@ -1188,6 +1203,38 @@ func buggy_woken() -> void:
 	_ring("oo_buggy_woken")
 
 var _silhouettes: Array = []
+
+## 6 Dec (docs/timed-plans-pass.md): the robots' own machines, left where they
+## worked: each a room's key machine, learned by walking round it with the
+## Scan lens (data/outposts.json kit_finds, data/scannables.json).
+func _build_kit_finds() -> void:
+	for k in (data.get("kit_finds", {}) as Dictionary).get("list", []):
+		var entry := EquipmentCatalog.get_entry(str(k.model))
+		var holder := Node3D.new()
+		holder.name = "KitFind_" + str(k.scan)
+		world.add_child(holder)
+		holder.global_position = to_world(k.at)
+		holder.rotation.y = deg_to_rad(float(k.get("yaw", 0.0)))
+		# The outdoor, weathered version from Codex (docs/asset-brief-kit-finds.md),
+		# else the indoor model as a stand-in.
+		var path := "res://assets/models/outposts/kit_%s.glb" % str(k.model)
+		if not ResourceLoader.exists(path): path = str(entry.get("asset_scene", ""))
+		if not path.is_empty() and ResourceLoader.exists(path):
+			holder.add_child((load(path) as PackedScene).instantiate())
+		else:
+			MHStandIn.box(holder, Vector3(1.2, 1.0, .8), Vector3(0, .5, 0), "frame")
+		var size: Array = entry.get("size_m", [1.2, 1.0, .8])
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(float(size[0]), float(size[1]), float(size[2]))
+		shape.shape = box
+		shape.position = Vector3(0, float(size[1]) * .5, 0)
+		body.add_child(shape)
+		holder.add_child(body)
+		holder.add_to_group("scannable")
+		holder.set_meta("scan_id", str(k.scan))
+		holder.set_meta("scan_name", str((preload("res://scripts/slate_lens.gd").scannables_data().get(str(k.scan), {}) as Dictionary).get("name", "Machine")))
 
 func _build_silhouettes() -> void:
 	for o in data.get("outposts", []):
@@ -1438,9 +1485,9 @@ func _home_tick(you: Vector3, notes: Node) -> void:
 		MHAudio.sfx("place", -6.0)
 	var hour := MHGame.sol_hour
 	if inside and (hour >= 19.0 or hour < 5.0): notes.think("first_night")
-	if sealed_crates() == 0 and intake_running():
+	# 6 Dec: the Lab comes once you're holding samples you can't test (docs/timed-plans-pass.md).
+	if (not MHSamples.case_items.is_empty() or not MHSamples.store.is_empty()) and not MHChapterOne.plan_known("science_workbench"):
 		notes.think("lab_idea")
-		_garage_plan()
 	# Sol 2: you wake at home, free. GAR-Y waits outside.
 	if not sol_two and int(notes.call("_sol")) >= 2 and hour >= 6.0 and hour < 12.0:
 		sol_two = true

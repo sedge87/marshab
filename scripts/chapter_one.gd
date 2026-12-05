@@ -171,8 +171,6 @@ static func load_state(state: Dictionary, has_section: bool) -> void:
 	reset()
 	MHCrewPlan.load_state(state.get("crew_plan", {}))   # older chapter saves: the bunk-based crew, no plan
 	MHRoomTypes.load_state(state.get("rooms", {}))
-	# Saved before the core upgrades (A3, 14 Nov): every room type stays open.
-	if has_section and not state.has("rooms"): MHRoomTypes.fit_all()
 	if not has_section:
 		older_rules = true
 		return
@@ -225,7 +223,7 @@ static func load_state(state: Dictionary, has_section: bool) -> void:
 	MHMaterials.load_state(state.get("materials", {}))
 	MHGreenhouse.load_state(state.get("greenhouse", {}))
 	if not state.has("materials"):
-		for id in ["microscope_station", "spectrometer", "bake_oven"]: known[id] = "sent"
+		for id in ["microscope_station", "spectrometer", "bake_oven"]: known[id] = "discovered"
 
 # ---------- the crates ----------
 
@@ -453,15 +451,15 @@ static func plan_hint(id: String) -> String:
 	if plan_source(id) == "discovered":
 		return {"ice": "Plan: find ice (GAR-Y's survey, then a core)", "water": "Plan: test the ice extractor's water",
 			"oxygen": "Plan: make enough water to split", "food": "Plan: wash regolith of perchlorate"}.get(after, "Plan: a discovery")
-	if after.begins_with("scan:"): return "Plan: scan one with the slate (hold C, Scan) and walk round it"
-	if after.begins_with("partial:"): return "Plan: Tupou sends it when the Lab can't fully read a find"
-	if after.begins_with("discovery:"): return "Plan: %s sends it after a find" % str(plan(id).get("owner", "Mission Control"))
-	match after:
-		"first_walk": return "Plan: Mission Control sends it after your first walk outside"
-		"first_job": return "Plan: Mission Control sends it after your first print job"
-		"science_open": return "Plan: Tupou sends it once the ice extractor's built"
-	if after.begins_with("sol_"): return "Plan: Mission Control sends it on sol %s" % after.trim_prefix("sol_")
-	return "Plan: Mission Control will send it"
+	# 6 Dec: Mission Control sends nothing (docs/timed-plans-pass.md).
+	if after.begins_with("scan:"):
+		var where := str((preload("res://scripts/slate_lens.gd").scannables_data().get(after.trim_prefix("scan:"), {}) as Dictionary).get("where", "one"))
+		return "Plan: scan %s with the slate (hold C, Scan) and walk round it" % where
+	if after.begins_with("partial:"): return "Plan: an idea comes when the Lab can't fully read a find"
+	if after.begins_with("discovery:"): return "Plan: an idea comes after a find"
+	if (preload("res://scripts/fragments.gd").plans() as Dictionary).has(id): return "Plan: scan pieces of it by the robots' stalled units"
+	if plan_source(id) == "found": return "Plan: on a data drive at a robot stop"
+	return "Plan: not found yet"
 
 ## Plans that arrive when something happens; returns the ids that just came.
 static func learn_after(event: String) -> Array:
@@ -471,12 +469,17 @@ static func learn_after(event: String) -> Array:
 		var hit: bool = str(all[id].get("after", "")) == event or (all[id].get("after_any", []) as Array).has(event)
 		if hit and not known.has(id):
 			known[id] = str(all[id].get("source", "sent"))
-			_give_first(str(id))
+			if SURVIVAL_FIRST.has(str(id)): _give_first(str(id))
 			learned.append(str(id))
+			for kind in MHRoomTypes.opened_by(str(id)):   # 6 Dec: a room appears when its machine's found
+				MHNotices.post("valid", "New room: %s" % MHRoomTypes.label(kind), "The %s plan is yours. Plan a %s at the Site terminal, print the %s and put it in." % [label(str(id)), MHRoomTypes.label(kind), label(str(id))], "log")
 	return learned
 
-## A plan the story hands you arrives printed: its first copy is on the build
-## bar at once, free (§13.3).
+## 6 Dec (docs/timed-plans-pass.md): learning a plan only teaches it, as in
+## Subnautica; you print it from what you gathered. The exception keeps the
+## basics to survive in reach: the four survival machines' first copies still
+## arrive printed (§13.3).
+const SURVIVAL_FIRST := ["ice_drill", "water_reclaimer", "oxygen_generator", "grow_tray"]
 static func _give_first(id: String) -> void:
 	if made.has(id) or not needs_stock(id): return
 	stock[id] = int(stock.get(id, 0)) + 1
@@ -803,16 +806,11 @@ static func tick(hours: float, builder: Object) -> Array:
 	return out
 
 static func _plan_message(id: String) -> Dictionary:
-	if bool(plan(id).get("upgrade", false)):
-		for up in MHRoomTypes.UPGRADES:
-			if str(MHRoomTypes.UPGRADES[up].plan) == id:
-				return {"id": "plan", "title": "New core upgrade: %s" % str(MHRoomTypes.UPGRADES[up].label), "text": "Castle sent the plan. Fit it at the core's rack (%s regolith) and you can build %s." % [MHStyle.kg(roundi(MHRoomTypes.cost(str(up)))), MHRoomTypes.opens_text(str(up))], "tone": "info"}
-	# A5: a station plan from one of the crew in orbit, relayed by Castle.
-	var owner := str(plan(id).get("owner", ""))
-	if not owner.is_empty():
-		var note := str(plan(id).get("note", ""))
-		return {"id": "plan", "title": "New plan: %s" % label(id), "text": "Castle: %s's team drew you one.%s The first is printed and on the build bar's Unpacked tab." % [owner, (" \"%s\"" % note) if not note.is_empty() else ""], "tone": "info"}
-	return {"id": "plan", "title": "New plan: %s" % label(id), "text": "Mission Control sent the plan, and the first one is printed: it's ready on the build bar's Unpacked tab.", "tone": "info"}
+	# 6 Dec: your own idea, in your own voice (the plan's note), not a gift from above.
+	var note := str(plan(id).get("note", ""))
+	if not note.is_empty():
+		return {"id": "plan", "title": "An idea: %s" % label(id), "text": "%s It's a plan now: print it at the Print Shop." % note, "tone": "info"}
+	return {"id": "plan", "title": "New plan: %s" % label(id), "text": "The plan's on your slate: print it at the Print Shop.", "tone": "info"}
 
 static func _count(builder: Object, kind: String) -> int:
 	return (builder.get("zones") as Array).filter(func(z): return str(z.get("kind", "")) == kind).size()
@@ -846,7 +844,7 @@ static func _check_steps(builder: Object, sim: Object, last: Dictionary, hours: 
 	# 4. Food: the test seed in washed regolith comes up (see bench_use()).
 	if soil == "potted" and not known.has("grow_tray") and now - soil_potted_at >= SOIL_TEST_HOURS:
 		learn_after("food")
-		out.append({"id": "plan", "title": "The test seed came up", "text": "Washed of its perchlorate, Mars soil grows plants. Plans: grow trays, planters, a seedling station and a nutrient mixer, and one of each is ready on the build bar.", "tone": "valid"})
+		out.append({"id": "plan", "title": "The test seed came up", "text": "Washed of its perchlorate, Mars soil grows plants. Plans: grow trays (the first is ready on the build bar), a seedling station and a nutrient mixer. Planters for a proper Greenhouse: the robots' dome had some.", "tone": "valid"})
 	if known.has("grow_tray") and not steps.has("food") and crew > 0.0 and float(last.get("food_in", 0.0)) >= crew * MHGame.food_per_person() - .01:
 		steps["food"] = now
 		out.append({"id": "step", "title": "Food self-sufficient", "text": "The crew eat what they grow.", "tone": "valid"})

@@ -1339,10 +1339,6 @@ func open_suit_rack() -> void:
 func open_eva_station() -> void:
 	_open_live_view(load("res://scripts/eva_station_screen.gd").new().setup(self))
 
-## The core's upgrades, on the panel on its rack (scripts/core_panel.gd).
-func open_core_upgrades() -> void:
-	_open_live_view(load("res://scripts/core_upgrades_screen.gd").new().setup(self))
-
 ## The lab screen for one Science Workbench (its placement id).
 func open_lab(bench: String) -> void:
 	_open_live_view(LAB_SCREEN.new().setup(self, bench))

@@ -117,7 +117,7 @@ const ZONE_TYPES := {
 	# Lab, hydroponics the Greenhouse, engineering the Workshop, medical the
 	# Shelter, vehicle_bay the Garage. Life Support, Hygiene, Mission
 	# Operations and Waste Management were cut (CUT_ROOMS).
-	"general":{"label":"Walker Core","colour":Color(.47,.53,.58),"cost":CELL_COST},
+	"general":{"label":"Hab","colour":Color(.47,.53,.58),"cost":CELL_COST},
 	"living":{"label":"Quarters","colour":Color(.22,.48,.78),"cost":CELL_COST},
 	"science":{"label":"Lab","colour":Color(.55,.26,.74),"cost":CELL_COST},
 	"storage":{"label":"Storage","colour":Color(.62,.46,.18),"cost":CELL_COST},
@@ -150,16 +150,16 @@ const ZONE_TYPES := {
 
 # Catalogue metadata for the build HUD. Gameplay values stay in ZONE_TYPES.
 const ZONE_INFO := {
-	"general":{"cat":"rooms","icon":"box","rule":"Click to set it down · R turns it","desc":"The walker's core: the airlock and suit rack, life support (ice melter, water, oxygen), the power hub and a poor bunk. The only rigid module; every other room is a liner. Its upgrades, fitted at its rack, open room types."},
+	"general":{"cat":"rooms","icon":"box","rule":"Click to set it down · R turns it","desc":"The walker's core: the airlock and suit rack, life support (ice melter, water, oxygen), the power hub and a poor bunk. The only rigid module; every other room is a liner."},
 	"living":{"cat":"rooms","icon":"bed-double","rule":"Drag an area","desc":"Bunks, lockers and the things you've found. Key piece: a bunk. A night here is a full night's sleep: you're rested for longer than after the core's bunk."},
-	"science":{"cat":"rooms","icon":"flask-conical","rule":"Drag an area","desc":"Put a find through the stations and it tells you what it is and where to go next. Key piece: the Science Workbench (the analyser). Opened by the core's Lab services upgrade."},
+	"science":{"cat":"rooms","icon":"flask-conical","rule":"Drag an area","desc":"Put a find through the stations and it tells you what it is and where to go next. Key piece: the Science Workbench (the analyser): scan the robots' bench at the north scarp weather mast."},
 	"storage":{"cat":"rooms","icon":"package","rule":"Drag an area","desc":"Racks for spares, tools and supplies, and the recycling hoppers that turn rubbish into regolith-grade fill. Key piece: a cargo rack."},
-	"hydroponics":{"cat":"rooms","icon":"sprout","rule":"Drag an area","desc":"Plant and harvest by hand. Key piece: a planter. Grows food and a little oxygen. Opened by the core's water loop."},
+	"hydroponics":{"cat":"rooms","icon":"sprout","rule":"Drag an area","desc":"Plant and harvest by hand. Key piece: a planter: scan the robots' one by their Greenhouse dome. Grows food and a little oxygen."},
 	"life_support":{"cat":"rooms","icon":"wind","rule":"Drag an area","desc":"Makes space for air and water recyclers. Furnish it to support crew."},
-	"engineering":{"cat":"rooms","icon":"wrench","rule":"Drag an area","desc":"Print add-ons, kit and adapters, and mend worn kit with spares. Key piece: the Print Shop, which prints faster here. Opened by the core's heavy power upgrade."},
-	"galley":{"cat":"rooms","icon":"utensils","rule":"Drag an area","desc":"The kitchen and the table, where you eat properly. Key piece: the kitchenette. Opened by the core's water loop."},
+	"engineering":{"cat":"rooms","icon":"wrench","rule":"Drag an area","desc":"Print add-ons, kit and adapters, and mend worn kit with spares. Key piece: the Print Shop, which prints faster here."},
+	"galley":{"cat":"rooms","icon":"utensils","rule":"Drag an area","desc":"The kitchen and the table, where you eat properly. Key piece: the kitchenette, worked out once you have water of your own."},
 	"hygiene":{"cat":"rooms","icon":"droplets","rule":"Drag an area","desc":"A private washroom for hygiene and daily routines."},
-	"medical":{"cat":"rooms","icon":"heart-pulse","rule":"Drag an area","desc":"Sit out solar storms and treat injuries. Key piece: a shielded bunk. With it in, the room has twice the hull's shielding. Opened by the core's shielding upgrade."},
+	"medical":{"cat":"rooms","icon":"heart-pulse","rule":"Drag an area","desc":"Sit out solar storms and treat injuries. Key piece: a storm shelter locker: scan the one at the Fuel Plant. With it in, the room has twice the hull's shielding."},
 	"waste_management":{"cat":"rooms","icon":"recycle","rule":"Merged into Storage","desc":"Merged into Storage (31 Oct); older saves convert on load."},
 	"communications":{"cat":"rooms","icon":"radio","rule":"Drag an area","desc":"Plan missions, map the site and keep in touch with Earth and the rovers."},
 	"corridor":{"cat":"structure","icon":"move-vertical","rule":"Click to start · click each bend · R flips · T 45°","desc":"A sealed passage. Click to start (on a room to leave from it), click to place each leg, and click a room to finish: it gets a hatch there. T while drawing makes the next leg 45°. Right-click ends it anywhere. Click an exact 45° free-form wall for a rotated connector."},
@@ -169,7 +169,7 @@ const ZONE_INFO := {
 	"shield_roof":{"cat":"structure","icon":"house","rule":"Click a room","desc":"Regolith over a room's whole roof: most radiation comes from overhead. You can also add it from inside: Furnish room, aim at the ceiling."},
 	"trench":{"cat":"structure","icon":"shovel","rule":"Drag an area · R turns the ramp","desc":"Dig the base into the ground: a trench a room deep, with retaining walls and a ramp. Rooms built in it have earth against their outside walls, a free radiation shield; add Roof Shielding to bury them completely. The whole base goes in, or stays on top. Region sites only, for now."},
 	"ladder":{"cat":"structure","icon":"arrow-up","rule":"Click an outside wall","desc":"A ladder up an outside wall to the roof, with a safety rail round the edge. Outside, look at it and press E to climb."},
-	"vehicle_bay":{"cat":"structure","icon":"truck","rule":"2–4 cells · R rotates","desc":"The Garage: charge, repair and fit add-ons to the rover and the drone. Key piece: the rover dock (charger). Its wide door must face outside. Opened by the core's vehicle charging upgrade."},
+	"vehicle_bay":{"cat":"structure","icon":"truck","rule":"2–4 cells · R rotates","desc":"The Garage: charge, repair and fit add-ons to the rover and the drone. Key piece: the GAR-Y Dock (charger and trike bench): scan the haulers' dock by hauler H-4, east of the pad. Its wide door must face outside."},
 	"solar":{"cat":"power","icon":"sun","rule":"One cell, or a roof · R turns","desc":"Cabled to the grid wherever it stands. Facing north gives full output."},
 	"reactor":{"cat":"power","icon":"atom","rule":"One cell · R turns","desc":"A compact fission reactor, cabled to the grid. High output, day and night, but a high cargo cost."},
 	"ice_extractor":{"cat":"power","icon":"drill","rule":"One cell on ice · R turns","desc":"Drills into buried ice. Choose it to survey blue ice-rich ground."},
@@ -300,6 +300,7 @@ var habitat_base_y := 0.35
 ## you are (the room you're in, or your nearest base's core, or the base the
 ## Site plan is on), and while the habitat is rebuilt, the piece being built's.
 const BASES := preload("res://scripts/bases.gd")
+const GUIDE_OVERLAY := preload("res://scripts/guide_overlay.gd")
 const BASE_PIECES := preload("res://scripts/base_pieces.gd")
 var bases: Dictionary = {}
 var active_base := "w1"
@@ -569,9 +570,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not build_mode or not event is InputEventMouseButton: return
 	# Wheel notches arrive as a press and a release; zoom once per notch.
 	if event.button_index==MOUSE_BUTTON_WHEEL_UP:
-		if event.pressed: zoom=maxf(20.0,zoom-4.0); _zoom()
+		if event.pressed: zoom=maxf(20.0,zoom-4.0); _zoom(); lesson_done["look"]=true
 	elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
-		if event.pressed: zoom=minf(90.0,zoom+4.0); _zoom()
+		if event.pressed: zoom=minf(90.0,zoom+4.0); _zoom(); lesson_done["look"]=true
 	elif event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
 		if _freeform_active(): _cancel_freeform()
 		elif corridor_drawing: _end_corridor_drawing()
@@ -655,8 +656,11 @@ func _process(delta: float) -> void:
 	_hold_rotate_plan(delta)
 	_update_player_marker()
 	_update_plan_legend()
+	_update_kit_panel()
 	# Removing and furnishing pick against the deck the player sees, not the ground.
-	hover=_cell_at_mouse(habitat_base_y if tool=="remove" or not equipment_id.is_empty() else 0.0)
+	# Everything picks against the plan grid's own plane (the site's level), not
+	# height 0: on a raised site a zero-height cast slid the ghost off the mouse.
+	hover=_cell_at_mouse(_plan_plane_y())
 	if grid!=null:
 		(grid.material_override as ShaderMaterial).set_shader_parameter("centre",pivot.position)
 		((grid.get_child(0) as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("centre",pivot.position)
@@ -672,6 +676,7 @@ func _process(delta: float) -> void:
 	if pad_pan.length() > MHInput.PAD_DEADZONE: move += Vector3(pad_pan.x, 0.0, pad_pan.y)
 	var pad_orbit := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 	if absf(pad_orbit) > MHInput.PAD_DEADZONE: pivot.rotate_y(-1.4 * pad_orbit * delta)
+	if move.length()>0 or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_E) or absf(pad_orbit)>MHInput.PAD_DEADZONE: lesson_done["look"]=true
 	if move.length()>0:
 		# Faster when zoomed out; Shift doubles it.
 		var pan_speed:=28.0*zoom/54.0*(2.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
@@ -784,7 +789,7 @@ func _toggle() -> void:
 	var explore_hud:=world.get_node_or_null("ExploreHUD") as CanvasLayer
 	if explore_hud!=null: explore_hud.visible=not build_mode
 	if not build_mode: _set_tool("place"); _update_hologram_ui([],""); _preview_key=""; _draw_preview([],false); BUILD_RULES.plan_closed(self)
-	elif not display_only: preload("res://scripts/feature_hints.gd").first(get_tree(), "site_plan")
+	elif not display_only and not BUILD_RULES.kit_drop(self): preload("res://scripts/feature_hints.gd").first(get_tree(), "site_plan")   # the kit drop teaches it (docs/first-base-kit.md)
 	if build_mode and BUILD_RULES.stage(self) == "set_down":
 		# The first lesson: the module first, then its airlock.
 		equipment_id = ""
@@ -883,6 +888,11 @@ func _update_player_marker() -> void:
 		player_marker.global_position = Vector3(cell.x * CELL, habitat_base_y + .13, cell.y * CELL)
 		player_marker_label.text = "PLAYER CELL\n(%d, %d)" % [cell.x, cell.y]
 
+## The plane the Site plan's grid is drawn on: the base's floor level.
+func _plan_plane_y() -> float:
+	if is_finite(habitat_base_y): return habitat_base_y
+	return BASES.base_y(self, active_base)
+
 # Equipment sits on the raised deck, so it projects onto the floor height
 # rather than the ground plane the zone painter uses.
 func _cell_at_mouse(plane_y := 0.0) -> Vector2i:
@@ -901,7 +911,7 @@ func _world_point_at_mouse(plane_y := 0.0) -> Vector3:
 func _cells(a: Vector2i,b: Vector2i) -> Array:
 	var out:Array=[]
 	if a.x==999 or b.x==999: return out
-	var fixed := BUILD_RULES.fixed_cells(self, kind, b)
+	var fixed := BUILD_RULES.fixed_cells(self, kind, b, a)
 	if not fixed.is_empty(): return fixed
 	if kind=="airlock":
 		# Airlocks are short, straight chambers: drag along their orange outside arrow.
@@ -1436,7 +1446,7 @@ static func snap_to_cell_corner(point: Vector2) -> Vector2:
 	return Vector2(roundf((point.x - HALF_CELL) / CELL) * CELL + HALF_CELL, roundf((point.y - HALF_CELL) / CELL) * CELL + HALF_CELL)
 
 func _freeform_cursor_point() -> Vector2:
-	var world_point := _world_point_at_mouse(habitat_base_y if not zones.is_empty() else 0.0)
+	var world_point := _world_point_at_mouse(_plan_plane_y())
 	if is_inf(world_point.x): return Vector2.INF
 	var raw := Vector2(world_point.x, world_point.z)
 	var point := snap_to_cell_corner(raw)
@@ -1665,6 +1675,7 @@ func place_free_interior_equipment(id: String, position: Vector3, rotation_y: fl
 	_update_budget()
 	_update_systems()
 	_apply_grid_power()
+	if MHRoomTypes.gated(): _add_key_outlines()   # a key machine in: its room's faint footprint goes
 	habitat_changed.emit()
 	return true
 
@@ -1685,6 +1696,7 @@ func remove_free_interior_equipment(placement_id: String) -> Dictionary:
 		_update_budget()
 		_update_systems()
 		_apply_grid_power()
+		if MHRoomTypes.gated(): _add_key_outlines()
 		habitat_changed.emit()
 		return item
 	return {}
@@ -2796,7 +2808,7 @@ func _draw_preview(cells: Array,valid: bool) -> void:
 	if kind=="ice_extractor": _add_ice_heatmap()
 	var fill:=_preview_valid_material if valid else _preview_invalid_material
 	var edge:=_line_valid_material if valid else _line_invalid_material
-	var base_y:=habitat_base_y if not zones.is_empty() else .35
+	var base_y:=_plan_plane_y()
 	# Footprint quad on the ground, one per cell so L-shaped drags still read.
 	for cell in cells:
 		var tile:=MeshInstance3D.new(); var mesh:=BoxMesh.new(); mesh.size=Vector3(CELL-.06,.04,CELL-.06); tile.mesh=mesh; tile.material_override=fill; tile.position=Vector3(cell.x*CELL,base_y+.05,cell.y*CELL); tile.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; preview.add_child(tile)
@@ -2819,6 +2831,13 @@ func _draw_preview(cells: Array,valid: bool) -> void:
 		var ghost:=MeshInstance3D.new(); var box:=BoxMesh.new(); box.size=volume_size; ghost.mesh=box; ghost.material_override=fill; ghost.position=volume_centre; ghost.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; preview.add_child(ghost)
 		preview.add_child(_box_edges(volume_centre,volume_size,edge))
 	if kind=="airlock": _airlock_arrow(_airlock_end(cells,airlock_direction,true),"OUTSIDE")
+	if kind=="general" and BUILD_RULES.stage(self)=="set_down" and BUILD_RULES.kit_drop(self):
+		# The kit hab's airlock goes on with it: show where, and which way it opens.
+		var door:=BUILD_RULES.airlock_cell(cells,airlock_direction)
+		var door_centre:=Vector3(door.x*CELL,base_y+1.45,door.y*CELL); var door_size:=Vector3(CELL-.1,2.9,CELL-.1)
+		var door_ghost:=MeshInstance3D.new(); var door_box:=BoxMesh.new(); door_box.size=door_size; door_ghost.mesh=door_box; door_ghost.material_override=fill; door_ghost.position=door_centre; door_ghost.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; preview.add_child(door_ghost)
+		preview.add_child(_box_edges(door_centre,door_size,edge))
+		_airlock_arrow(door,"AIRLOCK")
 	if kind=="vehicle_bay": _airlock_arrow(_face_preview_cell(cells,airlock_direction),"HANGAR")
 	if kind=="corridor": _corridor_end_tags(cells)
 	if kind=="solar": _airlock_arrow(cells[0],"SOLAR %d%% AT NOON" % roundi(_solar_efficiency(airlock_direction, Vector2(0, 1))*100.0))
@@ -2838,7 +2857,7 @@ func _draw_angled_outline_connector_preview(mount: Dictionary, valid: bool) -> v
 	_ensure_preview_materials()
 	var fill := _preview_valid_material if valid else _preview_invalid_material
 	var edge := _line_valid_material if valid else _line_invalid_material
-	var base_y := habitat_base_y if not zones.is_empty() else .35
+	var base_y := _plan_plane_y()
 	# The local X axis runs along the diagonal wall and local -Z points outside.
 	# Showing the ghost from the wall centre makes its outside placement explicit.
 	var holder := Node3D.new()
@@ -3048,7 +3067,7 @@ func _box_edges(centre: Vector3,size: Vector3,material: Material) -> MeshInstanc
 func _airlock_arrow(cell: Vector2i,label_text := "OUTSIDE",facing := Vector2i.ZERO) -> void:
 	var arrow:=MeshInstance3D.new(); var mesh:=ImmediateMesh.new(); var material:=StandardMaterial3D.new()
 	material.albedo_color=MHStyle.accent; material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED; material.cull_mode=BaseMaterial3D.CULL_DISABLED
-	var y:=(habitat_base_y if not zones.is_empty() else .35)+.12
+	var y:=(_plan_plane_y())+.12
 	# Draw directly in world X/Z. The old rotated local triangle used a different
 	# sign convention from the label on east/west sides, so the two disagreed.
 	var pointing := facing if facing != Vector2i.ZERO else airlock_direction
@@ -3065,7 +3084,7 @@ func _airlock_arrow(cell: Vector2i,label_text := "OUTSIDE",facing := Vector2i.ZE
 
 ## Ice readout above the drill ghost: richness, and the water it would make.
 func _ice_tag(cell: Vector2i, richness: float) -> void:
-	var y := (habitat_base_y if not zones.is_empty() else .35) + 2.9
+	var y := (_plan_plane_y()) + 2.9
 	var at := Vector3(cell.x * CELL, y, cell.y * CELL)
 	if richness < .12:
 		var none := _label3d("NO DRILLABLE ICE", 40, MHStyle.TEXT_SECONDARY)
@@ -3187,6 +3206,7 @@ func _rebuild() -> void:
 		habitat_base_y = BASES.zone_y(self, zone)
 		_add_zone_label(zone)
 	zones = all_zones
+	_add_key_outlines()
 	BASE_PIECES.build_traces(self)
 	refresh_here(true)
 	_set_build_view(build_mode); _update_budget(); _update_summary(); _update_systems(); _apply_grid_power()
@@ -4521,7 +4541,7 @@ func _free_site_target() -> Dictionary:
 		if not is_inf(high.x):
 			var under := _zone_at_point(Vector2(high.x, high.z))
 			if not under.is_empty() and _is_habitat_zone(under): return {"at": _site_spot(Vector2(high.x, high.z)), "roof": true}
-	var low := _world_point_at_mouse(0.0)
+	var low := _world_point_at_mouse(_plan_plane_y())
 	if is_inf(low.x): return {}
 	return {"at": _site_spot(Vector2(low.x, low.z)), "roof": false}
 
@@ -5104,7 +5124,8 @@ func _door_target_on_wall(from: Vector2, to: Vector2) -> Dictionary:
 func _after_room_placed() -> void:
 	if _history.is_empty(): return
 	var placed: Dictionary = _history.back().get("zone", {})
-	_place_key_piece(placed)
+	# 6 Dec: only felt-need rooms bring their key machine; the rest come empty (room_types.gd).
+	if MHRoomTypes.free_key(str(placed.get("kind", ""))): _place_key_piece(placed)
 	_play_build_moment(placed)
 	var joined := _hatch_corridor_ends(placed)
 	for label in _add_doors_for_new_room(placed):
@@ -5726,6 +5747,39 @@ func _add_zone_label(zone: Dictionary) -> void:
 	var size_text := "%d CELLS" % cells.size() if not zone.has("angled_mount") else "ANGLED · %.1f m" % float(zone.angled_mount.get("length", CELL))
 	if zone.has("at"): size_text = "ON THE ROOF" if zone.get("roof", false) else "%d°" % posmod(roundi(rad_to_deg(site_yaw(zone))), 360)
 	var detail:=_label3d("%s · %s" % [size_text,MHStyle.kg(int(zone.cost))],28,plan_colour(str(zone.kind)).lightened(.35),600); detail.font=MHStyle.font(600,true,1); detail.position=centre+Vector3(0,habitat_base_y+.4,0); detail.offset=Vector2(0,-24); detail.visible=build_mode; detail.add_to_group("zone_label"); root.add_child(detail)
+	# 6 Dec: an empty room says what it's missing (scripts/room_types.gd missing_key).
+	var missing := MHRoomTypes.missing_key(str(zone.kind), self, zone)
+	if not missing.is_empty():
+		var warn:=_label3d("NO %s YET" % MHRoomTypes.key_label(str(zone.kind)).to_upper(),24,MHStyle.WARN,600); warn.position=centre+Vector3(0,habitat_base_y+.4,0); warn.offset=Vector2(0,-60); warn.visible=build_mode; warn.add_to_group("zone_label"); root.add_child(warn)
+
+## 6 Dec: inside a room with no key machine, a faint footprint where it would
+## stand (the spot _place_key_piece would pick), till you place one.
+func _add_key_outlines() -> void:
+	for old in get_tree().get_nodes_in_group("key_outline"): old.queue_free()
+	if display_only or not MHRoomTypes.gated(): return
+	for zone in zones:
+		var kind := str(zone.get("kind", ""))
+		if MHRoomTypes.missing_key(kind, self, zone).is_empty(): continue
+		var id := MHRoomTypes.key_of(kind)
+		var entry := EquipmentCatalog.get_entry(id)
+		if entry.is_empty(): continue
+		var spot := _key_spot(zone, id, str(entry.get("placement", "floor")) == "floor_wall")
+		if spot.is_empty(): continue
+		var size := _free_interior_size(entry)
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(size.x, .012, size.z)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(MHStyle.INFO, .16)
+		box.material = mat
+		mesh.mesh = box
+		mesh.position = (spot.position as Vector3) + Vector3(0, .02, 0)
+		mesh.rotation.y = float(spot.yaw)
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.add_to_group("key_outline")
+		root.add_child(mesh)
 
 func _set_build_view(show_plan: bool) -> void:
 	# Exterior build is deliberately schematic. Hide every rendered habitat,
@@ -5877,6 +5931,7 @@ func _remove_at(cell: Vector2i) -> void:
 		return
 
 func _undo() -> void:
+	if BUILD_RULES.stage(self)=="set_down": lesson_done["door"]=true
 	# Walk back through placements, skipping any already removed by hand.
 	while not _history.is_empty():
 		var step:Dictionary=_history.pop_back()
@@ -6870,7 +6925,7 @@ func _take_core_down(index: int) -> void:
 	MHAudio.sfx("place", -4.0)
 	_flash_notice("valid", "Core down", "The module's packed into the store whole. Place it again from the Rooms bar, free, wherever you like.")
 
-func _rotate_airlock() -> void: airlock_direction=Vector2i(-airlock_direction.y,airlock_direction.x); MHAudio.sfx("rotate")
+func _rotate_airlock() -> void: airlock_direction=Vector2i(-airlock_direction.y,airlock_direction.x); MHAudio.sfx("rotate"); lesson_done["door"]=true
 func _direction_yaw(direction: Vector2i) -> float:
 	if direction==Vector2i(0,-1): return 0.0
 	if direction==Vector2i(1,0): return PI*.5
@@ -6952,6 +7007,7 @@ func _ui() -> void:
 	var placing_row:=MHStyle.hbox(8); cargo_box.add_child(placing_row)
 	placing_label=MHStyle.mono("",14,MHStyle.TEXT_MUTED); placing_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL; placing_label.clip_text=true; placing_row.add_child(placing_label)
 	placing_delta=MHStyle.mono("",14,MHStyle.accent,600); placing_row.add_child(placing_delta)
+	_build_kit_panel(left)
 	plan_legend=FLOOR_PLAN.Legend.new(); left.add_child(plan_legend)
 	notice_column=MHStyle.vbox(12); notice_column.position=Vector2(32,0); notice_column.mouse_filter=Control.MOUSE_FILTER_IGNORE; left.add_child(notice_column)
 	# Top-centre: Site plan | Interior | Explore switch over the free viewport
@@ -6965,6 +7021,136 @@ func _ui() -> void:
 	_build_tool_bar()
 	hologram_pill=Control.new(); hologram_pill.mouse_filter=Control.MOUSE_FILTER_IGNORE; hologram_pill.visible=false; ui.add_child(hologram_pill)
 	_update_budget(); _update_summary(); _select_kind(kind)
+
+## The kit drop (docs/first-base-kit.md): what's on Walker 1's cradle, how
+## much of it your plan uses, and Build this, the one way to commit it.
+var _kit_panel: PanelContainer
+var _kit_label: Label
+var _kit_build: Button
+func _build_kit_panel(into: Control) -> void:
+	_kit_panel=MHStyle.hud_panel(16); _kit_panel.visible=false; into.add_child(_kit_panel)
+	var column:=MHStyle.vbox(10); _kit_panel.add_child(column)
+	_kit_label=MHStyle.mono("",13,MHStyle.TEXT_SECONDARY,600); _kit_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; column.add_child(_kit_label)
+	_lesson_rows=MHStyle.vbox(8); column.add_child(_lesson_rows)
+	_kit_build=MHStyle.button("Build this","primary","check",44); _kit_build.focus_mode=Control.FOCUS_NONE; column.add_child(_kit_build)
+	_kit_build.set_meta("tutorial_target","kit:build"); _kit_build.add_to_group("tutorial_target")
+	_kit_build.pressed.connect(_build_this)
+
+## The kit moment is the Site plan lesson (docs/first-base-kit.md): four
+## steps that tick from what you do, Castle with each, the next thing pulsing.
+const LESSON := [
+	["look", "Find the levelled ground: the glowing square", [["W","A","S","D"],"Pan"], [["Q","E"],"Turn"], [["Wheel"],"Zoom"]],
+	["place", "Place the hab: click for all 6 cells, or drag your own rectangle (4 to 6)", [["LMB"],"Place · drag"]],
+	["door", "Face the door where you'll come and go", [["R"],"Turn the door"], [["Ctrl","Z"],"Undo, draw again"]],
+	["build", "Build this: Walker 1 puts it together, airlock first", [["LMB"],"Build this"]],
+]
+var lesson_done := {}
+var _lesson_key := ""
+var _lesson_rows: VBoxContainer
+var _lesson_guide: CanvasLayer
+var _level_outline: Node3D
+
+## The step you're on ("" when all done). Facing the door can come before or
+## after placing; Build this waits for the hab.
+func _lesson_step() -> String:
+	if not BUILD_RULES.module_zone(self).is_empty(): lesson_done["place"] = true
+	for step in LESSON:
+		var id := str(step[0])
+		if lesson_done.has(id): continue
+		if id == "door" and not lesson_done.has("place"): continue
+		return id
+	return ""
+
+func _update_kit_panel() -> void:
+	if _kit_panel==null: return
+	var line:=BUILD_RULES.tray_line(self)
+	_kit_panel.visible=not line.is_empty()
+	_update_level_outline(not line.is_empty() and build_mode)
+	if line.is_empty():
+		_solar_nudge()
+		return
+	var ready:=BUILD_RULES.ready_to_build(self)
+	var step:=_lesson_step()
+	_kit_label.text=line
+	_kit_build.visible=ready
+	var key:="%s|%s|%s" % [step, str(lesson_done.keys()), ready]
+	if key==_lesson_key: return
+	_lesson_key=key
+	# A step done before Castle got to it: her line for it goes unsaid.
+	var radio: Node = world.get("radio") if world!=null else null
+	if radio!=null:
+		for done_id in lesson_done: (radio.queue as Array).erase("oo_lesson_"+str(done_id))
+	_draw_lesson(step)
+	if _lesson_guide==null:
+		_lesson_guide=GUIDE_OVERLAY.new(); add_child(_lesson_guide)
+	match step:
+		"place": _lesson_guide.set_highlight(["part:general"])
+		"build": _lesson_guide.set_highlight(["kit:build"])
+		_: _lesson_guide.set_highlight([])
+	var opening: Node = world.get("outposts") if world!=null else null
+	if opening!=null and opening.has_method("say_once") and not step.is_empty(): opening.say_once("oo_lesson_"+step)
+
+## Part 2 of the lesson: your first printed solar array, the next time the
+## plan's open: the Resources tab and its card pulse until one's placed.
+func _solar_nudge() -> void:
+	var want:=build_mode and BUILD_RULES.kit_drop(self) and not MHChapterOne.unpacked.has("lesson_solar") and MHChapterOne.placed_count("solar_array", self)==0 and int(MHChapterOne.stock.get("solar_array",0))>0
+	if MHChapterOne.placed_count("solar_array", self)>0: MHChapterOne.unpacked["lesson_solar"]=true
+	if _lesson_guide==null:
+		if not want: return
+		_lesson_guide=GUIDE_OVERLAY.new(); add_child(_lesson_guide)
+	if not want:
+		_lesson_guide.set_highlight([])
+		return
+	_lesson_guide.set_highlight(["part:solar","tab:power"])
+	var opening: Node = world.get("outposts") if world!=null else null
+	if opening!=null and opening.has_method("say_once"): opening.say_once("oo_lesson_solar")
+
+func _draw_lesson(current: String) -> void:
+	for child in _lesson_rows.get_children(): child.queue_free()
+	for step in LESSON:
+		var id:=str(step[0])
+		var done:=lesson_done.has(id)
+		var now:=id==current
+		var row:=MHStyle.vbox(4); _lesson_rows.add_child(row)
+		var mark:="✓  " if done else ("▸  " if now else "·  ")
+		var title:=MHStyle.mono(mark+str(step[1]),13,MHStyle.VALID if done else (MHStyle.accent if now else MHStyle.TEXT_MUTED),600 if now else 400)
+		title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; row.add_child(title)
+		if now and not done:
+			var keys:=MHStyle.hbox(8); row.add_child(keys)
+			for pair in step.slice(2):
+				for cap in pair[0]: keys.add_child(MHStyle.keycap(str(cap),true))
+				keys.add_child(MHStyle.mono(str(pair[1]),12,MHStyle.TEXT_SECONDARY))
+
+## The robots' levelled square, outlined on the plan while you place the hab.
+func _update_level_outline(on: bool) -> void:
+	if not on:
+		if _level_outline!=null: _level_outline.visible=false
+		return
+	var middle:=BASES.centre(self, active_base)
+	if is_inf(middle.x): return
+	var square:=MHSiteTerrain.graded_square_near(middle.x, middle.y)
+	if square.is_empty(): return
+	var tag:=str(square.centre)
+	if _level_outline==null or str(_level_outline.get_meta("square",""))!=tag:
+		if _level_outline!=null: _level_outline.queue_free()
+		_level_outline=Node3D.new(); _level_outline.set_meta("square",tag); world.add_child(_level_outline)
+		var c: Vector2 = square.centre
+		var h:=float(square.half)
+		var material:=StandardMaterial3D.new(); material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED; material.albedo_color=MHStyle.accent
+		var y:=_plan_plane_y()+.2
+		for side in [[Vector3(0,0,-h),Vector3(2*h,.08,.35)],[Vector3(0,0,h),Vector3(2*h,.08,.35)],[Vector3(-h,0,0),Vector3(.35,.08,2*h)],[Vector3(h,0,0),Vector3(.35,.08,2*h)]]:
+			var bar:=MeshInstance3D.new(); var box:=BoxMesh.new(); box.size=side[1]; bar.mesh=box; bar.material_override=material
+			bar.position=Vector3(c.x,y,c.y)+(side[0] as Vector3); bar.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _level_outline.add_child(bar)
+	_level_outline.visible=true
+
+func _build_this() -> void:
+	if not BUILD_RULES.ready_to_build(self): return
+	MHAudio.sfx("ui_confirm",-4.0)
+	if build_mode: _toggle()   # closing keeps the plan; then it's sent
+	lesson_done["build"]=true
+	if _lesson_guide!=null: _lesson_guide.set_highlight([])
+	if BUILD_RULES.build_now(self):
+		MHNotices.post("valid","Walker 1's building your hab","It walks the stack over and puts it together where you drew it: the airlock first. Shell you didn't use goes to the Print Shop as feedstock.","",1)
 
 ## Site plan build bar (same layout as furnishing): category tabs and picture
 ## cards along the bottom, details with a turning 3D preview on the right.
@@ -7169,12 +7355,11 @@ func _part_card(id: String,selected: bool,unaffordable: bool) -> Button:
 		if not MHChapterOne.zone_reason(id, self).is_empty():
 			card.tooltip_text = MHChapterOne.zone_reason(id, self)
 			mass.add_theme_color_override("font_color", MHStyle.TEXT_MUTED)
-	# A room type the core hasn't opened yet (scripts/room_types.gd).
-	if not MHRoomTypes.locked_reason(id).is_empty():
-		mass.text = "CORE UPGRADE"
-		card.tooltip_text = MHRoomTypes.locked_reason(id)
-		mass.add_theme_color_override("font_color", MHStyle.TEXT_MUTED)
-		name_label.add_theme_color_override("font_color", MHStyle.TEXT_SECONDARY)
+	# 6 Dec: any room can be planned; one whose key machine you haven't found says so (scripts/room_types.gd).
+	if MHRoomTypes.ROOMS.has(id) and not MHRoomTypes.missing_key(id).is_empty() and not MHChapterOne.plan_known(MHRoomTypes.key_of(id)):
+		mass.text = "NO %s YET" % MHRoomTypes.key_label(id).to_upper()
+		card.tooltip_text = MHRoomTypes.missing_key(id)
+		mass.add_theme_color_override("font_color", MHStyle.WARN)
 	card.set_meta("number_label",mass)
 	return card
 
@@ -7249,7 +7434,7 @@ func _part_chips(id: String) -> Array:
 		chips.append(["Key piece: %s" % MHRoomTypes.key_label(id),MHStyle.INFO])
 		var bonus := str(MHRoomTypes.ROOMS[id].bonus)
 		if not bonus.is_empty(): chips.append([bonus,MHStyle.VALID])
-		if not MHRoomTypes.locked_reason(id).is_empty(): chips.append([MHRoomTypes.locked_reason(id),MHStyle.WARN])
+		if not MHRoomTypes.missing_key(id).is_empty(): chips.append([MHRoomTypes.missing_key(id),MHStyle.WARN])
 	if zone_printable(id) and str(ZONE_INFO[id].cat)!="power": chips.append(["can be printed",MHStyle.VALID])
 	if id == "airlock": chips.append(["unheated",MHStyle.INFO])
 	if id in ["airlock","vehicle_bay","solar","corridor"]: chips.append(["Facing %s" % _facing_name(),MHStyle.TEXT_SECONDARY])
@@ -7390,6 +7575,8 @@ func _update_hologram_ui(cells: Array,reason: String, angled_mount: Dictionary =
 		elif not cells.is_empty():
 			var bounds:=_cell_bounds(cells)
 			state="valid"; message="%d %s · %d × %d m" % [cells.size(),"cell" if cells.size()==1 else "cells",bounds.size.x*int(CELL),bounds.size.y*int(CELL)]
+			if kind=="general" and BUILD_RULES.stage(self)=="set_down" and BUILD_RULES.kit_drop(self):
+				message="Hab · %d of %d cells · %d × %d m · R turns the door" % [cells.size(),BUILD_RULES.KIT_CELLS,bounds.size.x*int(CELL),bounds.size.y*int(CELL)]
 	var key:=state+message
 	if key!=_last_reason:
 		_last_reason=key

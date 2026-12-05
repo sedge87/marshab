@@ -366,7 +366,7 @@ func _render_detail() -> void:
 	var hand := MHChapterOne.HAND.has(_selected)
 	if hand: entry = {"description": str(MHChapterOne.HAND[_selected].says)}
 	var cost := MHChapterOne.plan_cost(_selected)
-	_detail.add_child(MHStyle.eyebrow("PLAN · TAMSIN'S" if hand else {"brought": "PLAN · BROUGHT FROM EARTH", "sent": "PLAN · SENT BY MISSION CONTROL", "discovered": "PLAN · FROM A DISCOVERY", "scanned": "PLAN · SCANNED BY HAND"}.get(MHChapterOne.plan_source(_selected), "PLAN") + "  ·  " + tab_of(_selected).to_upper()))
+	_detail.add_child(MHStyle.eyebrow("PLAN · TAMSIN'S" if hand else {"brought": "PLAN · BROUGHT FROM EARTH", "found": "PLAN · FOUND OUT THERE", "discovered": "PLAN · FROM A DISCOVERY", "scanned": "PLAN · SCANNED BY HAND"}.get(MHChapterOne.plan_source(_selected), "PLAN") + "  ·  " + tab_of(_selected).to_upper()))
 	var head := MHStyle.hbox(14)
 	head.add_child(MHStyle.icon_tile(_icon(_selected), 52, 30, MHStyle.accent, MHStyle.TEXT_ON_ACCENT, MHStyle.RADIUS_MD))
 	var name_label := MHStyle.title(_label(_selected), 26)

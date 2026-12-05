@@ -59,8 +59,10 @@ func _run() -> void:
 	_check(wreck.is_in_group("scannable") and str(wreck.get_meta("scan_id")) == "buggy_wreck", "the buggy wreck is scannable")
 	_check(str(wreck.interaction_prompt().get("primary", "")).contains("Strip"), "its prompt: strip its motors (%s)" % str(wreck.interaction_prompt()))
 	_check(not wreck.interact() and str(wreck.repair) == "part", "not before it's scanned")
-	var learned := MHChapterOne.learn_after("loop_free")
-	_check(learned.has("core_vehicle_charging"), "the Garage plan comes once the base runs (%s)" % str(learned))
+	# 6 Dec: the Garage's dock is scanned by hauler s01 (docs/timed-plans-pass.md), not a gift once the base runs.
+	_check(MHChapterOne.learn_after("loop_free").is_empty(), "the Garage dock is not sent")
+	var dock: Array = MHChapterOne.learn_after("scan:kit_rover_charger")
+	_check(dock.has("rover_charger") and int(MHChapterOne.stock.get("rover_charger", 0)) == 0, "scanning the haulers' dock teaches it, with no free copy (%s)" % str(dock))
 	world.slate_lens.scanned["buggy_wreck"] = 1
 	_check(wreck.interact() and MHItems.carried.count("magnetite") == 2 and str(wreck.repair) == "stripped", "stripped: two magnetite in the pack")
 	_check(not wreck.is_in_group("scannable") and not wreck.interaction_prompt().has("primary"), "a hulk now, nothing more to do")

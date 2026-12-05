@@ -28,7 +28,7 @@ func _initialize() -> void:
 
 	# ---- names and cut rooms ----
 	var names := {"engineering": "Workshop", "science": "Lab", "living": "Quarters", "galley": "Galley", "hydroponics": "Greenhouse",
-		"storage": "Storage", "vehicle_bay": "Garage", "medical": "Shelter", "general": "Walker Core"}
+		"storage": "Storage", "vehicle_bay": "Garage", "medical": "Shelter", "general": "Hab"}
 	for id in names: _check(str(BuildController.ZONE_TYPES[id].label) == names[id], "%s is called %s (%s)" % [id, names[id], BuildController.ZONE_TYPES[id].label])
 	for id in ["life_support", "hygiene", "communications", "waste_management"]:
 		_check(not BuildController.zone_offered(id), "%s is no longer offered" % id)
@@ -44,32 +44,33 @@ func _initialize() -> void:
 		var key := MHRoomTypes.key_of(str(kind))
 		_check(BuildController.still_fits(key, str(kind)), "%s's key piece %s fits it" % [kind, key])
 
-	# ---- a new Survival game: core upgrades gate room types ----
+	# ---- a new Survival game: free rooms, found machines (6 Dec, docs/timed-plans-pass.md) ----
 	MHChapterOne.reset()
-	_check(MHRoomTypes.gated(), "a new Survival game gates room types")
-	_check(MHRoomTypes.locked_reason("living").is_empty() and MHRoomTypes.locked_reason("storage").is_empty(), "Quarters and Storage are open from the start")
-	for kind in ["galley", "hydroponics", "engineering", "science", "vehicle_bay", "medical"]:
-		_check(not MHRoomTypes.locked_reason(kind).is_empty(), "%s waits for a core upgrade" % kind)
-	_check(MHRoomTypes.locked_reason("galley").contains("no plan"), "without its plan it says so (%s)" % MHRoomTypes.locked_reason("galley"))
-	var learned := MHChapterOne.learn_after("water")
-	_check(learned.has("core_water_loop") and MHRoomTypes.plan_known("water_loop"), "the water step sends the water-loop plan (%s)" % str(learned))
-	_check(MHChapterOne._plan_message("core_water_loop").title.begins_with("New core upgrade"), "its message talks about the core")
-	MHChapterOne.feedstock_kg = 50.0
-	_check(not MHRoomTypes.fit_reason("water_loop").is_empty() and not MHRoomTypes.fit("water_loop"), "not enough feedstock: it won't fit")
-	MHChapterOne.feedstock_kg = 1000.0
-	_check(MHRoomTypes.fit("water_loop"), "the water loop fits")
-	_check(is_equal_approx(MHChapterOne.feedstock_kg, 1000.0 - MHRoomTypes.cost("water_loop")), "it took its feedstock")
-	_check(MHRoomTypes.locked_reason("galley").is_empty() and MHRoomTypes.locked_reason("hydroponics").is_empty() and not MHRoomTypes.locked_reason("science").is_empty(), "Galley and Greenhouse open; the Lab still waits")
-	_check(not MHRoomTypes.fit("water_loop"), "an upgrade fits once")
-	# Saved and loaded.
-	var saved := MHChapterOne.export_state()
-	MHChapterOne.reset()
-	_check(not MHRoomTypes.is_fitted("water_loop"), "a new game starts with none fitted")
-	MHChapterOne.load_state(saved, true)
-	_check(MHRoomTypes.is_fitted("water_loop") and not MHRoomTypes.is_fitted("shielding"), "fitted upgrades load")
-	var older := saved.duplicate(true); older.erase("rooms")
-	MHChapterOne.load_state(older, true)
-	_check(MHRoomTypes.is_fitted("shielding") and MHRoomTypes.is_fitted("lab_services"), "a save from before the upgrades has every room open")
+	_check(MHRoomTypes.gated(), "a new Survival game uses the room rules")
+	for kind in MHRoomTypes.ROOMS: _check(MHRoomTypes.locked_reason(str(kind)).is_empty(), "%s can be planned from day one" % kind)
+	_check(MHRoomTypes.free_key("living") and MHRoomTypes.free_key("storage"), "Quarters and Storage bring their key machine")
+	for kind in ["galley", "hydroponics", "science", "vehicle_bay", "medical"]:
+		_check(not MHRoomTypes.free_key(kind) and not MHRoomTypes.missing_key(kind).is_empty(), "%s comes empty and says what it's missing (%s)" % [kind, MHRoomTypes.missing_key(kind)])
+	_check(MHRoomTypes.missing_key("living").is_empty(), "Quarters never warns")
+	_check(MHRoomTypes.missing_key("science").contains("Science Workbench") and MHRoomTypes.missing_key("science").contains("weather mast"), "the Lab names its workbench and where it is (%s)" % MHRoomTypes.missing_key("science"))
+	_check(MHRoomTypes.missing_key("vehicle_bay").contains("hauler"), "the Garage's dock is by the hauler (%s)" % MHRoomTypes.missing_key("vehicle_bay"))
+	_check(MHRoomTypes.missing_key("medical").contains("Fuel Plant"), "the Shelter's locker is at the Fuel Plant (%s)" % MHRoomTypes.missing_key("medical"))
+	_check(MHRoomTypes.missing_key("hydroponics").contains("Greenhouse"), "the planter is by the robots' Greenhouse (%s)" % MHRoomTypes.missing_key("hydroponics"))
+	# Appear when found: the felt-need rooms from the start, the rest once their machine's plan is known.
+	for kind in ["living", "storage", "engineering"]: _check(MHRoomTypes.found(kind), "%s is on the bar from the start" % kind)
+	for kind in ["science", "galley", "hydroponics", "vehicle_bay", "medical"]: _check(not MHRoomTypes.found(kind), "%s waits until its machine is found" % kind)
+	_check(MHRoomTypes.opened_by("science_workbench") == ["science"], "the workbench opens the Lab")
+	var learned := MHChapterOne.learn_after("scan:kit_science_workbench")
+	_check(MHRoomTypes.found("science") and not MHRoomTypes.found("medical"), "scanned the bench: the Lab is on the bar")
+	_check(learned.has("science_workbench") and MHRoomTypes.missing_key("science").contains("print one"), "scanned: the workbench plan (%s)" % MHRoomTypes.missing_key("science"))
+	_check(int(MHChapterOne.stock.get("science_workbench", 0)) == 0, "no free copy: you print it")
+	learned = MHChapterOne.learn_after("water")
+	_check(learned.has("galley_kitchenette") and learned.has("water_reclaimer"), "water of your own: the kitchenette (%s)" % str(learned))
+	_check(int(MHChapterOne.stock.get("galley_kitchenette", 0)) == 0 and int(MHChapterOne.stock.get("water_reclaimer", 0)) == 1, "survival basics still arrive printed; the rest you print")
+	_check(MHChapterOne._plan_message("galley_kitchenette").title.begins_with("An idea"), "your own idea, not a gift")
+	# Old saves' fitted upgrades load and are kept, and nothing reads them.
+	MHChapterOne.load_state({"rooms": {"fitted": {"w1": {"water_loop": true}}}}, true)
+	_check(bool(MHRoomTypes.fitted.w1.water_loop) and MHChapterOne.export_state().rooms.fitted.has("w1"), "an old save's upgrades load and stay saved")
 	MHChapterOne.reset()
 
 	# ---- key pieces: free, worked out from the rooms ----
@@ -91,6 +92,14 @@ func _initialize() -> void:
 	_check(not MHRoomTypes.key_inside(b, quarters) and MHRoomTypes.bonus_room_at(b, Vector3(7.5, b.habitat_base_y + 1.0, 1.5)) == "", "no bunk, no bonus")
 	b.zones.erase(quarters)
 	_check(MHChapterOne.available("crew_bunk", b) == 0, "removing the room takes its free bunk back")
+	# An empty Lab warns until its workbench is in.
+	var lab := {"kind": "science", "cells": _block(2, 0, 2, 2), "door_direction": Vector2i(0, -1), "cost": 0}
+	b.zones.append(lab)
+	_check(not MHRoomTypes.missing_key("science", b, lab).is_empty(), "an empty Lab says it's missing its workbench")
+	b.placed_interior.append({"placement_id": "k2", "id": "science_workbench", "position": Vector3(2 * 3 + 1.5, b.habitat_base_y, 1.5), "zone_cell": Vector2i(2, 0)})
+	_check(MHRoomTypes.missing_key("science", b, lab).is_empty(), "with its workbench in, it doesn't")
+	b.placed_interior.clear()
+	b.zones.erase(lab)
 
 	# ---- bonuses only: the core prints at full speed, a Workshop faster ----
 	b.placed_interior.append({"placement_id": "f1", "id": "fabricator", "position": Vector3(1.5, 0, 1.5), "zone_cell": Vector2i(0, 0)})

@@ -527,7 +527,7 @@ func _life_here() -> Dictionary:
 	if module != null and module.get("core") != null and module.has_method("player_inside") and module.player_inside():
 		var here: Dictionary = builder._zone_at_point(Vector2(player.global_position.x, player.global_position.z))
 		var label := str(BuildController.ZONE_TYPES.get(str(here.get("kind", "")), {}).get("label", "Core"))
-		if bool(here.get("carried", false)): label = "Walker core"
+		if bool(here.get("carried", false)): label = "Hab"
 		return {"core": module.get("core"), "name": label}
 	return {}
 

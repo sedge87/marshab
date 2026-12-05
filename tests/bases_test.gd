@@ -180,9 +180,6 @@ func _initialize() -> void:
 	builder.active_base = "w2"
 	_check(B.cell_reason(builder, Vector2i(roundi((spot.x + 90.0) / 3.0), roundi(spot.y / 3.0))).begins_with("Too far"), "you build only near the core")
 	_check(B.cell_reason(builder, Vector2i(roundi((spot.x + 20.0) / 3.0), roundi(spot.y / 3.0))) == "", "near it you can")
-	# Upgrades are per base; the store is one.
-	MHRoomTypes.fitted["w2"] = {"water_loop": true}
-	_check(MHRoomTypes.is_fitted("water_loop", "w2") and not MHRoomTypes.is_fitted("water_loop", "w1"), "upgrades are fitted per base")
 
 	# ---------- refolding ----------
 	var before: int = builder.zones.size()
@@ -191,7 +188,6 @@ func _initialize() -> void:
 	_check(RULES.module_zone(builder, "w2").is_empty() and builder.zones.size() < before, "refolded: its pieces pack away")
 	_check(builder.traces.size() >= 1, "the printed footprints stay behind")
 	_check(w2.state == "ready" and not world.cores.has("w2"), "the walker stands up, ready; its core's life support packs with it")
-	_check(MHRoomTypes.is_fitted("water_loop", "w2"), "its upgrades go with it")
 	var spot2: Vector2 = spot + Vector2(0, 200.0)
 	var valid2: Vector2 = MHBaseSite.nearest_valid(spot2.x + known.origin.x, spot2.y + known.origin.y, 300.0, 24.0) - known.origin
 	known.reveal(valid2 + known.origin, 200.0)

@@ -596,8 +596,12 @@ static func discover(id: String, hours: float, sample_id := -1) -> Array:
 	if found.has(id): return []
 	var entry := discovery(id)
 	if entry.is_empty(): return []
+	var first := found.is_empty()
 	found[id] = {"hours": hours, "sol": floori(hours / 24.0) + 1, "sample": sample_id, "replied": false}
 	leads.erase(id)
+	# 6 Dec (docs/unlock-map.md): your first discovery is something to show: the display case.
+	if first:
+		for plan in MHChapterOne.learn_after("first_discovery"): MHNotices.post("valid", "New plan: %s" % MHChapterOne.label(str(plan)), "Something worth keeping. Print one at the Print Shop.", "log")
 	replies.append({"id": id, "due": hours + REPLY_HOURS})
 	var message := {"id": "discovery", "title": "Discovery: %s" % str(entry.label), "text": "%s Logged under %s on the terminal." % [str(entry.get("text", "")), section_label(str(entry.section))], "tone": "valid", "discovery": id}
 	# Some results mark the map where the sample came from (pit-prototype §5).

@@ -74,7 +74,7 @@
   "discoveries": [
     {"id": "water_ice", "label": "Water ice in the ground", "section": "geology", "field": "ice",
      "text": "A core found clean ice under the dust. Water for drinking, for oxygen, for growing food.",
-     "reply": "The Geology team is delighted: ground ice, confirmed by hand. The extractor plan is yours."},
+     "reply": "The Geology team is delighted: ground ice, confirmed by hand. Now you know where an extractor goes."},
     {"id": "mars_water", "label": "Water from Mars ice", "section": "humans", "field": "water",
      "text": "The extractor and the reclaimer keep the crew in water without Earth's stores.",
      "reply": "First water made on Mars for a crew. Well done."},
@@ -197,7 +197,7 @@
      "lead": "The thin air changes with the sun",
      "reading_text": "The suit logged the air out here: pressure, temperature and what it's made of. Log it again at %s, away from the base, to compare.",
      "text": "Away from the base the suit logged the air by day and by night: 95 % carbon dioxide at under 1 % of Earth's pressure, rising and falling with the temperature. Thin, but it's everywhere.",
-     "reply": "Good readings. MOXIE showed oxygen can be split from that air, so the Humans team has sent the plan for an atmosphere processor."},
+     "reply": "Good readings. MOXIE showed oxygen can be split from that air. An atmosphere processor could do it for you."},
     {"id": "jarosite", "stations": ["microscope_station", "spectrometer", "bake_oven"], "label": "Jarosite: acid water", "section": "climate", "kind": "rock", "rock": "jarosite", "need": 2, "lead": "A mustard-yellow mineral in the layers", "text": "Jarosite, a yellow iron sulfate that only forms in acid water, as sour as battery acid. Opportunity found it at Meridiani in 2004. Not all water is kind: this water was a hard place for life.", "means": "Not all water is kind. This water was acid.", "wonder": "Was there gentler water somewhere else?", "reply": "Acid water, then. The Life team says look for clays: gentler water leaves those."},
     {"id": "fe_clay", "stations": ["microscope_station", "spectrometer", "bake_oven"], "label": "Fe/Mg clay: gentle water", "section": "life", "kind": "rock", "rock": "fe_clay", "need": 2, "lead": "A clay with a different dip", "text": "Iron- and magnesium-rich clay (smectite), formed in neutral water, more like a pond than acid. Curiosity's Yellowknife Bay mudstone was a lake like this.", "means": "This water was gentle, like a pond. Gentle water is the kind life needs.", "wonder": "Where did the last of the water go?", "reply": "A neutral lake. The Life team would like every layer of it, carefully."},
     {"id": "siderite", "stations": ["spectrometer", "bake_oven"], "label": "Siderite: air turned to stone", "section": "climate", "need": 2, "match": [{"kind": "rock", "rock": "siderite"}, {"kind": "rock", "rock": "mg_carbonate"}], "lead": "The layers may hold carbonate", "text": "Carbonates: carbon dioxide and water turned to rock. Curiosity found siderite, an iron carbonate, in the sulfate layers in 2025. The oven tells which: siderite gives its CO2 lowest, magnesium carbonate hotter.", "means": "Air plus water turns into rock. Mars's thick air may be locked in stone.", "wonder": "How thick was the air, then?", "reply": "Old air in the rock. The Climate team has started a file called 'Where the air went'."},

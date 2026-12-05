@@ -112,7 +112,7 @@ func _initialize() -> void:
 	var record := MHSamples.sample(rock)
 	_check(_ids(said).has("partial") and MHSamples.is_partial(record) and (record.partial as Array).has("microscope_station"), "short of a microscope: a partial read (%s)" % [_ids(said)])
 	_check(MHChapterOne.known.has("microscope_station") and MHChapterOne.known.has("spectrometer"), "Tupou's plans for both come with it")
-	_check(MHChapterOne.available("microscope_station", b) == 1, "the first microscope arrives printed")
+	_check(MHChapterOne.available("microscope_station", b) == 0, "6 Dec: no free copy, you print the microscope")
 	_check(not MHSamples.needs_hands(record) and MHSamples.waiting().size() == 1, "done by hand once; the partial read waits to go again")
 	_add(b, "spectrometer", Vector2i(2, 0))
 	_add(b, "microscope_station", Vector2i(1, 1))

@@ -99,6 +99,8 @@ static func offered(builder: Node, kind: String) -> bool:
 	# (the new job, docs/opening-slice.md Scene 12), not straight off the
 	# bar (23 Nov playtest). Until that's built, it isn't offered.
 	if kind == "landing_pad" and slice(builder): return false
+	# 6 Dec: a room type shows on the bar once you've found its key machine (Subnautica's blueprints).
+	if MHRoomTypes.ROOMS.has(kind) and not MHRoomTypes.found(kind, builder): return false
 	return true
 
 ## A base's carried core, once placed in the plan (or {}): the plan's base
@@ -111,8 +113,11 @@ static func module_zone(builder: Node, base := "") -> Dictionary:
 
 ## The General Module's fixed footprint at `at`, or [] when it isn't fixed.
 ## R (the airlock arrow) turns it: long side along the arrow.
-static func fixed_cells(builder: Node, kind: String, at: Vector2i) -> Array:
+## The kit drop: a click (or the hover) is the full 6-cell hab, turned by R;
+## a drag draws your own rectangle (from `from` to `at`), up to 6 cells.
+static func fixed_cells(builder: Node, kind: String, at: Vector2i, from := Vector2i(999, 999)) -> Array:
 	if kind != "general" or stage(builder) != "set_down" or at.x == 999: return []
+	if kit_drop(builder) and from.x != 999 and from != at: return []
 	var dir: Vector2i = builder.get("airlock_direction")
 	var size := MODULE_CELLS if dir.y != 0 else Vector2i(MODULE_CELLS.y, MODULE_CELLS.x)
 	var out: Array = []
@@ -154,8 +159,12 @@ static func zone_reason(builder: Node, kind: String, cells: Array) -> String:
 		if kind == "airlock" and module_zone(builder).is_empty(): return "Set the module down first"
 		# The silent-outposts carrier (3 Dec): anywhere on its site's levelled square.
 		if kind in ["general", "airlock"] and bool(walker(builder).get("carrier")):
-			for cell in cells:
-				if not MHSiteTerrain.in_graded(cell.x * CELL, cell.y * CELL, -1.5): return "Keep it on the levelled ground"
+			if kind == "general" and cells.size() > KIT_CELLS: return "Walker 1 carries shell for %d cells: this is %d" % [KIT_CELLS, cells.size()]
+			if kind == "general" and cells.size() < MIN_HAB_CELLS: return "At least %d cells: the terminal, the Print Shop and a bunk need the room" % MIN_HAB_CELLS
+			var check: Array = cells.duplicate()
+			if kind == "general": check.append(airlock_cell(cells, builder.get("airlock_direction")))
+			for cell in check:
+				if not MHSiteTerrain.in_graded(cell.x * CELL, cell.y * CELL, -1.5): return "Keep it on the levelled ground (the door too)"
 			return ""
 	if kind != "trench":
 		for cell in cells:
@@ -201,16 +210,49 @@ static func with_airlock(builder: Node, zone: Dictionary) -> void:
 	for i in range(zones.size() - 1, -1, -1):
 		if str(zones[i].kind) == "airlock" and str(zones[i].get("base", "w1")) == base: zones.remove_at(i)
 	var dir: Vector2i = builder.get("airlock_direction")
+	var at := airlock_cell(zone.cells, dir)
+	zone["base"] = base
+	zones.append({"kind": "airlock", "cells": [at], "door_direction": dir, "cost": 0, "base": base})
+	var used: int = (zone.cells as Array).size()
+	builder.call("_flash_notice", "valid", "Your hab's planned: %d of %d cells" % [used, KIT_CELLS], "Happy with it? Press Build this and Walker 1 builds it here, airlock first. Not yet: Ctrl+Z, draw it again (R turns the door). Closing the plan keeps it for later.")
+
+## The kit drop (5 Dec, docs/first-base-kit.md): Walker 1 brings flat-packed
+## shell for this many cells and one airlock, and you draw the hab.
+const KIT_CELLS := 6
+const MIN_HAB_CELLS := 4
+## Shell you don't use goes to the Print Shop, melted down, this much a cell.
+const SPARE_SHELL_KG := 25.0
+## What's on Walker 1's cradle, in one line (the pad screen, the plan, notices).
+const KIT_LINE := "hab shell for 6 cells · 1 airlock · the Site terminal · the Print Shop · 400 kg feedstock · 10 rations"
+
+## The silent-outposts carrier's kit drop is on (not older openings' walkers).
+static func kit_drop(builder: Node) -> bool:
+	var w := walker(builder)
+	return w != null and bool(w.get("carrier"))
+
+## The airlock's cell: out of the middle of the side the arrow points to.
+static func airlock_cell(cells: Array, dir: Vector2i) -> Vector2i:
 	var lo := Vector2i(1 << 30, 1 << 30)
 	var hi := -lo
-	for c in zone.cells:
+	for c in cells:
 		lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
 		hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
 	var mid := (lo + hi) / 2
-	var at := Vector2i(hi.x + 1 if dir.x > 0 else (lo.x - 1 if dir.x < 0 else mid.x), hi.y + 1 if dir.y > 0 else (lo.y - 1 if dir.y < 0 else mid.y))
-	zone["base"] = base
-	zones.append({"kind": "airlock", "cells": [at], "door_direction": dir, "cost": 0, "base": base})
-	builder.call("_flash_notice", "valid", "Your hab's planned here", "Undo (Ctrl+Z) to move it; R turns it before you click. Close the plan (B) and Walker 1 sets it down here, for good.")
+	return Vector2i(hi.x + 1 if dir.x > 0 else (lo.x - 1 if dir.x < 0 else mid.x), hi.y + 1 if dir.y > 0 else (lo.y - 1 if dir.y < 0 else mid.y))
+
+## The Site plan's tray line while you plan the kit hab.
+static func tray_line(builder: Node) -> String:
+	if stage(builder) != "set_down" or not kit_drop(builder): return ""
+	var module := module_zone(builder)
+	var used := 0 if module.is_empty() else (module.cells as Array).size()
+	return "WALKER 1'S KIT · shell %d of %d cells · airlock %s · Site terminal · Print Shop" % [used, KIT_CELLS, "planned" if used > 0 else "1"]
+
+## The plan's ready to build: the hab and its airlock are placed.
+static func ready_to_build(builder: Node) -> bool:
+	if stage(builder) != "set_down" or not kit_drop(builder) or module_zone(builder).is_empty(): return false
+	for zone in builder.get("zones"):
+		if str(zone.kind) == "airlock" and str(zone.get("base", "w1")) == str(builder.get("active_base")): return true
+	return false
 
 ## Taking the core down (3 Dec playtest: "complete freedom for their base"):
 ## the base's core module whose walker has gone, packed into the store whole.
@@ -249,11 +291,26 @@ static func plan_closed(builder: Node) -> void:
 	for zone in builder.get("zones"):
 		if str(zone.kind) == "airlock" and str(zone.get("base", "w1")) == str(builder.get("active_base")): has_airlock = true
 	if not has_airlock: return
-	module = module_zone(builder)
+	if kit_drop(builder):
+		# The kit drop: closing keeps the plan; Build this sends the walker.
+		MHNotices.post("info", "Your hab plan's kept", "Walker 1 waits. Open the Site plan again (E on it, or B) and press Build this when you're happy.", "", 1)
+		return
+	build_now(builder)
+
+## Build this (the kit drop), or the old close: the walker takes the plan.
+static func build_now(builder: Node) -> bool:
+	var module := module_zone(builder)
+	if module.is_empty() or walker(builder) == null: return false
+	if kit_drop(builder): MHChapterOne.unpacked["starter_feedstock"] = true   # the kit's feedstock comes with the Print Shop instead
+	var spare := KIT_CELLS - (module.cells as Array).size()
+	if kit_drop(builder) and spare > 0 and not bool(module.get("spare_paid", false)):
+		module["spare_paid"] = true
+		MHChapterOne.feedstock_kg += spare * SPARE_SHELL_KG
 	# Set down for good: undo no longer takes the module or its airlock back.
 	builder.set("_history", (builder.get("_history") as Array).filter(func(step): return not (str(step.get("type", "")) == "zone" and (bool(step.zone.get("carried", false)) or str(step.zone.get("kind", "")) == "airlock"))))
 	if str(walker(builder).get("state")) == "coming": walker(builder).mark(module)
 	else: walker(builder).deliver(module)
+	return true
 
 ## The fit-out kit still to place: the only things on the Interior bar until
 ## it's all out of its crate.

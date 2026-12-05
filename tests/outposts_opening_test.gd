@@ -104,6 +104,7 @@ func _initialize() -> void:
 		if str(s.kind) in ["copper", "basalt"] and Vector2(s.at.x - home_at.x, s.at.z - home_at.z).length() < 40.0 and not by_hatch.has(str(s.kind)): by_hatch[str(s.kind)] = i
 	_check(by_hatch.has("copper") and by_hatch.has("basalt"), "copper and basalt lie within 40 m of the hatch")
 	for k in by_hatch: hatch_field.pick_up(int(by_hatch[k]))
+	world.lifepod.far_walked = true   # 6 Dec: stakes wait for your first long walk (docs/unlock-map.md)
 	_check(bool(world.lifepod.print_plan("beacon")), "beacon stakes print from basalt and copper")
 	world.lifepod._printed()
 	_check(op.first_printed and MHItems_.carried.count("beacon") == 2, "the first print: two stakes")
@@ -132,7 +133,9 @@ func _initialize() -> void:
 	var tab_ids: Array = slate.tabs("radio").map(func(t): return str(t[0]))
 	_check(tab_ids.has("heard"), "the slate's Radio app has the last-heard page (%s)" % str(tab_ids))
 	slate.free()
-	_check(op.library and MHChapterOne.known.has("core_heavy_power") and MHChapterOne.known.has("core_lab_services"), "the library downloaded: its print files known")
+	_check(op.library and not MHChapterOne.known.has("science_workbench"), "the library downloaded (the Lab bench is a scan out there now)")
+	var finds := get_nodes_in_group("scannable").filter(func(n): return str(n.get_meta("scan_id", "")).begins_with("kit_"))
+	_check(finds.size() == 4, "the robots' four machines stand out there to scan (%d)" % finds.size())
 	# 3 Dec: you choose while it walks in: the pad's Home sites page, or a post.
 	_check(str(w.state) == "walking" and op.can_call("A"), "the sites can be chosen while it walks in")
 	op.open_sites()
@@ -141,12 +144,11 @@ func _initialize() -> void:
 	op._sites_open = false
 	op._refresh_marks()
 	_check(op._site_marks.A.is_in_group("landmark"), "the four sites are on the compass")
-	_check(op.send_walker("B") and op.pad.is_empty() and op.armed("B"), "the first Send only asks")
-	_check(op.send_walker("B") and op.pad == "B" and str(w.state) == "heading", "the second sends it to site B")
+	_check(op.send_walker("B") and op.pad == "B" and str(w.state) == "heading", "one Send sends it to site B (5 Dec: no second press)")
 	_check(BUILD_RULES.module_zone(world.builder, "w1").is_empty(), "nothing's planned for you: you place the hab")
 	_check(op.can_call("A") and not op.can_call("B"), "while it walks, you can send it to another site instead")
 	op.choose_pad("A")
-	_check(op.pad == "A" and str(w.state) == "heading" and w.spot.distance_to(op.pad_spot("A")) < 1.0, "changed your mind: it turns for site A")
+	_check(op.pad == "A" and str(w.state) == "heading" and absf(Vector2(w.spot.x, w.spot.z).distance_to(Vector2(op.pad_spot("A").x, op.pad_spot("A").z)) - op.KIT_EDGE) < 1.0, "changed your mind: it turns for site A's edge")
 	_check(op.ask_section() == "oo_ask_pad", "heading: Castle talks sites")
 	# Site A it is.
 	var mid_carry: Dictionary = world.current_state()
@@ -155,13 +157,17 @@ func _initialize() -> void:
 	while str(w.state) != "parked" and Time.get_ticks_msec() < until:
 		await process_frame
 	_check(str(w.state) == "parked" and BUILD_RULES.stage(world.builder) == "set_down", "on site A it kneels and waits for your plan (%s)" % str(w.state))
-	_check(str(w.interaction_prompt().get("primary", "")).contains("Plan where"), "E on it: plan where the hab goes")
+	_check(str(w.interaction_prompt().get("primary", "")).contains("Plan your hab") and str(w.interaction_prompt().get("label", "")).contains("6 cells"), "E on it: plan your hab; it says what the kit holds")
 	_check(op.ask_section() == "oo_ask_place", "Castle: your call where it sits")
 	# You place it: turned, off-centre, on the levelled square.
 	var b = world.builder
 	b.active_base = "w1"
 	b.kind = "general"
 	b.equipment_id = ""
+	# The kit drop is the Site plan lesson: look, place, door, build.
+	_check(b._lesson_step() == "look", "the lesson starts: find the levelled ground (%s)" % b._lesson_step())
+	b.lesson_done["look"] = true
+	_check(b._lesson_step() == "place", "then place the hab")
 	b._rotate_airlock()
 	var site_cell := Vector2i(roundi(op.pad_spot("A").x / b.CELL) + 2, roundi(op.pad_spot("A").z / b.CELL) - 1)
 	world.player.global_position = op.pad_spot("A") + Vector3(40, 2, 40)
@@ -169,6 +175,12 @@ func _initialize() -> void:
 	_check(cells.size() == 6 and b._invalid_reason(cells) == "", "a turned hab fits on the square (%s)" % b._invalid_reason(cells))
 	var far_cells: Array = BUILD_RULES.fixed_cells(b, "general", site_cell + Vector2i(30, 0))
 	_check(b._invalid_reason(far_cells) != "", "off the levelled ground it won't go (%s)" % b._invalid_reason(far_cells))
+	# The kit drop: a drag draws your own rectangle, 4 to 6 cells.
+	var seven: Array = b._cells(site_cell, site_cell + Vector2i(6, 0))
+	_check(seven.size() == 7 and b._invalid_reason(seven).contains("6 cells"), "seven cells is more than the kit (%s)" % b._invalid_reason(seven))
+	var four: Array = b._cells(site_cell, site_cell + Vector2i(3, 0))
+	_check(four.size() == 4 and b._invalid_reason(four) == "", "a 1 × 4 hab is fine (%s)" % b._invalid_reason(four))
+	_check(b._invalid_reason(b._cells(site_cell, site_cell + Vector2i(2, 0))) != "", "three cells is too small")
 	var core := {"kind": "general", "cells": cells, "door_direction": b.airlock_direction, "cost": 0}
 	BUILD_RULES.placed(b, core)
 	b.zones.append(core)
@@ -176,7 +188,11 @@ func _initialize() -> void:
 	_check(bool(core.carried) and b.zones.filter(func(z): return str(z.kind) == "airlock" and str(z.get("base", "")) == "w1").size() == 1, "one click: the module and its airlock")
 	_check(not op.can_call("B"), "planned: the site's settled")
 	BUILD_RULES.plan_closed(b)
-	_check(str(w.state) == "carrying", "the plan closes: it carries it to your spot")
+	_check(str(w.state) == "parked" and BUILD_RULES.ready_to_build(b), "closing the plan keeps it: Walker 1 waits for Build this")
+	_check(BUILD_RULES.tray_line(b).contains("6 of 6"), "the tray: all six cells used (%s)" % BUILD_RULES.tray_line(b))
+	_check(b._lesson_step() == "build", "placed, door turned: the last step is Build this (%s)" % b._lesson_step())
+	var feed_before := float(MHChapterOne.feedstock_kg)
+	_check(BUILD_RULES.build_now(b) and str(w.state) == "carrying", "Build this: it carries the kit to your plan")
 	until = Time.get_ticks_msec() + 30000
 	while str(w.state) != "done" and Time.get_ticks_msec() < until:
 		await process_frame
@@ -198,20 +214,12 @@ func _initialize() -> void:
 	_check(bool(w._going_back), "Walker 1 walks back to the landing pad")
 	w.refold()
 	_check(str(w.state) == "done", "the carrier never refolds")
-	# The hab's stores: three crates inside, each an equipment list; take it all and it's gone.
+	# The kit drop (5 Dec): no stores crate. Feedstock in the Print Shop, rations on the shelf.
 	await process_frame
-	var crates: Array = get_nodes_in_group("hab_crate")
-	_check(crates.size() == 1, "one store crate in the hab (%d)" % crates.size())
-	for c in crates: _check(world.builder.is_inside((c as Node3D).global_position + Vector3(0, .5, 0)), "crate %s is inside" % str(c.id))
-	_check(op.crate_items("kit").size() == 4 and str(op.crate_items("rations")[0].name).contains("30") and op.crate_items("hab").size() >= 10, "one list says what's in it all (%d)" % op.crate_items("hab").size())
-	var shelf_before := int(world.lifepod.rations)
-	op.crate_taken("hab")
-	_check(op.sealed_crates() == 0 and int(MHChapterOne.stock.get("regolith_intake", 0)) == 1, "take it all: everything out, the intake ready to place")
-	await process_frame
-	_check(MHRepairKit.has_part("relay") and int(world.lifepod.rations) == shelf_before + 30 and MHRepairKit.jump_capacity == 5, "the relay, 30 packs on the shelf, the five-charge pack")
-	_check(get_nodes_in_group("hab_crate").is_empty(), "the crates are gone")
-	# Inventory step 2: the kit crate brings a suit locker; E on one opens the slate two-sided.
-	_check(int(MHChapterOne.stock.get("suit_locker", 0)) == 1, "the kit crate: a suit locker to place")
+	_check(get_nodes_in_group("hab_crate").is_empty() and op.sealed_crates() == 0, "no stores crate in the hab")
+	_check(is_equal_approx(float(MHChapterOne.feedstock_kg) - feed_before, op.KIT_FEEDSTOCK_KG), "the kit's feedstock, and nothing else (%.0f kg)" % (float(MHChapterOne.feedstock_kg) - feed_before))
+	_check(int(MHChapterOne.stock.get("regolith_intake", 0)) == 0 and int(MHChapterOne.stock.get("solar_array", 0)) == 0 and not MHRepairKit.has_part("relay") and MHRepairKit.jump_capacity < 5, "the intake and array are printed, the jump pack found: none in the kit")
+	MHChapterOne.stock["suit_locker"] = int(MHChapterOne.stock.get("suit_locker", 0)) + 1   # printed, for the locker check below
 	var keeper: Node = null
 	for n in world.get_children(): if n.has_method("open_locker"): keeper = n
 	var page_script := preload("res://scripts/pack_page.gd")
@@ -257,7 +265,6 @@ func _initialize() -> void:
 		pod._printed()
 		_check(is_equal_approx(float(pod.core().recovers), .4), "the filter's in the lander's water loop")
 	# Setting up home: Castle nudges the next step (5 Dec).
-	_check(int(MHChapterOne.stock.get("solar_array", 0)) == 1, "the Print Shop crate brings a solar array for the intake")
 	var bl = world.builder
 	_check(op.ask_section() == "oo_ask_intake", "Castle: the terminal and Print Shop stand ready, so the array and the intake (%s)" % op.ask_section())
 	var tmp := [{"kind": "solar", "cells": [Vector2i(900, 900)], "base": "w1", "cost": 0}, {"kind": "regolith_intake", "cells": [Vector2i(902, 900)], "base": "w1", "cost": 0}]

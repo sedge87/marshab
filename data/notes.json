@@ -256,9 +256,9 @@
     },
     "next_rack": {
       "stages": {
-        "start": "A plan for the core's rack, and enough to fit it. That's a new kind of room, once it's on."
+        "start": "An empty room's machine, found at last. Once it's in, the room works."
       },
-      "journal": "Fitted a new upgrade at the core's rack."
+      "journal": "Fitted a room's key machine."
     },
     "module_power": {
       "stages": {
@@ -350,27 +350,27 @@
     },
     "lab_idea": {
       "stages": {
-        "start": "The intake's turning ground into feedstock. A Lab would be next, if I want to know what these rocks are: lab services at the core's rack, then a room for the bench and the saw."
+        "start": "I've got samples in my pack and nothing to read them with. The robots' weather mast up the north scarp had an instrument bench. If I scanned it, I could print one and make a Lab."
       },
       "journal": ""
     },
     "choose_pad": {
       "stages": {
-        "start": "The beacon's woken Walker 1, my hab on its back. The pad's screen shows the four home sites the robots surveyed: map, footage, the trade-offs, and they're on my compass. Maybe walk the one I like first, then send it from the screen."
+        "start": "The beacon's woken Walker 1, my hab kit on its back. The pad's screen shows the four home sites the robots surveyed: map, footage, the trade-offs, and they're on my compass. Maybe walk the one I like first, then send it from the screen."
       },
       "journal": "Chose where home goes."
     },
     "place_hab": {
       "stages": {
-        "start": "It's knelt on the site. I get to say where the hab sits, and which way the door looks. E on it, or B."
+        "start": "It's knelt at the edge of the site with shell for six cells and an airlock. I draw the hab: E on it, or B. Then Build this."
       },
       "journal": "Planned where the hab sits."
     },
     "home_down": {
       "stages": {
-        "start": "Home's down. A roof, air, a grow cabinet and a bed. Walker 1's heading back to the landing pad to haul cargo."
+        "start": "Built. A roof, air, a grow cabinet and a bed. The Print Shop's got feedstock for a solar array and the intake, if I strip some salvage. Walker 1's heading back to the landing pad to haul cargo."
       },
-      "journal": "Walker 1 set my hab down on its site."
+      "journal": "Walker 1 built my hab where I drew it."
     },
     "last_heard": {
       "stages": {
@@ -432,6 +432,10 @@
       },
       "journal": "Learned to walk a signal up."
     },
+    "far_walk": {"stages": {"start": "The lander's a speck back there. A few stakes on the way would bring me home if the dust comes up."}, "journal": ""},
+    "lens_signal": {"stages": {"start": "The slate's picking up a locator. If I turn with the Signal lens, the hump should grow the way it is."}, "journal": ""},
+    "lens_scan": {"stages": {"start": "That's robot-made. If I walk round it with the Scan lens, the slate can work out how it was built."}, "journal": ""},
+    "lens_spectrum": {"stages": {"start": "Rock in my pack. The Spectrum lens should tell what the ground's made of before I break it."}, "journal": ""},
     "lost_drone": {
       "stages": {
         "start": "Something out on the plain is still pinging, weakly. A robot's locator? Hold C for the Signal lens and turn until it peaks."

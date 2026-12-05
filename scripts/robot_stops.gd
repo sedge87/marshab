@@ -155,12 +155,28 @@ func strip(id: String) -> bool:
 	_sync(id)
 	MHAudio.sfx("place", -4.0)
 	var bits: Array = []
+	if first:
+		for found in want.get("gives", []): bits.append(_give(str(found)))
 	if got > 0: bits.append("%d copper into your pack" % got)
 	if first and float(want.get("salvage_kg", 0.0)) > 0.0: bits.append("%d kg of salvage for the Print Shop" % roundi(float(want.salvage_kg)))
 	var tail := " Make room for the rest of its copper." if left > 0 else ""
 	var said := ", ".join(bits)
 	MHNotices.post("info", label(id) + " stripped", said.left(1).to_upper() + said.substr(1) + "." + tail, "log")
 	return true
+
+## Kit that used to come in the hab's crate, found on a stop now (5 Dec,
+## docs/item-review-2026-12-05.md). Returns the words for the notice.
+func _give(what: String) -> String:
+	var world: Node = opening.get("world")
+	match what:
+		"jump_pack":
+			MHRepairKit.upgrade_pack(MHRepairKit.PACK_SIZES[1])
+			return "its crew jump pack (five charges) onto your belt"
+		"neutron_counter":
+			var counter: Node = world.get("corer_counter") if world != null else null
+			if counter != null: counter.fit()
+			return "its neutron counter, clipped into your corer"
+	return what
 
 # ---------- the bodies ----------
 

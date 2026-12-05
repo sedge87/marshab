@@ -262,6 +262,23 @@ static func in_graded(x: float, z: float, margin := 0.0) -> bool:
 		if absf(region.x - c.x) <= reach and absf(region.y - c.y) <= reach: return true
 	return false
 
+## The graded square nearest a point (site metres): {centre: Vector2 (site
+## metres), half}, or {} off a region site. For the Site plan's outline.
+static func graded_square_near(x: float, z: float) -> Dictionary:
+	if graded_sites.is_empty(): return {}
+	var zone := region_zone()
+	if zone.is_empty(): return {}
+	var offset := Vector2(float(zone.centre[0]), float(zone.centre[1]))
+	var best := {}
+	var best_d := INF
+	for site: Dictionary in graded_sites:
+		var c: Vector2 = (site.centre as Vector2) - offset
+		var d := c.distance_to(Vector2(x, z))
+		if d < best_d:
+			best_d = d
+			best = {"centre": c, "half": float(site.half)}
+	return best
+
 ## The geology unit under a point (site metres) on a region site, e.g.
 ## "plains_basalt" or "canyon_layers"; empty elsewhere. For samples (step 5).
 static func geology_unit(x: float, z: float) -> String:

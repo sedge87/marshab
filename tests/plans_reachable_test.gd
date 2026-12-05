@@ -5,16 +5,34 @@ const MHFragments := preload("res://scripts/fragments.gd")
 # plan in data/plans.json is brought, or comes with an event that fires there,
 # or is learned from fragments (data/fragments.json). sol_10 / sol_30 don't fire.
 # Run with: godot --headless --path . --script res://tests/plans_reachable_test.gd
-const EVENTS := ["first_job", "first_walk", "ice", "water", "oxygen", "food", "science_open", "depot_library", "loop_free", "module_down"]
+const EVENTS := ["first_job", "first_walk", "ice", "water", "oxygen", "food", "science_open", "depot_library", "loop_free", "module_down", "first_discovery"]
 const PREFIXES := ["discovery:", "partial:", "scan:"]
 
 func _initialize() -> void:
 	var failures := 0
 	var plans: Dictionary = MHChapterOne.plans_data().get("plans", {})
+	# 6 Dec: a data drive at a robot stop (data/outposts.json) also finds a plan.
+	var drives: Array = []
+	for s in (JSON.parse_string(FileAccess.get_file_as_string("res://data/outposts.json")).stops.list as Array):
+		for h in s.get("holds", []):
+			if str(h).begins_with("drive:"): drives.append(str(h).substr(6))
+	# 6 Dec: every scan a plan waits on is a real thing out there (a kit find or a known scannable).
+	var scannables: Dictionary = preload("res://scripts/slate_lens.gd").scannables_data()
+	var outposts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/outposts.json"))
+	for k in (outposts.get("kit_finds", {}) as Dictionary).get("list", []):
+		var plan := str((scannables.get(str(k.scan), {}) as Dictionary).get("plan", ""))
+		if plan.is_empty() or str((plans.get(plan, {}) as Dictionary).get("after", "")) != "scan:" + str(k.scan):
+			failures += 1
+			print("FAIL kit find %s doesn't teach a plan" % str(k.scan))
+	# Mission Control sends nothing (docs/timed-plans-pass.md).
+	for id in plans:
+		if str(plans[id].get("source", "brought")) == "sent":
+			failures += 1
+			print("FAIL still sent by Mission Control: ", id)
 	for id in plans:
 		var p: Dictionary = plans[id]
 		var events: Array = [str(p.get("after", ""))] + (p.get("after_any", []) as Array).map(func(e): return str(e))
-		var ok := str(p.get("after", "")).is_empty() or MHFragments.plans().has(id)
+		var ok := MHChapterOne.plan_source(id) == "brought" or MHFragments.plans().has(id) or drives.has(id)
 		for e in events:
 			if EVENTS.has(e) or PREFIXES.any(func(x): return str(e).begins_with(x)): ok = true
 		if not ok:
