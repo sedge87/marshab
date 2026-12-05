@@ -3090,6 +3090,7 @@ func _rebuild() -> void:
 	if not display_only: OriginalMarsEnvironment.clear_rocks_under(_rock_free_areas())   # no rocks through the floor (29 Nov)
 	if not display_only:
 		MHChapterOne.settle_regolith(self)   # 23 Nov: the site plan takes its regolith
+		MHChapterOne.settle_glazing(self)    # loop slice 5: a hydroponics room's silica glazing
 		MHStores.storage_cells = MHStores.count_cells(zones)   # Storage cells raise every store's cap
 		if MHChapterOne.on():
 			var piles := get_node_or_null("StoragePiles")

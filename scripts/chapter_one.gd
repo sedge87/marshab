@@ -3,6 +3,7 @@ extends RefCounted
 const MHPack := preload("res://scripts/pack.gd")
 const MHLocker := preload("res://scripts/locker.gd")
 const MHItems := preload("res://scripts/items.gd")
+const MHFinds := preload("res://scripts/finds.gd")
 
 ## The start and chapter one (core-loop step 4, docs/start-and-chapter-one.md):
 ## the precursor crates instead of a tonnes budget, plans and the fabricator,
@@ -100,6 +101,7 @@ static var feedstock_kg := 0.0
 ## Regolith built into the site plan so far (settle_regolith); -1 for a save
 ## from before, which takes what's already built as paid.
 static var regolith_paid := 0
+static var glazing_paid := 0    # loop slice 5: hydroponics rooms whose silica glazing is paid
 static var known: Dictionary = {}        # plan id -> how it came ("sent", "discovered")
 ## Each Print Shop's work (docs/start-and-chapter-one.md §13.5): placement id
 ## -> {current: {id, hours_left, hours} or {}, queue: [plan ids]}.
@@ -139,7 +141,7 @@ static func new_rules() -> bool:
 ## A new game: the crates are all still packed.
 static func reset() -> void:
 	older_rules = false
-	unpacked = {}; stock = {}; shell_kg = 0; feedstock_kg = 0.0; regolith_paid = 0
+	unpacked = {}; stock = {}; shell_kg = 0; feedstock_kg = 0.0; regolith_paid = 0; glazing_paid = 0
 	known = {}; jobs = {}; made = {}; paid = {}; tray = {}; parts = {}; has_corer = false; has_hammer = false; cores = []; steps = {}; finished_at = -1.0
 	stores_landed = false; reserve_used = false; emergency_eta = -1.0; said = {}
 	water_hours = 0.0; soil = ""; soil_potted_at = -1.0; lander_spots = []
@@ -156,7 +158,7 @@ static func reset() -> void:
 
 static func export_state() -> Dictionary:
 	return {"older_rules": older_rules, "crates": crates_landing, "unpacked": unpacked.duplicate(), "stock": stock.duplicate(), "shell_kg": shell_kg,
-		"feedstock_kg": feedstock_kg, "regolith_paid": regolith_paid, "known": known.duplicate(), "jobs": jobs.duplicate(true),
+		"feedstock_kg": feedstock_kg, "regolith_paid": regolith_paid, "glazing_paid": glazing_paid, "known": known.duplicate(), "jobs": jobs.duplicate(true),
 		"made": made.duplicate(), "paid": paid.duplicate(), "tray": tray.duplicate(), "parts": parts.duplicate(),
 		"has_corer": has_corer, "has_hammer": has_hammer, "cores": cores.duplicate(true), "steps": steps.duplicate(), "finished_at": finished_at,
 		"stores_landed": stores_landed, "reserve_used": reserve_used, "emergency_eta": emergency_eta, "said": said.duplicate(),
@@ -181,6 +183,7 @@ static func load_state(state: Dictionary, has_section: bool) -> void:
 	shell_kg = int(state.get("shell_kg", 0))
 	feedstock_kg = float(state.get("feedstock_kg", 0.0))
 	regolith_paid = int(state.get("regolith_paid", -1))
+	glazing_paid = int(state.get("glazing_paid", -1))
 	# Saved when printing also took Earth parts: the crate was 1,500 kg then,
 	# 3,000 now, so an unpacked one gets the difference.
 	if state.has("earth_parts") and unpacked.has("fabricator_stock"): feedstock_kg += OLD_SAVE_TOP_UP
@@ -362,6 +365,34 @@ static func settle(builder: Object) -> void:
 
 ## 23 Nov: the site plan's regolith, worked out from what's planned (like
 ## settle), so placing takes it from the store and removing gives it back.
+## Loop slice 5: rooms that need named finds as well as regolith (the
+## hydroponics room's glass glazing, from silica). Paid as the room's placed,
+## given back (into the pack) when it's taken down, like settle_regolith.
+const ROOM_FINDS := {"hydroponics": {"silica": 4}}
+static func settle_glazing(builder: Object) -> void:
+	if not on() or builder == null: return
+	var want := 0
+	for zone in builder.get("zones"):
+		if str(zone.get("kind", "")) == "hydroponics": want += 1
+	if glazing_paid < 0: glazing_paid = want   # a save from before: what's built was paid
+	var items: Dictionary = ROOM_FINDS.hydroponics
+	while glazing_paid < want:
+		if not MHFinds.take(items, builder, _you(builder)): break   # short: placing was refused anyway
+		glazing_paid += 1
+	while glazing_paid > want:
+		MHFinds.give_back(items)
+		glazing_paid -= 1
+
+## Where you are (the lockers near you count for a room's finds).
+static func _you(builder: Object) -> Vector3:
+	var world: Variant = builder.get("world") if builder != null else null
+	var player: Variant = (world as Node).get("player") if world is Node else null
+	return (player as Node3D).global_position if player is Node3D else Vector3.INF
+
+static func _field(builder: Object) -> Object:
+	var world: Variant = builder.get("world") if builder != null else null
+	return (world as Node).get("item_field") if world is Node else null
+
 static func settle_regolith(builder: Object) -> void:
 	if not on() or builder == null or not builder.has_method("total_cargo"): return
 	var want := maxi(0, int(builder.total_cargo()) - shell_kg)
@@ -381,6 +412,9 @@ static func item_reason(id: String, builder: Object) -> String:
 	return MHMaterials.short_of(plan_cost(id))
 
 static func zone_reason(kind: String, builder: Object) -> String:
+	if on() and ROOM_FINDS.has(kind):
+		var finds := MHFinds.short_line(ROOM_FINDS[kind], builder, _you(builder), _field(builder))
+		if not finds.is_empty(): return "Its glazing needs %s. %s" % [MHFinds.line(ROOM_FINDS[kind]), finds]
 	if not on() or not ZONE_STOCK.has(kind): return ""
 	return item_reason(str(ZONE_STOCK[kind]), builder)
 
@@ -459,7 +493,7 @@ static func plan_cost(id: String) -> Dictionary:
 	# 23 Nov: no regolith. Machines carry their own iron and salvage (plans.json);
 	# anything else is a small part, 2-5 kg of iron by size.
 	var small := clampf(roundf(mass * SMALL_IRON_PER_CARGO_KG), SMALL_IRON_MIN, SMALL_IRON_MAX)
-	return {"feedstock_kg": 0.0,
+	return {"feedstock_kg": 0.0, "items": (p.get("items", {}) as Dictionary).duplicate(),
 		"metal_kg": float(p.get("metal_kg", small)), "salvage_kg": float(p.get("salvage_kg", 0.0)),
 		"hours": maxf(MIN_PRINT_HOURS, PRINT_PACE * float(p.get("hours", clampf(roundf(mass / float(d.get("kg_per_hour", 25))), float(d.get("min_hours", 1)), float(d.get("max_hours", 20))))))}
 
@@ -548,21 +582,40 @@ static func job_reason(id: String, builder: Object, printer := "") -> String:
 		if feedstock_kg < float(cost.feedstock_kg): return "Not enough regolith"
 		var short := MHMaterials.short_of(cost)
 		if not short.is_empty(): return short
+		var finds := finds_short(cost, builder, printer)
+		if not finds.is_empty(): return finds
 	return ""
+
+## Loop slice 5: a plan's named finds (scripts/finds.gd), from the pack and
+## lockers near this Print Shop. "" when there are enough (or it needs none).
+static func finds_short(cost: Dictionary, builder: Object, printer := "") -> String:
+	var items: Dictionary = cost.get("items", {})
+	if items.is_empty(): return ""
+	var world: Variant = builder.get("world") if builder != null else null
+	var field: Object = (world as Node).get("item_field") if world is Node else null
+	return MHFinds.short_line(items, builder, printer_at(builder, printer), field)
+
+## Where a Print Shop stands (its hopper reaches lockers near it).
+static func printer_at(builder: Object, printer := "") -> Vector3:
+	printer = _printer(builder, printer)
+	for item in fabricators(builder):
+		if str(item.get("placement_id", "")) == printer: return item.get("position", Vector3.INF)
+	return Vector3.INF
 
 ## Prints it now on an idle printer, or adds it to that printer's queue.
 static func start_job(id: String, builder: Object, printer := "") -> String:
 	var reason := job_reason(id, builder, printer)
 	if not reason.is_empty(): return reason
 	var work := printer_work(_printer(builder, printer))
-	if (work.current as Dictionary).is_empty(): _begin(work, id, builder)
+	if (work.current as Dictionary).is_empty(): _begin(work, id, builder, _printer(builder, printer))
 	else: (work.queue as Array).append(id)
 	return ""
 
-static func _begin(work: Dictionary, id: String, builder: Object) -> void:
+static func _begin(work: Dictionary, id: String, builder: Object, printer := "") -> void:
 	var cost := plan_cost(id)
 	feedstock_kg -= float(cost.feedstock_kg)
 	MHMaterials.pay(cost)
+	MHFinds.take(cost.get("items", {}), builder, printer_at(builder, printer))
 	work.current = {"id": id, "hours_left": float(cost.hours), "hours": float(cost.hours)}
 	_power_changed(builder)
 
@@ -574,6 +627,7 @@ static func cancel_job(builder: Object = null, printer := "") -> void:
 	var cost := plan_cost(str(current.id))
 	feedstock_kg += float(cost.feedstock_kg)
 	MHMaterials.pay(cost, -1.0)
+	MHFinds.give_back(cost.get("items", {}))
 	work.current = {}
 	_power_changed(builder)
 
@@ -625,9 +679,9 @@ static func _run_printers(hours: float, builder: Object, sim: Object) -> Array:
 		if current.is_empty() and not (work.queue as Array).is_empty():
 			var next := str(work.queue[0])
 			var cost := plan_cost(next)
-			if MHMaterials.short_of(cost).is_empty():
+			if MHMaterials.short_of(cost).is_empty() and finds_short(cost, builder, str(printer)).is_empty():
 				(work.queue as Array).pop_front()
-				_begin(work, next, builder)
+				_begin(work, next, builder, str(printer))
 				current = work.current
 		if current.is_empty(): continue
 		current.hours_left = float(current.hours_left) - hours * fabricator_speed(builder, str(printer))

@@ -505,3 +505,20 @@ The user asked for the buggy to be found inside an outpost, and left the how to 
 **What you can try at the end:** go to the dry channel for gypsum before your first grow tray, the raised riverbeds for clay before the oxygen generator, and the dune sea for magnetite before the ice drill.
 
 **The user's answers (5 Dec):** the full list, rooms included (the hydroponics room's 4 silica), and paid from your pack plus lockers within 16 m of the Print Shop.
+
+## As built: loop slice 5 (5 Dec)
+
+- **scripts/finds.gd** (`MHFinds`): counts, takes and gives back named finds. It looks in the pack first, then in lockers within 16 m of a spot (`MHLocker.near`). It also gives the "Short: 1 clay (where it lies)" line from the item field's hints.
+- **data/plans.json:** `items` on oxygen_generator (2 clay, 2 copper), water_reclaimer (2 silica), grow_tray and greenhouse_planter (1 gypsum each), smelter (2 clay), ice_drill (1 magnetite), atmosphere_processor (2 magnetite, 1 silica) and sabatier_reactor (2 copper, 1 iron-rich rock).
+- **scripts/chapter_one.gd:**
+  - `plan_cost` carries `items`.
+  - `job_reason` refuses with the short line, and a queued job waits until the finds are in reach.
+  - `_begin` takes the finds from the pack and the lockers by that Print Shop (`printer_at`); `cancel_job` gives them back into the pack.
+  - **The Print Shop's card** (fabricator_screen.gd) shows a **Finds** row, "2 clay · 2 copper (you have 1 · 2)", and where to look when you're short.
+- **The hydroponics room:** 4 silica for its glazing (`ROOM_FINDS`, `settle_glazing`, run with the site plan's regolith on every rebuild).
+  - Placing it is refused when you're short: the pack and the lockers near you count.
+  - Taking it down gives the silica back. Saves keep their rooms free (`glazing_paid`, saved).
+- **Limits:**
+  - The finds pay for the plan's **first** print, the one that puts the machine on the build bar. Extra copies from the build bar take kg only, as before. They could take finds too later.
+  - Merging two touching hydroponics rooms into one gives one room's silica back.
+- **Test:** tests/base_finds_test.gd passes. tests/start_and_chapter_one_test.gd has older failures: its budget number (15000 against 12000), crew-bunk card lines, and a missing opening_version in its fake world. None of them involve finds.

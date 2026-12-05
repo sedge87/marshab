@@ -6,11 +6,11 @@
   "plans": {
     "printed_guitar": {"source": "brought", "metal_kg": 4, "salvage_kg": 6, "hours": 6, "_comment": "24 Nov chunk 3: too big for the drawer (0.94 m), so printed in panels and a neck and put together where it's placed; strings and tuners from salvage."},
     "site_plan_terminal": {"source": "brought", "metal_kg": 4, "salvage_kg": 2, "hours": 2, "_comment": "23 Nov: every core's kit has one; print more so a big base is never far from one."},
-    "ice_drill": {"source": "discovered", "after": "ice", "feedstock_kg": 200, "hours": 12, "cargo_kg": 450, "metal_kg": 40, "salvage_kg": 10},
-    "water_reclaimer": {"source": "discovered", "after": "water", "feedstock_kg": 150, "hours": 10, "metal_kg": 15, "salvage_kg": 10},
-    "oxygen_generator": {"source": "discovered", "after": "oxygen", "feedstock_kg": 150, "hours": 10, "metal_kg": 20, "salvage_kg": 20},
-    "grow_tray": {"source": "discovered", "after": "food", "feedstock_kg": 60, "hours": 4, "metal_kg": 5},
-    "greenhouse_planter": {"source": "discovered", "after": "food", "feedstock_kg": 50, "hours": 4, "metal_kg": 5},
+    "ice_drill": {"items": {"magnetite": 1}, "source": "discovered", "after": "ice", "feedstock_kg": 200, "hours": 12, "cargo_kg": 450, "metal_kg": 40, "salvage_kg": 10},
+    "water_reclaimer": {"items": {"silica": 2}, "source": "discovered", "after": "water", "feedstock_kg": 150, "hours": 10, "metal_kg": 15, "salvage_kg": 10},
+    "oxygen_generator": {"items": {"clay": 2, "copper": 2}, "source": "discovered", "after": "oxygen", "feedstock_kg": 150, "hours": 10, "metal_kg": 20, "salvage_kg": 20},
+    "grow_tray": {"items": {"gypsum": 1}, "source": "discovered", "after": "food", "feedstock_kg": 60, "hours": 4, "metal_kg": 5},
+    "greenhouse_planter": {"items": {"gypsum": 1}, "source": "discovered", "after": "food", "feedstock_kg": 50, "hours": 4, "metal_kg": 5},
     "seedling_station": {"source": "discovered", "after": "food", "salvage_kg": 5},
     "nutrient_mixer": {"source": "discovered", "after": "food", "metal_kg": 5, "salvage_kg": 5},
     "regolith_printer": {"feedstock_kg": 400, "hours": 18},
@@ -29,9 +29,9 @@
     "high_light_post": {"source": "scanned", "after": "scan:yard_lamp", "metal_kg": 8, "salvage_kg": 3, "_comment": "Phase 3: scan the landing pad's floodlight post with the slate's Scan lens (data/scannables.json); the lamp head's driver board is salvage."},
     "camera_mast": {"source": "sent", "after": "first_job", "metal_kg": 6, "salvage_kg": 4, "_comment": "3 Dec: the home sites' survey posts are gone (the pad's screen holds their footage); the plan comes with the pad's first job."},
     "urine_processor": {"source": "discovered", "after": "water", "feedstock_kg": 100, "hours": 8, "metal_kg": 10, "salvage_kg": 8},
-    "sabatier_reactor": {"source": "discovered", "after": "oxygen", "feedstock_kg": 120, "hours": 8, "metal_kg": 20, "salvage_kg": 15},
+    "sabatier_reactor": {"items": {"copper": 2, "ore": 1}, "source": "discovered", "after": "oxygen", "feedstock_kg": 120, "hours": 8, "metal_kg": 20, "salvage_kg": 15},
     "methane_tank": {"source": "discovered", "after": "oxygen", "feedstock_kg": 80, "hours": 4, "metal_kg": 25},
-    "atmosphere_processor": {"source": "discovered", "after": "discovery:mars_air", "feedstock_kg": 300, "hours": 16, "metal_kg": 40, "salvage_kg": 30},
+    "atmosphere_processor": {"items": {"magnetite": 2, "silica": 1}, "source": "discovered", "after": "discovery:mars_air", "feedstock_kg": 300, "hours": 16, "metal_kg": 40, "salvage_kg": 30},
     "core_water_loop": {"source": "discovered", "after": "water", "feedstock_kg": 180, "upgrade": true, "metal_kg": 20},
     "core_heavy_power": {"source": "sent", "after": "first_job", "after_any": ["depot_library"], "feedstock_kg": 220, "upgrade": true, "metal_kg": 30, "salvage_kg": 25},
     "core_lab_services": {"source": "sent", "after": "science_open", "after_any": ["depot_library"], "feedstock_kg": 120, "upgrade": true, "salvage_kg": 20},
@@ -43,6 +43,6 @@
     "bake_oven": {"note": "Bake a pinch slowly and catch what comes off. That's how Phoenix found the perchlorate.", "source": "sent", "after": "partial:spectrometer", "owner": "Tupou", "feedstock_kg": 45, "metal_kg": 12, "salvage_kg": 20, "hours": 5},
     "sample_display_case": {"feedstock_kg": 30, "metal_kg": 5, "hours": 2},
     "regolith_washer": {"note": "Wash it well and it will grow.", "source": "discovered", "after": "food", "owner": "Tupou", "feedstock_kg": 60, "metal_kg": 15, "salvage_kg": 5, "hours": 4},
-    "smelter": {"note": "There is iron in that rock. Let us get it out.", "source": "sent", "after": "discovery:hematite", "after_any": ["discovery:hematite", "discovery:meteorite", "discovery:iron_dust"], "owner": "Achterberg", "feedstock_kg": 150, "salvage_kg": 20, "hours": 8}
+    "smelter": {"items": {"clay": 2}, "note": "There is iron in that rock. Let us get it out.", "source": "sent", "after": "discovery:hematite", "after_any": ["discovery:hematite", "discovery:meteorite", "discovery:iron_dust"], "owner": "Achterberg", "feedstock_kg": 150, "salvage_kg": 20, "hours": 8}
   }
 }

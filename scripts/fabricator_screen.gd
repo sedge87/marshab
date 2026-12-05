@@ -1,4 +1,6 @@
 extends Control
+const MHFinds := preload("res://scripts/finds.gd")
+const MHFinds_Locker := preload("res://scripts/locker.gd")
 
 ## The Print Shop's screen (E on the Print Shop; docs/start-and-chapter-one.md §4).
 ## "Needed now" at the top (the plans the chapter just unlocked, and spares
@@ -380,6 +382,13 @@ func _render_detail() -> void:
 	# A5: metal (the Workshop's smelter) and salvage (debris, pallets, wrecks).
 	if float(cost.get("metal_kg", 0.0)) > 0.0: list.append(["hammer", "Iron", "%s (you have %s)" % [MHStyle.kg(roundi(float(cost.metal_kg))), MHStyle.kg(floori(MHMaterials.metal_kg))], MHMaterials.metal_kg >= float(cost.metal_kg)])
 	if float(cost.get("salvage_kg", 0.0)) > 0.0: list.append(["package", "Salvage", "%s (you have %s)" % [MHStyle.kg(roundi(float(cost.salvage_kg))), MHStyle.kg(floori(MHMaterials.salvage_kg))], MHMaterials.salvage_kg >= float(cost.salvage_kg)])
+	# Loop slice 5: named finds, from your pack and the lockers by this Print Shop.
+	var finds: Dictionary = cost.get("items", {})
+	if not finds.is_empty():
+		var at := MHChapterOne.printer_at(_builder(), printer)
+		var haves: Array = []
+		for k in finds: haves.append(str(MHFinds.have(str(k), _builder(), at)))
+		list.append(["box", "Finds", "%s (you have %s)" % [MHFinds.line(finds), " · ".join(haves)], MHFinds.short_of(finds, _builder(), at).is_empty()])
 	list.append_array([["clock", "Time", duration(float(cost.hours)) + " (game time)", true], ["zap", "Power", "1.2 kW while it prints", true]])
 	for row in list:
 		var line := MHStyle.hbox(10)
@@ -392,6 +401,8 @@ func _render_detail() -> void:
 	_detail.add_child(rows)
 	# Chunk 3, scene 16: where each short material comes from (Tamsin's lesson).
 	var sources := _sources(cost)
+	var finds_where := MHChapterOne.finds_short(cost, _builder(), printer)
+	if not finds_where.is_empty(): sources = (sources + "\n" if not sources.is_empty() else "") + finds_where + ". Your pack and the lockers within %d m of the Print Shop count." % roundi(MHFinds_Locker.NEAR_M)
 	if not sources.is_empty():
 		var where := MHStyle.body(sources, 14, MHStyle.WARN)
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
