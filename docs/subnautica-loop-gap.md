@@ -659,3 +659,32 @@ The survey line's stakes are planted on the ground by the game. There's no separ
 - tests: loop_items and suit numbers.
 
 **What it plays like:** your first trip is short and nervous. The air ring tells you to turn back at about 350 m. The first print is the moment the map opens up.
+
+## As built: a weaker starting suit (5 Dec)
+
+The user chose: 3 h of bare air, tanks that keep their totals, no lamp until printed (with a cheap first lamp), and a slower bare walk.
+
+**Air** (scripts/suit.gd):
+
+| Gear | Air | Reach out and back |
+|---|---|---|
+| Bare suit | 3 h (about 4 real minutes) | about 0.7 km |
+| Air pack | 8 h | about 1.9 km |
+| Big bottle | 11 h | about 2.6 km |
+
+**The lamp:**
+- The bare suit has none: F tells you to print one.
+- **Helmet lamp** (`gear:headlamp`): 1 copper + 1 basalt, both by the hatch. Worn in the Lamp slot.
+- **Helmet lamp+:** still copper + silica, brighter and wider. It takes the same slot.
+- Outside Survival and Freedom, the lamp always works.
+
+**Walking:** the bare suit walks and lopes at 0.85 of the old speed outside. Lope boots stay at 1.18.
+
+**The first walk:** the first time out without a tank, a thought ("air_short") suggests bringing back iron-rich rock for a spare bottle. Printing the air pack answers it.
+
+**Older saves** (no "weak_start" flag) get a plain lamp, so they don't go dark.
+
+**Tests:**
+- New: tests/weak_start_test.gd.
+- outposts_opening_test now expects +8 h from the big bottle.
+- suit_test's "no free slot: the lamp waits" check was already failing: it assumes 3 slots, and the suit has had 6 since slice 1.

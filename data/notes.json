@@ -438,6 +438,12 @@
       },
       "journal": "Found the survey drone that went down on the plain."
     },
+    "air_short": {
+      "stages": {
+        "start": "This suit doesn't hold much air. Not far, then, and back. If I bring in some of that iron-rich rock, the lander's printer can make a spare bottle."
+      },
+      "journal": "Printed a spare bottle for the suit, and the plain got bigger."
+    },
     "robot_stops": {
       "stages": {
         "start": "There's a ping out past that one. One of theirs? Each unit seems to know where the next one stopped. And the bits lying round them look like they'd scan."

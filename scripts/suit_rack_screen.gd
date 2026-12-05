@@ -38,6 +38,6 @@ func _fill(into: VBoxContainer) -> void:
 		var info: Dictionary = suit.ADDONS[id]
 		var sub := str(info.says) + (" Take one off first: the slots are full." if full else "")
 		into.add_child(row(str(ICONS.get(id, "box")), str(info.name).capitalize(), sub, "", MHStyle.TEXT_MUTED, "Fit", func() -> void: suit.fit_from_rack(id), true, not full))
-	var bare := MHStyle.body("Bare, the suit holds about %.0f h of air and a dim lamp; nights cost more battery without the heater." % (float(suit.O2_HOURS) - float(suit.AIR_PACK_HOURS)), 14, MHStyle.TEXT_MUTED)
+	var bare := MHStyle.body("Bare, the suit holds about %.0f h of air, has no lamp and walks slower; nights cost more battery without the heater." % (float(suit.O2_HOURS) - float(suit.AIR_PACK_HOURS)), 14, MHStyle.TEXT_MUTED)
 	bare.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	into.add_child(bare)

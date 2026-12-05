@@ -247,7 +247,7 @@ func _initialize() -> void:
 		_check(bool(pod.print_plan("big_bottle")), "the big bottle prints from iron, basalt and clay (no magnetite: 5 Dec air tuning)")
 		pod._printed()
 		var bare_air := float(world.suit.o2_hours())
-		_check(bool(world.suit.wear("big_bottle")) and is_equal_approx(float(world.suit.o2_hours()) - bare_air, 6.0), "worn: six more hours of air (%.1f)" % float(world.suit.o2_hours()))
+		_check(bool(world.suit.wear("big_bottle")) and is_equal_approx(float(world.suit.o2_hours()) - bare_air, 8.0), "worn: eight more hours of air (%.1f)" % float(world.suit.o2_hours()))
 		world.suit.unwear("big_bottle")
 		_check(bool(pod.print_plan("scrubber")), "the scrubber prints from clay and copper")
 		pod._printed()

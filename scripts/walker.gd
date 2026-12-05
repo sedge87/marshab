@@ -1002,12 +1002,16 @@ func _process(delta: float) -> void:
 			if _can_move() and metres > 0.0 and _drive(spot, delta, INF, metres / maxf(delta, .0001)): _arrive()
 		"heading":
 			# The carrier, to the home site you sent it to: there it kneels and waits.
+			# (5 Dec playtest: sent from the pad with you stood by its ladder, it
+			# kept "waiting for you" for ever: watch, so walking off frees it.)
+			_watch_for_you()
 			if _can_move() and _drive(spot, delta, INF, CARRY_SPEED):
 				state = "parked"
 				ladder_out = 0.0
 				_place_ladder()
 				at_site.emit()
 		"carrying":
+			_watch_for_you()
 			if _can_move() and _drive(target, delta, target_yaw, CARRY_SPEED if carrier else SPEED): _start_lowering()
 		"lowering": _lower(delta)
 		"done":

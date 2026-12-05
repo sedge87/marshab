@@ -65,18 +65,22 @@ const DRINK_L := 1.0             # the in-suit drink bag (step 4a): about 8 game
 ## old suit's numbers are the bare suit plus its air pack, battery and heater.
 const SLOTS := 6                 # loop slices 1–2 (5 Dec): one each of tank, back, lamp, boots, layer, power (scripts/items.gd)
 const BOOTS_SPEED := 1.18        # lope boots: faster over flat ground outside
-const AIR_PACK_HOURS := 3.0      # the bare suit holds O2_HOURS less this
-const BIG_BOTTLE_HOURS := 6.0    # loop slice 2: the big bottle, in the tank slot instead of the spare
+const BARE_SPEED := .85          # 5 Dec (a weaker start): the bare suit's stiff soles, slower outside
+## 5 Dec (a weaker start, Subnautica-style): the bare suit holds 3 h (O2_HOURS
+## less the air pack's 5); the spare takes you to 8 h, the big bottle to 11 h.
+const AIR_PACK_HOURS := 5.0      # the bare suit holds O2_HOURS less this
+const BIG_BOTTLE_HOURS := 8.0    # loop slice 2: the big bottle, in the tank slot instead of the spare
 const SCRUBBED := .8             # the CO2 scrubber (back slot): hard breathing costs this much of the air
 const BATTERY_HOURS := 2.0       # the bare suit's battery holds POWER_HOURS less this
 const BARE_NIGHT_POWER := 1.7    # no heater pack: the night costs more battery
 const ADDONS := {
-	"air_pack": {"name": "bigger air pack", "says": "About three more hours of air."},
+	"air_pack": {"name": "bigger air pack", "says": "About five more hours of air."},
+	"headlamp": {"name": "helmet lamp", "says": "A plain lamp: F lights the way at night."},
 	"battery": {"name": "spare battery", "says": "A longer charge, for the heater and the lamp."},
 	"heater": {"name": "heater pack", "says": "Nights cost the battery much less."},
 	"lamp": {"name": "helmet lamp+", "says": "A wider, brighter beam."},
 	"boots": {"name": "lope boots", "says": "Faster over flat ground."},
-	"big_bottle": {"name": "big air bottle", "says": "About six more hours of air."},
+	"big_bottle": {"name": "big air bottle", "says": "About eight more hours of air."},
 	"scrubber": {"name": "CO2 scrubber", "says": "Easier breathing when you lope or work hard."},
 	"cape": {"name": "storm cape", "says": "Warm at night, and the cold stays off you."},
 }
@@ -454,6 +458,11 @@ func fill(share: float, source: String) -> bool:
 func has_addon(id: String) -> bool:
 	return addons.has(id)
 
+## 5 Dec (a weaker start): the bare suit has no lamp; print one at the lander
+## (a plain helmet lamp, or the lamp+). Always lit outside Survival and Freedom.
+func has_lamp() -> bool:
+	return not active() or addons.has("headlamp") or addons.has("lamp")
+
 func o2_hours() -> float:
 	return O2_HOURS - AIR_PACK_HOURS + _tank_h("big_bottle" if has_addon("big_bottle") else ("air_pack" if has_addon("air_pack") else ""))
 
@@ -592,9 +601,10 @@ func unwear(id: String) -> bool:
 ## one. Lope boots set the player's gear speed.
 func _sync_lamp() -> void:
 	var player: Node = world.get("player") if world != null else null
-	if player != null: player.set_meta("gear_speed", BOOTS_SPEED if addons.has("boots") else 1.0)
+	if player != null: player.set_meta("gear_speed", BOOTS_SPEED if addons.has("boots") else (BARE_SPEED if active() else 1.0))
 	var lamp: SpotLight3D = player.get("flashlight") if player != null else null
 	if lamp == null: return
+	if not has_lamp() and player.has_method("set_flashlight_enabled"): player.set_flashlight_enabled(false)
 	if not addons.has("lamp") and lamp.has_meta("headlamp"):
 		lamp.remove_meta("headlamp")
 		lamp.light_energy /= 1.4
@@ -1120,7 +1130,7 @@ func wake_spot() -> Dictionary:
 
 func export_state() -> Dictionary:
 	return {"o2": o2, "power": power, "scrubber": scrubber, "leak": leak, "dose_msv": dose_msv, "today_msv": today_msv,
-		"drink_l": drink_l, "food_bar": food_bar, "dry_hours": dry_hours, "seal_checked": seal_checked, "wrist_hint_uses": wrist_hint_uses, "addons": addons, "waiting": waiting, "stowed": stowed, "helmet": helmet,
+		"drink_l": drink_l, "food_bar": food_bar, "dry_hours": dry_hours, "seal_checked": seal_checked, "wrist_hint_uses": wrist_hint_uses, "addons": addons, "waiting": waiting, "stowed": stowed, "helmet": helmet, "weak_start": true,
 		"dropped": dropped.map(func(d): return {"placement_id": d.placement_id, "label": d.label, "position": [d.position.x, d.position.y, d.position.z]})}
 
 func restore_state(state: Dictionary) -> void:
@@ -1138,6 +1148,8 @@ func restore_state(state: Dictionary) -> void:
 	wrist_hint_uses = int(state.get("wrist_hint_uses", 0))
 	# Saves from before the bare suit had the old suit: air pack, battery and heater.
 	addons = (state.get("addons", [] if state.is_empty() else ["air_pack", "battery", "heater"]) as Array).duplicate()
+	# Saves from before the weaker start (5 Dec) had a lamp built in: a plain one.
+	if not state.is_empty() and not bool(state.get("weak_start", false)) and not addons.has("lamp") and not addons.has("headlamp"): addons.append("headlamp")
 	waiting = (state.get("waiting", []) as Array).duplicate()
 	helmet = bool(state.get("helmet", false))
 	stowed = (state.get("stowed", []) as Array).duplicate()

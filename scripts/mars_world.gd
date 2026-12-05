@@ -1255,6 +1255,9 @@ func _tick_chapter_one() -> void:
 	if not builder.is_inside(player.global_position) and not bool(lander.cabin_contains(player.global_position)):
 		MHJournal.write("first_walk", sol)
 		for learned in MHChapterOne.learn_after("first_walk"): messages.append(MHChapterOne._plan_message(learned))
+		# 5 Dec (a weaker start): the bare suit's air is short; the spare bottle's the way out.
+		if suit != null and suit.has_method("has_addon") and not suit.has_addon("air_pack") and not suit.has_addon("big_bottle") and notes != null:
+			notes.think("air_short")
 	show_chapter_messages(messages)
 
 ## Something of your own built past the General Module, its airlock and the
