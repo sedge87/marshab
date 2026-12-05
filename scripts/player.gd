@@ -90,12 +90,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var stakes := get_tree().get_first_node_in_group("survey_stakes")
 		if MHInput.held("wrist") and stakes != null and stakes.call("ping"): pass
 		elif not _use_looked_at_interactable("interact_secondary"):
-			var worn := get_tree().get_first_node_in_group("suit")
-			if worn != null and worn.has_method("has_lamp") and not worn.has_lamp():
-				set_flashlight_enabled(false)
-				get_tree().call_group("explore_hud", "show_equipment_note", "No lamp", "The bare suit has no helmet lamp. Print one at the lander's suit printer (copper + basalt), then wear it (I).")
-			else:
-				set_flashlight_enabled(not _flashlight_enabled)
+			set_flashlight_enabled(not _flashlight_enabled)
 	# I: the looked-at item's info card (what it does in the habitat).
 	# Looking at nothing with a card: the slate's Pack page (5 Dec, docs/inventory.md).
 	if exploring and MHInput.pressed(event, "info"):

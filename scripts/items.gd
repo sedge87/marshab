@@ -14,7 +14,6 @@ const KINDS := {
 	"basalt": {"label": "Basalt chip", "shape": Vector2i(1, 1), "what": "Dark volcanic rock, everywhere. The printer melts and spins it into basalt fibre, for cloth, straps and soles."},
 	"salt": {"label": "Salt crust", "shape": Vector2i(1, 1), "what": "Chloride salts from water that dried in a hollow. The heater pack's chemistry starts here."},
 	"gear:air_pack": {"label": "Spare air bottle", "shape": Vector2i(1, 2), "slot": "tank", "what": "A second bottle on the suit's back: about five more hours of air."},
-	"gear:headlamp": {"label": "Helmet lamp", "shape": Vector2i(1, 1), "slot": "lamp", "what": "A plain lamp for the helmet: the bare suit has none. F lights the way at night."},
 	"gear:lamp": {"label": "Helmet lamp+", "shape": Vector2i(1, 1), "slot": "lamp", "what": "A brighter lamp with a longer, wider beam, for night and the dark under the rim."},
 	"gear:boots": {"label": "Lope boots", "shape": Vector2i(2, 2), "slot": "boots", "what": "Basalt-fibre soles with a sprung heel: faster over flat ground, walking or loping."},
 	"gear:heater": {"label": "Heater pack", "shape": Vector2i(2, 1), "slot": "layer", "what": "Warms the suit through the night: the cold costs the battery much less."},

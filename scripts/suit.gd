@@ -75,7 +75,6 @@ const BATTERY_HOURS := 2.0       # the bare suit's battery holds POWER_HOURS les
 const BARE_NIGHT_POWER := 1.7    # no heater pack: the night costs more battery
 const ADDONS := {
 	"air_pack": {"name": "bigger air pack", "says": "About five more hours of air."},
-	"headlamp": {"name": "helmet lamp", "says": "A plain lamp: F lights the way at night."},
 	"battery": {"name": "spare battery", "says": "A longer charge, for the heater and the lamp."},
 	"heater": {"name": "heater pack", "says": "Nights cost the battery much less."},
 	"lamp": {"name": "helmet lamp+", "says": "A wider, brighter beam."},
@@ -461,7 +460,7 @@ func has_addon(id: String) -> bool:
 ## 5 Dec (a weaker start): the bare suit has no lamp; print one at the lander
 ## (a plain helmet lamp, or the lamp+). Always lit outside Survival and Freedom.
 func has_lamp() -> bool:
-	return not active() or addons.has("headlamp") or addons.has("lamp")
+	return true   # 5 Dec playtest: every EVA suit has a lamp built in; upgrades come from the Workshop
 
 func o2_hours() -> float:
 	return O2_HOURS - AIR_PACK_HOURS + _tank_h("big_bottle" if has_addon("big_bottle") else ("air_pack" if has_addon("air_pack") else ""))
@@ -1149,7 +1148,7 @@ func restore_state(state: Dictionary) -> void:
 	# Saves from before the bare suit had the old suit: air pack, battery and heater.
 	addons = (state.get("addons", [] if state.is_empty() else ["air_pack", "battery", "heater"]) as Array).duplicate()
 	# Saves from before the weaker start (5 Dec) had a lamp built in: a plain one.
-	if not state.is_empty() and not bool(state.get("weak_start", false)) and not addons.has("lamp") and not addons.has("headlamp"): addons.append("headlamp")
+	addons.erase("headlamp")   # the printed plain lamp of d671906: built in now
 	waiting = (state.get("waiting", []) as Array).duplicate()
 	helmet = bool(state.get("helmet", false))
 	stowed = (state.get("stowed", []) as Array).duplicate()

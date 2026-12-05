@@ -5,7 +5,7 @@ extends "res://scripts/small_screen.gd"
 ## Plans you haven't found the cartridge for show greyed out.
 
 const MHPack := preload("res://scripts/pack.gd")
-const ICONS := {"hitch": "truck", "pick": "hammer", "bladder": "droplets", "seal": "wrench", "battery": "zap", "heater": "flame", "air_pack": "wind", "lamp": "lightbulb", "headlamp": "lightbulb", "boots": "footprints", "beacon": "map-pin", "big_bottle": "wind", "scrubber": "recycle", "cape": "layers", "fertiliser": "sprout", "filter": "droplets"}
+const ICONS := {"hitch": "truck", "pick": "hammer", "bladder": "droplets", "seal": "wrench", "battery": "zap", "heater": "flame", "air_pack": "wind", "lamp": "lightbulb", "boots": "footprints", "beacon": "map-pin", "big_bottle": "wind", "scrubber": "recycle", "cape": "layers", "fertiliser": "sprout", "filter": "droplets"}
 
 func _pod() -> Node: return world.get("lifepod")
 
