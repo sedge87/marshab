@@ -1022,7 +1022,7 @@ func _sync_region_vehicles() -> void:
 		var you: Vector3 = player.global_position
 		for vehicle in [crew_rover, buggy]:
 			if vehicle != null and vehicle.wrecked and not known.things.has("wreck:" + str(vehicle.kind)) and you.distance_to(vehicle.global_position) < float(WRECK_SEEN.get(str(vehicle.kind), 250.0)):
-				_mark_wreck(str(vehicle.kind), vehicle.global_position, "HabRover's lander" if vehicle.kind == "rover" else "Buggy's shell")
+				_mark_wreck(str(vehicle.kind), vehicle.global_position, "HabRover's lander" if vehicle.kind == "rover" else ("Buggy in the Vehicle Yard" if str(vehicle.repair) == "battery" else "Buggy's shell"))
 		if drone != null and str(drone.state) == "wrecked" and not known.things.has("wreck:drone") and you.distance_to(drone.global_position) < float(WRECK_SEEN.drone): _mark_wreck("drone", drone.global_position, "Drone capsule")
 
 func _shells_saved() -> Dictionary:
@@ -1048,6 +1048,14 @@ func _spawn_vehicle(kind: String, saved: Dictionary, creative: bool) -> Characte
 		return vehicle
 	if creative:
 		vehicle.global_position = _flat_spot(Vector3(12.0 if kind == "rover" else -10.0, 0, 14.0)) + Vector3.UP * .05
+		return vehicle
+	# Loop slice 4 (5 Dec): the buggy is parked flat in the Vehicle Yard's
+	# hangar, its locator on the slate's Signal lens. No wreck, no shell.
+	var yard: Dictionary = outposts.yard_spot() if outposts != null and outposts.has_method("yard_spot") else {}
+	if kind == "buggy" and not yard.is_empty():
+		vehicle.global_position = (yard.at as Vector3) + Vector3.UP * .05
+		vehicle.rotation.y = float(yard.yaw)
+		vehicle.park_flat()
 		return vehicle
 	for spawn in WRECK_SPAWNS:
 		if str(spawn[0]) != kind: continue

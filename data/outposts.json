@@ -21,7 +21,7 @@
     {"id": "ice_mine", "name": "Ice Mine", "at": [-1450, -1240], "shape": "rig", "quiet": -706, "quiet_time": "02:57"},
     {"id": "weather_1", "name": "Weather mast, north scarp", "at": [-1810, -240], "shape": "mast", "quiet": -705, "quiet_time": "19:20", "science": true},
     {"id": "weather_3", "name": "Weather mast, glacier mesa", "at": [-2120, -760], "shape": "mast", "quiet": -703, "quiet_time": "09:12", "science": true},
-    {"id": "vehicle_yard", "name": "Vehicle Yard", "at": [-2300, 900], "shape": "sheds", "quiet": -702, "quiet_time": "12:00"},
+    {"id": "vehicle_yard", "name": "Vehicle Yard", "at": [-2300, 900], "shape": "yard", "quiet": -702, "quiet_time": "12:00"},
     {"id": "weather_2", "name": "Weather mast, lone pinnacle", "at": [-2450, 380], "shape": "mast", "quiet": -701, "quiet_time": "17:35", "science": true},
     {"id": "lakebed", "name": "Lakebed Station", "at": [-1200, -2294], "shape": "none", "quiet": 0, "hibernating": true, "hidden": true, "science": true}
   ],

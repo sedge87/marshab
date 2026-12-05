@@ -928,6 +928,32 @@ func _sync_scannable() -> void:
 	elif not can and is_in_group("scannable"):
 		remove_from_group("scannable")
 
+## Loop slice 4 (5 Dec, the user's call): the buggy waits in the Vehicle
+## Yard's hangar, whole but flat. Its locator is a source on the slate's
+## Signal lens; bridge its battery from your suit and drive it home.
+func park_flat() -> void:
+	wrecked = true
+	battery = 0.0
+	reserve = 0.0
+	o2 = 0.0
+	water_l = 0.0
+	meals = 0
+	repair = "battery"
+	_model.rotation = Vector3.ZERO
+	_sync_signal()
+
+func _sync_signal() -> void:
+	var on := wrecked and kind == "buggy" and repair == "battery"
+	if on:
+		add_to_group("signal_source")
+		set_meta("signal_id", "yard_buggy")
+		set_meta("signal_name", "A buggy's locator")
+		set_meta("signal_power", -30.0)
+		set_meta("signal_range", 1500.0)
+		set_meta("signal_off", MHRepairKit.cell_drained("wreck_buggy"))
+	elif is_in_group("signal_source"):
+		remove_from_group("signal_source")
+
 func _wreck_scanned() -> bool:
 	var world := get_tree().get_first_node_in_group("habitat_world")
 	var lens: Node = world.get("slate_lens") if world != null else null
@@ -971,7 +997,7 @@ func _wreck_prompt_main() -> Dictionary:
 			if kind == "buggy": return {"label": what + (" · scanned" if _wreck_scanned() else " · scan it with the slate (C)"), "primary": "Strip its two drive motors (%d magnetite)" % STRIP_MAGNETITE, "info": "About"}
 			return {"label": what + " · a steering link sheared", "primary": "Fit a printed part (spares kit, %d in store)" % int(MHChapterOne.stock.get("spares_kit", 0)), "info": "About"}
 		"stripped": return {"label": what + " · stripped, motors gone", "info": "About"}
-		"battery": return {"label": what + " · battery dead", "primary": "Bridge its battery from your suit (%d%% of your power)" % roundi(BUGGY_BRIDGE_POWER * 100.0), "info": "About"}
+		"battery": return {"label": ("%s · parked, its battery flat" % label()) if kind == "buggy" else what + " · battery dead", "primary": "Bridge its battery from your suit (%d%% of your power)" % roundi(BUGGY_BRIDGE_POWER * 100.0), "info": "About"}
 		"parts": return {"label": what + " · drive train and seals damaged", "primary": "Repair it (%d spares kits, %s)" % [ROVER_FIX.spares, MHMaterials.cost_line(ROVER_FIX.cost).trim_prefix("0 kg · ")], "info": "About"}
 		"crash":
 			if not tow.is_empty(): return {"label": what + " · " + _tow_line(), "info": "About"}
@@ -1015,6 +1041,9 @@ func _work_on_wreck() -> bool:
 					return false
 				suit.power = float(suit.power) - BUGGY_BRIDGE_POWER
 			_fixed(BUGGY_WAKE_CHARGE)
+			var world := get_tree().get_first_node_in_group("habitat_world")
+			var opening: Node = world.get("outposts") if world != null else null
+			if kind == "buggy" and opening != null and opening.has_method("buggy_woken"): opening.buggy_woken()
 			_note(label(), "The dash flickers and comes up: %d%%, enough to get it home. Park it by the lander or a core to charge it." % roundi(BUGGY_WAKE_CHARGE))
 			return true
 		"parts":
@@ -1225,6 +1254,7 @@ func _fixed(charge: float) -> void:
 	battery = charge
 	reserve = 100.0
 	_model.rotation = Vector3.ZERO
+	_sync_signal()
 	MHAudio.sfx("ui_confirm", -4.0)
 	get_tree().call_group("habitat_world", "vehicle_fixed", self)
 
@@ -2652,8 +2682,9 @@ func restore_state(state: Dictionary) -> void:
 	_show_splint.call_deferred()
 	_safe = state.get("safe", Vector3.INF)
 	if state.get("stash") is Dictionary: stash = (state.stash as Dictionary).duplicate()
-	if wrecked: _model.rotation = Vector3(.05, 0, -.08)
+	if wrecked and repair != "battery": _model.rotation = Vector3(.05, 0, -.08)
 	_sync_scannable()
+	_sync_signal()
 	if bool(state.get("recalling", false)):
 		_start_recall.call_deferred()
 	_set_lights(bool(state.get("lights", false)))

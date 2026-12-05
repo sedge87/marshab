@@ -46,6 +46,11 @@ Castellanos: Its motors are still good, by the way. Strip them. Magnetite doesn'
 Castellanos: Mission Control's sent you a Garage. Vehicle charging at your core's rack, then a bay with a charger in it. The charger builds you a cargo trike. [ID:oo_garage_plan_01]
 => END
 
+~ oo_buggy_woken
+Castellanos: The yard's buggy, and it still runs. The robots parked it and never came back for it. Drive it home. [ID:oo_buggy_woken_01]
+Castellanos: And your trike can drive itself back. Recall it from the Garage's charger. [ID:oo_buggy_woken_02]
+=> END
+
 ~ oo_first_vehicle
 Castellanos: Wheels. Your own, built on Mars. Go and see how far a charge gets you, and keep an eye on the way home. [ID:oo_first_vehicle_01]
 => END

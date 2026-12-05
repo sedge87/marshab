@@ -63,6 +63,16 @@ func _run() -> void:
 	_check(not wreck.is_in_group("scannable") and not wreck.interaction_prompt().has("primary"), "a hulk now, nothing more to do")
 	var saved: Dictionary = wreck.export_state()
 	_check(str(saved.repair) == "stripped", "the strip is saved")
+	# The Vehicle Yard's buggy: parked flat, its locator on the Signal lens.
+	var yard_buggy: CharacterBody3D = ROVER.new()
+	yard_buggy.setup(null, "buggy")
+	world.add_child(yard_buggy)
+	await process_frame
+	yard_buggy.park_flat()
+	_check(yard_buggy.is_in_group("signal_source") and str(yard_buggy.get_meta("signal_id")) == "yard_buggy" and not yard_buggy.is_in_group("scannable"), "the yard's buggy: a locator on the Signal lens")
+	_check(str(yard_buggy.interaction_prompt().label).contains("parked") and str(yard_buggy.interaction_prompt().get("primary", "")).contains("Bridge"), "parked, flat: bridge it from your suit (%s)" % str(yard_buggy.interaction_prompt()))
+	_check(yard_buggy.interact() and not yard_buggy.wrecked and not yard_buggy.is_in_group("signal_source"), "bridged: it wakes, and its locator goes quiet")
+	yard_buggy.queue_free()
 	# The trike: open, with a rack.
 	var trike: CharacterBody3D = ROVER.new()
 	trike.setup(null, "trike")
@@ -76,11 +86,8 @@ func _run() -> void:
 	# The bench.
 	var bench: Node = BENCH.new().setup(world)
 	world.add_child(bench)
-	world.slate_lens.scanned.erase("buggy_wreck")
-	_check(str(bench.rows()[1].state) == "locked", "no buggy plan until its wreck's scanned")
-	world.slate_lens.scanned["buggy_wreck"] = 1
 	var rows: Array = bench.rows()
-	_check(rows.size() == 2 and str(rows[0].state) == "short", "the bench: trike and buggy, short of parts (%s)" % str(rows.map(func(r): return r.state)))
+	_check(rows.size() == 1 and str(rows[0].state) == "short", "the bench: the trike only (the buggy's found at the Vehicle Yard), short of parts (%s)" % str(rows.map(func(r): return r.state)))
 	MHItems.carried.clear()
 	for k in ["basalt", "basalt", "basalt", "copper", "copper", "copper", "copper", "salt"]: MHItems.carried.append(k)
 	MHMaterials.carried["hematite"] = 30.0

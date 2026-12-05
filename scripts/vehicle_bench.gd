@@ -16,8 +16,10 @@ const CHARGER := "rover_charger"
 const BUILD_SECONDS := 60.0
 const RECIPES := {
 	"trike": {"ore": 3, "basalt": 3, "copper": 4, "salt": 1},
-	"buggy": {"ore": 4, "copper": 4, "magnetite": 2, "silica": 2, "basalt": 2},
 }
+## The buggy isn't built here (5 Dec, the user's call): it's found parked in
+## the Vehicle Yard's hangar. Kept for an older save's stripped wreck.
+const LATER := {"buggy": {"ore": 4, "copper": 4, "magnetite": 2, "silica": 2, "basalt": 2}}
 const NAMES := {"trike": "Cargo trike", "buggy": "Scout buggy"}
 const OUT_M := 4.0   # m out from the charger, where it rolls out
 

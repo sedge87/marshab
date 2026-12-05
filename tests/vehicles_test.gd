@@ -64,24 +64,19 @@ func _initialize() -> void:
 	assert(known.things.has("wreck:buggy") and known.things.has("wreck:rover") and known.things.has("wreck:drone"), "Marked on the Map once seen up close.")
 	var buggy_out: float = Vector2(buggy.global_position.x, buggy.global_position.z).length()
 	var rover_out: float = Vector2(rover.global_position.x, rover.global_position.z).length()
-	assert(buggy_out > 2300.0 and buggy_out < 2900.0, "The buggy's wreck is far out, a trike run, about 2.6 km (%d m)." % roundi(buggy_out))
+	if world.outposts == null: buggy.park_flat()   # this test's world has no outposts opening: park it as the Vehicle Yard would
+	assert(buggy_out > 600.0 and str(buggy.repair) == "battery" and buggy.is_in_group("signal_source"), "The buggy waits flat in the Vehicle Yard's hangar, its locator on the Signal lens (%d m out)." % roundi(buggy_out))
 	assert(rover_out > 2100.0 and rover_out < 2700.0, "The rover's wreck is at the edge of ring 2 (%d m)." % roundi(rover_out))
 	assert(buggy._screens.has("drive") and buggy._screens.has("home"), "Scout 02: its drive and return-to-hab screens.")
 	assert(rover._screens.has("drive") and rover._screens.has("nav") and rover._screens.has("cabin"), "Traverse 06: drive, nav and cabin screens.")
 	assert(buggy._wheels.size() == 4 and rover._wheels.size() == 6, "Four wheels and six, found on the models.")
 	assert(buggy._cab.has("glove_box") and buggy._cab.has("lead") and rover._cab.has("drawer_meals"), "The glove box, the suit lead and the galley drawers.")
 
-	# ---------- the buggy (loop slice 4): scan the wreck, strip it, build one ----------
-	assert(not buggy.interact() and str(buggy.repair) == "part", "Not stripped before it's scanned.")
-	if world.slate_lens == null:
-		world.slate_lens = preload("res://scripts/slate_lens.gd").new().setup(world, {})
-		world.add_child(world.slate_lens)
-	world.slate_lens.scanned["buggy_wreck"] = 1
-	assert(buggy.interact() and str(buggy.repair) == "stripped", "Scanned, then stripped of its motors.")
-	buggy = world.build_vehicle("buggy", world._flat_spot(Vector3(20, 0, 20)), 0.0)
-	for i in 90: await physics_frame   # a fresh vehicle settles onto the ground first
-	assert(buggy != null and not buggy.wrecked and world.buggy == buggy, "A new buggy from the Garage's bench takes the wreck's place.")
-	assert(not known.things.has("wreck:buggy"), "Its wreck pin comes off the Map.")
+	# ---------- the buggy (loop slice 4): found parked flat at the Vehicle Yard ----------
+	suit.power = 1.0
+	assert(buggy.interact() and not buggy.wrecked, "Bridged from your suit: it wakes.")
+	assert(is_equal_approx(float(buggy.battery), buggy.BUGGY_WAKE_CHARGE) and float(suit.power) < .75, "It wakes at %d%%, and your suit paid for it (%.2f)." % [roundi(buggy.battery), suit.power])
+	assert(not known.things.has("wreck:buggy"), "Its pin comes off the Map.")
 
 	# Bring it home to drive it.
 	buggy.global_position = world._flat_spot(Vector3(20, 0, 20)) + Vector3.UP * .05

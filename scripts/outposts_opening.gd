@@ -1109,6 +1109,8 @@ static func silhouette(shape: String) -> Node3D:
 			parts = [["dome", 11.0, Vector3.ZERO], ["box", Vector3(6, 3.5, 5), Vector3(13, 1.75, 0)]]
 		"rig":
 			parts = [["box", Vector3(4, 20, 4), Vector3(0, 10, 0)], ["box", Vector3(10, 5, 8), Vector3(7, 2.5, 0)], ["cyl", 2.5, 6.0, Vector3(-6, 3, 4)]]
+		"yard":   # loop slice 4: the real hangar (its buggy inside), and the rest of the yard still dark
+			parts = [["box", Vector3(14, 6, 10), Vector3(17, 3, 0)], ["box", Vector3(10, 4, 8), Vector3(8, 2, 15)]]
 		"sheds":
 			parts = [["box", Vector3(14, 6, 10), Vector3(0, 3, 0)], ["box", Vector3(14, 6, 10), Vector3(17, 3, 0)], ["box", Vector3(10, 4, 8), Vector3(8, 2, 15)]]
 		"depot":
@@ -1140,7 +1142,35 @@ static func silhouette(shape: String) -> Node3D:
 				mi.position = at
 				root.add_child(mi)
 				MHStandIn.collider(root, Vector3(float(p[1]) * 1.6, float(p[1]) * .9, float(p[1]) * 1.6), at + Vector3(0, float(p[1]) * .45, 0))
+	if shape == "yard": _add_hangar(root)
 	return root
+
+## The Vehicle Yard's hangar (asset_packs/outpost_trike_v1 yard_hangar):
+## open at its front (-Z), walls and roof solid. The buggy waits inside.
+const HANGAR := "res://assets/models/outposts/yard_hangar.glb"
+static func _add_hangar(root: Node3D) -> void:
+	if not ResourceLoader.exists(HANGAR): return
+	var hangar := (load(HANGAR) as PackedScene).instantiate() as Node3D
+	hangar.name = "Hangar"
+	root.add_child(hangar)
+	preload("res://scripts/mh_palette.gd").apply(hangar)
+	for c in [[Vector3(.3, 4.0, 10.4), Vector3(-4.2, 2.0, 0)], [Vector3(.3, 4.0, 10.4), Vector3(4.2, 2.0, 0)],
+			[Vector3(8.6, 4.0, .3), Vector3(0, 2.0, 5.2)], [Vector3(9.2, .4, 11.0), Vector3(0, 4.6, 0)]]:
+		MHStandIn.collider(root, c[0], c[1])
+
+## Where the yard's buggy is parked: in the hangar, facing out (world metres, yaw).
+func yard_spot() -> Dictionary:
+	for o in data.get("outposts", []):
+		if str(o.id) != "vehicle_yard": continue
+		var yaw := float(hash(str(o.id)) % 628) / 100.0
+		return {"at": to_world(o.at) + Basis(Vector3.UP, yaw) * Vector3(0, 0, .6), "yaw": yaw}
+	return {}
+
+## The yard's buggy woken (scripts/crew_rover.gd): Castle, once.
+func buggy_woken() -> void:
+	if vehicle_said.has("buggy"): return
+	vehicle_said["buggy"] = true
+	_ring("oo_buggy_woken")
 
 var _silhouettes: Array = []
 

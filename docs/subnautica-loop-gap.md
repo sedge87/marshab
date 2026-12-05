@@ -456,3 +456,16 @@ The user saw that the bench offered the trike and the buggy at once, and chose "
 - **The buggy wreck** is now 2.6 km out (mars_world.gd WRECK_SPAWNS): a trike run, too far for a bare suit's air on foot. Scanning it gives the bench the buggy (the row reads NO PLAN until then). Stripping it still gives the 2 magnetite the buggy needs. Castle's line after the scan is `oo_wreck_scanned_03`; `_01` is gone.
 - **Older saves** keep their wreck where it was.
 - **tests/vehicles_test.gd:** its buggy part now scans, strips and builds a new buggy. Its HabRover speed check (it expects about 3 m/s; the spec has been 7.5 since 3cd8101) fails, which was already the case before this slice.
+
+### Slice 4, second follow-up (5 Dec): the buggy waits at the Vehicle Yard
+
+The user asked for the buggy to be found inside an outpost, and left the how to me. I chose to wake it and drive it home:
+- **The Vehicle Yard** (data/outposts.json, shape `yard`) has a real hangar: asset_packs/outpost_trike_v1 `yard_hangar` → assets/models/outposts/yard_hangar.glb. It's open-fronted with white ribbed cladding on graphite frames, and has a charger post, a workbench, a tool board and light strips, with no lettering. Its walls and roof collide. The yard's other two sheds stay dark stand-ins until its own design pass.
+- **The buggy** is parked inside, facing out, whole but with a flat battery (crew_rover.gd `park_flat`, repair "battery").
+  - Its locator is a source on the slate's Signal lens (`yard_buggy`, about 1.5 km). Sweep, find the peak, and follow SIG.
+  - E bridges its battery from your suit, and it wakes at 20%.
+  - Castle's `oo_buggy_woken` (two lines) says to drive it home and recall the trike from the Garage's charger.
+  - There's no open-field wreck or drop shell for it in new games.
+- **The Garage bench** builds the trike only. Its first row is now **Recall your vehicles**, because the bench had taken over E on the charger, which hid its Recall (fixed in c95803e).
+- **Older saves** keep their buggy wreck (scan → strip), as built earlier.
+- **Tests:** vehicle_bench_test (the yard buggy: signal, bridge, wake) and vehicles_test (the buggy part) pass. vehicles_test's HabRover speed check fails as before.

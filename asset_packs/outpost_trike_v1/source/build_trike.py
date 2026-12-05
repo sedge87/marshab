@@ -165,8 +165,87 @@ def cargo_trike():
         wheel(nm, s * TRACK, REAR_Y, .26)
 
 
+HW, HD, EAVE, RIDGE = 4.2, 5.2, 4.0, 4.9   # hangar half width, half depth, eaves, ridge (m)
+
+
+def yard_hangar():
+    """The Vehicle Yard's hangar (loop slice 4): an open-fronted shed of
+    white ribbed cladding on graphite portal frames, a shallow gable roof,
+    a slab floor. Inside: a charger post with its lead, a workbench and a
+    tool board, light strips. Front open at +Y (-Z in glTF). No lettering."""
+    # The slab, and a darker apron at the open front.
+    box("Slab_panel_cool", -HW - .2, HW + .2, -HD - .2, HD + .2, -.15, 0, "panel_cool", .02)
+    box("Apron_frame_graphite", -HW, HW, HD, HD + 1.2, -.12, .01, "frame_graphite", .01)
+    # Portal frames: columns, rafters to the ridge, knee braces.
+    for i, y in enumerate((-HD, -HD / 3, HD / 3, HD)):
+        for s in (-1, 1):
+            box(f"Column_{i}_{s:+d}_frame_graphite", s * HW - .12, s * HW + .12, y - .12, y + .12, 0, EAVE, "frame_graphite", .01)
+            rod(f"Rafter_{i}_{s:+d}_frame_graphite", (s * HW, y, EAVE), (0, y, RIDGE), .1, "frame_graphite")
+            rod(f"Knee_{i}_{s:+d}_dark_alloy", (s * HW, y, EAVE - .8), (s * (HW - .9), y, EAVE + .2), .04, "dark_alloy")
+        box(f"Frame_band_{i}_accent_orange", -HW - .13, -HW + .13, y - .13, y + .13, 1.0, 1.15, "accent_orange", .004)
+    # Side and back cladding: white panels with standing ribs.
+    for s in (-1, 1):
+        box(f"Wall_{s:+d}_shell_white", s * HW - .04, s * HW + .04, -HD, HD, .1, EAVE, "shell_white", .01)
+        for k in range(17):
+            y = -HD + .3 + k * (2 * HD - .6) / 16
+            box(f"Wall_rib_{s:+d}_{k:02d}_white_painted", s * (HW + .04) - .02, s * (HW + .04) + .02, y - .03, y + .03, .1, EAVE, "white_painted", .004)
+        box(f"Wall_base_{s:+d}_deep_graphite", s * HW - .07, s * HW + .07, -HD, HD, 0, .35, "deep_graphite", .01)
+    box("Back_wall_shell_white", -HW, HW, -HD - .04, -HD + .04, .1, EAVE, "shell_white", .01)
+    for k in range(14):
+        x = -HW + .3 + k * (2 * HW - .6) / 13
+        box(f"Back_rib_{k:02d}_white_painted", x - .03, x + .03, -HD - .08, -HD - .04, .1, EAVE, "white_painted", .004)
+    # Gable infill at the back, under the rafters.
+    for s in (-1, 1):
+        for k in range(6):
+            x0 = s * HW * k / 6
+            x1 = s * HW * (k + 1) / 6
+            top = EAVE + (RIDGE - EAVE) * (1 - max(abs(x0), abs(x1)) / HW)
+            box(f"Gable_{s:+d}_{k}_shell_white", min(x0, x1), max(x0, x1), -HD - .04, -HD + .04, EAVE - .02, top, "shell_white", .004)
+    # The roof: two pitched sheets with ribs, a ridge cap.
+    pitch = math.atan2(RIDGE - EAVE, HW)
+    half = math.hypot(HW, RIDGE - EAVE) + .35
+    for s in (-1, 1):
+        sheet = box(f"Roof_{s:+d}_shell_white", -half / 2, half / 2, -HD - .35, HD + .35, -.04, .04, "shell_white", .01)
+        sheet.rotation_euler = (0, s * pitch, 0)
+        sheet.location = (s * (HW / 2 + .15), 0, (EAVE + RIDGE) / 2 + .1)
+        for k in range(9):
+            y = -HD + k * (2 * HD) / 8
+            rib = rod(f"Roof_rib_{s:+d}_{k}_white_painted", (s * (HW + .3), y, EAVE - .02 + .1), (0, y, RIDGE + .1), .03, "white_painted")
+    box("Ridge_cap_frame_graphite", -.2, .2, -HD - .35, HD + .35, RIDGE + .05, RIDGE + .16, "frame_graphite", .02)
+    # A door rail over the open front (its roller door long gone up).
+    box("Door_head_frame_graphite", -HW, HW, HD - .15, HD + .15, EAVE - .45, EAVE, "frame_graphite", .02)
+    cyl("Door_roll_satin_alloy", (0, HD - .05, EAVE - .7), .22, 2 * HW - .3, "satin_alloy", axis="x", verts=24, bevel=.01)
+    # Light strips under the rafters.
+    for y in (-HD / 3, HD / 3):
+        box(f"Light_{y:+.1f}_frame_graphite", -.06, .06, y - 2.0, y + 2.0, EAVE + .35, EAVE + .43, "frame_graphite", .01)
+        box(f"Light_{y:+.1f}_led_warm", -.045, .045, y - 1.95, y + 1.95, EAVE + .33, EAVE + .35, "led_warm", .002)
+    # The charger post by the right wall, its lead coiled on a hook.
+    cx, cy = HW - .55, -1.2
+    box("Charger_body_shell_white", cx - .25, cx + .25, cy - .2, cy + .2, 0, 1.5, "shell_white", .03)
+    box("Charger_band_accent_orange", cx - .255, cx + .255, cy - .205, cy + .205, 1.25, 1.32, "accent_orange", .004)
+    box("Charger_screen_dark_glass", cx - .26, cx - .25, cy - .12, cy + .12, .95, 1.15, "dark_glass", .003)
+    status_leds("Charger_leds", cx - .262, cy + .15, 1.2)
+    torus("Charger_lead_black_rubber", (cx - .3, cy, .8), .16, .025, "black_rubber", axis="x")
+    cable("Charger_feed_black_rubber", [(cx + .1, cy - .2, 1.4), (cx + .1, cy - .5, EAVE - .2), (HW - .1, cy - .5, EAVE - .2)], radius=.02)
+    # The workbench and a tool board along the back wall.
+    box("Bench_top_satin_steel", -HW + .3, -HW + 2.6, -HD + .15, -HD + .85, .88, .93, "satin_steel", .01)
+    box("Bench_body_frame_graphite", -HW + .35, -HW + 2.55, -HD + .2, -HD + .8, .1, .88, "frame_graphite", .02)
+    for k in range(3):
+        box(f"Bench_drawer_{k}_panel_warm", -HW + .4 + k * .72, -HW + 1.06 + k * .72, -HD + .79, -HD + .82, .5, .82, "panel_warm", .01)
+    box("Toolboard_panel_cool", -HW + .3, -HW + 2.6, -HD + .05, -HD + .1, 1.2, 2.2, "panel_cool", .01)
+    for k in range(6):
+        rod(f"Tool_{k}_dark_alloy", (-HW + .5 + k * .35, -HD + .13, 1.95), (-HW + .5 + k * .35, -HD + .13, 1.55 - (k % 3) * .1), .015, "dark_alloy")
+    # A wheel and a crate left on the floor.
+    cyl("Spare_wheel_black_rubber", (-HW + .8, -HD + 1.6, .22), .5, .3, "black_rubber", axis="z", verts=32, bevel=.04)
+    box("Floor_crate_panel_warm", -HW + 1.6, -HW + 2.4, -HD + 1.2, -HD + 1.9, 0, .6, "panel_warm", .03)
+    # Painted bay lines on the slab.
+    for s in (-1, 1):
+        box(f"Bay_line_{s:+d}_accent_orange", s * 1.55 - .05, s * 1.55 + .05, -HD + 1.0, HD - .3, 0, .006, "accent_orange", .001)
+
+
 MODELS = [
     ("cargo_trike", cargo_trike, "floor"),
+    ("yard_hangar", yard_hangar, "floor"),
 ]
 
 if FAST:
