@@ -1,0 +1,39 @@
+extends "res://scripts/small_screen.gd"
+
+## The Garage's vehicle bench (scripts/vehicle_bench.gd), E on the rover
+## charger: build a vehicle from what's in your pack (loop slice 4).
+
+const MHPack := preload("res://scripts/pack.gd")
+const ICONS := {"trike": "package", "buggy": "truck"}
+
+func _bench() -> Node: return world.get("vehicle_bench")
+
+func _eyebrow() -> String: return "GARAGE · VEHICLE BENCH"
+func _title() -> String: return "Build a vehicle"
+
+func _signature() -> String:
+	var bench := _bench()
+	if bench == null: return ""
+	return "%s|%s|%d" % [MHPack.line(), str(bench.rows().map(func(r): return str(r.state))), ceili(float(bench.left))]
+
+func _fill(into: VBoxContainer) -> void:
+	var bench := _bench()
+	if bench == null: return
+	into.add_child(MHStyle.mono(MHPack.line().to_upper(), 15, MHStyle.TEXT_SECONDARY, 600))
+	if str(bench.building) != "":
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 6)
+		bar.max_value = float(bench.BUILD_SECONDS)
+		bar.value = float(bench.BUILD_SECONDS) - float(bench.left)
+		into.add_child(MHStyle.mono("BUILDING %s · %ds" % [str(bench.NAMES[bench.building]).to_upper(), ceili(float(bench.left))], 14, MHStyle.accent, 600))
+		into.add_child(bar)
+	for r in bench.rows():
+		var kind := str(r.kind)
+		var icon := str(ICONS.get(kind, "truck"))
+		match str(r.state):
+			"building": into.add_child(row(icon, str(r.name), str(r.needs), "BUILDING", MHStyle.accent))
+			"have": into.add_child(row(icon, str(r.name), "You have one. A wreck can be replaced.", "BUILT", MHStyle.TEXT_MUTED, "", Callable(), false, false))
+			"short": into.add_child(row(icon, str(r.name), "%s. %s" % [str(r.needs), str(r.short)], "", MHStyle.TEXT_MUTED, "Build", Callable(), false, false))
+			"busy": into.add_child(row(icon, str(r.name), str(r.needs), "", MHStyle.TEXT_MUTED, "Build", Callable(), false, false))
+			_: into.add_child(row(icon, str(r.name), str(r.needs), "", MHStyle.TEXT_MUTED, "Build", func() -> void: bench.start(kind), true))

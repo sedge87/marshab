@@ -95,6 +95,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	gary_arrived = bool(saved.get("gary_arrived", false))
 	sol_two = bool(saved.get("sol_two", false))
 	first_printed = bool(saved.get("first_printed", not saved.is_empty()))
+	vehicle_said = (saved.get("vehicle_said", {}) as Dictionary).duplicate()
 	_cabinet_state = saved.get("cabinet", {}) as Dictionary
 	# The lander carries a few packs; the rest come in the hab's rations crate (§18).
 	var pod: Node = world.get("lifepod")
@@ -134,7 +135,7 @@ func _add_pad_ice() -> void:
 func export_state() -> Dictionary:
 	return {"machines": {"pad_power": pad_power.export_state()},
 		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "manifest_read": manifest_read, "drone_card": drone_card, "pad_ran": pad_ran, "walker_called": walker_called,
-		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two, "first_printed": first_printed,
+		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two, "first_printed": first_printed, "vehicle_said": vehicle_said.duplicate(),
 		"cabinet": cabinet.export_state() if cabinet != null and is_instance_valid(cabinet) else _cabinet_state, "kit": MHRepairKit.export_state()}
 
 # ---------- where things are ----------
@@ -568,6 +569,19 @@ func open_sites() -> void:
 ## shown first on the pad's screen. You can still pick any.
 func robots_pick() -> String:
 	return str(data.get("walker", {}).get("dest", "A"))
+
+## Loop slice 4: the buggy wreck scanned (the Garage learned), and your
+## first vehicle off the Garage's bench. Castle says a word, once each.
+var vehicle_said := {}
+func wreck_scanned() -> void:
+	if vehicle_said.has("scan"): return
+	vehicle_said["scan"] = true
+	_ring("oo_wreck_scanned")
+
+func first_vehicle(kind: String) -> void:
+	if vehicle_said.has("built"): return
+	vehicle_said["built"] = true
+	_ring("oo_first_vehicle")
 
 func sites_menu() -> Array:
 	var out: Array = []

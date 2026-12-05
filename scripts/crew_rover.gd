@@ -49,7 +49,7 @@ const MODEL := preload("res://scripts/vehicle_model.gd")
 ## cleaned of lettering). Their fronts face +Z, so they're turned to face -Z;
 ## the game hangs its parts on their named empties (Wheel_FL, Steer_FL,
 ## Driver_Eye, Display_Surface_Dash_Drive, Glove_Box_Hinge, Galley_Drawer_01).
-const FIELD_MODELS := {"buggy": "res://assets/models/field/scout_02.glb", "rover": "res://assets/models/field/traverse_06.glb"}
+const FIELD_MODELS := {"buggy": "res://assets/models/field/scout_02.glb", "rover": "res://assets/models/field/traverse_06.glb", "trike": "res://assets/models/field/cargo_trike.glb"}
 const SCREENS := preload("res://scripts/vehicle_screens.gd")
 ## Each Display_Surface: what it shows and its pixels (the quads' own shapes).
 const SCREEN_MODES := {"Dash_Drive": ["drive", Vector2i(650, 300)], "Dash_EVA": ["home", Vector2i(560, 260)],
@@ -80,7 +80,7 @@ const FALL_M := 3.5             # m dropped in one go
 const DEEP_FALL_M := 15.0       # a drop this big: somewhere you can't drive out of
 const ROLL_RAD := .8            # tipped past this (about 46 degrees)...
 const ROLL_SECONDS := .6        # ...for this long: rolled
-const CRASH_SPARES := {"buggy": 1, "rover": 2}
+const CRASH_SPARES := {"buggy": 1, "rover": 2, "trike": 1}
 const TOW_M_PER_SOL := 3000.0
 const SAFE_EVERY := 2.0         # s between remembering a safe spot
 const DASH := preload("res://scripts/vehicle_dash.gd")
@@ -101,7 +101,14 @@ const SPECS := {
 		"solar_per_h": 4.0, "sealed": false, "wheelbase": 2.24, "wheel_r": .51, "half_track": .99, "half_base": 1.12,
 		"hull": Vector3(2.2, 1.0, 3.4), "seat": Vector3(-.32, 1.0, .2), "cab_view": Vector3(-.32, 1.62, .18),
 		"dash": Vector3.INF, "dash_size": Vector2.ZERO, "chase": Vector2(6.0, 2.4)},
+	# Loop slice 4 (docs/subnautica-loop-gap.md): the first vehicle you build at
+	# the Garage's bench. Open, slow, short-legged, a cargo rack behind the seat.
+	"trike": {"label": "Cargo trike", "speed": 6.0, "reverse": 2.0, "reserve_speed": 3.0, "range_m": 1500.0, "reserve_m": 200.0,
+		"solar_per_h": 3.0, "sealed": false, "wheelbase": 1.9, "wheel_r": .42, "half_track": .8, "half_base": .95,
+		"hull": Vector3(1.7, 1.0, 2.8), "seat": Vector3(0, .95, .1), "cab_view": Vector3(0, 1.6, .1),
+		"dash": Vector3.INF, "dash_size": Vector2.ZERO, "chase": Vector2(5.5, 2.2)},
 }
+const RACK_ID := "trike_rack"   # its cargo rack: a locker (scripts/locker.gd) that rides with it
 const LIMP_SPEED := 0.8         # both batteries flat: crawling on roof solar (daylight only)
 const DAYLIGHT := 0.1           # sunlight above this powers the solar crawl
 const ACCEL := 2.0
@@ -350,7 +357,7 @@ func _ready() -> void:
 	var radio := preload("res://scripts/rover_radio.gd").new()   # chatter on the drive
 	radio.rover = self
 	add_child(radio)
-	if kind == "buggy":
+	if not sealed():
 		o2 = 0.0
 		water_l = 0.0
 		meals = 0
@@ -745,6 +752,7 @@ func interaction_prompt() -> Dictionary:
 	if kind == "rover" and hull < 100.0: head += " · hull %d%%" % roundi(hull)
 	if bogged: return {"label": head + " · BOGGED", "primary": "Drive", "tertiary": "Dig it out (%ds)" % roundi(DIG_SECONDS - _dig), "info": "About"}
 	var prompt := {"label": head, "primary": "Drive", "secondary": "Headlights off" if lights_on else "Headlights on", "info": "About"}
+	if kind == "trike": prompt["secondary"] = "Open the cargo rack"
 	if limping:
 		prompt["label"] = head + " · LIMPING (%d%% speed)" % roundi(LIMP_SHARE * 100.0)
 		if _spares_enough(): prompt["tertiary"] = "Fix it properly (%d spares kit%s)" % [_crash_spares(), "" if _crash_spares() == 1 else "s"]
@@ -815,6 +823,7 @@ func interact_secondary(_actor: Node = null) -> bool:
 		MHAudio.sfx("ui_confirm", -6.0)
 		_note(label(), "%d charge%s out of its locator cell: %d of %d in the jump pack. It's flat now." % [got, "" if got == 1 else "s", MHRepairKit.jump_charges, MHRepairKit.jump_capacity])
 		return true
+	if kind == "trike" and not wrecked and not driving: return open_rack()
 	if wrecked:
 		if repair == "crash" and sealed() and tow.is_empty():
 			var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
@@ -870,7 +879,17 @@ func interact_info(_actor: Node = null) -> bool:
 	_note(label(), about())
 	return true
 
+## The trike's cargo rack: the two-sided pack screen, your pack beside it.
+func open_rack() -> bool:
+	var keeper := get_tree().get_first_node_in_group("interaction_claims")
+	for node in get_tree().get_nodes_in_group("interaction_claims"):
+		if node.has_method("open_locker"): keeper = node
+	if keeper == null or not keeper.has_method("open_locker"): return false
+	return bool(keeper.open_locker(RACK_ID, RACK_ID))
+
 func about() -> String:
+	if kind == "trike":
+		return "A cargo trike, printed and built at your Garage: open, so you stay suited and breathe your own air. About 1.5 km to a charge at 6 m/s. Its rack behind the seat holds rock and parts: open it standing beside the trike. It charges at a Garage, slowly by the lander or a core, a little from its panel by day. W/S drive, A/D steer, Space brake, F lights, V view, E get out."
 	if kind == "buggy":
 		return "An open scout buggy: you stay suited and breathe your own air. About 2 km to a charge (5 m/s), then a short reserve. It charges fast at a Garage, slowly parked by the lander or a base's core, and a little from its solar panel by day. G beside it charges your suit from its battery, and if your air is low it opens its one emergency oxygen bottle (about 30 minutes; a full one at home). W/S drive, A/D steer, Space brake, C cruise, F lights, V cockpit or chase view, R free it if it's wedged, E get out."
 	return "The HabRover: a sealed cabin whose life support runs off its batteries (hull %d%%), with water and food, and about 6 km to a charge at 3 m/s. Parked, Z sleeps and X eats and drinks; your suit tops up from it. It bogs on sand and ripples (dig out, or lay a traction mat with L), and sharp boulders and platy lava wear its wheels (spares kits, or the Garage's wheel bench). Add-ons are fitted at a Garage: dune wheels and traction mats. A Garage charges it fast, mends the hull and restocks its water and food; a patch kit seals a leak in the field." % roundi(hull)

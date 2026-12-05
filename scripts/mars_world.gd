@@ -154,6 +154,8 @@ var _outposts_state := {}
 var footprints: Node    # scripts/footprints.gd: boot prints and wheel tracks
 var _footprints_state := {}
 var _lens_state := {}
+var vehicle_bench: Node   # loop slice 4: the Garage's vehicle bench (scripts/vehicle_bench.gd)
+var _bench_state := {}
 var _counter_state := {}
 var opening_version := NO_OPENING
 var replies: Node        # scripts/replies.gd: your short replies to ARDEN and the texts
@@ -192,6 +194,8 @@ var crew_rover: CharacterBody3D
 var buggy: CharacterBody3D
 var drone: Node3D
 var _buggy_state := {}
+var trike: CharacterBody3D     # loop slice 4: built at the Garage's bench (scripts/vehicle_bench.gd)
+var _trike_state := {}
 var _drone_state := {}
 var _vehicle_check := 0.0
 var debug_vehicles_now := false   # the debug panel: wrecks out now, chapters or not
@@ -411,6 +415,9 @@ func _ready() -> void:
 		add_child(field_kit)
 		field_kit.setup(self, MHGame.pending_save_state.get("field_kit", {}))
 		add_child(LOCKER_KEEPER.new().setup(self))   # inventory step 2: E on a locker
+		vehicle_bench = preload("res://scripts/vehicle_bench.gd").new().setup(self)
+		vehicle_bench.load_state(_bench_state)
+		add_child(vehicle_bench)
 		journal_keeper = JOURNAL_KEEPER.new().setup(self)
 		add_child(journal_keeper)
 		slate_camera = SLATE_CAMERA.new().setup(self)
@@ -991,6 +998,9 @@ func _sync_region_vehicles() -> void:
 	if buggy == null and (not _buggy_state.is_empty() or not guided):
 		buggy = _spawn_vehicle("buggy", _buggy_state, creative)
 		_buggy_state = {}
+	if trike == null and not _trike_state.is_empty():
+		trike = _spawn_vehicle("trike", _trike_state, creative)
+		_trike_state = {}
 	if drone == null and (not _drone_state.is_empty() or not guided):
 		drone = SCOUT_DRONE_SCRIPT.new()
 		drone.setup(self)
@@ -1046,6 +1056,25 @@ func _spawn_vehicle(kind: String, saved: Dictionary, creative: bool) -> Characte
 		vehicle.rotation.y = fmod(spot.x * .37 + spot.z * .11, TAU)
 		vehicle.make_wreck()
 		_add_debris(kind, spot)
+	return vehicle
+
+## Loop slice 4: a vehicle built at the Garage's bench rolls out at `at`,
+## charged. A built buggy takes the stripped wreck's place (its drop shell
+## and scattered pieces stay out there).
+func build_vehicle(kind: String, at: Vector3, yaw: float) -> CharacterBody3D:
+	var old: Node = trike if kind == "trike" else (buggy if kind == "buggy" else null)
+	if old != null and is_instance_valid(old):
+		if old.get("wrecked") != true: return null   # one of each
+		old.queue_free()
+	var vehicle: CharacterBody3D = CREW_ROVER_SCRIPT.new()
+	vehicle.setup(builder, kind)
+	add_child(vehicle)
+	vehicle.global_position = at + Vector3.UP * .05
+	vehicle.rotation.y = yaw
+	if kind == "trike": trike = vehicle
+	elif kind == "buggy":
+		buggy = vehicle
+		if known != null: known.things.erase("wreck:buggy")
 	return vehicle
 
 ## The wreck's scattered pieces beside it (they stay once it's fixed: a trace).
@@ -1287,6 +1316,10 @@ func open_fabricator(printer := "") -> void:
 ## The lander's tiny printer and its suit rack (playtest 14 Nov: menus).
 func open_tiny_printer() -> void:
 	_open_live_view(load("res://scripts/tiny_printer_screen.gd").new().setup(self))
+
+## Loop slice 4: the Garage's vehicle bench (scripts/vehicle_bench_screen.gd).
+func open_vehicle_bench() -> void:
+	_open_live_view(load("res://scripts/vehicle_bench_screen.gd").new().setup(self))
 
 func open_suit_rack() -> void:
 	_open_live_view(load("res://scripts/suit_rack_screen.gd").new().setup(self))
@@ -1534,6 +1567,7 @@ func current_state() -> Dictionary:
 		"gary": scout_rover.call("export_state") if scout_rover != null and scout_rover.has_method("export_state") else {},
 		"crew_rover": crew_rover.export_state() if crew_rover != null else {},
 		"buggy": buggy.export_state() if buggy != null else _buggy_state,
+		"trike": trike.export_state() if trike != null else _trike_state,
 		"drone": drone.export_state() if drone != null else _drone_state,
 		"drop_shells": _shells_saved(),
 		"suit": suit.export_state() if suit != null else {},
@@ -1556,6 +1590,7 @@ func current_state() -> Dictionary:
 		"outposts": outposts.export_state() if outposts != null else _outposts_state,
 		"footprints": footprints.export_state() if footprints != null else _footprints_state,
 		"lens": slate_lens.export_state() if slate_lens != null else _lens_state,
+		"vehicle_bench": vehicle_bench.export_state() if vehicle_bench != null else _bench_state,
 		"corer_counter": corer_counter.export_state() if corer_counter != null else _counter_state,
 		"survey_line": _survey.export_state() if _survey != null else _survey_state,
 		"module_life": module_life.export_state() if module_life != null else {},
@@ -1662,6 +1697,7 @@ func _restore_pending_habitat() -> void:
 	# spawn fresh wrecks if the saved vehicles weren't known yet (22 Nov: buggy lost on load).
 	_crew_rover_state = state.get("crew_rover", {}) as Dictionary
 	_buggy_state = state.get("buggy", {}) as Dictionary
+	_trike_state = state.get("trike", {}) as Dictionary
 	_drone_state = state.get("drone", {}) as Dictionary
 	builder.restore_habitat_state(state.get("builder", {}) as Dictionary)
 	_earth_link_state = state.get("mission_control", {}) as Dictionary
@@ -1692,6 +1728,7 @@ func _restore_pending_habitat() -> void:
 	_outposts_state = state.get("outposts", {}) as Dictionary
 	_footprints_state = state.get("footprints", {}) as Dictionary
 	_lens_state = state.get("lens", {}) as Dictionary
+	_bench_state = state.get("vehicle_bench", {}) as Dictionary
 	_counter_state = state.get("corer_counter", {}) as Dictionary
 	_survey_state = state.get("survey_line", {}) as Dictionary
 	_module_life_state = state.get("module_life", {}) as Dictionary

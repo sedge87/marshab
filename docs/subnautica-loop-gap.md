@@ -429,3 +429,22 @@ Subnautica's version: you scan fragments to learn the Mobile Vehicle Bay, craft 
 2. **Trike:** yes, the cargo trike comes first.
 3. **The wreck:** scan it, then strip it. Its motors count as 2 magnetite, and it can't be driven.
 4. **The HabRover:** waits for a later slice.
+
+## As built: loop slice 4 (5 Dec)
+
+The user's answers: scan the buggy wreck, a cargo trike first, scan then strip the wreck, the HabRover in a later slice.
+
+- **The wreck** (scripts/crew_rover.gd): the found buggy wreck is in the "scannable" group (scan_id `buggy_wreck`, data/scannables.json). Its old "fit a steering link" repair is gone for the buggy. E now strips its two drive motors into your pack as 2 magnetite, but only once it's scanned: before that, it says "scan it first". Afterwards it's a hulk (repair `stripped`, saved), and its locator cell can still be drained. Commit d31aa15.
+- **The Garage plan:** `core_vehicle_charging` in data/plans.json now arrives on `scan:buggy_wreck`, with source "scanned". Before, it waited on the switched-off sol-10 timer. The upgrade, the room and the rover charger are as built.
+- **The vehicle bench** (scripts/vehicle_bench.gd, scripts/vehicle_bench_screen.gd): E on the Garage's rover charger opens "Build a vehicle".
+  - It builds from your pack. The cargo trike takes 3 iron-rich rock, 3 basalt, 4 copper and 1 salt. The scout buggy takes 4 iron-rich rock, 4 copper, 2 magnetite, 2 silica and 2 basalt.
+  - A build takes 60 s (saved), then the vehicle rolls out 4 m in front of the charger. `world.build_vehicle` makes one of each; a built buggy takes the stripped wreck's place (its shell stays).
+  - The pack only: nearby lockers don't count yet.
+- **The cargo trike** (SPECS "trike"): open, so you breathe your own air. 6 m/s, 1.5 km to a charge. Its spare "secondary" key opens the cargo rack, a 6 × 4 locker (`trike_rack`) shown on the two-sided pack screen. Headlights work from the seat. `world.trike` is saved.
+- **Model:** asset_packs/outpost_trike_v1 (build_trike.py, HQ kit, no lettering) → assets/models/field/cargo_trike.glb.
+  - Named parts: Wheel_FC on Steer_FC, Wheel_RL/RR, Steering_Yoke, Board_Left/Right, Cargo_Rack.
+  - The seat and eye come from SPECS.
+  - Note: the kit's `transform_apply` moves every origin to the world's, so `pivot()` puts hubs and axes back.
+- **Castle** (data/radio/outposts_opening.txt, voiced): `oo_wreck_scanned` (two lines: that's a Garage, now strip the motors) and `oo_first_vehicle` (one line). Each plays once, saved in the opening's `vehicle_said`.
+- **Test:** tests/vehicle_bench_test.gd covers scan → strip, the plan, the trike and its rack, the model's parts, and the bench.
+- **Not done / later:** lockers feeding the bench; the HabRover's build (a later slice); the rack counting as a store for the Print Shop; hand-play.

@@ -37,6 +37,15 @@ Castellanos: That's your first thing made on Mars. Plant one by the hatch, and y
 Castellanos: Now the landing pad, a couple of hundred metres out. It should be lit. Go and have a look at it for me. [ID:oo_first_print_02]
 => END
 
+~ oo_wreck_scanned
+Castellanos: You've got its shape in your slate. That's a Garage: vehicle charging at your core's rack, then a bay with a charger in it. [ID:oo_wreck_scanned_01]
+Castellanos: Its motors are still good, by the way. Strip them. Magnetite doesn't grow on trees up there. [ID:oo_wreck_scanned_02]
+=> END
+
+~ oo_first_vehicle
+Castellanos: Wheels. Your own, built on Mars. Go and see how far a charge gets you, and keep an eye on the way home. [ID:oo_first_vehicle_01]
+=> END
+
 ~ oo_landed
 Castellanos: There's the pad. Its beacon should be pulsing and talking to us. It isn't. [ID:oo_landed_01b]
 Castellanos: Nothing's answered us in two years. They just went quiet, one by one. We don't know why. [ID:oo_landed_02]

@@ -596,6 +596,9 @@ func _scan_finish(id: String) -> void:
 	MHAudio.sfx("ui_confirm", -1.0, 0.0)
 	MHAudio.sfx("mode_build", -8.0)
 	var learned := MHChapterOne.learn_after("scan:" + id)
+	if id == "buggy_wreck":   # loop slice 4: Castle on the Garage
+		var opening: Node = world.get("outposts") if world != null else null
+		if opening != null and opening.has_method("wreck_scanned"): opening.wreck_scanned()
 	var what := str(spec.get("name", id.capitalize()))
 	var parts: Array = spec.get("parts", [])
 	var text := "%s: a print file for its frame." % what
