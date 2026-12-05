@@ -281,3 +281,60 @@ The user said "you decide", so these are the defaults from the rundown:
   - `tests/loop_items_test.gd`: the far spots sit further out in turn, plus the slots.
   - `tests/outposts_opening_test.gd`: printing and wearing the big bottle and the scrubber, the filter, hunger at 8 and 14 h, the hot meal, the fertiliser.
   - Both pass. Not hand-played.
+
+## Loop slice 3: rundown, the shorter opening (for the user's go)
+**The aim:** your first print within about 3 minutes, and a hab down and free play within about 15. Subnautica's start works like this: you wake in the lifepod, the fabricator is right there, and the first craft is from things lying a few metres away.
+
+**Today's opening, timed roughly:**
+
+| Beat | About | Where it drags |
+|---|---|---|
+| Descent and touchdown | 1–2 min | fine (Esc already skips) |
+| GAR-Y finds you | 1–2 min | fine |
+| Walk 230 m to the pad, repair it (screen, cable, jump, light) | 6–8 min | fine: it's the "fix it" pillar |
+| Walker 1 stands; choose a site on the pad's screen | 5–10 min | reading four site cards |
+| Walker 1 carries the hab (3 m/s, up to 600 m), you place it | 3–5 min | waiting |
+| Four crates, each with its own list, then Castle's chain: terminal → Print Shop → array + intake → Lab | 15–20 min | the longest stretch: a building tutorial |
+| Free only on sol 2's morning | up to a night | waiting |
+
+That's about 35–45 minutes before you're free. The suit printer sits in the lander the whole time, and nothing points you to it. The cheapest print needs iron-rich rock, 120 m out or more.
+
+**Proposed beats:**
+1. **Descent,** as built.
+2. **Your first print, before you leave the lander:**
+   - Castle's wake-up line and the inner voice point you at the suit printer.
+   - Two copper scraps and two basalt chips are always within 40 m of the hatch.
+   - Beacon stakes become 1 basalt + 1 copper (were 1 iron + 1 copper). You print two and plant one at the hatch: your way home, on the compass.
+   - Castle then points you at the pad.
+3. **GAR-Y finds you,** as built.
+4. **The pad repair,** as built (or shorter: choice 2).
+5. **Walker 1 stands, and the sites are on the pad's screen already.**
+   - The best site for that landing is picked first; you can still flip to the others.
+   - Carry speed goes from 3 to 5 m/s.
+6. **Placing the hab,** as built.
+7. **Home setup, shortened:**
+   - The four crates open as one "Unpack the hab" list.
+   - The site plan terminal and the Print Shop come already standing in the module, packed on Earth, so Castle's chain loses two steps.
+   - The array and the intake stay as the one guided build. The Lab becomes an inner-voice thought, not a step.
+8. **Free once the array runs,** with no wait for sol 2's morning. The sol 2 call still plays when it comes.
+
+**Pieces:**
+- `outposts_opening.gd`: the ask order, a printer step first, the sol 2 gate, crates as one list, pre-placed terminal and Print Shop in `_place_crates`.
+- `item_field.gd`: a guaranteed near pair (the old 63 spots keep their numbers; 4 new ones are added after them).
+- `lifepod.gd`: the beacon recipe.
+- `walker.gd`: carry speed.
+- Castle's lines: about 4 new or reworded, re-voiced.
+- `notes.json`: the printer thought.
+- Tests: the opening test's order.
+
+**What you can try:**
+- land and print within minutes;
+- plant your first beacon by the hatch;
+- walk out to the pad;
+- be home and free in about a quarter of an hour.
+
+**Choices for the user:**
+1. the first print;
+2. whether the pad repair stays as is;
+3. whether the terminal and Print Shop come pre-installed;
+4. dropping the sol 2 wait.
