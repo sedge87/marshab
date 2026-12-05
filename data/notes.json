@@ -309,7 +309,7 @@
         "start": "The landing pad. Its beacon should be pulsing and talking to me. It's dark, and nothing's answering. Power first, I think.",
         "running": "The beacon's lit. A slow amber pulse, and the pad's lights in a ring. Strange how much better that feels."
       },
-      "journal": "Lit the pad's beacon: a cable joint on the mast's base worked loose, and batteries that needed a jump."
+      "journal": "Lit the pad's beacon: a cable joint on the mast's base had worked loose."
     },
     "jump_pack": {
       "stages": {
@@ -335,6 +335,24 @@
         "close": "Nothing looks broken. It's just holding, like it lost its way. It walks by the pad's beacon, doesn't it? And the beacon's dark."
       },
       "journal": "Walker 1 froze mid-carry when the pad's beacon died. Lit again, it brought my hab in."
+    },
+    "suit_printer": {
+      "stages": {
+        "start": "The suit printer on the bench. Harness copper and chips of basalt are lying right outside: enough for beacon stakes. Something to find my way home by."
+      },
+      "journal": "First thing I made on Mars: beacon stakes, from scrap copper and basalt."
+    },
+    "plant_home": {
+      "stages": {
+        "start": "Two stakes. One goes in the ground by the hatch (Q on it in my pack), and its light's on my compass from anywhere."
+      },
+      "journal": ""
+    },
+    "lab_idea": {
+      "stages": {
+        "start": "The intake's turning ground into feedstock. A Lab would be next, if I want to know what these rocks are: lab services at the core's rack, then a room for the bench and the saw."
+      },
+      "journal": ""
     },
     "choose_pad": {
       "stages": {

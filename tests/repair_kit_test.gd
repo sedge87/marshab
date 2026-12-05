@@ -161,7 +161,13 @@ func _initialize() -> void:
 	# The landing pad (§17): no breakers; the generator's cable connector has
 	# backed out, the batteries are locked out and need a jump, then the beacon.
 	MHRepairKit.reset()
-	var pad := MHMachine.make("pad_power")
+	# Slice 3 (5 Dec): the game's pad is shorter; the jump lives on as a fixture.
+	var short_pad := MHMachine.make("pad_power")
+	_check(short_pad.seen.has("conn") and short_pad.next_step().contains("push it home"), "the game's pad: the loose joint's marked from the start (%s)" % short_pad.next_step())
+	short_pad.mend("conn")
+	short_pad.tick(.1)
+	_check(short_pad.next_step().contains("light the beacon") and short_pad.press() == "done" and short_pad.running, "reseat it, light the beacon: running")
+	var pad := _make("pad_power_jump")
 	_check(not pad.data.is_empty() and pad.name == "Landing pad", "the pad's data file loads")
 	_check(pad.next_step().contains("jump pack"), "guided: first, the jump pack on its post")
 	pad.wake()

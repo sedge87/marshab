@@ -77,6 +77,10 @@ func setup(machine_id: String, spec: Dictionary, saved: Dictionary = {}) -> void
 	for p in (spec.get("parts", {}) as Dictionary): parts[str(p)] = str(spec.parts[p].get("state", "good"))
 	for b in (spec.get("breakers", {}) as Dictionary): breakers[str(b)] = bool(spec.breakers[b].get("closed", true))
 	load_state(saved)
+	# "no_wake": no dead screen to read first; "found": faults marked from the start.
+	if bool(spec.get("no_wake", false)): seen["screen"] = true
+	for pid in spec.get("found", []):
+		if is_bad(str(pid)) and not seen.has(str(pid)): seen[str(pid)] = state_of(str(pid))
 
 # ---------- reading it ----------
 

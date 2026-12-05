@@ -344,3 +344,38 @@ That's about 35–45 minutes before you're free. The suit printer sits in the la
 2. **Pad repair:** shorter. Reseat the cable, then light the beacon. The separate screen and jump steps go.
 3. **Home setup:** pre-installed. One "Unpack the hab" list, with the terminal and the Print Shop already standing in the module. The array and intake are the only guided build. The Lab becomes a thought.
 4. **The sol 2 wait:** free once the array runs. The sol 2 call stays as a story beat.
+
+## As built: loop slice 3 (5 Dec)
+**First print:**
+- Castle's wake-up line (`oo_wake_print`) and a new inner-voice thought (`suit_printer`) point you to the suit printer.
+- Two copper scraps and two basalt chips always lie 12–35 m from the lander (`item_field.gd` `BY_HATCH`). They're added after the other spots, so saves still match.
+- Beacon stakes are 1 basalt + 1 copper.
+- The first print (`outposts_opening.gd` `first_print`, saved) rings `oo_first_print`: plant one by the hatch, then go to the pad. The thought `plant_home` is answered when you plant a stake.
+- Until you print, Castle's Ask says `oo_ask_print`. If you go straight to the pad and reseat the joint, it stops asking.
+
+**The pad:** `data/machines/pad_power.json` is shorter.
+- `no_wake`: no dark screen to wake with the jump pack.
+- `found`: the loose cable joint has its amber mark from the start.
+- Reseat the joint and the batteries come up on the power unit. Then light the beacon. There's no jump.
+- Castle's cable line is new (`oo_ask_cable_02`). The old version, with the jump, is a test fixture (`tests/fixtures/machines/pad_power_jump.json`) so the jump mechanic stays tested.
+
+**Walker 1:**
+- The pad's Home sites page opens on the robots' pick, site C (`walker.dest`: the only site with ice in reach), labelled "the robots' pick". Any site can still be chosen.
+- Carrying the hab, it moves at 5 m/s (was 3).
+
+**Home:**
+- When the hab is down, the site plan terminal and the Print Shop are already standing in the module (`_pre_install`, at the builder's key-piece spots). The Print Shop crate's goods go straight into stock.
+- The stores are **one crate**, "Hab stores": one list of everything, and "Take it all" empties it.
+- Castle's chain is now just: take the stores, then the array and the intake. After that, free (`oo_ask_free`).
+- The Lab is the thought `lab_idea`.
+- **No sol 2 gate.** The sol 2 morning call still plays.
+
+**Lines:** five new recordings (local Windows voices): `oo_wake_print`, `oo_first_print_01/02`, `oo_ask_print_01`, `oo_ask_cable_02`, `oo_ask_home_02`. The retired sections `oo_ask_screen` and `oo_ask_jump`, and their recordings, are removed.
+
+**Tests:**
+- `outposts_opening_test`: print first; the marked joint; reseat then light, with no jump; one crate; the terminal and Print Shop already placed; free after the intake.
+- `repair_kit_test`: the short pad, plus the jump fixture.
+- `loop_items_test`: 67 spots.
+- All pass. Not hand-played.
+
+**Not done:** the descent is unchanged (hold Esc still skips it).

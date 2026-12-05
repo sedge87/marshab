@@ -29,7 +29,12 @@ Castellanos: No beacon for the last few metres, so the computer put you down har
 	Castellanos: You're asking us? Yes. Rao's gone a funny colour, but yes. [ID:d1_relock_c1_03c]
 ?! has_slate Castellanos: Your suit says you were out cold for a few minutes. Take it slow. Unclip when you're ready, and grab your slate off the console. [ID:d1_relock_c1_04]
 ? has_slate Castellanos: Your suit says you were out cold for a few minutes. Take it slow. [ID:d1_relock_r2_04s]
-Castellanos: When you're ready, the landing pad's a couple of hundred metres out. It should be lit. Go and have a look at it for me. [ID:oo_wake_depot]
+Castellanos: Before you go anywhere: the suit printer on your bench. There's harness copper and basalt lying right outside the hatch. Print yourself beacon stakes, and plant one by the door. Then the pad. [ID:oo_wake_print]
+=> END
+
+~ oo_first_print
+Castellanos: That's your first thing made on Mars. Plant one by the hatch, and you'll always find your way home. [ID:oo_first_print_01]
+Castellanos: Now the landing pad, a couple of hundred metres out. It should be lit. Go and have a look at it for me. [ID:oo_first_print_02]
 => END
 
 ~ oo_landed
@@ -77,16 +82,12 @@ Castellanos: Morning, Outpost One. Sol 2. Nobody's writing you a list today. Loo
 
 # Ask Castle what's next (the slate's Notes page): a nudge for the step you're on,
 # worded as a suggestion, never a marker (scripts/outposts_opening.gd ask_next).
-~ oo_ask_screen
-Castellanos: I'd start at the post by the beacon mast. Clip your jump pack on its service port: one charge wakes it. It'll show you what it last said, and where its power stops. [ID:oo_ask_screen_01]
+~ oo_ask_print
+Castellanos: The suit printer on your bench, first. Copper and basalt are lying right by the hatch. Pick them up, print beacon stakes. [ID:oo_ask_print_01]
 => END
 
 ~ oo_ask_cable
-Castellanos: Its screen can't see the power unit in the mast's base. Look round the foot of the mast. Something there isn't connected. [ID:oo_ask_cable_01]
-=> END
-
-~ oo_ask_jump
-Castellanos: The power unit's back, but those batteries sat flat for two years. They've locked themselves out. They need a jump. Your pack can do it, from the screen. [ID:oo_ask_jump_01]
+Castellanos: See the amber mark on the mast's base? The power unit's cable joint has backed out. Push it home, then the screen can light the beacon. [ID:oo_ask_cable_02]
 => END
 
 ~ oo_ask_restart
@@ -110,7 +111,7 @@ Castellanos: It's slow with that load. Walk with it, or meet it there. [ID:oo_as
 => END
 
 ~ oo_ask_home
-Castellanos: Open the crates in your hab: food, spares, your field kit. Then get some sleep. Tomorrow's yours. [ID:oo_ask_home_01]
+Castellanos: Your stores are in the one crate by the wall: food, spares, your field kit. Take the lot. The terminal and the Print Shop are already standing. [ID:oo_ask_home_02]
 => END
 
 ~ oo_ask_terminal

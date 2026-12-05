@@ -51,7 +51,7 @@ func _initialize() -> void:
 	var home := Vector3(-1560, 0, 1040)
 	var a: Array = field.make_spots(home)
 	var b: Array = field.make_spots(home)
-	_check(a.size() == 63 and (a[3].at as Vector3).is_equal_approx(b[3].at), "63 spots, the same each load (%d)" % a.size())
+	_check(a.size() == 67 and (a[3].at as Vector3).is_equal_approx(b[3].at), "67 spots, the same each load (%d)" % a.size())
 	# Loop slice 2: the far materials sit on their real ground, further out in turn.
 	var mean := func(kind: String) -> float:
 		var these := a.filter(func(s): return str(s.kind) == kind)

@@ -1047,3 +1047,10 @@ A probe (`tools/after_home_probe.gd`) plays a new game to "hab down", then walks
 - **Still open:**
   - Iron is the tight one: 60 kg to start, with more from iron-rich rock fed to the Print Shop's hopper.
   - Only site C has ice within building reach. At A, B and D the water chain waits on ice found further out.
+
+### Shorter opening (5 Dec, loop slice 3)
+See docs/subnautica-loop-gap.md, "As built: loop slice 3":
+- The first print comes before the pad.
+- The pad repair is reseat-then-light, with no screen wake or jump.
+- The robots' pick (C) is shown first, and the carry is 5 m/s.
+- The terminal and Print Shop are pre-installed, the stores come in one crate, and you're free once the intake and array are down.

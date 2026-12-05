@@ -187,6 +187,7 @@ func interaction_prompt() -> Dictionary:
 		"display":
 			match machine.display_state():
 				"dark":
+					if bool(machine.data.get("no_wake", false)): return {"label": machine.name + " · its screen's dark · no power reaching it from the mast's base"}
 					if MHRepairKit.jump_charges > 0: return {"label": machine.name + " · its screen's dark · a service port under it", "primary": "Clip on the jump pack (1 charge · %d of %d left)" % [MHRepairKit.jump_charges, MHRepairKit.jump_capacity]}
 					return {"label": machine.name + " · its screen's dark · the jump pack's flat (plug it in at the lander or a base)"}
 			return {"label": machine.name + " · " + ("running" if machine.running else "on"), "primary": "Use the screen"}
@@ -277,6 +278,7 @@ func _hammer_out() -> bool:
 ## Up close to the screen (scripts/machine_view.gd). A dead one: a jump-pack
 ## charge wakes it first, and its boot plays on the glass.
 func _use_display() -> bool:
+	if machine.display_state() == "dark" and bool(machine.data.get("no_wake", false)): return false
 	if machine.display_state() == "dark":
 		# The jump pack (a portable battery, 2 Dec): clip on, a charge goes, it wakes.
 		if not MHRepairKit.use_jump():

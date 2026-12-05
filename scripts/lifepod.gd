@@ -38,7 +38,7 @@ const PLANS := [["hitch", "the sled hitch", "print_hitch_parts", 3.0], ["pick", 
 ## recipe from what's in your pack ("ore" is a 10 kg lump of iron-rich rock).
 const RECIPES := {
 	"air_pack": {"ore": 1, "copper": 1}, "lamp": {"copper": 1, "silica": 1}, "boots": {"basalt": 2, "ore": 1},
-	"beacon": {"ore": 1, "copper": 1}, "heater": {"salt": 1, "copper": 2}, "battery": {"copper": 2, "salt": 1},
+	"beacon": {"basalt": 1, "copper": 1}, "heater": {"salt": 1, "copper": 2}, "battery": {"copper": 2, "salt": 1},
 	"pick": {"ore": 1, "basalt": 1}, "bladder": {"basalt": 3}, "hitch": {"ore": 1, "copper": 1}, "seal": {"basalt": 1, "copper": 1},
 	# Loop slice 2: the far places' materials.
 	"big_bottle": {"ore": 2, "basalt": 2, "magnetite": 1}, "scrubber": {"clay": 2, "copper": 1}, "cape": {"basalt": 3, "gypsum": 1},
@@ -612,6 +612,8 @@ func _printed() -> void:
 			MHPack.sync()
 			MHNotices.post("valid", "Printed: %s" % MHItems.label("gear:" + id).to_lower(), "In your pack. Open it (I) and drag it onto its Worn slot to wear it.", "log")
 		"beacon":
+			var opening: Node = world.get("outposts")
+			if opening != null and opening.has_method("first_print"): opening.first_print()
 			MHItems.carried.append("beacon")
 			MHItems.carried.append("beacon")
 			MHPack.sync()

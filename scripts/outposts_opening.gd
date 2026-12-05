@@ -44,6 +44,7 @@ var _skip_held := 0.0
 var cabinet: Node3D             # the hab's grow cabinet (scripts/grow_cabinet.gd), once it's down
 var _cabinet_state := {}
 var sol_two := false            # woke on sol 2 at home
+var first_printed := false      # loop slice 3: the first print (beacon stakes) before the pad
 var _site_marks: Dictionary = {}
 const GROW_CABINET := preload("res://scripts/grow_cabinet.gd")
 const SOFT_RADIUS := 9.0        # the changed pad's soft patch
@@ -93,6 +94,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	home_down = bool(saved.get("home_down", false))
 	gary_arrived = bool(saved.get("gary_arrived", false))
 	sol_two = bool(saved.get("sol_two", false))
+	first_printed = bool(saved.get("first_printed", not saved.is_empty()))
 	_cabinet_state = saved.get("cabinet", {}) as Dictionary
 	# The lander carries a few packs; the rest come in the hab's rations crate (§18).
 	var pod: Node = world.get("lifepod")
@@ -132,7 +134,7 @@ func _add_pad_ice() -> void:
 func export_state() -> Dictionary:
 	return {"machines": {"pad_power": pad_power.export_state()},
 		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "manifest_read": manifest_read, "drone_card": drone_card, "pad_ran": pad_ran, "walker_called": walker_called,
-		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two,
+		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two, "first_printed": first_printed,
 		"cabinet": cabinet.export_state() if cabinet != null and is_instance_valid(cabinet) else _cabinet_state, "kit": MHRepairKit.export_state()}
 
 # ---------- where things are ----------
@@ -227,6 +229,17 @@ func _relevel_home() -> void:
 func _walker() -> Node3D:
 	return world.get("walker") as Node3D
 
+## Loop slice 3 (docs/subnautica-loop-gap.md): the first print, beacon stakes
+## from a copper scrap and a basalt chip by the hatch (scripts/lifepod.gd).
+func first_print() -> void:
+	if first_printed: return
+	first_printed = true
+	_ring("oo_first_print")
+	var notes: Node = world.get("notes")
+	if notes != null:
+		notes.answer("suit_printer")
+		notes.think("plant_home")
+
 ## The beacon's lit: Walker 1 gets its fix back, stands and walks in to kneel
 ## beside the pad, ready. `watch`: the held look at it standing.
 func call_walker(watch := true) -> void:
@@ -281,6 +294,7 @@ func _process(delta: float) -> void:
 	var you := player.global_position
 	var notes: Node = world.get("notes")
 	if notes == null: return
+	if not first_printed and not pad_ran: notes.think("suit_printer")
 	if not pad_ran and _flat(you, depot_spot()) < NEAR_DEPOT: notes.think("depot")
 	_refresh_marks()
 	_home_tick(you, notes)
@@ -546,14 +560,20 @@ const SITE_MAP_MARGIN := 140.0      # metres round the pad and sites on the map
 
 func open_sites() -> void:
 	_sites_open = true
-	if _site_focus.is_empty(): _site_focus = "A"
+	if _site_focus.is_empty(): _site_focus = robots_pick()
 	_take_still(_site_focus)
+
+## Slice 3: the site the robots were carrying the hab to when they went quiet
+## (data/outposts.json walker.dest: site C, the only one with ice in reach),
+## shown first on the pad's screen. You can still pick any.
+func robots_pick() -> String:
+	return str(data.get("walker", {}).get("dest", "A"))
 
 func sites_menu() -> Array:
 	var out: Array = []
 	for p in pads():
 		var id := str(p.id)
-		out.append({"label": "Site %s · %s%s" % [id, str(p.name), " · shown" if id == _site_focus else ""], "run": func() -> void:
+		out.append({"label": "Site %s · %s%s%s" % [id, str(p.name), " · the robots' pick" if id == robots_pick() else "", " · shown" if id == _site_focus else ""], "run": func() -> void:
 			_site_focus = id
 			_armed = ""
 			_take_still(id)})
@@ -598,7 +618,7 @@ func sites_lines() -> Array:
 	else: out.append("LAST SURVEYED BEFORE SOL %d · THE GROUND MAY HAVE CHANGED SINCE" % int((data.get("walker", {}) as Dictionary).get("quiet", -707)))
 	return out
 
-const CARRY_SPEED_MS := 3.0   # Walker 1 with the hab (scripts/walker.gd CARRY_SPEED)
+const CARRY_SPEED_MS := 5.0   # Walker 1 with the hab (scripts/walker.gd CARRY_SPEED)
 const WALK_SPEED_MS := 5.0    # you, on foot (scripts/player.gd WALK_SPEED)
 
 static func _minutes(seconds: float) -> String:
@@ -888,8 +908,9 @@ func _home_set_down() -> void:
 	_place_cabinet()
 	if pad == _changed_pad():
 		MHNotices.post("warn", "It settled", "The hab sank a little on the soft side as the walker let go. It leans, just slightly. Something to shore up later.", "log")
+	_pre_install()
 	_place_crates()
-	MHNotices.post("valid", "Home's down", "Your hab's on home site %s for good, its four crates of stores inside. Walker 1's heading back to the landing pad to haul cargo." % pad, "", 1)
+	MHNotices.post("valid", "Home's down", "Your hab's on home site %s for good: the site plan terminal and the Print Shop stand ready inside, and the stores are in one crate. Walker 1's heading back to the landing pad to haul cargo." % pad, "", 1)
 	_ring("oo_home_down")
 	var notes: Node = world.get("notes")
 	if notes != null:
@@ -924,8 +945,28 @@ const CRATES := [
 	{"id": "workshop", "title": "Print Shop crate"},   # 5 Dec: it came in the old opening's kit box, so it never arrived
 ]
 
-## The crates still sealed, along the hab's long wall (once it's down).
+## Loop slice 3: the site plan terminal and the Print Shop come standing in
+## the module, packed on Earth that way, so home starts working at once.
+## The Print Shop's crate goods (intake, feedstock, EVA station...) are in stock.
+const PRE_INSTALLED := ["site_plan_terminal", "fabricator"]
+func _pre_install() -> void:
+	var builder: Node = world.get("builder")
+	if builder == null: return
+	var core: Dictionary = BUILD_RULES.module_zone(builder, "w1")
+	if core.is_empty(): return
+	BUILD_RULES.unpack_print_shop()
+	for id in PRE_INSTALLED:
+		if MHChapterOne.placed_count(id, builder) > 0: continue
+		var spot: Dictionary = builder._key_spot(core, id, str(EquipmentCatalog.get_entry(id).get("placement", "floor")) == "floor_wall")
+		if spot.is_empty(): continue
+		var at: Vector3 = spot.position
+		if MHChapterOne.available(id, builder) <= 0: MHChapterOne.stock[id] = int(MHChapterOne.stock.get(id, 0)) + 1
+		builder.place_free_interior_equipment(id, at, float(spot.yaw), Vector2i(roundi(at.x / builder.CELL), roundi(at.z / builder.CELL)), builder.free_interior_visual(id, at, float(spot.yaw)))
+
+## The hab's stores: one crate, one list (slice 3), along the long wall.
+const ONE_CRATE := "hab"
 func _place_crates() -> void:
+	if sealed_crates() == 0 or (_crates.has(ONE_CRATE) and is_instance_valid(_crates[ONE_CRATE])): return
 	var builder: Node = world.get("builder")
 	if builder == null: return
 	var core: Dictionary = BUILD_RULES.module_zone(builder, "w1")
@@ -938,29 +979,30 @@ func _place_crates() -> void:
 	var cell := float(builder.CELL)
 	var centre := (lo + hi) * .5 * cell
 	var long_z := (hi.y - lo.y) >= (hi.x - lo.x)
-	var along := Vector2(0, 1) if long_z else Vector2(1, 0)
 	var across := Vector2(1, 0) if long_z else Vector2(0, 1)
 	var wall := ((hi.x - lo.x) if long_z else (hi.y - lo.y)) * .5 * cell + cell * .5
 	var floor_y := float(core.get("y", builder.habitat_base_y))
-	for i in CRATES.size():
-		var spec: Dictionary = CRATES[i]
-		var id := str(spec.id)
-		if not crate_sealed(id) or (_crates.has(id) and is_instance_valid(_crates[id])): continue
-		var spot := centre + across * (wall - .7) + along * (i - (CRATES.size() - 1) * .5) * 1.3
-		var crate: StaticBody3D = HAB_CRATE.new()
-		world.add_child(crate)
-		crate.setup(self, id, str(spec.title))
-		crate.global_position = Vector3(spot.x, floor_y, spot.y)
-		crate.rotation.y = atan2(across.x, across.y)   # its front faces into the room
-		_crates[id] = crate
+	var spot := centre + across * (wall - .7)
+	var crate: StaticBody3D = HAB_CRATE.new()
+	world.add_child(crate)
+	crate.setup(self, ONE_CRATE, "Hab stores")
+	crate.global_position = Vector3(spot.x, floor_y, spot.y)
+	crate.rotation.y = atan2(across.x, across.y)
+	_crates[ONE_CRATE] = crate
 
 ## This crate's still to be emptied (an old save's half-taken ration stack counts).
 func crate_sealed(id: String) -> bool:
+	if id == ONE_CRATE: return sealed_crates() > 0
 	if id == "rations": return not opened.has(id) or rations_left > 0
 	return not opened.has(id)
 
 ## What's in a crate, for its equipment list: [{name, text}].
 func crate_items(id: String) -> Array:
+	if id == ONE_CRATE:
+		var all: Array = []
+		for spec in CRATES:
+			if crate_sealed(str(spec.id)): all.append_array(crate_items(str(spec.id)))
+		return all
 	match id:
 		"spares":
 			return [{"name": "Relay K4, sealed in its bag", "text": "A good relay for any machine with a burnt one. Goes in your pocket."}]
@@ -975,8 +1017,7 @@ func crate_items(id: String) -> Array:
 			]
 		"workshop":
 			return [
-				{"name": "The Print Shop, folded", "text": "Prints parts from regolith feedstock: airlocks, solar arrays, the ice extractor. Set it up inside with B."},
-				{"name": "Regolith intake", "text": "Scoops and sieves the ground outside into feedstock for the Print Shop. Set it up outside, on the Site plan."},
+				{"name": "Regolith intake", "text": "Scoops and sieves the ground outside into feedstock for the Print Shop (it's standing in the hab already). Set it up outside, on the Site plan."},
 				{"name": "A solar array, folded", "text": "Power for the base's own machines outside: the intake doesn't run without it. On the Site plan, beside the intake."},
 				{"name": "A starter sack of feedstock, %d kg" % int(BUILD_RULES.PRINT_SHOP_FEEDSTOCK_KG), "text": "Enough for the first prints."},
 				{"name": "EVA station, base radio, salvage tub", "text": "A place to suit up, Castle on a proper set, and a tub for stripped parts."},
@@ -986,6 +1027,13 @@ func crate_items(id: String) -> Array:
 ## "Take it all" on a crate's list: it's yours and the crate's gone.
 func crate_taken(id: String) -> void:
 	if not crate_sealed(id): return
+	if id == ONE_CRATE:
+		for spec in CRATES:
+			if crate_sealed(str(spec.id)): crate_taken(str(spec.id))
+		var one: Node = _crates.get(ONE_CRATE)
+		if one != null and is_instance_valid(one): one.queue_free()
+		_crates.erase(ONE_CRATE)
+		return
 	if not opened.has(id): opened.append(id)
 	match id:
 		"spares":
@@ -1321,6 +1369,7 @@ func _home_tick(you: Vector3, notes: Node) -> void:
 		MHAudio.sfx("place", -6.0)
 	var hour := MHGame.sol_hour
 	if inside and (hour >= 19.0 or hour < 5.0): notes.think("first_night")
+	if sealed_crates() == 0 and intake_running(): notes.think("lab_idea")
 	# Sol 2: you wake at home, free. GAR-Y waits outside.
 	if not sol_two and int(notes.call("_sol")) >= 2 and hour >= 6.0 and hour < 12.0:
 		sol_two = true
@@ -1339,9 +1388,8 @@ func _home_tick(you: Vector3, notes: Node) -> void:
 func ask_section() -> String:
 	var w := _walker()
 	if not pad_power.running:
-		if not pad_power.seen.has("screen"): return "oo_ask_screen"
+		if not first_printed and pad_power.state_of("conn") == "loose": return "oo_ask_print"
 		if pad_power.state_of("conn") == "loose": return "oo_ask_cable"
-		if pad_power.wants_precharge(): return "oo_ask_jump"
 		return "oo_ask_restart"
 	if w != null and str(w.state) == "stalled": return "oo_ask_walker"
 	if w != null and str(w.state) == "parked" and not choosing(): return "oo_ask_carry"
@@ -1350,7 +1398,6 @@ func ask_section() -> String:
 	if w != null and str(w.state) in ["carrying", "lowering"]: return "oo_ask_carry"
 	var step := home_step()
 	if not step.is_empty(): return step
-	if not sol_two: return "oo_ask_home"
 	return "oo_ask_free"
 
 ## Setting up home, one step at a time (5 Dec: "the player places the base
@@ -1359,11 +1406,18 @@ func home_step() -> String:
 	var builder: Node = world.get("builder")
 	if not home_down or builder == null: return ""
 	if sealed_crates() > 0: return "oo_ask_home"
+	# Slice 3: the terminal and Print Shop stand ready (one may have been taken down).
 	if MHChapterOne.placed_count("site_plan_terminal", builder) == 0: return "oo_ask_terminal"
 	if MHChapterOne.placed_count("fabricator", builder) == 0: return "oo_ask_printshop"
-	if MHChapterOne.placed_count("regolith_intake", builder) == 0 or MHChapterOne.placed_count("solar_array", builder) == 0: return "oo_ask_intake"
-	if (builder.zones as Array).filter(func(z): return str(z.get("kind", "")) == "science").is_empty(): return "oo_ask_lab"
+	if not intake_running(): return "oo_ask_intake"
 	return ""
+
+## The guided build's done: the array and the intake both placed (slice 3:
+## then you're free; the Lab is a thought, not a step).
+func intake_running() -> bool:
+	var builder: Node = world.get("builder")
+	if builder == null: return false
+	return MHChapterOne.placed_count("regolith_intake", builder) > 0 and MHChapterOne.placed_count("solar_array", builder) > 0
 
 ## Castle calls with it (again, if you ask again). False when she's busy or out of contact.
 func ask_next() -> bool:

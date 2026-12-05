@@ -1,4 +1,5 @@
 extends SceneTree
+const MHItems_ := preload("res://scripts/items.gd")
 
 # The silent-outposts opening end to end (opening version 5;
 # docs/silent-outposts.md §14, §17, §18): a new game by the dark landing pad,
@@ -91,23 +92,24 @@ func _initialize() -> void:
 	_check(not d.running and d.state_of("conn") == "loose", "dark: the pad's off, its cable joint loose")
 	# The prompts read.
 	var display = op.depot.pieces.display
-	_check(str(display.interaction_prompt().get("primary", "")).contains("jump pack"), "the dead display offers the jump pack")
+	_check(str(display.interaction_prompt().get("label", "")).contains("no power reaching") and not display.interaction_prompt().has("primary"), "the dead display: no power reaching it, nothing to clip on (slice 3)")
 	_check(str(w.interaction_prompt().label).contains("no beacon"), "Walker 1's prompt: holding, no beacon fix (%s)" % str(w.interaction_prompt().label))
-	_check(op.ask_section() == "oo_ask_screen", "stuck at the start: Castle suggests the post's screen")
-	# Hands on: clip the jump pack onto the dead screen: a charge goes, it boots on the glass.
-	var charges := MHRepairKit.jump_charges
-	_check(display.interact() and world.monitor != null, "its screen opens close up")
-	var view = world.monitor
-	if view != null:
-		_check(MHRepairKit.jump_charges == charges - 1 and d.display_state() == "woken" and d.clipped, "clipped on: a charge spent, it's awake")
-		view._booted = view.BOOT_NEED
-		view._boot_tick(.01)
-		_check(str(view.mode) == "", "booted: its log and power path show")
-		_check(op.repair_cards().size() == 1 and str(op.repair_cards()[0].lines).contains("Next:"), "the slate's repair card, guided (%s)" % str(op.repair_cards()))
-		world.monitor.close_now()
-		await create_timer(.8).timeout
-	_check(world.monitor == null and d.display_state() == "dark", "you step back: the leads come off")
-	_check(op.ask_section() == "oo_ask_cable", "Castle: follow the cable")
+	# Loop slice 3: the first print, before the pad.
+	_check(op.ask_section() == "oo_ask_print", "first: Castle suggests the suit printer (%s)" % op.ask_section())
+	var hatch_field: Node = world.get("item_field")
+	var home_at: Vector3 = world.lander.global_position
+	var by_hatch := {}
+	for i in (hatch_field.spots as Array).size():
+		var s: Dictionary = hatch_field.spots[i]
+		if str(s.kind) in ["copper", "basalt"] and Vector2(s.at.x - home_at.x, s.at.z - home_at.z).length() < 40.0 and not by_hatch.has(str(s.kind)): by_hatch[str(s.kind)] = i
+	_check(by_hatch.has("copper") and by_hatch.has("basalt"), "copper and basalt lie within 40 m of the hatch")
+	for k in by_hatch: hatch_field.pick_up(int(by_hatch[k]))
+	_check(bool(world.lifepod.print_plan("beacon")), "beacon stakes print from basalt and copper")
+	world.lifepod._printed()
+	_check(op.first_printed and MHItems_.carried.count("beacon") == 2, "the first print: two stakes")
+	for k in ["beacon", "beacon", "copper"]: MHItems_.carried.erase(k)
+	_check(op.ask_section() == "oo_ask_cable", "then Castle points at the pad's loose joint (%s)" % op.ask_section())
+	_check(d.seen.has("conn") and op.repair_cards().size() == 1 and str(op.repair_cards()[0].lines).contains("Next:"), "the joint's marked from the start, and on the slate's repair card (%s)" % str(op.repair_cards()))
 	# The connector: by hand, E, no tool.
 	var conn = op.depot.pieces.conn
 	_check(str(conn.interaction_prompt().get("primary", "")).contains("Push the connector home"), "the loose connector: push it home (%s)" % str(conn.interaction_prompt()))
@@ -116,9 +118,7 @@ func _initialize() -> void:
 	conn._finish("reseat")
 	_check(d.state_of("conn") == "good" and d.display_state() == "live", "reseated: the screen comes up on the power unit")
 	d.tick(.1)
-	_check(op.ask_section() == "oo_ask_jump" and d.wants_precharge(), "the batteries want a jump")
-	charges = MHRepairKit.jump_charges
-	d.close_contactor(MHMachine.BANK_VOLTS)
+	_check(op.ask_section() == "oo_ask_restart" and d.next_step().contains("light the beacon"), "no jump: next, light the beacon (%s)" % d.next_step())
 	d.press()
 	_check(d.running and op.pad_ran, "the beacon's lit")
 	await create_timer(3.4).timeout
@@ -194,22 +194,19 @@ func _initialize() -> void:
 	await process_frame
 	_check(bool(world.interior_builder.active), "B inside the hab opens interior build (%s)" % BUILD_RULES.b_reason(world.builder))
 	if bool(world.interior_builder.active): world.interior_builder.exit()
-	_check(world.interior_builder._buildable("site_plan_terminal") and world.interior_builder._unpacked_ids().has("site_plan_terminal"), "the Site plan terminal is on B's list, ready to place")
+	_check(MHChapterOne.placed_count("site_plan_terminal", world.builder) == 1 and MHChapterOne.placed_count("fabricator", world.builder) == 1, "slice 3: the site plan terminal and the Print Shop stand in the hab already")
 	_check(bool(w._going_back), "Walker 1 walks back to the landing pad")
 	w.refold()
 	_check(str(w.state) == "done", "the carrier never refolds")
 	# The hab's stores: three crates inside, each an equipment list; take it all and it's gone.
 	await process_frame
 	var crates: Array = get_nodes_in_group("hab_crate")
-	_check(crates.size() == 4, "four store crates in the hab (%d)" % crates.size())
+	_check(crates.size() == 1, "one store crate in the hab (%d)" % crates.size())
 	for c in crates: _check(world.builder.is_inside((c as Node3D).global_position + Vector3(0, .5, 0)), "crate %s is inside" % str(c.id))
-	_check(op.crate_items("kit").size() == 4 and str(op.crate_items("rations")[0].name).contains("30"), "the lists say what's in them")
+	_check(op.crate_items("kit").size() == 4 and str(op.crate_items("rations")[0].name).contains("30") and op.crate_items("hab").size() >= 10, "one list says what's in it all (%d)" % op.crate_items("hab").size())
 	var shelf_before := int(world.lifepod.rations)
-	op.crate_taken("spares")
-	op.crate_taken("rations")
-	op.crate_taken("kit")
-	op.crate_taken("workshop")
-	_check(int(MHChapterOne.stock.get("fabricator", 0)) == 1 and int(MHChapterOne.stock.get("regolith_intake", 0)) == 1, "the Print Shop crate: the Print Shop and the intake, ready to place")
+	op.crate_taken("hab")
+	_check(op.sealed_crates() == 0 and int(MHChapterOne.stock.get("regolith_intake", 0)) == 1, "take it all: everything out, the intake ready to place")
 	await process_frame
 	_check(MHRepairKit.has_part("relay") and int(world.lifepod.rations) == shelf_before + 30 and MHRepairKit.jump_capacity == 5, "the relay, 30 packs on the shelf, the five-charge pack")
 	_check(get_nodes_in_group("hab_crate").is_empty(), "the crates are gone")
@@ -223,7 +220,7 @@ func _initialize() -> void:
 	_check(page_script.at_locker == "", "put down, the next I is the pack alone")
 	# Loop slice 1: materials round the lander, the suit printer by recipe, gear worn.
 	var field: Node = world.get("item_field")
-	_check(field != null and (field.spots as Array).size() == 63, "materials lie round the lander and out on the far ground")
+	_check(field != null and (field.spots as Array).size() == 67, "materials lie round the lander and out on the far ground")
 	if field != null:
 		var items_script := preload("res://scripts/items.gd")
 		var basalt_at := -1
@@ -262,16 +259,11 @@ func _initialize() -> void:
 	# Setting up home: Castle nudges the next step (5 Dec).
 	_check(int(MHChapterOne.stock.get("solar_array", 0)) == 1, "the Print Shop crate brings a solar array for the intake")
 	var bl = world.builder
-	_check(op.ask_section() == "oo_ask_terminal", "Castle: set up the site plan terminal (%s)" % op.ask_section())
-	bl.placed_interior.append({"placement_id": "t1", "id": "site_plan_terminal", "position": Vector3.ZERO, "zone_cell": Vector2i.ZERO})
-	_check(op.ask_section() == "oo_ask_printshop", "then the Print Shop (%s)" % op.ask_section())
-	bl.placed_interior.append({"placement_id": "t2", "id": "fabricator", "position": Vector3.ZERO, "zone_cell": Vector2i.ZERO})
-	_check(op.ask_section() == "oo_ask_intake", "then the array and the intake (%s)" % op.ask_section())
+	_check(op.ask_section() == "oo_ask_intake", "Castle: the terminal and Print Shop stand ready, so the array and the intake (%s)" % op.ask_section())
 	var tmp := [{"kind": "solar", "cells": [Vector2i(900, 900)], "base": "w1", "cost": 0}, {"kind": "regolith_intake", "cells": [Vector2i(902, 900)], "base": "w1", "cost": 0}]
 	bl.zones.append_array(tmp)
-	_check(op.ask_section() == "oo_ask_lab", "then the Lab (%s)" % op.ask_section())
+	_check(op.ask_section() == "oo_ask_free", "then you're free, no wait for sol 2 (%s)" % op.ask_section())
 	for z in tmp: bl.zones.erase(z)
-	bl.placed_interior = bl.placed_interior.filter(func(i): return not str(i.placement_id) in ["t1", "t2"])
 	# Home: the grow cabinet, rations stowed, sol 2.
 	var cab = op.cabinet
 	_check(cab != null and world.builder.is_inside(cab.global_position + Vector3(0, 1, 0)), "the grow cabinet's inside the hab")

@@ -108,7 +108,7 @@ signal came_in
 signal at_site
 var depot_spot := Vector3.INF     # where it walks back to (the Depot)
 var _going_back := false
-const CARRY_SPEED := 3.0          # m/s: its steady pace even loaded (3 Dec playtest: 1.4 was a 7-minute wait); you can still walk beside it
+const CARRY_SPEED := 5.0          # m/s: loaded (3 Dec playtest: 1.4 was a 7-minute wait; loop slice 3, 5 Dec: 3 was still a wait); a lope keeps up
 
 var world: Node
 var base_id := "w1"              # its base's id (A4): Walker n seeds base "wn"

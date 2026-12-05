@@ -41,6 +41,9 @@ const FAR := [
 	["clay", "clay_lump", 6, "raised_riverbeds.start", "raised_riverbeds.end", 14.0],
 	["magnetite", "magnetite_sand", 6, "dune_sea.centre", "", 260.0],
 ]
+## Loop slice 3: the first print's makings, always just outside the hatch
+## (added after the others, so older saves' spot numbers still match).
+const BY_HATCH := [["copper", "copper_scrap"], ["basalt", "basalt_chip"], ["copper", "copper_scrap"], ["basalt", "basalt_chip"]]
 const PLACES := {"gypsum": "in the dry channel's walls", "clay": "on the raised riverbeds", "magnetite": "on the dark dune sea"}
 
 var world: Node
@@ -116,6 +119,12 @@ func make_spots(home: Vector3, origin := Vector2.ZERO) -> Array:
 				p = a.lerp(b, t) + side * off
 			p -= origin
 			out.append({"kind": str(spec[0]), "model": str(spec[1]), "at": Vector3(p.x, MHSiteTerrain.height(p.x, p.y), p.y), "yaw": far_rng.randf() * TAU})
+	for n in BY_HATCH.size():
+		var a := TAU * (n + .3) / BY_HATCH.size() + rng.randf_range(-.4, .4)
+		var r := rng.randf_range(12.0, 35.0)
+		var p := Vector3(home.x + sin(a) * r, 0, home.z + cos(a) * r)
+		p.y = MHSiteTerrain.height(p.x, p.z)
+		out.append({"kind": str(BY_HATCH[n][0]), "model": str(BY_HATCH[n][1]), "at": p, "yaw": rng.randf() * TAU})
 	return out
 
 ## The landing zone's centre, region metres (the world is centred on it).
@@ -226,6 +235,8 @@ func plant_beacon() -> void:
 	beacons.append(at)
 	_beacon_nodes.append(_spawn_beacon(at))
 	MHAudio.sfx("suit_clamp", -6.0)
+	var notes: Node = world.get("notes")
+	if notes != null: notes.answer("plant_home")
 
 func _spawn_beacon(at: Vector3) -> Node3D:
 	var body := Beacon.new()

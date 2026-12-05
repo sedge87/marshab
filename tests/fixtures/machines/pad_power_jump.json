@@ -1,0 +1,17 @@
+{
+  "_about": "The landing pad's power (docs/silent-outposts.md §17, §18): the beacon mast's squat base holds the pad's batteries and a small sealed power unit (no model of its own). The power unit's cable joint on the side of the base backed out (a hundred degrees of swing every sol, then the quake on sol -707); the batteries ran flat and locked themselves out. Reseat it, then jump them. Scripts: scripts/machine.gd (logic), scripts/depot.gd (where each piece stands).",
+  "name": "Landing pad",
+  "guided": true,
+  "log": ["BEACON OFF", "BATTERY 0% · LOW-VOLTAGE LOCKOUT", "POWER UNIT NOT SEEN", "LAST CONTACT · SOL -707"],
+  "chain": ["unit", "conn"],
+  "parts": {
+    "unit": {"kind": "power_unit", "state": "good", "label": "Mast power unit"},
+    "conn": {"kind": "connector", "state": "loose", "label": "Power unit cable joint"}
+  },
+  "restart": [
+    {"id": "bus", "label": "The power unit through to the controller", "bus": true},
+    {"id": "jump", "label": "Jump the batteries", "precharge": true, "jump": true},
+    {"id": "beacon", "label": "Light the beacon", "press": true, "test": true}
+  ],
+  "running_lines": ["POWER UNIT · 96 W", "BATTERY · CHARGING", "BEACON · ON", "LINK · WALKER 1 · BEACON FIX"]
+}
