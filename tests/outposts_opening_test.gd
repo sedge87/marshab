@@ -242,9 +242,9 @@ func _initialize() -> void:
 		_check(str(field.hint("silica")).contains("of the lander"), "the printer can say where silica lies (%s)" % str(field.hint("silica")))
 		# Loop slice 2: far materials into gear.
 		_check(str(field.hint("gypsum")).contains("dry channel"), "and where gypsum lies (%s)" % str(field.hint("gypsum")))
-		for k in ["magnetite", "basalt", "basalt", "clay", "clay", "clay", "silica", "copper"]: items_script.carried.append(k)
+		for k in ["basalt", "basalt", "clay", "clay", "clay", "clay", "silica", "copper"]: items_script.carried.append(k)
 		MHMaterials.carried["hematite"] = float(MHMaterials.carried.get("hematite", 0.0)) + 20.0
-		_check(bool(pod.print_plan("big_bottle")), "the big bottle prints from magnetite, iron and basalt")
+		_check(bool(pod.print_plan("big_bottle")), "the big bottle prints from iron, basalt and clay (no magnetite: 5 Dec air tuning)")
 		pod._printed()
 		var bare_air := float(world.suit.o2_hours())
 		_check(bool(world.suit.wear("big_bottle")) and is_equal_approx(float(world.suit.o2_hours()) - bare_air, 6.0), "worn: six more hours of air (%.1f)" % float(world.suit.o2_hours()))

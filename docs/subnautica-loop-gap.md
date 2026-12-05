@@ -522,3 +522,33 @@ The user asked for the buggy to be found inside an outpost, and left the how to 
   - The finds pay for the plan's **first** print, the one that puts the machine on the build bar. Extra copies from the build bar take kg only, as before. They could take finds too later.
   - Merging two touching hydroponics rooms into one gives one room's silica back.
 - **Test:** tests/base_finds_test.gd passes. tests/start_and_chapter_one_test.gd has older failures: its budget number (15000 against 12000), crew-bunk card lines, and a missing opening_version in its fake world. None of them involve finds.
+
+## Air range tuning (5 Dec)
+
+**Measured** (by day; a game hour is about 94 real seconds; walking at 5 m/s, breathing at 1.0):
+
+| Suit | Air | Reach out and back |
+|---|---|---|
+| Bare suit | 5 h (about 8 real minutes) | about 1.2 km |
+| Air pack | 8 h | about 1.9 km |
+| Big bottle | 11 h | about 2.6 km |
+
+**Distance from the home sites (A–D):**
+
+| What | How far |
+|---|---|
+| Gypsum (dry channel) | 0–0.8 km |
+| Silica | 0.85–1.05 km |
+| The Vehicle Yard | 0.6–1.4 km |
+| Clay (raised riverbeds) | 0.9–1.8 km |
+| The dune sea's magnetite | 2.0–2.7 km |
+
+**The problem:** the big bottle needed magnetite, the one find only the big bottle could reach. The trike (1.5 km a charge) and the buggy (2 km) couldn't make the round trip either.
+
+**The user chose to fix the chain:**
+- **The big bottle** now prints from 2 iron-rich rock, 2 basalt and 1 clay (scripts/lifepod.gd). It's what opens the 2.6 km walk; from site C that reaches the dune sea.
+- **Vehicle charge:** the trike gets 4 km a charge (reserve 400 m) and the buggy 8 km (reserve 600 m), in crew_rover.gd SPECS. The Apollo rover did far more.
+- **The bare suit** stays at 5 h.
+- **The ladder:** bare suit to 1.2 km (gypsum, silica, the Yard); air pack to 1.9 km (clay); big bottle to 2.6 km (the dune sea); the trike and the buggy beyond.
+- **Magnetite** now goes to the ice drill and the atmosphere processor (slice 5).
+- **Tests:** loop_items, vehicle_bench and outposts_opening pass. vehicles_test passes up to its old HabRover speed check.

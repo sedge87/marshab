@@ -41,7 +41,7 @@ const RECIPES := {
 	"beacon": {"basalt": 1, "copper": 1}, "heater": {"salt": 1, "copper": 2}, "battery": {"copper": 2, "salt": 1},
 	"pick": {"ore": 1, "basalt": 1}, "bladder": {"basalt": 3}, "hitch": {"ore": 1, "copper": 1}, "seal": {"basalt": 1, "copper": 1},
 	# Loop slice 2: the far places' materials.
-	"big_bottle": {"ore": 2, "basalt": 2, "magnetite": 1}, "scrubber": {"clay": 2, "copper": 1}, "cape": {"basalt": 3, "gypsum": 1},
+	"big_bottle": {"ore": 2, "basalt": 2, "clay": 1}, "scrubber": {"clay": 2, "copper": 1}, "cape": {"basalt": 3, "gypsum": 1},
 	"fertiliser": {"gypsum": 2}, "filter": {"clay": 1, "silica": 1},
 }
 ## The printed water filter gives back this share of what you drink (the ISS

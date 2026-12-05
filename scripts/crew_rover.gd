@@ -97,13 +97,13 @@ const SPECS := {
 		"solar_per_h": 6.0, "sealed": true, "wheelbase": 3.56, "wheel_r": .59, "half_track": 1.64, "half_base": 1.78,
 		"hull": Vector3(3.6, 2.9, 6.4), "seat": Vector3(-.4, 1.5, -.7), "cab_view": Vector3(0, 1.45, -1.42),
 		"dash": Vector3(-.05, 1.24, -1.86), "dash_size": Vector2(.42, .246), "chase": Vector2(7.5, 2.6)},
-	"buggy": {"label": "Scout buggy", "speed": 12.0, "reverse": 3.0, "reserve_speed": 4.0, "range_m": 2000.0, "reserve_m": 300.0,
+	"buggy": {"label": "Scout buggy", "speed": 12.0, "reverse": 3.0, "reserve_speed": 4.0, "range_m": 8000.0, "reserve_m": 600.0,
 		"solar_per_h": 4.0, "sealed": false, "wheelbase": 2.24, "wheel_r": .51, "half_track": .99, "half_base": 1.12,
 		"hull": Vector3(2.2, 1.0, 3.4), "seat": Vector3(-.32, 1.0, .2), "cab_view": Vector3(-.32, 1.62, .18),
 		"dash": Vector3.INF, "dash_size": Vector2.ZERO, "chase": Vector2(6.0, 2.4)},
 	# Loop slice 4 (docs/subnautica-loop-gap.md): the first vehicle you build at
 	# the Garage's bench. Open, slow, short-legged, a cargo rack behind the seat.
-	"trike": {"label": "Cargo trike", "speed": 6.0, "reverse": 2.0, "reserve_speed": 3.0, "range_m": 1500.0, "reserve_m": 200.0,
+	"trike": {"label": "Cargo trike", "speed": 6.0, "reverse": 2.0, "reserve_speed": 3.0, "range_m": 4000.0, "reserve_m": 400.0,
 		"solar_per_h": 3.0, "sealed": false, "wheelbase": 1.9, "wheel_r": .42, "half_track": .8, "half_base": .95,
 		"hull": Vector3(1.7, 1.0, 2.8), "seat": Vector3(0, .95, .1), "cab_view": Vector3(0, 1.6, .1),
 		"dash": Vector3.INF, "dash_size": Vector2.ZERO, "chase": Vector2(5.5, 2.2)},
@@ -889,9 +889,9 @@ func open_rack() -> bool:
 
 func about() -> String:
 	if kind == "trike":
-		return "A cargo trike, printed and built at your Garage: open, so you stay suited and breathe your own air. About 1.5 km to a charge at 6 m/s. Its rack behind the seat holds rock and parts: open it standing beside the trike. It charges at a Garage, slowly by the lander or a core, a little from its panel by day. W/S drive, A/D steer, Space brake, F lights, V view, E get out."
+		return "A cargo trike, printed and built at your Garage: open, so you stay suited and breathe your own air. About 4 km to a charge at 6 m/s: the dark dune sea and back. Its rack behind the seat holds rock and parts: open it standing beside the trike. It charges at a Garage, slowly by the lander or a core, a little from its panel by day. W/S drive, A/D steer, Space brake, F lights, V view, E get out."
 	if kind == "buggy":
-		return "An open scout buggy: you stay suited and breathe your own air. About 2 km to a charge (5 m/s), then a short reserve. It charges fast at a Garage, slowly parked by the lander or a base's core, and a little from its solar panel by day. G beside it charges your suit from its battery, and if your air is low it opens its one emergency oxygen bottle (about 30 minutes; a full one at home). W/S drive, A/D steer, Space brake, C cruise, F lights, V cockpit or chase view, R free it if it's wedged, E get out."
+		return "An open scout buggy: you stay suited and breathe your own air. About 8 km to a charge, then a short reserve. It charges fast at a Garage, slowly parked by the lander or a base's core, and a little from its solar panel by day. G beside it charges your suit from its battery, and if your air is low it opens its one emergency oxygen bottle (about 30 minutes; a full one at home). W/S drive, A/D steer, Space brake, C cruise, F lights, V cockpit or chase view, R free it if it's wedged, E get out."
 	return "The HabRover: a sealed cabin whose life support runs off its batteries (hull %d%%), with water and food, and about 6 km to a charge at 3 m/s. Parked, Z sleeps and X eats and drinks; your suit tops up from it. It bogs on sand and ripples (dig out, or lay a traction mat with L), and sharp boulders and platy lava wear its wheels (spares kits, or the Garage's wheel bench). Add-ons are fitted at a Garage: dune wheels and traction mats. A Garage charges it fast, mends the hull and restocks its water and food; a patch kit seals a leak in the field." % roundi(hull)
 
 func _note(title: String, text: String) -> void:

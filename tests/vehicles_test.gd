@@ -104,7 +104,7 @@ func _initialize() -> void:
 	_key(KEY_E, true); _key(KEY_E, false)
 	for i in 5: await physics_frame
 	assert(not bool(player.get_meta("driving", false)), "Out.")
-	assert(is_equal_approx(100.0 / float(buggy._spec.range_m) * 2000.0, 100.0), "About 2 km to a charge.")
+	assert(is_equal_approx(100.0 / float(buggy._spec.range_m) * 8000.0, 100.0), "About 8 km to a charge (loop air tuning, 5 Dec).")
 	# Parked by the lander, it trickle-charges.
 	var lander_at: Vector3 = world.lander.global_position
 	buggy.global_position = world._flat_spot(lander_at + Vector3(12, 0, 0)) + Vector3.UP * .05
@@ -129,6 +129,7 @@ func _initialize() -> void:
 	for i in 10: await physics_frame
 	assert(rover.sit_down(player), "Get in the rover (its driver's seat; 21 Nov: you walk in by the rear hatch).")
 	for i in 30: await process_frame
+	for i in 90: await physics_frame   # sitting down takes a moment (BOARD_SECONDS)
 	assert(str(suit.where) == "rover", "Its sealed cab: you breathe its air (%s)." % suit.where)
 	assert(rover.cabin_ready(), "Parked with air: the cabin is a safe pocket.")
 	assert(str(world.sleep.blocked_reason()) == "", "You can sleep in its cab (%s)." % world.sleep.blocked_reason())
