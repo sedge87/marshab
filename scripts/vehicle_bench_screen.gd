@@ -28,6 +28,9 @@ func _fill(into: VBoxContainer) -> void:
 		bar.value = float(bench.BUILD_SECONDS) - float(bench.left)
 		into.add_child(MHStyle.mono("BUILDING %s · %ds" % [str(bench.NAMES[bench.building]).to_upper(), ceili(float(bench.left))], 14, MHStyle.accent, 600))
 		into.add_child(bar)
+	# The charger's own job (data/equipment_rigs.json recall_rover): your
+	# vehicles left out in the land drive themselves home.
+	into.add_child(row("map-pin", "Recall your vehicles", "Each one out in the land drives itself home to the Garage, if it isn't bogged or wrecked.", "", MHStyle.TEXT_MUTED, "Recall", _recall, false, true))
 	for r in bench.rows():
 		var kind := str(r.kind)
 		var icon := str(ICONS.get(kind, "truck"))
@@ -38,3 +41,9 @@ func _fill(into: VBoxContainer) -> void:
 			"short": into.add_child(row(icon, str(r.name), "%s. %s" % [str(r.needs), str(r.short)], "", MHStyle.TEXT_MUTED, "Build", Callable(), false, false))
 			"busy": into.add_child(row(icon, str(r.name), str(r.needs), "", MHStyle.TEXT_MUTED, "Build", Callable(), false, false))
 			_: into.add_child(row(icon, str(r.name), str(r.needs), "", MHStyle.TEXT_MUTED, "Build", func() -> void: bench.start(kind), true))
+
+func _recall() -> void:
+	var notes: Array = []
+	for vehicle in get_tree().get_nodes_in_group("vehicle"): notes.append(str(vehicle.label()) + ": " + str(vehicle.recall()))
+	get_tree().call_group("explore_hud", "show_equipment_note", "Vehicles", "No vehicles out there yet." if notes.is_empty() else "
+".join(notes))
