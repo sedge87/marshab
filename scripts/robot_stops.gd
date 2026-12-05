@@ -113,6 +113,7 @@ func read_log(id: String) -> bool:
 	elif first and not fragments_of(id).is_empty(): text += "\n\nPieces of something lie round it: worth a scan."
 	MHNotices.post("info", label(id) + "'s log", text, "log")
 	if first: _first_read()
+	if not woke.is_empty(): _say("oo_stop_chain")
 	return true
 
 func pull_drive(id: String) -> bool:
@@ -120,6 +121,7 @@ func pull_drive(id: String) -> bool:
 	if what.is_empty() or drives.has(id): return false
 	drives[id] = true
 	_sync(id)
+	_say("oo_first_drive")
 	MHAudio.sfx("remove", -4.0)
 	var world: Node = opening.get("world")
 	if CARTRIDGES.has(what):
@@ -161,6 +163,9 @@ func strip(id: String) -> bool:
 	return true
 
 # ---------- the bodies ----------
+
+func _say(section: String) -> void:
+	if opening != null and opening.has_method("say_once"): opening.say_once(section)
 
 func _first_read() -> void:
 	if read.size() != 1: return
@@ -216,12 +221,13 @@ func _sync(id: String) -> void:
 
 func _lamp_at(kind: String) -> Vector3:
 	match kind:
-		"hauler": return Vector3(.9, 1.15, 0)
-		"drone": return Vector3(0, .5, 0)
+		# On each model's beacon housing (asset_packs/outpost_stops_v1 beacon()).
+		"hauler": return Vector3(1.2, 1.32, 0)
+		"drone": return Vector3(1.3, .55, 0)
 		"walker": return Vector3(0, 2.6, .5)
 		"stakes": return Vector3(0, 1.3, 0)
 		"rover": return Vector3(.4, 1.1, .3)
-		"printer": return Vector3(0, 3.6, 0)
+		"printer": return Vector3(0, 3.75, .6)
 	return Vector3(0, 1, 0)
 
 ## The model (assets/models/stops/<kind>.glb), or a plain stand-in until it's built.
@@ -233,6 +239,7 @@ func _model(body: StaticBody3D, kind: String) -> void:
 		preload("res://scripts/mh_palette.gd").apply(m)
 	else:
 		_stand_in(body, kind)
+	if kind == "stakes": _stake_line(body)
 	match kind:
 		"hauler": MHStandIn.collider(body, Vector3(3.2, 1.2, 2.0), Vector3(0, .6, 0))
 		"drone": MHStandIn.collider(body, Vector3(3.2, .5, 3.2), Vector3(0, .25, 0))
@@ -260,9 +267,6 @@ func _stand_in(body: Node3D, kind: String) -> void:
 				MHStandIn.box(body, Vector3(.14, 2.0, .14), l, "frame", Vector3(.15 * signf(l.z), 0, .15 * signf(l.x)))
 		"stakes":
 			MHStandIn.box(body, Vector3(.4, .5, .3), Vector3(0, .25, 0), "graphite")
-			for k in 9:
-				var x := 2.0 + k * 2.0
-				MHStandIn.cylinder(body, .03, .6, Vector3(x, MHSiteTerrain.height(body.global_position.x + x, body.global_position.z) - body.global_position.y + .3, 0), "orange")
 		"rover":
 			MHStandIn.box(body, Vector3(2.0, .6, 1.3), Vector3(0, .55, 0), "white")
 			for w in [Vector3(.75, .15, .7), Vector3(-.75, .15, .7), Vector3(.75, .15, -.7), Vector3(-.75, .15, -.7)]:
@@ -274,6 +278,15 @@ func _stand_in(body: Node3D, kind: String) -> void:
 			MHStandIn.box(body, Vector3(.25, 3.6, .25), Vector3(2.8, 1.8, .6), "frame")
 			MHStandIn.box(body, Vector3(6.0, .25, .3), Vector3(0, 3.5, .6), "frame")
 			MHStandIn.box(body, Vector3(.3, 1.9, .3), Vector3(.8, 2.4, .3), "graphite", Vector3(.25, 0, 0))
+
+## A survey line's stakes, planted on the ground along its heading: nine in,
+## the rest of the line never placed.
+func _stake_line(body: Node3D) -> void:
+	for k in 9:
+		var local := Vector3(2.0 + k * 2.0, 0, 0)
+		var w := body.global_transform * local
+		var stake := MHStandIn.cylinder(body, .03, .6, local, "orange")
+		stake.position.y = MHSiteTerrain.height(w.x, w.z) - body.global_position.y + .3
 
 func _fragment_model(piece: StaticBody3D) -> void:
 	var path := MODEL_DIR + "fragment.glb"

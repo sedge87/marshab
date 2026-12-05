@@ -552,3 +552,68 @@ The user asked for the buggy to be found inside an outpost, and left the how to 
 - **The ladder:** bare suit to 1.2 km (gypsum, silica, the Yard); air pack to 1.9 km (clay); big bottle to 2.6 km (the dune sea); the trike and the buggy beyond.
 - **Magnetite** now goes to the ice drill and the atmosphere processor (slice 5).
 - **Tests:** loop_items, vehicle_bench and outposts_opening pass. vehicles_test passes up to its old HabRover speed check.
+
+## As built: slice 6, filling the gaps (5 Dec)
+
+The plan the user approved: fragments plus data drives, 12 robot stops of 6 kinds, the stops in a chain, the dead ends fixed and vehicle upgrades added.
+
+**Robot stops** (scripts/robot_stops.gd, data/outposts.json "stops"):
+- **The stops:** twelve stalled units, two each of six kinds: hauler, drone pad, walker, survey line, survey rover, printer arm.
+- **Distance from the home sites:** four within 1 km, three at 1.2–1.5 km, five at 2.1–2.5 km.
+- **Read its log (E):** a dry robot log. It lights the locators of the units it names on the Signal lens.
+- **Pull its data drive (E again),** where it has one.
+- **Strip it (second key)** once its log is read: 1–3 copper into the pack and 6–30 kg of salvage. Its locator goes quiet once there's nothing left to do there.
+- **The chain:** two branches.
+  - s01 (hauler) → s05 (survey rover) → s10 (walker).
+  - s02 (drone pad) → s04 (walker) → s06 (printer arm) and s12 (printer arm) → s08 (drone pad) → s09 (survey rover).
+  - s01 and s02 ping from day one. s03, s07 and s11 have no locator: you find them by eye.
+- **Saved** with the opening ("stops": read, lit, drives, copper left).
+
+**Fragments** (scripts/fragments.gd, data/fragments.json):
+- **Where they are:** broken panels lie 5–8 m from a stop. Each scan with the Scan lens is one piece (scan id `frag:<plan>:<stop>`), and enough different pieces learn the plan (source "scanned").
+- **A piece of a plan you already know** gives 10 kg of salvage.
+- **The count** comes from the lens's own scanned record, so it saves itself.
+- **Which plans:**
+
+  | Plan | Pieces |
+  |---|---|
+  | Medical cabinet | 2 |
+  | Core shielding | 3 |
+  | Surface reactor | 3 |
+  | Rack extension | 2 |
+  | Range pack | 2 |
+  | Solar wing | 2 |
+
+- **The Scan lens** names the plan and its count ("Core shielding · 2/3").
+
+**Data drives:** the suit printer's three missing cartridges:
+- the ice pick, at s02 (the first drone pad);
+- the suit battery, at s04 (a walker);
+- the water bladder, at s05 (a survey rover).
+
+The printer's locked rows say to look on the robots' stalled units.
+
+**Dead ends:**
+- **The three sol plans:** medical cabinet, core shielding and surface reactor waited on sol 10 and sol 30, which don't fire in this opening. They're now learned from fragments. Their `after` stays as it was for the older openings.
+- **The suit printer** no longer lists the open add-ons twice. The locked rows are only the cartridge plans: pick, bladder and battery.
+- **tests/plans_reachable_test.gd** fails if any plan can't be reached in this opening.
+
+**Vehicle add-ons** (crew_rover.gd ADDONS, each with "kinds"): fitted at the Garage's vehicle bench, on a new Add-ons list for the vehicles parked there. The costs include named finds.
+
+| Add-on | For | What it does | Cost |
+|---|---|---|---|
+| Rack extension | Trike | Its rack grows from 6 × 4 to 8 × 5 | 1 copper |
+| Range pack | Trike, buggy | 40% further on a charge | 2 copper, 1 magnetite |
+| Solar wing | Trike, buggy | 3× solar by day; with both batteries flat it crawls at 2 m/s instead of 0.8 | 2 silica, 1 copper |
+
+The plan had a night heater. It's a solar wing instead, because the vehicles have no cold drain for a heater to fix.
+
+**Models** (asset_packs/outpost_stops_v1/source/build_stops.py, HQ kit, no lettering):
+- the six units, each with a beacon housing where the game puts its lamp;
+- the fragment panel.
+
+The survey line's stakes are planted on the ground by the game. There's no separate data-drive model: the drive is pulled from the unit itself.
+
+**Castle** says three lines, once each: the first log that names another unit, the first fragment, and the first drive.
+
+**Tests:** robot_stops_test, plans_reachable_test and vehicle_bench_test (now with the add-ons) pass. Nothing has been hand-played.

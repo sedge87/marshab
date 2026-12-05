@@ -51,6 +51,18 @@ Castellanos: The yard's buggy, and it still runs. The robots parked it and never
 Castellanos: And your trike can drive itself back. Recall it from the Garage's charger. [ID:oo_buggy_woken_02]
 => END
 
+~ oo_stop_chain
+Castellanos: Their logs name each other. One stalled unit points at the next. Follow them out. [ID:oo_stop_chain_01]
+=> END
+
+~ oo_first_fragment
+Castellanos: That's a piece of one of their print files, and your slate kept it. Find the other pieces and you'll have the whole plan. [ID:oo_first_fragment_01]
+=> END
+
+~ oo_first_drive
+Castellanos: A data drive. The robots carried their print files on those. Your lander's printer will read it. [ID:oo_first_drive_01]
+=> END
+
 ~ oo_first_vehicle
 Castellanos: Wheels. Your own, built on Mars. Go and see how far a charge gets you, and keep an eye on the way home. [ID:oo_first_vehicle_01]
 => END

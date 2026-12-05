@@ -604,6 +604,8 @@ func _scan_finish(id: String) -> void:
 		MHAudio.sfx("ui_confirm", -1.0, 0.0)
 		var r := MHFragments.scanned_piece(id, scanned, piece_known)
 		MHNotices.post("valid", "Plan learned" if bool(r.learned) else "Scanned: a piece", MHFragments.line(r), "log")
+		var opening: Node = world.get("outposts") if world != null else null
+		if opening != null and opening.has_method("say_once"): opening.say_once("oo_first_fragment")
 		_think("scan_lens")
 		return
 	var spec: Dictionary = scannables_data().get(id, {})

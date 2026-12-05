@@ -1174,6 +1174,13 @@ func yard_spot() -> Dictionary:
 		return {"at": to_world(o.at) + Basis(Vector3.UP, yaw) * Vector3(0, 0, .6), "yaw": yaw}
 	return {}
 
+## Slice 6: Castle's line about the robot stops (a log naming another, the
+## first fragment, the first drive), once each. Kept with vehicle_said.
+func say_once(section: String) -> void:
+	if vehicle_said.has(section): return
+	vehicle_said[section] = true
+	_ring(section)
+
 ## The yard's buggy woken (scripts/crew_rover.gd): Castle, once.
 func buggy_woken() -> void:
 	if vehicle_said.has("buggy"): return
