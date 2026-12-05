@@ -672,24 +672,18 @@ The user chose: 3 h of bare air, tanks that keep their totals, no lamp until pri
 | Air pack | 8 h | about 1.9 km |
 | Big bottle | 11 h | about 2.6 km |
 
-**The lamp:**
-- The bare suit has none: F tells you to print one.
-- **Helmet lamp** (`gear:headlamp`): 1 copper + 1 basalt, both by the hatch. Worn in the Lamp slot.
-- **Helmet lamp+:** still copper + silica, brighter and wider. It takes the same slot.
-- Outside Survival and Freedom, the lamp always works.
+**The lamp:** built in, from the start. (5 Dec, later the same day: the user overruled "no lamp until printed", because every EVA suit has a lamp; 8ad834e removed the printed plain lamp, and old saves drop it.) Lamp upgrades and head kit move to the Workshop (slice 8).
 
 **Walking:** the bare suit walks and lopes at 0.85 of the old speed outside. Lope boots stay at 1.18.
 
 **The first walk:** the first time out without a tank, a thought ("air_short") suggests bringing back iron-rich rock for a spare bottle. Printing the air pack answers it.
-
-**Older saves** (no "weak_start" flag) get a plain lamp, so they don't go dark.
 
 **Tests:**
 - New: tests/weak_start_test.gd.
 - outposts_opening_test now expects +8 h from the big bottle.
 - suit_test's "no free slot: the lamp waits" check was already failing: it assumes 3 slots, and the suit has had 6 since slice 1.
 
-## Slice 7 (agreed 5 Dec, not built): outcrops you break, and GAR-Y's survey
+## Slice 7 (agreed 5 Dec): outcrops you break, and GAR-Y's survey
 
 Playtest: the haematite lumps are small and hard to find; "break off chunks with the multitool and pick them up, like Subnautica".
 
@@ -697,3 +691,57 @@ Playtest: the haematite lumps are small and hard to find; "break off chunks with
 - **No respawn (Subnautica rule).** Plenty out there, but finite: spent outcrops and taken lumps stay gone (saved). Breaking down things you've built gives their materials back (check the builder's existing cargo refunds also return finds).
 - **GAR-Y's survey.** From the slate, send GAR-Y on a survey. He trundles about 300 m round you for a few minutes, then pings back. The nearest unspent outcrop of each kind goes on the compass and map ("GAR-Y: haematite, 240 m NE"), named as a geologist would name it. He recharges between surveys.
 - **Models:** one outcrop per material (Blender, HQ kit, `rock` materials, no lettering), plus a breakaway chunk.
+
+### As built (5 Dec)
+
+**Outcrops** (`scripts/outcrops.gd`, made by `scripts/item_field.gd` and saved in its state as "outcrops"):
+
+| Kind | Count | Where |
+|---|---|---|
+| Basalt | 8 | 40–400 m |
+| Haematite | 10 | 150–700 m |
+| Salt | 5 | Low spots, 200–750 m |
+| Silica | 4 | The pale patch, round the loose silica |
+| Gypsum, clay, magnetite | 4 each | Along their anchors, like the loose ones |
+
+- **Spots:** seeded from the landing spot, the same every load. Ids are `oc_<kind>_<n>`.
+- **Breaking:** with the rock hammer in hand (2), hold the left mouse on an outcrop for 1.8 s. A chunk drops at its foot, and E picks it up through `item_field.give(kind)`, the same path as a loose find. A haematite chunk is a 10 kg iron lump.
+- **Without the hammer:** the prompt says to bring it out.
+- **Spent:** each holds 3–5 chunks, then it's rubble. A note points to GAR-Y's survey. Nothing grows back.
+- **Saved:** chunks dropped and not picked up come back at the foot on load.
+- **The lander's "where's the nearest" hint** counts outcrops too.
+- **Models:** stand-in lumps in each kind's colour until Codex's models arrive (`docs/asset-brief-outcrops-2026-12-05.md`: outcrop_<kind>, outcrop_rubble, chunk_<kind>). They're loaded by file name.
+
+**GAR-Y's rock survey** (`scripts/companion_rover.gd`): hold G, then "Rock survey" (the gem icon). It's outside only and blocked while towing. He drives a three-reading loop about 40 m round himself.
+- **What he reports:** the nearest unspent outcrop of each kind within 400 m of you goes in the known record (compass and Map, "GAR-Y · haematite outcrop"). Haematite is learned last, so it's the one tracked.
+- **The toast:** "Basalt outcrop 60 m S, … haematite outcrop 240 m NE".
+- **Recharge:** one in-game hour between surveys.
+- **"Show me":** leads you to the nearest marked outcrop you're not already at.
+- **Changes from the plan:**
+  - The order is in hold-G only. A slate button wasn't needed.
+  - Outcrops aren't put on the compass just by walking near them, which would mean 40-odd marks. Only GAR-Y marks them.
+
+**Teardown refunds:** being done in a separate session (equipment gives its finds back when taken down).
+
+**Tests:** new `tests/outcrops_test.gd`.
+
+## Slice 8 (written up, not built): the Workshop's equipment bench
+
+From the 5 Dec playtest:
+- The Print Shop makes things for the base and building.
+- The Workshop (`engineering` room) engineers equipment and upgrades: Subnautica's modification station.
+- The lander's printer keeps only a small early set to get started: beacon, air pack, pick, bladder, and the like.
+
+The user wants all of these, made at the Workshop:
+- **Lamp heads:** wider, and long-throw (about 60 m at night). The current lamp+ moves here.
+- **Coloured heads**, swapped at the suit rack:
+  - amber, for dust storms (longer wavelengths scatter less);
+  - red, a dim night light that keeps your night sight and the stars.
+- **UV lamp:** at night, gypsum veins and opal silica within about 40 m fluoresce (the real geologist's trick). It ties in with the outcrops.
+- **Visors:**
+  - a rangefinder (distance to what you look at, and to compass marks);
+  - mineral-reading (look at a rock and it names it, like a handheld spectrometer);
+  - later, a gold sun visor for dust and glare.
+- **Moving off the lander printer:** the other later suit add-ons, such as the big bottle, scrubber and cape.
+
+This needs a full rundown before building: the bench model, the recipe list, which items move, and how upgrades fit the suit's slots.

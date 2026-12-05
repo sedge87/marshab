@@ -106,6 +106,14 @@ var mood := "curious"
 var ice_found := 0
 var samples := 0
 var rocks: Array = []          # ROCKS indices found, in order (saved)
+## Slice 7: the outcrops its rock surveys have marked (saved), and when the
+## last one ran (hours run), for the spectrometer's recharge.
+var rock_marks: Array = []
+var rock_survey_at := -1000.0
+const ROCK_REACH := 400.0      # a rock survey reads outcrops this far round you
+const ROCK_RECHARGE_H := 1.0
+const ROCK_LOOP_M := 40.0
+const ROCK_ORDER := ["basalt", "salt", "silica", "gypsum", "clay", "magnetite", "ore"]   # haematite last: it's the one the compass tracks
 ## Every spot surveyed: Vector3(x, z, ice richness measured) (saved). The
 ## maps and the site plan's ice overlay show these (scripts/ice_knowledge.gd).
 var ice_samples: Array = []
@@ -484,6 +492,7 @@ func _arrived() -> void:
 		return
 	match task:
 		"survey": _survey_here()
+		"rocks": _rocks_here()
 		"fetch": _pick_up()
 		"deliver": _deliver()
 		"plush": _nudge_plush()
@@ -568,6 +577,76 @@ func _survey_here() -> void:
 			_toast("GAR-Y found a special rock. It has named it %s." % found[0], "%s: %s It's keeping %s by its charger (%d of %d)." % [found[1], found[2], found[0], rocks.size(), ROCKS.size()], MHStyle.VALID)
 	if hunting: _hunt_next(at, richness)
 	else: _end_task()
+
+## Slice 7: one spectrometer reading on the rock survey's loop.
+func _rocks_here() -> void:
+	_busy = true
+	await _arm_move("scoop", .7)
+	await get_tree().create_timer(1.6).timeout
+	await _arm_move("stow", .6)
+	if task != "rocks": return
+	_busy = false
+	var left: Array = task_data.get("hunt", [])
+	if not left.is_empty():
+		var next: Vector2 = left.pop_front()
+		task_data.hunt = left
+		task_goal = Vector3(next.x, global_position.y, next.y)
+		_task_age = 0.0
+		_say("happy")
+		return
+	rock_survey_at = float(habitat.simulation().hours_run)
+	_survey_done()
+	rock_report(target.global_position if target != null else global_position)
+	_end_task()
+
+## The survey's answer: the nearest unspent outcrop of each kind within
+## ROCK_REACH of `from` goes in the known record (your compass and map).
+## Returns the lines it reported.
+func rock_report(from: Vector3) -> Array:
+	var outcrops := get_tree().get_first_node_in_group("outcrops")
+	var known: Node = get_tree().get_first_node_in_group("known_things")
+	if known == null and habitat != null: known = habitat.get("world").get("known") if habitat.get("world") != null else null
+	var lines: Array = []
+	if outcrops == null: return lines
+	for kind in ROCK_ORDER:
+		var rock: Dictionary = outcrops.nearest(kind, from, ROCK_REACH)
+		if rock.is_empty(): continue
+		var at: Vector3 = rock.at
+		var name_is := str(outcrops.label(kind)).to_lower()
+		if known != null: known.learn(str(rock.id), "find", Vector2(at.x, at.z) + (known.origin as Vector2), "GAR-Y · " + name_is, "you", "gary")
+		if not rock_marks.has(str(rock.id)): rock_marks.append(str(rock.id))
+		var off := Vector2(at.x - from.x, at.z - from.z)
+		lines.push_front("%s %d m %s" % [name_is, roundi(off.length() / 10.0) * 10, _compass_word(off)])
+	if lines.is_empty():
+		_say("worried")
+		_toast("GAR-Y's rock survey: nothing near", "No unbroken outcrops within %d m. Head further out and try again." % roundi(ROCK_REACH), MHStyle.WARN)
+	else:
+		_say("tada")
+		var said := ", ".join(lines)
+		_toast("GAR-Y's rock survey", said.left(1).to_upper() + said.substr(1) + ". On your compass and map now; Show me (hold G) leads you to the nearest.", MHStyle.VALID)
+	return lines
+
+static func _compass_word(off: Vector2) -> String:
+	var names := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+	return names[roundi(fposmod(atan2(off.x, -off.y), TAU) / (TAU / 8.0)) % 8]
+
+## The nearest outcrop a rock survey marked that's unspent and that you're
+## not already standing at, or {}.
+func _rock_to_show() -> Dictionary:
+	var outcrops := get_tree().get_first_node_in_group("outcrops")
+	if outcrops == null or rock_marks.is_empty(): return {}
+	var you: Vector3 = target.global_position if target != null else global_position
+	var best: Dictionary = {}
+	var best_d := INF
+	for id in rock_marks:
+		if outcrops.spent(str(id)): continue
+		var rock: Dictionary = outcrops.spot(str(id))
+		if rock.is_empty(): continue
+		var d := (rock.at as Vector3).distance_to(you)
+		if d > 25.0 and d < best_d:
+			best_d = d
+			best = rock
+	return best
 
 ## Chapter one: GAR-Y's radar gives a reading, not an answer. Readings are
 ## noisy, nothing is flagged, and the player takes a core to be sure
@@ -1243,14 +1322,15 @@ func end_rescue() -> void:
 func available_orders() -> Array:
 	if _self_indoors(): return ["come", "stay", "home", "fetch", "patrol"]
 	var out := ["investigate", "come", "stay", "home", "survey", "find_ice", "core"]
+	if get_tree().get_first_node_in_group("outcrops") != null: out.insert(1, "rock_survey")
 	var pod := get_tree().get_first_node_in_group("lifepod")
-	if pod != null and pod.gary_mark_to_show(global_position) != null: out.push_front("show")
+	if (pod != null and pod.gary_mark_to_show(global_position) != null) or not _rock_to_show().is_empty(): out.push_front("show")
 	return out
 
 const SHOW_SHORT := 8.0          # "Show me" stops this far short of the find
 const SHOW_LEAD := 22.0          # and waits when you're further back than this
 const ORDER_LABELS := {"come": "Come here", "stay": "Stay here", "home": "Go home", "fetch": "Fetch", "patrol": "Patrol",
-	"survey": "Survey there", "core": "Core sample", "goto": "Go there", "investigate": "Look there", "find_ice": "Survey zone", "show": "Show me"}
+	"survey": "Survey there", "core": "Core sample", "goto": "Go there", "investigate": "Look there", "find_ice": "Survey zone", "show": "Show me", "rock_survey": "Rock survey"}
 
 ## Leads you somewhere at your pace, and waits there ("Show me"; home at
 ## dusk in the opening days, scripts/opening_days.gd).
@@ -1295,7 +1375,7 @@ func order(kind: String, point := Vector3.INF, item := "") -> String:
 	_escort_until = 0
 	# Towing a wreck: no surveys till it's home. It still comes for you.
 	var towing := _towing()
-	if not towing.is_empty() and kind in ["survey", "goto", "core", "find_ice", "show"]:
+	if not towing.is_empty() and kind in ["survey", "goto", "core", "find_ice", "show", "rock_survey"]:
 		_say("worried")
 		return "GAR-Y can't: it's towing a wreck (%s). It'll still come if you call it." % towing.trim_prefix("GAR-Y is towing it ")
 	var indoors := _self_indoors()
@@ -1333,9 +1413,31 @@ func order(kind: String, point := Vector3.INF, item := "") -> String:
 			if indoors: return "GAR-Y shows you finds outside."
 			var pod := get_tree().get_first_node_in_group("lifepod")
 			var site: Node3D = pod.gary_mark_to_show(global_position) if pod != null else null
-			if site == null: return "You've seen everything GAR-Y found."
+			if site == null:
+				# Slice 7: the nearest outcrop its rock survey marked.
+				var rock := _rock_to_show()
+				if rock.is_empty(): return "You've seen everything GAR-Y found."
+				var at: Vector3 = rock.at
+				lead_to(at + (global_position - at).normalized() * SHOW_SHORT)
+				return ""
 			lead_to(site.global_position + (global_position - site.global_position).normalized() * SHOW_SHORT)
 			return ""
+		"rock_survey":
+			# Slice 7: a short loop with its spectrometer, then the nearest
+			# outcrop of each kind goes on your compass and map.
+			if indoors: return "GAR-Y reads rock outside. Ping it (E) so it comes through the airlock with you."
+			var since := float(habitat.simulation().hours_run) - rock_survey_at
+			if since < ROCK_RECHARGE_H: return "GAR-Y's spectrometer is still recharging: about %d minutes more." % maxi(1, roundi((ROCK_RECHARGE_H - since) * 60.0))
+			staying = false
+			var stops: Array = []
+			for k in 3:
+				var a := rotation.y + TAU * k / 3.0
+				stops.append(Vector2(global_position.x + sin(a) * ROCK_LOOP_M, global_position.z + cos(a) * ROCK_LOOP_M))
+			var first: Vector2 = stops.pop_front()
+			_start("rocks", Vector3(first.x, global_position.y, first.y), {"hunt": stops, "stops": 3})
+			_ordered = true
+			_say("curious")
+			_toast("GAR-Y's rock survey", "A short loop with its spectrometer, three readings. Then it'll mark the nearest outcrop of each kind within %d m on your compass and map." % roundi(ROCK_REACH), MHStyle.INFO)
 		"survey", "goto", "core":
 			if point == Vector3.INF: return "Aim at the ground where you want GAR-Y to go."
 			var inside_point: bool = habitat.is_inside(point)
@@ -1564,6 +1666,7 @@ func _status_here() -> String:
 	if docked: return "charging %d%%" % roundi(reserve * 100.0) if reserve < .995 else "charging · full"
 	if napping: return "napping"
 	match task:
+		"rocks": return "rock survey: reading %d of %d" % [int(task_data.stops) - (task_data.hunt as Array).size(), int(task_data.stops)]
 		"survey": return ("finding ice: stop %d of %d" % [int(task_data.stops) - (task_data.hunt as Array).size(), int(task_data.stops)]) if task_data.has("hunt") else "surveying"
 		"fetch": return "eyeing your %s" % str(EquipmentCatalog.get_entry(str(task_data.get("id", ""))).get("label", "things")).to_lower()
 		"deliver": return "carrying your %s" % str(EquipmentCatalog.get_entry(str(task_data.get("id", ""))).get("label", "things")).to_lower()
@@ -1648,7 +1751,7 @@ func _in_fitting(node: Node) -> bool:
 const RESUMABLE := ["goto", "survey"]
 
 func export_state() -> Dictionary:
-	var out := {"flags": flags.duplicate(), "ice_found": ice_found, "samples": samples, "has_core": has_core, "rocks": rocks.duplicate(), "ice_samples": ice_samples.duplicate(), "rescues": rescues}
+	var out := {"flags": flags.duplicate(), "ice_found": ice_found, "samples": samples, "has_core": has_core, "rocks": rocks.duplicate(), "rock_marks": rock_marks.duplicate(), "rock_survey_at": rock_survey_at, "ice_samples": ice_samples.duplicate(), "rescues": rescues}
 	# Where it is and what it's doing (28 Nov step 0: it used to respawn beside you).
 	if is_inside_tree() and not rescuing:
 		var p := global_position
@@ -1675,6 +1778,8 @@ func restore_state(state: Dictionary) -> void:
 	samples = int(state.get("samples", 0))
 	has_core = bool(state.get("has_core", false))
 	rocks = (state.get("rocks", []) as Array).map(func(i): return int(i))
+	rock_marks = (state.get("rock_marks", []) as Array).duplicate()
+	rock_survey_at = float(state.get("rock_survey_at", -1000.0))
 	ice_samples = (state.get("ice_samples", []) as Array).duplicate()
 	rescues = int(state.get("rescues", 0))
 	_rebuild_rocks()

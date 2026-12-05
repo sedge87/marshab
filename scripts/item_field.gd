@@ -2,6 +2,7 @@ extends Node
 const MHPack := preload("res://scripts/pack.gd")
 const MHItems := preload("res://scripts/items.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const OUTCROPS := preload("res://scripts/outcrops.gd")
 
 ## Loop slice 1 (docs/subnautica-loop-gap.md, 5 Dec): Mars materials lying
 ## round the lander, to pick up for the lander's suit printer, and beacon
@@ -52,19 +53,22 @@ var beacons: Array = []         # planted: [Vector3] (saved)
 var spots: Array = []           # [{kind, model, at}]
 var _nodes := {}                # spot index -> node
 var _beacon_nodes: Array = []
+var outcrops: Node              # slice 7: rock outcrops you break (scripts/outcrops.gd)
+var _outcrops_state := {}
 
 func setup(target_world: Node, saved: Dictionary) -> Node:
 	world = target_world
 	name = "ItemField"
 	for i in saved.get("taken", []): taken[int(i)] = true
 	for p in saved.get("beacons", []): beacons.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
+	_outcrops_state = saved.get("outcrops", {})
 	return self
 
 func _ready() -> void:
 	_place.call_deferred()
 
 func export_state() -> Dictionary:
-	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z])}
+	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
 
 func _home() -> Vector3:
 	var lander: Node3D = world.get("lander")
@@ -138,6 +142,19 @@ func _place() -> void:
 		if taken.has(i): continue
 		_nodes[i] = _spawn(i)
 	for p in beacons: _beacon_nodes.append(_spawn_beacon(p))
+	outcrops = OUTCROPS.new().setup(self, _outcrops_state)
+	add_child(outcrops)
+	outcrops.place(_home(), _origin(), _pale_patch())
+
+## The pale ground's middle: where the loose silica lies.
+func _pale_patch() -> Vector3:
+	var sum := Vector3.ZERO
+	var n := 0
+	for s in spots:
+		if str(s.kind) == "silica":
+			sum += s.at
+			n += 1
+	return sum / n if n > 0 else Vector3.INF
 
 func _model(id: String, parent: Node3D, scale_by := 1.0) -> void:
 	var path := MODELS % id
@@ -164,7 +181,16 @@ func _spawn(i: int) -> Node3D:
 ## E on a pickup: into the pack if there's room.
 func pick_up(i: int) -> bool:
 	if taken.has(i) or i >= spots.size(): return false
-	var kind := str(spots[i].kind)
+	if not give(str(spots[i].kind), COPPER_PER_SCRAP if str(spots[i].kind) == "copper" else 1): return false
+	taken[i] = true
+	var node: Node = _nodes.get(i)
+	if node != null and is_instance_valid(node): node.queue_free()
+	_nodes.erase(i)
+	return true
+
+## A find of `kind` into the pack (a loose one, or a chunk off an outcrop,
+## scripts/outcrops.gd), with its note. False if there's no room.
+func give(kind: String, n := 1) -> bool:
 	var notes: Array = []
 	if kind == "ore":
 		if not MHPack.room_for("ore"):
@@ -173,7 +199,6 @@ func pick_up(i: int) -> bool:
 		MHMaterials.carried["hematite"] = float(MHMaterials.carried.get("hematite", 0.0)) + MHPack.ORE_LUMP_KG
 		notes.append({"id": "picked", "title": "Haematite: iron", "text": "%s lump of blueberries in the pack. %s" % [MHStyle.kg(roundi(MHPack.ORE_LUMP_KG)), MHPack.line()], "tone": "valid"})
 	else:
-		var n := COPPER_PER_SCRAP if kind == "copper" else 1
 		var got := 0
 		for k in n:
 			if not MHPack.room_for(kind): break
@@ -185,10 +210,6 @@ func pick_up(i: int) -> bool:
 			return false
 		notes.append({"id": "picked", "title": "%s%s" % [MHItems.label(kind), (" × %d" % got) if got > 1 else ""], "text": MHPack.line(), "tone": "valid"})
 	MHPack.sync()
-	taken[i] = true
-	var node: Node = _nodes.get(i)
-	if node != null and is_instance_valid(node): node.queue_free()
-	_nodes.erase(i)
 	MHAudio.sfx("pick_up" if ResourceLoader.exists("res://assets/audio/sfx/pick_up.wav") else "place", -6.0)
 	world.call("show_chapter_messages", notes)
 	return true
@@ -204,6 +225,12 @@ func hint(kind: String) -> String:
 		if d < best:
 			best = d
 			best_at = spots[i].at
+	# Slice 7: an outcrop of it counts too.
+	if outcrops != null:
+		var rock: Dictionary = outcrops.nearest(kind, home, INF)
+		if not rock.is_empty() and (rock.at as Vector3).distance_to(home) < best:
+			best = (rock.at as Vector3).distance_to(home)
+			best_at = rock.at
 	if is_inf(best): return ""
 	var off := Vector2(best_at.x - home.x, best_at.z - home.z)
 	var names := ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
