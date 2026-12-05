@@ -617,3 +617,45 @@ The survey line's stakes are planted on the ground by the game. There's no separ
 **Castle** says three lines, once each: the first log that names another unit, the first fragment, and the first drive.
 
 **Tests:** robot_stops_test, plans_reachable_test and vehicle_bench_test (now with the add-ons) pass. Nothing has been hand-played.
+
+## Rundown: a weaker starting suit (for the user's go)
+
+**Why.** In Subnautica your first minutes are cramped: 45 seconds of air, and the first tank you print doubles what you can reach. Here the bare suit already reaches 1.2 km and holds about 6 real minutes of air (5 game hours). The air pack adds 3 hours, so it feels like a top-up rather than a door opening.
+
+**What we have now:**
+
+| Gear | Air | Reach out and back |
+|---|---|---|
+| Bare suit | 5 h | about 1.2 km |
+| Air pack | 8 h | about 1.9 km |
+| Big bottle | 11 h | about 2.6 km |
+
+- **The air pack's parts:** copper lies by the hatch. The iron-rich rock is 120–600 m out.
+- **The bare suit already lacks some things:** no lope boots (slower), a dim lamp (the lamp+ is wider and brighter), and nights cost its battery 1.7 times as much without the heater.
+
+**Proposal (defaults):**
+1. **Bare suit air drops from 5 h to 3 h:** about 4 real minutes, reaching about 0.7 km. The near finds (basalt, copper, iron-rich rock, salt, the first two robot stops at 0.5–0.6 km) stay in reach; the silica and the Vehicle Yard don't.
+2. **The tanks keep their totals:**
+   - the air pack takes you to 8 h (+5);
+   - the big bottle to 11 h (+8).
+
+   So the ladder's top (2.6 km to the dune sea) doesn't move, and the first print nearly triples your reach.
+3. **The first upgrade loop:**
+   1. Walk out for iron-rich rock (120 m or more).
+   2. Come home.
+   3. Print the air pack.
+   4. Go far.
+
+   This needs no change to where things lie.
+4. **Optional extra weaknesses:**
+   - no helmet lamp at all until you print one (nights at home, the lander's floodlight only);
+   - a slower bare walk.
+
+**What changes:**
+- scripts/suit.gd: the bare air, and how much the tanks add;
+- the wrist screen's home notch, which follows on its own;
+- the Castle and notes hints about the air pack, made stronger for the first trip;
+- the reach table in this doc;
+- tests: loop_items and suit numbers.
+
+**What it plays like:** your first trip is short and nervous. The air ring tells you to turn back at about 350 m. The first print is the moment the map opens up.
