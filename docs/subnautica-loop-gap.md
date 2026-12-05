@@ -338,3 +338,9 @@ That's about 35–45 minutes before you're free. The suit printer sits in the la
 2. whether the pad repair stays as is;
 3. whether the terminal and Print Shop come pre-installed;
 4. dropping the sol 2 wait.
+
+**The user's answers (5 Dec):**
+1. **First print:** beacon stakes, from 1 basalt + 1 copper, with a near pair always by the hatch. You plant one there.
+2. **Pad repair:** shorter. Reseat the cable, then light the beacon. The separate screen and jump steps go.
+3. **Home setup:** pre-installed. One "Unpack the hab" list, with the terminal and the Print Shop already standing in the module. The array and intake are the only guided build. The Lab becomes a thought.
+4. **The sol 2 wait:** free once the array runs. The sol 2 call stays as a story beat.
