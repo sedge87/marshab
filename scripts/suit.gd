@@ -63,7 +63,8 @@ const DRINK_L := 1.0             # the in-suit drink bag (step 4a): about 8 game
 ## Add-ons (docs/range-ladder.md, 14 Nov): the suit starts bare (about a 600 m
 ## reach from a refill, no heater pack) and takes add-ons in a few slots. The
 ## old suit's numbers are the bare suit plus its air pack, battery and heater.
-const SLOTS := 3
+const SLOTS := 5                 # loop slice 1 (5 Dec): one each of tank, lamp, boots, layer, power (scripts/items.gd)
+const BOOTS_SPEED := 1.18        # lope boots: faster over flat ground outside
 const AIR_PACK_HOURS := 3.0      # the bare suit holds O2_HOURS less this
 const BATTERY_HOURS := 2.0       # the bare suit's battery holds POWER_HOURS less this
 const BARE_NIGHT_POWER := 1.7    # no heater pack: the night costs more battery
@@ -71,7 +72,8 @@ const ADDONS := {
 	"air_pack": {"name": "bigger air pack", "says": "About three more hours of air."},
 	"battery": {"name": "spare battery", "says": "A longer charge, for the heater and the lamp."},
 	"heater": {"name": "heater pack", "says": "Nights cost the battery much less."},
-	"lamp": {"name": "bright lamp", "says": "A wider, brighter beam."},
+	"lamp": {"name": "helmet lamp+", "says": "A wider, brighter beam."},
+	"boots": {"name": "lope boots", "says": "Faster over flat ground."},
 }
 
 var world: Node
@@ -541,12 +543,41 @@ func fit_from_rack(id: String) -> bool:
 	waiting = others + waiting
 	return true
 
-## The lamp add-on brightens the suit lamp; taken off, it's back to the bare one.
+## Worn from the Pack page's Worn strip (loop slice 1): on at once, wherever
+## you are. A printed bottle or battery comes full.
+func wear(id: String) -> bool:
+	if not ADDONS.has(id) or addons.has(id): return false
+	var air_before := o2 * o2_hours()
+	var charge_before := power * power_hours()
+	addons.append(id)
+	waiting.erase(id)
+	stowed.erase(id)
+	if id == "air_pack": o2 = minf(1.0, (air_before + AIR_PACK_HOURS) / o2_hours())
+	if id == "battery": power = minf(1.0, (charge_before + BATTERY_HOURS) / power_hours())
+	MHAudio.sfx("suit_clamp", -8.0)
+	_sync_lamp()
+	return true
+
+## Taken off on the Worn strip: back into the pack (the caller puts it there).
+func unwear(id: String) -> bool:
+	if not addons.has(id): return false
+	var air := o2 * o2_hours()
+	var charge := power * power_hours()
+	addons.erase(id)
+	if id == "air_pack": o2 = clampf((air - AIR_PACK_HOURS) / o2_hours(), 0.0, 1.0)
+	if id == "battery": power = clampf((charge - BATTERY_HOURS) / power_hours(), 0.0, 1.0)
+	MHAudio.sfx("suit_clamp", -10.0)
+	_sync_lamp()
+	return true
+
+## The lamp add-on brightens the suit lamp; taken off, it's back to the bare
+## one. Lope boots set the player's gear speed.
 func _sync_lamp() -> void:
 	var player: Node = world.get("player") if world != null else null
+	if player != null: player.set_meta("gear_speed", BOOTS_SPEED if addons.has("boots") else 1.0)
 	var lamp: SpotLight3D = player.get("flashlight") if player != null else null
 	if lamp == null: return
-	if stowed.has("lamp") and not addons.has("lamp") and lamp.has_meta("headlamp"):
+	if not addons.has("lamp") and lamp.has_meta("headlamp"):
 		lamp.remove_meta("headlamp")
 		lamp.light_energy /= 1.4
 		lamp.spot_range /= 1.8
@@ -567,11 +598,17 @@ func fit_waiting() -> void:
 		if id == "battery": power = minf(1.0, (charge_before + BATTERY_HOURS) / power_hours())
 		MHAudio.sfx("suit_clamp", -8.0)
 		MHNotices.post("valid", "Fitted: " + str(ADDONS[id].name), str(ADDONS[id].says), "log")
-		if id == "lamp": _brighten_lamp()
+		_sync_lamp()
 	waiting = left
 
 func _brighten_lamp() -> void:
-	pass   # the old drop field's head-lamp swap went with it (1 Dec)
+	var player: Node = world.get("player") if world != null else null
+	var lamp: SpotLight3D = player.get("flashlight") if player != null else null
+	if lamp == null or lamp.has_meta("headlamp"): return
+	lamp.set_meta("headlamp", true)
+	lamp.light_energy *= 1.4
+	lamp.spot_range *= 1.8
+	lamp.spot_angle = minf(lamp.spot_angle + 10.0, 80.0)
 
 ## A suit service panel or suit rack: a full refill from the habitat, now,
 ## and a leaking seal repaired.

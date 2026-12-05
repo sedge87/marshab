@@ -1,6 +1,7 @@
 extends Control
 const MHPack := preload("res://scripts/pack.gd")
 const MHLocker := preload("res://scripts/locker.gd")
+const MHItems := preload("res://scripts/items.gd")
 
 ## The slate's Pack page (docs/inventory.md, 5 Dec): the suit pack's grid,
 ## packed by hand. Drag a thing to move it, R turns the one you hold (or the
@@ -15,7 +16,10 @@ const MHLocker := preload("res://scripts/locker.gd")
 const CELL := 70.0
 const CELL_TWO := 50.0      # both grids side by side
 const GAP := 4.0
-const COLOURS := {"regolith": Color("#b98a5e"), "rock": Color("#8f9aa6"), "ice_core": Color("#9fd3ea"), "part": Color("#d9b34a"), "ore": Color("#a0563c")}
+const COLOURS := {"regolith": Color("#b98a5e"), "rock": Color("#8f9aa6"), "ice_core": Color("#9fd3ea"), "part": Color("#d9b34a"), "ore": Color("#a0563c"),
+	"copper": Color("#c27a45"), "silica": Color("#e0d6c0"), "basalt": Color("#77726c"), "salt": Color("#ece7dc"), "beacon": Color("#e98a45")}
+const GEAR_COLOUR := Color("#6fb2c9")
+const SLOT_PX := 62.0
 
 ## The locker the slate was opened at ("" for the pack alone). Cleared when the slate goes down.
 static var at_locker := ""
@@ -81,6 +85,26 @@ func _key_at(grid: String, cell: Vector2i) -> String:
 	if grid.is_empty(): return ""
 	return str(_taken(grid).get(cell, ""))
 
+## The Worn strip (pack alone): one slot each for tank, lamp, boots, layer, power.
+func _slot_rect(i: int) -> Rect2:
+	var side := Vector2(_origin("pack").x + MHPack.size.x * CELL + 30, _origin("pack").y)
+	return Rect2(side + Vector2(i * (SLOT_PX + 10), 342), Vector2(SLOT_PX, SLOT_PX))
+
+func _slot_at(p: Vector2) -> String:
+	if not locker.is_empty(): return ""
+	for i in MHItems.SLOTS.size():
+		if _slot_rect(i).has_point(p): return str(MHItems.SLOTS[i])
+	return ""
+
+func _suit() -> Node:
+	return world.get("suit") if world != null else null
+
+## The add-on worn in a slot ("" for none).
+func _worn(slot: String) -> String:
+	var suit := _suit()
+	var addon := MHItems.addon_for(slot)
+	return addon if suit != null and (suit.addons as Array).has(addon) else ""
+
 func _stow_rect() -> Rect2:
 	var o := _origin("locker")
 	return Rect2(o + Vector2(0, _size("locker").y * _cell() + 16), Vector2(170, 36))
@@ -103,6 +127,16 @@ func _gui_input(event: InputEvent) -> void:
 				return
 			var key := _key_at(grid, cell)
 			var from := grid
+			var slot := _slot_at(mb.position)
+			if not slot.is_empty() and not _worn(slot).is_empty():
+				_held = slot
+				_held_from = "worn"
+				_held_turned = false
+				_grab = Vector2i.ZERO
+				_card = ""
+				MHAudio.sfx("ui_click", -10.0)
+				accept_event()
+				return
 			if key.is_empty():
 				key = _loose_at(mb.position)
 				from = "pack"
@@ -157,7 +191,15 @@ func drop_hovered() -> void:
 	if key.is_empty() and _held.is_empty() and _grid_at(_mouse) == "pack": key = _key_at("pack", _cell_in("pack", _mouse))
 	if key.is_empty() and _held.is_empty(): key = _loose_at(_mouse)
 	if key.is_empty(): return
+	var dropped_kind := str(MHPack.item(key).get("kind", ""))
+	if dropped_kind == "beacon" and world != null and world.get("item_field") != null and not bool(world.item_field.can_plant()):
+		_said = "Plant it outside."
+		MHAudio.sfx("invalid", -10.0)
+		return
 	var message := MHPack.drop(key)
+	if dropped_kind == "beacon" and world != null and world.get("item_field") != null:
+		world.item_field.plant_beacon()
+		message = {"id": "beacon", "title": "Beacon stake planted", "text": "Its light is on your compass. E on it to pull it up again.", "tone": "valid"}
 	_held = ""
 	_card = ""
 	if not message.is_empty():
@@ -170,6 +212,13 @@ func _put_down(grid: String, cell: Vector2i) -> void:
 	var key := _held
 	var from := _held_from
 	_held = ""
+	var slot := _slot_at(_mouse)
+	if from == "pack" and not slot.is_empty():
+		_wear(key, slot)
+		return
+	if from == "worn":
+		if grid == "pack": _take_off(key, at)
+		return
 	if grid.is_empty():
 		return
 	var ok := false
@@ -183,6 +232,43 @@ func _put_down(grid: String, cell: Vector2i) -> void:
 	else:
 		_said = "It doesn't fit there."
 		MHAudio.sfx("invalid", -10.0)
+
+## A printed piece dragged onto its slot: worn at once.
+func _wear(key: String, slot: String) -> void:
+	var it := MHPack.item(key)
+	var kind := str(it.get("kind", ""))
+	var addon := kind.trim_prefix("gear:")
+	var suit := _suit()
+	if not kind.begins_with("gear:") or MHItems.slot_of(addon) != slot or suit == null:
+		_said = "That doesn't go there." if kind.begins_with("gear:") else "Only printed gear is worn."
+		MHAudio.sfx("invalid", -10.0)
+		return
+	if not _worn(slot).is_empty():
+		_said = "Take the %s off first: drag it into the pack." % MHItems.label("gear:" + _worn(slot)).to_lower()
+		MHAudio.sfx("invalid", -10.0)
+		return
+	MHItems.carried.erase(kind)
+	MHPack.placed.erase(key)
+	MHPack.sync()
+	suit.wear(addon)
+	_said = "Wearing the %s." % MHItems.label(kind).to_lower()
+
+## A worn piece dragged into the pack: off, and it sits where you dropped it.
+func _take_off(slot: String, at: Vector2i) -> void:
+	var addon := _worn(slot)
+	var suit := _suit()
+	if addon.is_empty() or suit == null: return
+	var kind := "gear:" + addon
+	if not MHPack.fits_at(MHItems.shape(kind), at, _held_turned):
+		_said = "It doesn't fit there."
+		MHAudio.sfx("invalid", -10.0)
+		return
+	suit.unwear(addon)
+	var n := MHItems.carried.count(kind)
+	MHItems.carried.append(kind)
+	MHPack.placed["i:%s#%d" % [kind, n]] = {"x": at.x, "y": at.y, "turned": _held_turned}
+	MHPack.sync()
+	_said = "Took off the %s." % MHItems.label(kind).to_lower()
 
 ## Stow all (the locker's button, or S).
 func stow_all() -> void:
@@ -233,19 +319,24 @@ func _draw() -> void:
 	var pack_items := {}
 	for it in MHPack.items(): pack_items[str(it.key)] = it
 	if not loose.is_empty():
-		draw_string(font, Vector2(o.x, o.y + MHPack.size.y * _cell() + 30), "LOOSE · NO ROOM" + ("" if two else ": drag one into a space, or leave something behind"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, MHStyle.WARN)
+		draw_string(font, Vector2(o.x, o.y + MHPack.size.y * _cell() + 30), "LOOSE · NO ROOM" + ("" if two else ": make space, or leave one (Q)"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, MHStyle.WARN)
 		for entry in loose:
 			if str(entry[0]) == _held or not pack_items.has(str(entry[0])): continue
 			_draw_item(pack_items[str(entry[0])], (entry[1] as Rect2).position, false, 1.0, _cell() * .6)
 	# The one you hold follows the mouse, green where it fits, red where it doesn't.
 	var held_items := {}
-	for it in _items(_held_from): held_items[str(it.key)] = it
+	if _held_from == "worn":
+		if not _held.is_empty() and not _worn(_held).is_empty():
+			var wk := "gear:" + _worn(_held)
+			held_items[_held] = {"key": _held, "kind": wk, "label": MHItems.label(wk), "shape": MHItems.shape(wk), "source": "item", "ref": wk}
+	else:
+		for it in _items(_held_from): held_items[str(it.key)] = it
 	if not _held.is_empty() and held_items.has(_held):
 		var it: Dictionary = held_items[_held]
 		var grid := _grid_at(_mouse)
 		if not grid.is_empty():
 			var at := _cell_in(grid, _mouse) - _grab
-			var ok := _fits(grid, it.shape, at, _held_turned, _held if grid == _held_from else "")
+			var ok := _fits(grid, it.shape, at, _held_turned, _held if grid == _held_from else "") and not (_held_from == "worn" and grid == "locker")
 			var s := _size(grid)
 			for c in MHPack.cells_of(it.shape, at, _held_turned):
 				if c.x >= 0 and c.y >= 0 and c.x < s.x and c.y < s.y:
@@ -272,15 +363,27 @@ func _draw_grid(grid: String) -> void:
 
 ## Pack alone: the line, the card, the belt to the right of the grid.
 func _draw_card_side(font: Font, side: Vector2) -> void:
-	draw_string(font, side + Vector2(0, 10), MHPack.line(), HORIZONTAL_ALIGNMENT_LEFT, 420, 16, MHStyle.TEXT_MUTED)
+	draw_multiline_string(font, side + Vector2(0, 10), MHPack.line(), HORIZONTAL_ALIGNMENT_LEFT, 420, 16, 2, MHStyle.TEXT_MUTED)
 	var it := _card_item()
 	if not it.is_empty():
-		draw_string(font, side + Vector2(0, 54), str(it.label), HORIZONTAL_ALIGNMENT_LEFT, 420, 21, MHStyle.TEXT_PRIMARY)
-		draw_multiline_string(font, side + Vector2(0, 86), _what(it), HORIZONTAL_ALIGNMENT_LEFT, 400, 16, -1, MHStyle.TEXT_MUTED)
+		draw_string(font, side + Vector2(0, 64), str(it.label), HORIZONTAL_ALIGNMENT_LEFT, 420, 21, MHStyle.TEXT_PRIMARY)
+		draw_multiline_string(font, side + Vector2(0, 94), _what(it), HORIZONTAL_ALIGNMENT_LEFT, 400, 16, -1, MHStyle.TEXT_MUTED)
 	if not _said.is_empty():
 		draw_string(font, side + Vector2(0, 250), _said, HORIZONTAL_ALIGNMENT_LEFT, 420, 17, MHStyle.WARN)
 	var belt := "Belt (1–6): your tools, the jump pack (%d of %d charges). They don't take pack space." % [MHRepairKit.jump_charges, MHRepairKit.jump_capacity]
-	draw_multiline_string(font, side + Vector2(0, 300), belt, HORIZONTAL_ALIGNMENT_LEFT, 400, 15, -1, MHStyle.TEXT_MUTED)
+	draw_multiline_string(font, side + Vector2(0, 280), belt, HORIZONTAL_ALIGNMENT_LEFT, 400, 15, -1, MHStyle.TEXT_MUTED)
+	draw_string(font, side + Vector2(0, 334), "WORN · drag printed gear onto its slot", HORIZONTAL_ALIGNMENT_LEFT, 420, 14, MHStyle.TEXT_SECONDARY)
+	for i in MHItems.SLOTS.size():
+		var slot := str(MHItems.SLOTS[i])
+		var r := _slot_rect(i)
+		var worn := _worn(slot)
+		var hot := r.has_point(_mouse) and not _held.is_empty()
+		draw_rect(r, Color(1, 1, 1, .1 if hot else .05))
+		draw_rect(r, GEAR_COLOUR if not worn.is_empty() else Color(1, 1, 1, .18), false, 2.0 if not worn.is_empty() else 1.0)
+		if not worn.is_empty() and not (_held_from == "worn" and _held == slot):
+			draw_rect(r.grow(-5), GEAR_COLOUR.darkened(.45))
+			draw_multiline_string(font, r.position + Vector2(7, 20), MHItems.label("gear:" + worn), HORIZONTAL_ALIGNMENT_LEFT, SLOT_PX - 12, 11, 3, Color.WHITE)
+		draw_string(font, r.position + Vector2(0, SLOT_PX + 14), str(MHItems.SLOT_LABELS[slot]), HORIZONTAL_ALIGNMENT_LEFT, SLOT_PX, 12, MHStyle.TEXT_MUTED)
 
 ## Two-sided: Stow all under the locker, the lines and the card along the bottom.
 func _draw_locker_side(font: Font) -> void:
@@ -312,7 +415,7 @@ func _draw_item(it: Dictionary, at: Vector2, turned: bool, alpha: float, cell: f
 	var s: Vector2i = it.shape
 	var w := Vector2(s.y, s.x) if turned else Vector2(s.x, s.y)
 	var r := Rect2(at + Vector2(GAP, GAP), w * cell - Vector2(GAP, GAP) * 2.0)
-	var colour: Color = COLOURS.get(str(it.kind), Color.WHITE)
+	var colour: Color = GEAR_COLOUR if str(it.kind).begins_with("gear:") else COLOURS.get(str(it.kind), Color.WHITE)
 	if bool(it.get("scrap", false)): colour = Color("#5a4f45")
 	colour.a = alpha
 	draw_rect(r, colour.darkened(.45))
@@ -330,6 +433,10 @@ func _short(it: Dictionary) -> String:
 		"ice_core": return "Ice core"
 		"rock": return "Rock chip"
 		"regolith": return "Regolith"
+		"copper": return "Copper wire"
+		"basalt": return "Basalt"
+		"salt": return "Salt"
+		"silica": return "Silica"
 	return str(it.label)
 
 func _what(it: Dictionary) -> String:
@@ -338,5 +445,9 @@ func _what(it: Dictionary) -> String:
 		"part":
 			if bool(it.get("scrap", false)): return "Scorched: no good in a machine. Scrap."
 			return "A spare for repairs. Fit it where a machine's screen wants one."
-		"ore": return "A %d kg lump. The Print Shop's hopper takes it from your pack or a locker nearby; Stow all sends it to the ore store." % int(MHPack.ORE_LUMP_KG)
+		"ore": return "A %d kg lump: the iron in the lander printer's recipes. The Print Shop's hopper takes it from your pack or a locker nearby; Stow all sends it to the ore store." % int(MHPack.ORE_LUMP_KG)
+		"item":
+			var what := str(MHItems.KINDS.get(str(it.kind), {}).get("what", ""))
+			if str(it.kind).begins_with("gear:"): what += " Drag it onto its Worn slot to wear it."
+			return what
 	return ""

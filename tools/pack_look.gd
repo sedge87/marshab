@@ -22,6 +22,10 @@ func _initialize() -> void:
 	MHRepairKit.add_part("relay")
 	MHRepairKit.add_part("bad:relay")
 	MHMaterials.carried["hematite"] = 20.0
+	var items := preload("res://scripts/items.gd")
+	items.reset()
+	if not two:
+		for k in ["copper", "copper", "silica", "basalt", "gear:boots"]: items.carried.append(k)
 	MHPack.sync()
 	MHLocker.reset()
 	if two:
@@ -46,8 +50,7 @@ func _initialize() -> void:
 	page.size = Vector2(1200, 700)
 	root.add_child(page)
 	page.set("_card", "r:hematite#0")
-	if two: page.set("_mouse", Vector2(420, 120))
-	page.set("_mouse", Vector2(200, 200))
+	page.set("_mouse", Vector2(420, 120) if two else Vector2(200, 200))
 	for i in 10: await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out)

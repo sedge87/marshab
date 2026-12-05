@@ -184,6 +184,7 @@ func _physics_process(delta: float) -> void:
 	if slate_up: speed *= SLATE_WALK
 	speed *= float(get_meta("body_speed", 1.0))   # the cold and low oxygen slow you (scripts/body.gd)
 	speed *= float(get_meta("load_speed", 1.0))   # carrying something heavy (scripts/o2_cartridge.gd)
+	if not indoors and not climbing and not crouching: speed *= float(get_meta("gear_speed", 1.0))   # lope boots (scripts/suit.gd)
 	if grounded:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed

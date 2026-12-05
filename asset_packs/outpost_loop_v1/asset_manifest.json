@@ -1,0 +1,258 @@
+{
+  "style": "HQ pass for Forward+: baked PBR atlases (base colour with AO, normal, ORM), house look",
+  "units": "metres; Y up; -Z forward; floor origin",
+  "assets": [
+    {
+      "id": "lander_bench",
+      "file": "lander_bench.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.505,
+          0.0,
+          -0.38
+        ],
+        [
+          0.505,
+          1.52,
+          0.255
+        ]
+      ],
+      "triangles": 12296,
+      "named_components": [
+        "Lamp_head_frame",
+        "Lamp_led",
+        "Lamp_neck_dark",
+        "Lens_arm_satin",
+        "Lens_glass_frosted",
+        "Lens_pad_deep",
+        "Lens_post_satin",
+        "Lens_ring_frame",
+        "Melter_base_frame",
+        "Melter_body_shell",
+        "Melter_funnel_satin",
+        "Melter_lid_frame",
+        "Melter_sight_dark",
+        "Melter_sight_frame_dark",
+        "Melter_status_0_led",
+        "Melter_tap_accent",
+        "Melter_vent_dark",
+        "Printer_body_shell",
+        "Printer_button_accent",
+        "Printer_gantry_dark",
+        "Printer_head_frame",
+        "Printer_hopper_frame",
+        "Printer_hopper_lid_dark",
+        "Printer_hopper_pull_accent",
+        "Printer_plate_satin",
+        "Printer_plinth_frame",
+        "Printer_screen_bezel_frame",
+        "Printer_seams_deep",
+        "Printer_status_0_led",
+        "Printer_status_1_led",
+        "Printer_stripe_accent",
+        "Printer_vent_dark",
+        "Printer_window_dark",
+        "Printer_window_frame_frame",
+        "Rack_clip_0_jaw_dark",
+        "Rack_clip_0_satin",
+        "Rack_clip_1_jaw_dark",
+        "Rack_clip_1_satin",
+        "Rack_clip_2_jaw_dark",
+        "Rack_clip_2_satin",
+        "Rack_clip_3_jaw_dark",
+        "Rack_clip_3_satin",
+        "Rack_clip_4_jaw_dark",
+        "Rack_clip_4_satin",
+        "Rack_plate_frame",
+        "Rack_rail_accent",
+        "Rack_status_0_led",
+        "back_cable_black",
+        "back_panel_shell",
+        "back_rail_hi_frame",
+        "back_rail_lo_frame",
+        "back_seams_deep",
+        "brace_l_satin",
+        "brace_r_satin",
+        "display_screen_glass",
+        "hinge_l_dark",
+        "hinge_r_dark",
+        "leg_l_dark",
+        "leg_l_foot_black",
+        "leg_r_dark",
+        "leg_r_foot_black",
+        "shelf_bracket_l_dark",
+        "shelf_bracket_r_dark",
+        "shelf_frame",
+        "shelf_lip_satin",
+        "worktop_band_frame",
+        "worktop_lip_accent",
+        "worktop_top_worktop"
+      ]
+    },
+    {
+      "id": "basalt_chip",
+      "file": "basalt_chip.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.088,
+          -0.0,
+          -0.065
+        ],
+        [
+          0.105,
+          0.102,
+          0.061
+        ]
+      ],
+      "triangles": 1450,
+      "named_components": [
+        "Basalt_basalt",
+        "Basalt_flake_basalt"
+      ]
+    },
+    {
+      "id": "hematite_nodule",
+      "file": "hematite_nodule.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.097,
+          -0.0,
+          -0.076
+        ],
+        [
+          0.108,
+          0.065,
+          0.095
+        ]
+      ],
+      "triangles": 2846,
+      "named_components": [
+        "Crust_crust",
+        "Spherule_0_hematite",
+        "Spherule_10_hematite",
+        "Spherule_1_hematite",
+        "Spherule_2_hematite",
+        "Spherule_3_hematite",
+        "Spherule_4_hematite",
+        "Spherule_5_hematite",
+        "Spherule_6_hematite",
+        "Spherule_7_hematite",
+        "Spherule_8_hematite",
+        "Spherule_9_hematite"
+      ]
+    },
+    {
+      "id": "salt_crust",
+      "file": "salt_crust.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.172,
+          -0.0,
+          -0.135
+        ],
+        [
+          0.152,
+          0.015,
+          0.127
+        ]
+      ],
+      "triangles": 4452,
+      "named_components": [
+        "Dust_crust",
+        "Plate_0_salt",
+        "Plate_1_salt",
+        "Plate_2_salt",
+        "Plate_3_salt",
+        "Plate_4_salt",
+        "Plate_5_salt"
+      ]
+    },
+    {
+      "id": "silica_nodule",
+      "file": "silica_nodule.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.094,
+          -0.0,
+          -0.06
+        ],
+        [
+          0.125,
+          0.092,
+          0.075
+        ]
+      ],
+      "triangles": 2520,
+      "named_components": [
+        "Silica_bed_crust",
+        "Silica_silica",
+        "Silica_small_silica"
+      ]
+    },
+    {
+      "id": "copper_scrap",
+      "file": "copper_scrap.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.151,
+          -0.014,
+          -0.06
+        ],
+        [
+          0.188,
+          0.07,
+          0.066
+        ]
+      ],
+      "triangles": 1116,
+      "named_components": [
+        "Bracket_dark",
+        "Bracket_lip_dark",
+        "Tie_frame",
+        "Wire_0_end_copper",
+        "Wire_0_wire",
+        "Wire_1_black",
+        "Wire_1_end_copper",
+        "Wire_2_end_copper",
+        "Wire_2_wire",
+        "Wire_3_black",
+        "Wire_3_end_copper",
+        "Wire_4_end_copper",
+        "Wire_4_wire"
+      ]
+    },
+    {
+      "id": "beacon_stake",
+      "file": "beacon_stake.glb",
+      "placement": "floor",
+      "bounds_m": [
+        [
+          -0.05,
+          0.06,
+          -0.05
+        ],
+        [
+          0.05,
+          1.317,
+          0.05
+        ]
+      ],
+      "triangles": 1108,
+      "named_components": [
+        "Band_accent",
+        "Foot_plate_frame",
+        "Head_beacon_led",
+        "Head_cap_frame",
+        "Head_shell",
+        "Pole_frame",
+        "Spike_dark"
+      ]
+    }
+  ]
+}

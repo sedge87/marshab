@@ -1,25 +1,26 @@
 extends "res://scripts/small_screen.gd"
 
-## The lander's tiny printer (scripts/lifepod.gd), E on it: what it can make
-## from salvage parts, one at a time. Suit add-on plans you haven't found
-## the cartridge for show greyed out, so you know they're out there.
+## The lander's suit printer (scripts/lifepod.gd), E on it: what it can make
+## from what's in your pack, one at a time (loop slice 1: recipes by item).
+## Plans you haven't found the cartridge for show greyed out.
 
-const ICONS := {"hitch": "truck", "pick": "hammer", "bladder": "droplets", "seal": "wrench", "battery": "zap", "heater": "flame", "air_pack": "wind"}
+const MHPack := preload("res://scripts/pack.gd")
+const ICONS := {"hitch": "truck", "pick": "hammer", "bladder": "droplets", "seal": "wrench", "battery": "zap", "heater": "flame", "air_pack": "wind", "lamp": "lightbulb", "boots": "footprints", "beacon": "map-pin"}
 
 func _pod() -> Node: return world.get("lifepod")
 
-func _eyebrow() -> String: return "LANDER · TINY PRINTER"
-func _title() -> String: return "Print from salvage"
+func _eyebrow() -> String: return "LANDER · SUIT PRINTER"
+func _title() -> String: return "Print from your pack"
 
 func _signature() -> String:
 	var pod := _pod()
 	if pod == null: return ""
-	return "%d|%s|%s|%d" % [int(pod.parts), str(pod.printing), str(pod.printer_rows().map(func(r): return str(r.state))), roundi(float(pod._print_left) * 4.0) if str(pod.printing) != "" else 0]
+	return "%s|%s|%s|%d" % [MHPack.line(), str(pod.printing), str(pod.printer_rows().map(func(r): return str(r.state))), roundi(float(pod._print_left) * 4.0) if str(pod.printing) != "" else 0]
 
 func _fill(into: VBoxContainer) -> void:
 	var pod := _pod()
 	if pod == null: return
-	var stock := MHStyle.mono("%d PARTS IN THE HOPPER" % int(pod.parts), 15, MHStyle.TEXT_SECONDARY, 600)
+	var stock := MHStyle.mono(MHPack.line().to_upper(), 15, MHStyle.TEXT_SECONDARY, 600)
 	into.add_child(stock)
 	if str(pod.printing) != "":
 		var bar := ProgressBar.new()
@@ -42,8 +43,8 @@ func _fill(into: VBoxContainer) -> void:
 			"locked":
 				into.add_child(row(icon, title, "Needs its plan cartridge. Look for it in the field.", "NO PLAN", MHStyle.TEXT_MUTED, "", Callable(), false, false))
 			"printing":
-				into.add_child(row(icon, title, "%d parts" % int(r.cost), "PRINTING", MHStyle.accent))
+				into.add_child(row(icon, title, str(r.needs), "PRINTING", MHStyle.accent))
 			"short":
-				into.add_child(row(icon, title, "%d parts · you have %d. Strip storm debris for more." % [int(r.cost), int(pod.parts)], "", MHStyle.TEXT_MUTED, "Print", Callable(), false, false))
+				into.add_child(row(icon, title, "%s. %s" % [str(r.needs), str(r.short)], "", MHStyle.TEXT_MUTED, "Print", Callable(), false, false))
 			_:
-				into.add_child(row(icon, title, "%d parts" % int(r.cost), "", MHStyle.TEXT_MUTED, "Print", func() -> void: pod.print_plan(id), true, not busy))
+				into.add_child(row(icon, title, str(r.needs), "", MHStyle.TEXT_MUTED, "Print", func() -> void: pod.print_plan(id), true, not busy))

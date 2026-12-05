@@ -12,6 +12,11 @@ const FIND := preload("res://scripts/carried_find.gd")
 ## Lander frame, on the deck: centre of the bench, against the right wall.
 const AT := Vector3(1.52, 0, -.5)
 const TOP := .82                  # worktop height above the deck
+## Loop slice 1 (5 Dec): the real bench, modelled in Blender to this same
+## layout (asset_packs/outpost_loop_v1, lander_bench). The plain blocks below
+## stand in only if it's missing.
+const MODEL := "res://assets/models/loop/lander_bench.glb"
+var _plain := true
 
 var lifepod: Node
 var stations := {}
@@ -32,7 +37,8 @@ func _mat(role: String) -> StandardMaterial3D:
 	source.resource_name = role
 	return MHPalette.material(source)
 
-func _block(size: Vector3, at: Vector3, role: String, parent: Node3D = self) -> MeshInstance3D:
+func _block(size: Vector3, at: Vector3, role: String, parent: Node3D = self, always := false) -> MeshInstance3D:
+	if not _plain and not always: return null
 	var mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size
@@ -43,6 +49,11 @@ func _block(size: Vector3, at: Vector3, role: String, parent: Node3D = self) -> 
 	return mesh
 
 func _build() -> void:
+	if ResourceLoader.exists(MODEL):
+		var model: Node3D = (load(MODEL) as PackedScene).instantiate()
+		model.name = "BenchModel"
+		add_child(model)
+		_plain = false
 	# The worktop on two folding legs, a back panel and a shelf.
 	_block(Vector3(1.0, .04, .5), Vector3(0, TOP, 0), "shell")
 	for side in [-.44, .44]:
@@ -59,7 +70,7 @@ func _build() -> void:
 	_block(Vector3(.26, .22, .3), Vector3(0, .11, 0), "white", melter)
 	_block(Vector3(.2, .06, .22), Vector3(0, .25, 0), "graphite", melter)
 	_block(Vector3(.05, .14, .02), Vector3(.09, .12, -.16), "glass", melter)
-	_water_level = _block(Vector3(.04, .12, .01), Vector3(.09, .1, -.168), "teal", melter)
+	_water_level = _block(Vector3(.04, .12, .01), Vector3(.09, .1, -.168), "teal", melter, true)
 	_block(Vector3(.12, .02, .02), Vector3(-.06, .2, -.155), "orange", melter)
 	# The bench: a hand lens on a little arm, and a lamp.
 	var study := Node3D.new()
@@ -68,6 +79,7 @@ func _build() -> void:
 	_block(Vector3(.22, .01, .22), Vector3(0, .005, 0), "graphite", study)
 	_block(Vector3(.02, .24, .02), Vector3(.12, .12, .08), "metal", study)
 	var lens := MeshInstance3D.new()
+	lens.visible = _plain
 	var disc := CylinderMesh.new()
 	disc.top_radius = .05
 	disc.bottom_radius = .05

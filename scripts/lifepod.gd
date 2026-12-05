@@ -25,19 +25,31 @@ const SITE := preload("res://scripts/thread_site.gd")
 const FIND := preload("res://scripts/carried_find.gd")
 const SALVAGE := preload("res://scripts/salvage_piece.gd")
 const BENCH := preload("res://scripts/lifepod_bench.gd")
+const MHPack := preload("res://scripts/pack.gd")
+const MHItems := preload("res://scripts/items.gd")
 const RATION_CRATE := preload("res://scripts/ration_crate.gd")
 const START_RATIONS := 2        # from the descent: a sol's food (step 4a)
 const PALLET_RATIONS := 10      # pallet 1's: about five sols, two a sol
 ## [kind, nearest, furthest, the ground it wants]
 # The ice wall first: it is a fixed landform (B5), the iron goes where there is room.
 const THREADS := [["ice_wall", 1000.0, 1500.0, "low"], ["iron", 1000.0, 1400.0, "rough"]]
-const PLANS := [["hitch", "the sled hitch", "print_hitch_parts", 3.0], ["pick", "an ice pick head", "print_pick_parts", 2.0], ["bladder", "a water bladder", "print_bladder_parts", 2.0], ["seal", "a wheel seal for Walker 1", "print_seal_parts", 3.0], ["battery", "a spare suit battery", "print_battery_parts", 3.0], ["heater", "a suit heater pack", "print_heater_parts", 3.0], ["air_pack", "a bigger air pack", "print_air_pack_parts", 4.0]]
+const PLANS := [["hitch", "the sled hitch", "print_hitch_parts", 3.0], ["pick", "an ice pick head", "print_pick_parts", 2.0], ["bladder", "a water bladder", "print_bladder_parts", 2.0], ["seal", "a wheel seal for Walker 1", "print_seal_parts", 3.0], ["battery", "a spare suit battery", "print_battery_parts", 3.0], ["heater", "a suit heater pack", "print_heater_parts", 3.0], ["air_pack", "a spare air bottle", "print_air_pack_parts", 4.0], ["lamp", "a helmet lamp+", "print_lamp_parts", 2.0], ["boots", "lope boots", "print_boots_parts", 3.0], ["beacon", "two beacon stakes", "print_beacon_parts", 2.0]]
+## Loop slice 1 (docs/subnautica-loop-gap.md, 5 Dec): the suit printer works by
+## recipe from what's in your pack ("ore" is a 10 kg lump of iron-rich rock).
+const RECIPES := {
+	"air_pack": {"ore": 1, "copper": 1}, "lamp": {"copper": 1, "silica": 1}, "boots": {"basalt": 2, "ore": 1},
+	"beacon": {"ore": 1, "copper": 1}, "heater": {"salt": 1, "copper": 2}, "battery": {"copper": 2, "salt": 1},
+	"pick": {"ore": 1, "basalt": 1}, "bladder": {"basalt": 3}, "hitch": {"ore": 1, "copper": 1}, "seal": {"basalt": 1, "copper": 1},
+}
+## Printed again whenever you like (gear can be lost or left in a locker).
+const AGAIN := ["air_pack", "lamp", "boots", "heater", "battery", "beacon"]
 ## Suit add-ons (scripts/suit.gd): printable once you hold the plan's
 ## cartridge (docs/pillars.md: plans are things you find).
-const ADDON_PLANS := ["battery", "heater", "air_pack"]
+const ADDON_PLANS := ["battery", "heater", "air_pack", "lamp", "boots"]
 ## Plans that need their cartridge found first (15 Nov playtest: the printer
 ## offered all of these on day 1, with no reason to want them yet).
-const FOUND_PLANS := ["pick", "bladder", "battery", "heater", "air_pack"]
+## Loop slice 1: the air bottle, lamp, boots, heater and stakes are on it from day one.
+const FOUND_PLANS := ["pick", "bladder", "battery"]
 const PRINT_SECONDS := 6.0
 ## GAR-Y's day (docs/opening-days.md): the hitch printed, the module's cargo
 ## staged by the lander, a survey or core by GAR-Y, a sample on the bench.
@@ -97,6 +109,15 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 		var p: Array = find.at
 		_spawn_find(str(find.kind), float(find.kg), str(find.source), Vector3(float(p[0]), float(p[1]), float(p[2])))
 	if prints.has("bladder"): _apply_bladder(false)
+	if parts > 0: _parts_to_copper.call_deferred()
+
+## Saves from before loop slice 1: the printer's parts become copper wire in the pack.
+func _parts_to_copper() -> void:
+	var n := ceili(parts / 2.0)
+	parts = 0
+	for i in n: MHItems.carried.append("copper")
+	MHPack.sync()
+	MHNotices.post("info", "Copper wire", "The printer's parts are copper wire in your pack now (%d)." % n, "log")
 
 func n(key: String, fallback: float) -> float:
 	return MHResources.revamp(key, fallback)
@@ -407,10 +428,12 @@ static func _study_line(source: String) -> String:
 
 ## Debris stripped (scripts/salvage_piece.gd).
 func stripped(piece: Node) -> void:
-	parts += int(n("salvage_per_piece", 2.0))
+	var wire := int(n("salvage_per_piece", 2.0))
+	for i in wire: MHItems.carried.append("copper")   # loop slice 1: copper wire in the pack (loose if it's full)
+	MHPack.sync()
 	MHMaterials.add_salvage(MHMaterials.SALVAGE_PER_DEBRIS)   # A5: and salvage for the Print Shop
 	stripped_keys[str(piece.get_meta("key", ""))] = true
-	MHNotices.post("info", "Parts", "%d parts for the lander's printer." % parts, "log")
+	MHNotices.post("info", "Copper wire × %d" % wire, MHPack.line(), "log")
 	var notes: Node = world.get("notes")
 	if notes != null and _salvage_told(): notes.think("salvage")
 
@@ -433,10 +456,29 @@ func _plan_cost(index: int) -> int:
 	var spec: Array = PLANS[index]
 	return int(n(str(spec[2]), float(spec[3])))
 
+func recipe(id: String) -> Dictionary:
+	return RECIPES.get(id, {})
+
+func can_print(id: String) -> bool:
+	return MHItems.short_of(recipe(id)).is_empty()
+
+## What you're short of for a plan, and where to look: "1 silica (about 900 m north-east of the lander)".
+func short_line(id: String) -> String:
+	var bits: Array = []
+	var field: Node = world.get("item_field")
+	for kind in MHItems.short_of(recipe(id)):
+		var where := ""
+		if field != null:
+			where = str(field.hint("ore" if kind == "ore" else kind))
+		var what := "iron-rich rock" if kind == "ore" else MHItems.label(kind).to_lower()
+		if kind == "copper" and where.is_empty(): where = "strip debris or wrecks"
+		bits.append("%d %s%s" % [int(MHItems.short_of(recipe(id))[kind]), what, (" (" + where + ")") if not where.is_empty() else ""])
+	return "Short: " + ", ".join(bits) if not bits.is_empty() else ""
+
 func _open_plans() -> Array:
 	var out: Array = []
 	for i in PLANS.size():
-		if prints.has(str(PLANS[i][0])): continue
+		if prints.has(str(PLANS[i][0])) and not AGAIN.has(str(PLANS[i][0])): continue
 		if str(PLANS[i][0]) == "hitch" and not _gary_found(): continue   # nothing to hitch it to yet
 		# The opening slice (version 3): the hitch bracket comes in the tools
 		# pallet and you fit it to GAR-Y by hand (scripts/hitch_bracket.gd).
@@ -447,6 +489,7 @@ func _open_plans() -> Array:
 			# The suit already has it, or one's waiting to go on.
 			var suit: Node = world.get("suit")
 			if suit != null and (suit.addons.has(str(PLANS[i][0])) or suit.waiting.has(str(PLANS[i][0]))): continue
+			if MHItems.carried.has("gear:" + str(PLANS[i][0])): continue   # one's in your pack already
 		out.append(i)
 	return out
 
@@ -483,14 +526,12 @@ func next_plan() -> void:
 func printer_prompt() -> Dictionary:
 	var open := _open_plans()
 	if printing != "": return {"label": "Tiny printer · printing %s" % _plan_name(printing)}
-	if open.is_empty(): return {"label": "Tiny printer · %d parts · nothing left to print" % parts}
+	if open.is_empty(): return {"label": "Suit printer · nothing left to print"}
 	_bring_up(open)
 	if not open.has(plan): plan = int(open[0])
-	var cost := _plan_cost(plan)
 	# E opens its screen (playtest 14 Nov); "plan" is what's first on it.
-	var out := {"label": "Tiny printer · %d parts" % parts, "primary": "Choose what to print"}
-	out["plan"] = ("Print %s · %d parts" % [str(PLANS[plan][1]), cost]) if parts >= cost else ""
-	return out
+	var ready := open.filter(func(i): return can_print(str(PLANS[int(i)][0]))).size()
+	return {"label": "Suit printer · %d ready to print from your pack" % ready, "primary": "Choose what to print", "plan": ""}
 
 static func _plan_name(id: String) -> String:
 	for spec in PLANS:
@@ -512,13 +553,16 @@ func printer_rows() -> Array:
 	var out: Array = []
 	var open := _open_plans()
 	_bring_up(open)
-	for i in open: out.append({"id": str(PLANS[i][0]), "name": str(PLANS[i][1]), "cost": _plan_cost(i), "state": "printing" if printing == str(PLANS[i][0]) else ("ready" if parts >= _plan_cost(i) else "short")})
+	for i in open:
+		var id := str(PLANS[i][0])
+		out.append({"id": id, "name": str(PLANS[i][1]), "cost": _plan_cost(i), "needs": MHItems.recipe_line(recipe(id)), "short": short_line(id),
+			"state": "printing" if printing == id else ("ready" if can_print(id) else "short")})
 	var suit: Node = world.get("suit")
 	for id in ADDON_PLANS:
 		if cartridges.has(id) or prints.has(id): continue
 		if suit != null and (suit.addons.has(id) or suit.waiting.has(id) or (suit.get("stowed") as Array).has(id)): continue
 		var i := PLANS.map(func(spec): return str(spec[0])).find(id)
-		out.append({"id": id, "name": str(PLANS[i][1]), "cost": _plan_cost(i), "state": "locked"})
+		out.append({"id": id, "name": str(PLANS[i][1]), "cost": _plan_cost(i), "needs": MHItems.recipe_line(recipe(id)), "short": "", "state": "locked"})
 	return out
 
 ## Print one plan by id, if it's open and there are parts for it.
@@ -527,9 +571,10 @@ func print_plan(id: String) -> bool:
 	var index := PLANS.map(func(spec): return str(spec[0])).find(id)
 	if index < 0 or not _open_plans().has(index): return false
 	plan = index
-	var cost := _plan_cost(plan)
-	if parts < cost: return false
-	parts -= cost
+	if not can_print(id): return false
+	var needs := recipe(id)
+	for kind in needs: MHItems.take(str(kind), int(needs[kind]))
+	MHPack.sync()
 	printing = str(PLANS[plan][0])
 	_print_left = PRINT_SECONDS
 	bench.printing(true)
@@ -554,9 +599,16 @@ func _printed() -> void:
 			if gary != null and is_instance_valid(gary): gary.call("_say", "happy")
 			var radio: Node = world.get("radio")
 			if radio != null: radio.ring("d3_seal")
-		"battery", "heater", "air_pack":
-			var suit: Node = world.get("suit")
-			if suit != null: suit.give_addon(id)
+		"battery", "heater", "air_pack", "lamp", "boots":
+			# Loop slice 1: into the pack; you wear it from the Worn strip (I).
+			MHItems.carried.append("gear:" + id)
+			MHPack.sync()
+			MHNotices.post("valid", "Printed: %s" % MHItems.label("gear:" + id).to_lower(), "In your pack. Open it (I) and drag it onto its Worn slot to wear it.", "log")
+		"beacon":
+			MHItems.carried.append("beacon")
+			MHItems.carried.append("beacon")
+			MHPack.sync()
+			MHNotices.post("valid", "Printed: two beacon stakes", "In your pack. Q on one (I) plants it where you stand; its light shows on your compass.", "log")
 		"bladder":
 			_apply_bladder(true)
 			MHNotices.post("valid", "Printed: water bladder", "The lander keeps %d L more water." % roundi(n("water_bladder_l", 6.0)), "log")

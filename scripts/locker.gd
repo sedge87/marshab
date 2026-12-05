@@ -1,5 +1,6 @@
 extends RefCounted
 const MHPack := preload("res://scripts/pack.gd")
+const MHItems := preload("res://scripts/items.gd")
 
 # Loaded with preload() (const MHLocker) like scripts/pack.gd, not a global class.
 
@@ -59,7 +60,7 @@ static func items(pid: String) -> Array:
 	var things: Dictionary = lockers.get(pid, {}).get("things", {})
 	for key in things:
 		var t: Dictionary = things[key]
-		out.append({"key": str(key), "kind": str(t.kind), "label": str(t.label), "shape": MHPack.SHAPES.get(str(t.kind), Vector2i.ONE),
+		out.append({"key": str(key), "kind": str(t.kind), "label": str(t.label), "shape": MHPack.shape_of(str(t.kind)),
 			"source": str(t.source), "ref": t.get("ref", ""), "scrap": bool(t.get("scrap", false))})
 	return out
 
@@ -94,7 +95,7 @@ static func first_fit(pid: String, shape: Vector2i) -> Dictionary:
 static func move(pid: String, key: String, at: Vector2i, turned: bool) -> bool:
 	var things: Dictionary = lockers.get(pid, {}).get("things", {})
 	if not things.has(key): return false
-	var shape: Vector2i = MHPack.SHAPES.get(str(things[key].kind), Vector2i.ONE)
+	var shape: Vector2i = MHPack.shape_of(str(things[key].kind))
 	if not fits_at(pid, shape, at, turned, key): return false
 	placed(pid)[key] = {"x": at.x, "y": at.y, "turned": turned}
 	return true
@@ -108,7 +109,7 @@ static func line(pid: String) -> String:
 
 ## Put a thing in a locker at `spot` ({} for the first fit). False if it doesn't fit.
 static func _put(pid: String, thing: Dictionary, spot := {}) -> bool:
-	var shape: Vector2i = MHPack.SHAPES.get(str(thing.kind), Vector2i.ONE)
+	var shape: Vector2i = MHPack.shape_of(str(thing.kind))
 	if spot.is_empty(): spot = first_fit(pid, shape)
 	if spot.is_empty() or not fits_at(pid, shape, Vector2i(int(spot.x), int(spot.y)), bool(spot.turned)): return false
 	var key := "L%d" % _next
@@ -131,7 +132,7 @@ static func to_pack(pid: String, key: String, at: Vector2i, turned: bool) -> boo
 	var things: Dictionary = lockers.get(pid, {}).get("things", {})
 	if not things.has(key): return false
 	var thing: Dictionary = things[key]
-	var shape: Vector2i = MHPack.SHAPES.get(str(thing.kind), Vector2i.ONE)
+	var shape: Vector2i = MHPack.shape_of(str(thing.kind))
 	MHPack.sync()
 	if not MHPack.fits_at(shape, at, turned): return false
 	var before := {}
@@ -155,6 +156,7 @@ static func _thing_from(it: Dictionary) -> Dictionary:
 			return {}
 		"part": return {"kind": "part", "source": "part", "ref": str(it.ref), "label": str(it.label), "scrap": bool(it.get("scrap", false))}
 		"ore": return {"kind": "ore", "source": "ore", "ref": str(it.ref), "label": str(it.label)}
+		"item": return {"kind": str(it.kind), "source": "item", "ref": str(it.ref), "label": str(it.label)}
 	return {}
 
 static func _take_from_pack(it: Dictionary) -> void:
@@ -170,6 +172,8 @@ static func _take_from_pack(it: Dictionary) -> void:
 			var rock := str(it.ref)
 			MHMaterials.carried[rock] = float(MHMaterials.carried.get(rock, 0.0)) - MHPack.ORE_LUMP_KG
 			if float(MHMaterials.carried[rock]) <= .001: MHMaterials.carried.erase(rock)
+		"item":
+			MHItems.carried.erase(str(it.ref))
 	MHPack.placed.erase(str(it.key))
 	MHPack.sync()
 
@@ -179,9 +183,10 @@ static func _give_to_pack(thing: Dictionary) -> void:
 		"sample": MHSamples.case_items.append((thing.record as Dictionary).duplicate(true))
 		"part": MHRepairKit.pocket.append(str(thing.ref))
 		"ore": MHMaterials.carried[str(thing.ref)] = float(MHMaterials.carried.get(str(thing.ref), 0.0)) + MHPack.ORE_LUMP_KG
+		"item": MHItems.carried.append(str(thing.ref))
 
 ## "Stow all": the pack's samples to the base's sample store, its rock to the
-## ore store, its parts into this locker where they fit. Notices.
+## ore store, its parts, materials and gear into this locker where they fit. Notices.
 static func stow_all(pid: String) -> Array:
 	var out: Array = []
 	var samples := MHSamples.unload()
@@ -190,7 +195,7 @@ static func stow_all(pid: String) -> Array:
 	var moved := 0
 	var left := 0
 	for it in MHPack.items():
-		if str(it.source) != "part": continue
+		if not str(it.source) in ["part", "item"]: continue
 		var thing := _thing_from(it)
 		if first_fit(pid, it.shape).is_empty():
 			left += 1
@@ -199,7 +204,7 @@ static func stow_all(pid: String) -> Array:
 		_put(pid, thing)
 		moved += 1
 	if moved > 0 or left > 0:
-		out.append({"id": "stowed", "title": "%d part%s into the locker" % [moved, "" if moved == 1 else "s"], "text": ("%d didn't fit." % left) if left > 0 else line(pid), "tone": "warn" if left > 0 else "valid"})
+		out.append({"id": "stowed", "title": "%d thing%s into the locker" % [moved, "" if moved == 1 else "s"], "text": ("%d didn't fit." % left) if left > 0 else line(pid), "tone": "warn" if left > 0 else "valid"})
 	MHPack.sync()
 	if out.is_empty(): out.append({"id": "stowed", "title": "Nothing to stow", "text": MHPack.line(), "tone": "info"})
 	return out

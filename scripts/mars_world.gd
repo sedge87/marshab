@@ -1,6 +1,8 @@
 extends Node3D
 const MHPack := preload("res://scripts/pack.gd")
 const MHLocker := preload("res://scripts/locker.gd")
+const MHItems := preload("res://scripts/items.gd")
+const ITEM_FIELD := preload("res://scripts/item_field.gd")
 const MHSaves := preload("res://scripts/saves.gd")   # named saves, one file per base
 
 const WEATHER_SCRIPT := preload("res://scripts/weather.gd")
@@ -118,6 +120,8 @@ var _pit_fresh := false   # a new Pit prototype game: place you by the pit (once
 var _first_step_state := {}
 var first_step: Node             # the first step on Mars and its boot print (scripts/first_step.gd)
 var _lifepod_state := {}
+var _item_field_state := {}
+var item_field: Node    # loop slice 1: materials round the lander, beacon stakes (scripts/item_field.gd)
 var _saved_opening_version := 0   # 0: a new game
 const SURVEY_LINE := preload("res://scripts/survey_line.gd")
 var _survey: Node                 # survey lines (scripts/survey_line.gd), GAR-Y reading the ground
@@ -338,6 +342,8 @@ func _ready() -> void:
 		lifepod = LIFEPOD.new()
 		add_child(lifepod)
 		lifepod.setup(self, _lifepod_state)
+		item_field = ITEM_FIELD.new().setup(self, _item_field_state)
+		add_child(item_field)
 		if opening_version == OUTPOSTS_OPENING:
 			outposts = OUTPOSTS.new()
 			add_child(outposts)
@@ -1543,6 +1549,8 @@ func current_state() -> Dictionary:
 		"rescue_reach": rescue_reach.export_state() if rescue_reach != null else _reach_state,
 		"first_step": first_step.export_state() if first_step != null else {},
 		"lifepod": lifepod.export_state() if lifepod != null else {},
+		"item_field": item_field.export_state() if item_field != null else {},
+		"items": MHItems.export_state(),
 		"walker": walker.export_state() if walker != null else {},
 		"opening_days": {"version": opening_version},
 		"outposts": outposts.export_state() if outposts != null else _outposts_state,
@@ -1677,6 +1685,8 @@ func _restore_pending_habitat() -> void:
 	_pit_fresh = bool(state.get("pit_fresh", false))
 	_first_step_state = state.get("first_step", {}) as Dictionary
 	_lifepod_state = state.get("lifepod", {}) as Dictionary
+	_item_field_state = state.get("item_field", {}) as Dictionary
+	MHItems.load_state(state.get("items", {}) as Dictionary)
 	_walker_state = state.get("walker", {}) as Dictionary
 	_saved_opening_version = int((state.get("opening_days", {}) as Dictionary).get("version", 1))
 	_outposts_state = state.get("outposts", {}) as Dictionary

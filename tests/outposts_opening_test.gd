@@ -221,6 +221,28 @@ func _initialize() -> void:
 	_check(keeper != null and bool(keeper.open_locker("test_locker", "suit_locker")) and bool(world.pda.is_open) and page_script.at_locker == "test_locker", "a locker opens the slate, two-sided")
 	world.pda.close()
 	_check(page_script.at_locker == "", "put down, the next I is the pack alone")
+	# Loop slice 1: materials round the lander, the suit printer by recipe, gear worn.
+	var field: Node = world.get("item_field")
+	_check(field != null and (field.spots as Array).size() == 44, "materials lie round the lander")
+	if field != null:
+		var items_script := preload("res://scripts/items.gd")
+		var basalt_at := -1
+		for i in (field.spots as Array).size():
+			if str(field.spots[i].kind) == "basalt" and not field.taken.has(i):
+				basalt_at = i
+				break
+		_check(basalt_at >= 0 and bool(field.pick_up(basalt_at)) and items_script.carried.has("basalt"), "a basalt chip picked up")
+		items_script.carried.append("copper")
+		items_script.carried.append("silica")
+		var pod: Node = world.lifepod
+		_check(bool(pod.print_plan("lamp")), "the suit printer prints the lamp from the pack")
+		pod._printed()
+		_check(items_script.carried.has("gear:lamp") and not items_script.carried.has("silica"), "the lamp's in the pack, the silica used")
+		_check(bool(world.suit.wear("lamp")) and world.player.flashlight.has_meta("headlamp"), "worn: the lamp's brighter")
+		world.suit.wear("boots")
+		_check(is_equal_approx(float(world.player.get_meta("gear_speed", 1.0)), 1.18), "lope boots: faster outside")
+		world.suit.unwear("boots")
+		_check(str(field.hint("silica")).contains("of the lander"), "the printer can say where silica lies (%s)" % str(field.hint("silica")))
 	# Setting up home: Castle nudges the next step (5 Dec).
 	_check(int(MHChapterOne.stock.get("solar_array", 0)) == 1, "the Print Shop crate brings a solar array for the intake")
 	var bl = world.builder

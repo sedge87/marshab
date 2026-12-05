@@ -137,3 +137,94 @@ The first working turn of the loop: pick up → print at the lander → go furth
   - which far place holds silica;
   - whether the hammer is needed for outcrops.
 - **Not in slice 1:** the shortened opening (slice 3), vehicles (slice 4), food and water push (slice 2).
+
+## As built: loop slice 1 (5 Dec)
+- **Models** (Blender, HQ kit, house style, no lettering; `asset_packs/outpost_loop_v1/source/build_loop.py`, in game from `assets/models/loop/`):
+  - **The lander bench** replaces the plain blocks, in the same layout. The suit printer has a dark build chamber, a feed hopper, a live screen and an orange stripe. The melter has its sight glass, the hand lens and a task lamp sit in the middle, and the suit rack has five clips. A slate worktop sits on folding legs.
+  - **Pickups:** basalt chip, haematite blueberries on crust, salt crust plates, opaline silica, torn copper harness. All shown at 1.6× life size so they read on the plain.
+  - **The beacon stake:** a pole, an orange band and a lit head.
+- **`scripts/items.gd`** (`MHItems`):
+  - Materials (copper wire, silica, basalt, salt) and printed gear are pack things with shapes. Lockers take them too, and Stow all puts them in the locker.
+  - A recipe's "iron" is one 10 kg lump of iron-rich rock from the pack.
+- **`scripts/item_field.gd`:** 44 pickups round the lander, the same every load (seeded by the landing spot), with what's taken saved.
+  - **Near:** basalt 25–300 m, copper scraps 30–250 m (2 wire each).
+  - **Further:** haematite 120–600 m, salt in the lowest of eight tries 250–700 m.
+  - **Far:** silica on one pale patch 850–1050 m out, in one direction.
+  - E picks up, if the pack has room.
+- **The suit printer** (`scripts/lifepod.gd`, `tiny_printer_screen.gd`): recipes by item from the pack.
+
+  | Print | Needs |
+  |---|---|
+  | Spare air bottle | 1 iron + 1 copper |
+  | Helmet lamp+ | 1 copper + 1 silica |
+  | Lope boots | 2 basalt + 1 iron |
+  | Two beacon stakes | 1 iron + 1 copper |
+  | Heater pack | 1 salt + 2 copper |
+  | Spare battery (cartridge) | 2 copper + 1 salt |
+  | Ice pick head (cartridge) | 1 iron + 1 basalt |
+  | Water bladder (cartridge) | 3 basalt |
+
+  - Each row says what you're short of and where the nearest lies ("about 900 m north-east of the lander").
+  - Gear can be printed again.
+  - Old saves' printer parts become copper wire. Stripping debris gives copper wire.
+- **The Worn strip** on the Pack page (I): tank, lamp, boots, layer, power.
+  - Drag printed gear onto its slot to wear it, at once and anywhere. Drag it back into the pack to take it off.
+  - A worn air bottle or battery comes full.
+  - The suit takes up to 5 add-ons (was 3).
+- **Effects:**
+  - The air bottle gives +3 h of air.
+  - Helmet lamp+ is brighter, with a longer and wider beam (the lamp swap was a stub before).
+  - Lope boots make you ×1.18 faster outside, walking or loping, but not when climbing or crouching.
+  - The heater makes nights cheaper.
+- **Beacon stakes:** Q on one in the pack plants it outside where you stand. Its light shows on the compass ("BEACON n"); E pulls it up. Saved.
+- **Tests:** `tests/loop_items_test.gd`; the opening test picks up basalt, prints the lamp, wears it and the boots.
+- **Look:** `docs/screens/pack_page_loop1.png`.
+- **Not in slice 1:** the shorter opening (slice 3), vehicles (slice 4), food and water push and far-place materials (slice 2). Not hand-played.
+
+## Loop slice 2: rundown (for the user's go)
+Two halves: a gentle push from food and water, and the first far-place materials with gear that needs them.
+
+**Food and water: a gentle push** (body cues, no bars)
+- **Today:** peckish at 12 game hours, hungry at 24, starving at 72. One trip out is about 5–8 game hours, so you rarely feel it.
+- **New:**
+  - peckish at **8 h**, hungry at **14 h**;
+  - hungry costs a little: walking about 8% slower and air about 10% faster, with the cue "stomach growling", and the inner voice says so;
+  - eating at the lander or hab clears it.
+- **Water:** the drink bag (1 L) runs about 8 h. Dry makes you tire faster. It refills at the lander, the hab and the rover.
+- **Cooking (the reason to grow and gather):** at the galley, a ration plus greens from the grow cabinet makes a hot meal. It keeps you fed half as long again ("well fed", the inner voice notes it).
+- **Gypsum fertiliser** (see below) makes the grow cabinet grow twice as fast. Food becomes something you build up, like Subnautica's grow beds and cooked fish.
+
+**Far-place materials: the map becomes the progression**
+
+| Material | Where (a real kind of Mars ground) | What it's for |
+|---|---|---|
+| **Gypsum** | white veins in the layered canyon wall (Curiosity found these at Gale) | fertiliser, plaster |
+| **Magnetite** | black sand on the dark dunes (magnetic dust is everywhere on Mars) | magnets, motors |
+| **Clay** | the old lakebed's smectite (Jezero, Gale) | ceramic filters, seals |
+
+Each one is placed on the matching ground in one of the far regions, not near home. Exact spots get picked from the six regions' maps.
+
+**Gear that needs them:**
+
+| Print | Needs | Does |
+|---|---|---|
+| **Big air bottle** (tank, replaces the spare) | 2 iron, 2 basalt, 1 magnetite | about 6 h more air, not 3 |
+| **CO2 scrubber** (a new "back" slot) | 2 clay, 1 copper | air lasts about 25% longer when you lope or work hard |
+| **Storm cape** (layer) | 3 basalt, 1 gypsum | cuts the cold and the dust storm's harm |
+| **Fertiliser** (not worn) | 2 gypsum | doubles the grow cabinet's speed for a few sols |
+| **Water filter** (not worn) | 1 clay, 1 silica | ice melt from the far deposits gives more drinkable water |
+
+**What the player can try:**
+- feel hungry on the way back;
+- cook the first meal;
+- head out to the canyon wall for gypsum and come home to faster greens;
+- go to the dunes for magnetite and print the big bottle;
+- reach somewhere they couldn't before.
+
+**Choices to make:**
+- the exact numbers (8/14 h, and the slowdowns);
+- whether hunger also costs work speed;
+- which region each material sits in;
+- whether the back slot is new or the scrubber shares the tank slot.
+
+**Not in slice 2:** the shorter opening (slice 3), vehicles (slice 4).

@@ -1,4 +1,5 @@
 extends RefCounted
+const MHItems := preload("res://scripts/items.gd")
 
 # Loaded with preload() by the scripts that use it (const MHPack), not
 # registered as a global class, so it works before the editor rescans.
@@ -22,6 +23,11 @@ const ORE_LUMP_KG := 10.0   # one lump of iron-rich rock (MHMaterials.PULL_KG)
 static var size := START
 ## key -> {"x", "y", "turned"}: where each thing sits.
 static var placed: Dictionary = {}
+
+## A kind's shape: samples, parts and rock here, materials and gear in scripts/items.gd.
+static func shape_of(kind: String) -> Vector2i:
+	if SHAPES.has(kind): return SHAPES[kind]
+	return MHItems.shape(kind)
 
 static func reset() -> void:
 	size = START
@@ -62,6 +68,13 @@ static func items() -> Array:
 		for n in lumps:
 			out.append({"key": "r:%s#%d" % [rock, n], "kind": "ore", "label": "Iron-rich rock · " + MHSamples.rock_label(str(rock)).to_lower(),
 				"shape": SHAPES.ore, "source": "ore", "ref": str(rock)})
+	# Loop slice 1: materials and printed gear (scripts/items.gd).
+	var counts := {}
+	for kind in MHItems.carried:
+		var k := str(kind)
+		var n := int(counts.get(k, 0))
+		counts[k] = n + 1
+		out.append({"key": "i:%s#%d" % [k, n], "kind": k, "label": MHItems.label(k), "shape": MHItems.shape(k), "source": "item", "ref": k})
 	return out
 
 static func item(key: String) -> Dictionary:
@@ -105,7 +118,7 @@ static func first_fit(shape: Vector2i, skip := "") -> Dictionary:
 ## Room for one more of this kind ("regolith", "rock", "ice_core", "part", "ore").
 static func room_for(kind: String) -> bool:
 	sync()
-	return unplaced().is_empty() and not first_fit(SHAPES.get(kind, Vector2i.ONE)).is_empty()
+	return unplaced().is_empty() and not first_fit(shape_of(kind)).is_empty()
 
 ## Things you carry that have no space on the grid (an old save's overfull
 ## case, say): they're still yours, shown loose until you make room.
@@ -147,6 +160,8 @@ static func drop(key: String) -> Dictionary:
 			var rock := str(it.ref)
 			MHMaterials.carried[rock] = float(MHMaterials.carried.get(rock, 0.0)) - ORE_LUMP_KG
 			if float(MHMaterials.carried[rock]) <= .001: MHMaterials.carried.erase(rock)
+		"item":
+			MHItems.carried.erase(str(it.ref))
 	placed.erase(key)
 	sync()
 	return {"id": "dropped", "title": "Left behind: %s" % str(it.label), "text": line(), "tone": "info"}
@@ -155,12 +170,13 @@ static func drop(key: String) -> Dictionary:
 static func line() -> String:
 	sync()
 	var used := taken().size()
-	var counts := {"sample": 0, "part": 0, "ore": 0}
+	var counts := {"sample": 0, "part": 0, "ore": 0, "item": 0}
 	for it in items(): counts[str(it.source)] = int(counts[str(it.source)]) + 1
 	var bits: Array = []
 	if int(counts.sample) > 0: bits.append("%d sample%s" % [counts.sample, "" if int(counts.sample) == 1 else "s"])
 	if int(counts.part) > 0: bits.append("%d part%s" % [counts.part, "" if int(counts.part) == 1 else "s"])
 	if int(counts.ore) > 0: bits.append("%d lump%s of rock" % [counts.ore, "" if int(counts.ore) == 1 else "s"])
+	if int(counts.item) > 0: bits.append("%d material%s and gear" % [counts.item, "" if int(counts.item) == 1 else "s"])
 	var loose := unplaced().size()
 	return "Pack: %d of %d cells%s%s" % [used, size.x * size.y, (" · " + ", ".join(bits)) if not bits.is_empty() else " · empty", (" · %d loose, no room" % loose) if loose > 0 else ""]
 
