@@ -379,3 +379,47 @@ That's about 35–45 minutes before you're free. The suit printer sits in the la
 - All pass. Not hand-played.
 
 **Not done:** the descent is unchanged (hold Esc still skips it).
+
+## Loop slice 4: rundown, the Garage and your first vehicle (for the user's go)
+Subnautica's version: you scan fragments to learn the Mobile Vehicle Bay, craft it, then build the Seamoth from titanium, glass, a power cell and lubricant. The Seaglide, a small craftable scooter, comes before that.
+
+**What we have today:**
+- **Vehicles:** the scout buggy (Scout 02 model) and the HabRover (Traverse 06) are fully built, with driving, cockpit screens, charging and recovery. In a new game they're only wrecks: the buggy's about 600 m out, the rover's about 2.4 km out. You patch one up and drive it.
+- **The Garage** (a room) needs the core's Vehicle charging upgrade. That print file is "sent after sol 10", and timed files are switched off in this opening, so **the Garage can't be reached in a new game today**.
+- **No way to *make* a vehicle.**
+
+**Proposed: scan → Garage → build**
+1. **Scan the buggy wreck** with the slate's Scan lens (walk round it). That's the fragment. It gives you two print files: the Vehicle charging upgrade, and the buggy's own plan for the Garage.
+2. **Print the upgrade** at the Print Shop: 200 kg feedstock, 25 kg iron, 30 kg salvage, as today. Fit it at the core's rack, then plan a Garage room (2–4 cells, wide door outside), as built.
+3. **The Garage's vehicle bench.** E on its rover dock opens a "Build a vehicle" screen, like the suit printer: recipes by item from your pack and nearby lockers. It shows what you're short of and where it lies. A build takes about a minute, and the vehicle rolls out of the door.
+4. **The cargo trike (new, the Seaglide step):** small, open (you breathe your own air), about 6 m/s, about 1.5 km on a charge. It has a **cargo rack**: a 6 × 4 locker grid riding on the back, so you bring home far more than the pack holds.
+   - Recipe: 3 iron-rich rock, 3 basalt, 4 copper wire, 1 salt (the battery). It's all near-home stuff, so it's your first vehicle.
+   - A new Blender model in the house style: three wheels, a basalt-fibre seat, the rack, a small dash screen like the wrist, no lettering.
+5. **The scout buggy, built (the Seamoth step):**
+   - Recipe: 4 iron-rich rock, 4 copper, 2 magnetite (its motors), 2 silica (windscreen), 2 basalt.
+   - The magnetite means a dune-sea trip first: the trike or the big bottle gets you there.
+   - It's the existing buggy: 12 m/s and about 2 km per charge. The trike's range is shorter, and the trike carries more.
+6. **The wreck itself** (choice 3): scanned, then stripped. Its two motors count as 2 magnetite, so your first buggy doesn't need the dune trip.
+7. **The HabRover** stays a wreck to find for now. It's built in a later slice (with the drone).
+
+**Pieces:**
+- `crew_rover.gd`: a third kind, "trike", using the buggy's open-cab code path; its rack is an `MHLocker`, and it's saved with it.
+- A new vehicle-bench screen on the rover dock.
+- `data/scannables.json`: the buggy wreck.
+- `data/plans.json`: Vehicle charging becomes `after: scan:buggy_wreck`.
+- Blender: `asset_packs/outpost_trike_v1` (the trike).
+- Castle: about 3 lines, after the scan and the first vehicle.
+- Tests.
+
+**What you can try:**
+- scan the wreck;
+- print the upgrade and plan a Garage;
+- build the trike from things lying near home, and fill its rack;
+- strip the wreck's motors and build a buggy;
+- drive further than the bare suit allows.
+
+**Choices for the user:**
+1. how you learn the Garage;
+2. whether there's a trike;
+3. what happens to the buggy wreck;
+4. whether the HabRover waits.
