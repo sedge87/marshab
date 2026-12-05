@@ -41,7 +41,7 @@ func _fill(into: VBoxContainer) -> void:
 		var title := str(r.name).capitalize() if str(r.name).begins_with("the ") == false else str(r.name).substr(4).capitalize()
 		match str(r.state):
 			"locked":
-				into.add_child(row(icon, title, "Needs its plan cartridge. Look for it in the field.", "NO PLAN", MHStyle.TEXT_MUTED, "", Callable(), false, false))
+				into.add_child(row(icon, title, "Needs its plan cartridge: a data drive on one of the robots' stalled units.", "NO PLAN", MHStyle.TEXT_MUTED, "", Callable(), false, false))
 			"printing":
 				into.add_child(row(icon, title, str(r.needs), "PRINTING", MHStyle.accent))
 			"short":

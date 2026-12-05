@@ -22,6 +22,7 @@ const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const BUILD_RULES := preload("res://scripts/build_rules.gd")
 const MHLocker := preload("res://scripts/locker.gd")
 const HAB_CRATE := preload("res://scripts/hab_crate.gd")
+const ROBOT_STOPS := preload("res://scripts/robot_stops.gd")
 const LANDER_RATIONS := 4       # the lander's own packs: enough until the hab's down (§18)
 const NEAR_DEPOT := 60.0
 const NEAR_WALKER := 40.0
@@ -46,6 +47,8 @@ var _cabinet_state := {}
 var sol_two := false            # woke on sol 2 at home
 var first_printed := false      # loop slice 3: the first print (beacon stakes) before the pad
 var _site_marks: Dictionary = {}
+var stops: Node                 # slice 6: the robots' stalled units (scripts/robot_stops.gd)
+var _stops_state := {}
 const GROW_CABINET := preload("res://scripts/grow_cabinet.gd")
 const SOFT_RADIUS := 9.0        # the changed pad's soft patch
 const GARY_AFTER := 22.0        # seconds after the first step: his light crests the rise
@@ -96,6 +99,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	sol_two = bool(saved.get("sol_two", false))
 	first_printed = bool(saved.get("first_printed", not saved.is_empty()))
 	vehicle_said = (saved.get("vehicle_said", {}) as Dictionary).duplicate()
+	_stops_state = saved.get("stops", {}) as Dictionary
 	_cabinet_state = saved.get("cabinet", {}) as Dictionary
 	# The lander carries a few packs; the rest come in the hab's rations crate (§18).
 	var pod: Node = world.get("lifepod")
@@ -136,6 +140,7 @@ func export_state() -> Dictionary:
 	return {"machines": {"pad_power": pad_power.export_state()},
 		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "manifest_read": manifest_read, "drone_card": drone_card, "pad_ran": pad_ran, "walker_called": walker_called,
 		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two, "first_printed": first_printed, "vehicle_said": vehicle_said.duplicate(),
+		"stops": stops.export_state() if stops != null and is_instance_valid(stops) else _stops_state,
 		"cabinet": cabinet.export_state() if cabinet != null and is_instance_valid(cabinet) else _cabinet_state, "kit": MHRepairKit.export_state()}
 
 # ---------- where things are ----------
@@ -190,6 +195,9 @@ func _build_depot() -> void:
 	_build_silhouettes()
 	_build_pads()
 	_build_lost_drone()
+	stops = ROBOT_STOPS.new()
+	add_child(stops)
+	stops.setup(self, _stops_state)
 	_build_exposures.call_deferred()
 
 ## Called once the world has its Walker 1 (scripts/mars_world.gd).

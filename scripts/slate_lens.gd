@@ -27,6 +27,7 @@ const LENS_PAGE := preload("res://scripts/slate_lens_page.gd")
 const LAB_READS := preload("res://scripts/lab_reads.gd")
 const SPECTRUM := preload("res://scripts/lab_spectrometer.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const MHFragments := preload("res://scripts/fragments.gd")
 const SCANNABLES_PATH := "res://data/scannables.json"
 
 const LENSES := ["photo", "spectrum", "scan", "signal"]
@@ -474,6 +475,12 @@ var just_scanned_at := -100000   # when (ms)
 var _scan_box := {}              # node instance id -> AABB in the node's own space
 var _scan_points := {}           # node instance id -> [[Vector3 local, face]]
 
+## What a scan id is, for the page's "PRINT FILE SAVED" line.
+func scan_label(id: String) -> String:
+	var plan := MHFragments.plan_of(id)
+	if not plan.is_empty(): return "%s · %d/%d" % [MHFragments.label(plan), MHFragments.count(plan, scanned), MHFragments.need(plan)]
+	return str(scannables_data().get(id, {}).get("name", "OBJECT"))
+
 static func scannables_data() -> Dictionary:
 	var f := FileAccess.open(SCANNABLES_PATH, FileAccess.READ)
 	if f == null: return {}
@@ -588,10 +595,17 @@ func _scan_tick(delta: float) -> void:
 	if have.all(func(v): return float(v) >= SCAN_NEED): _scan_finish(id)
 
 func _scan_finish(id: String) -> void:
+	var piece_known := MHFragments.known(MHFragments.plan_of(id))
 	scanned[id] = _sol()
 	scanning = false
 	just_scanned = id
 	just_scanned_at = Time.get_ticks_msec()
+	if id.begins_with("frag:"):   # slice 6: a piece of a plan, by a robot stop
+		MHAudio.sfx("ui_confirm", -1.0, 0.0)
+		var r := MHFragments.scanned_piece(id, scanned, piece_known)
+		MHNotices.post("valid", "Plan learned" if bool(r.learned) else "Scanned: a piece", MHFragments.line(r), "log")
+		_think("scan_lens")
+		return
 	var spec: Dictionary = scannables_data().get(id, {})
 	MHAudio.sfx("ui_confirm", -1.0, 0.0)
 	MHAudio.sfx("mode_build", -8.0)

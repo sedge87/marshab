@@ -1,0 +1,302 @@
+extends Node
+
+## Slice 6 (docs/subnautica-loop-gap.md): the robots' stalled units out on the
+## plain (data/outposts.json "stops"), the pull outward between the outposts.
+## Each one: a log to read (E), which lights the locators of the units it
+## names on the Signal lens (the chain); maybe a data drive to pull (E again):
+## a suit printer cartridge or a plan; broken pieces lying by it to scan
+## (scripts/fragments.gd); and parts to strip (the second key): copper for the
+## pack, salvage for the Print Shop. Two ping from day one; three have no
+## locator and are found by eye.
+const MHPack := preload("res://scripts/pack.gd")
+const MHItems := preload("res://scripts/items.gd")
+const MHFragments := preload("res://scripts/fragments.gd")
+const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
+const MODEL_DIR := "res://assets/models/stops/"
+const NAMES := {"hauler": "Hauler", "drone": "Drone pad", "walker": "Walker", "stakes": "Survey line", "rover": "Survey rover", "printer": "Printer arm"}
+const SIGNAL_NAMES := {"hauler": "A hauler's locator", "drone": "A drone pad's beacon", "walker": "A walker's locator", "stakes": "A survey line's marker", "rover": "A survey rover's locator", "printer": "A printer arm's locator"}
+const SIGNAL_DBM := -38.0
+const SIGNAL_RANGE_M := 2200.0
+## Cartridges for the lander's suit printer (scripts/lifepod.gd FOUND_PLANS).
+const CARTRIDGES := ["pick", "bladder", "battery"]
+
+var opening: Node
+var list: Array = []          # data/outposts.json stops.list
+var read: Dictionary = {}     # stop id -> true: its log read
+var lit: Dictionary = {}      # stop id -> true: its locator pings
+var drives: Dictionary = {}   # stop id -> true: its data drive pulled
+var copper_left: Dictionary = {}   # stop id -> copper still on it (absent: not stripped yet)
+var nodes: Dictionary = {}    # stop id -> Stop
+
+func setup(owner_opening: Node, saved: Dictionary) -> void:
+	opening = owner_opening
+	name = "RobotStops"
+	list = ((opening.get("data") as Dictionary).get("stops", {}) as Dictionary).get("list", [])
+	read = (saved.get("read", {}) as Dictionary).duplicate()
+	lit = (saved.get("lit", {}) as Dictionary).duplicate()
+	drives = (saved.get("drives", {}) as Dictionary).duplicate()
+	copper_left = (saved.get("copper_left", {}) as Dictionary).duplicate()
+	for s in list:
+		if bool(s.get("start", false)): lit[str(s.id)] = true
+	for s in list: _build(s)
+
+func export_state() -> Dictionary:
+	return {"read": read.duplicate(), "lit": lit.duplicate(), "drives": drives.duplicate(), "copper_left": copper_left.duplicate()}
+
+func spec(id: String) -> Dictionary:
+	for s in list:
+		if str(s.id) == id: return s
+	return {}
+
+func label(id: String) -> String:
+	return str(NAMES.get(str(spec(id).get("kind", "")), "Robot"))
+
+# ---------- what's on each ----------
+
+func drive_of(id: String) -> String:
+	for h in spec(id).get("holds", []):
+		if str(h).begins_with("drive:"): return str(h).substr(6)
+	return ""
+
+func fragments_of(id: String) -> Array:
+	var out: Array = []
+	for h in spec(id).get("holds", []):
+		if str(h).begins_with("frag:"): out.append(str(h).substr(5))
+	return out
+
+func stripped(id: String) -> bool:
+	return copper_left.has(id) and int(copper_left[id]) <= 0
+
+## Nothing left to do there: read, drive pulled, stripped. Its locator goes quiet.
+func done(id: String) -> bool:
+	return read.has(id) and (drive_of(id).is_empty() or drives.has(id)) and stripped(id)
+
+func pinging(id: String) -> bool:
+	return bool(spec(id).get("locator", true)) and lit.has(id) and not done(id)
+
+# ---------- E: the log, then the drive ----------
+
+func prompt(id: String) -> Dictionary:
+	var s := spec(id)
+	var bits: Array = [label(id)]
+	if not read.has(id): bits.append("stalled · its log's still on")
+	elif not drive_of(id).is_empty() and not drives.has(id): bits.append("a data drive in its slot")
+	elif stripped(id): bits.append("stripped")
+	else: bits.append("log read")
+	var out := {"label": " · ".join(bits)}
+	if not read.has(id): out["primary"] = "Read its log"
+	elif not drive_of(id).is_empty() and not drives.has(id): out["primary"] = "Pull its data drive"
+	else: out["primary"] = "Read its log again"
+	if read.has(id) and not stripped(id):
+		var strip: Dictionary = s.get("strip", {})
+		out["secondary"] = "Strip it for parts (%d copper, %d kg salvage)" % [int(copper_left.get(id, int(strip.get("copper", 0)))), int(strip.get("salvage_kg", 0))]
+	return out
+
+func use(id: String) -> bool:
+	if not read.has(id) or (drive_of(id).is_empty() or drives.has(id)): return read_log(id)
+	return pull_drive(id)
+
+func read_log(id: String) -> bool:
+	var s := spec(id)
+	if s.is_empty(): return false
+	var first := not read.has(id)
+	read[id] = true
+	var woke: Array = []
+	for n in s.get("next", []):
+		if not lit.has(str(n)):
+			lit[str(n)] = true
+			woke.append(str(n))
+	_sync_all()
+	MHAudio.sfx("ui_confirm", -8.0)
+	var text := str(s.get("log", ""))
+	if not woke.is_empty(): text += "\n\nIts log names %s: %s now on the Signal lens." % ["another unit" if woke.size() == 1 else "%d more units" % woke.size(), "its locator's" if woke.size() == 1 else "their locators are"]
+	elif first and not fragments_of(id).is_empty(): text += "\n\nPieces of something lie round it: worth a scan."
+	MHNotices.post("info", label(id) + "'s log", text, "log")
+	if first: _first_read()
+	return true
+
+func pull_drive(id: String) -> bool:
+	var what := drive_of(id)
+	if what.is_empty() or drives.has(id): return false
+	drives[id] = true
+	_sync(id)
+	MHAudio.sfx("remove", -4.0)
+	var world: Node = opening.get("world")
+	if CARTRIDGES.has(what):
+		var pod: Node = world.get("lifepod") if world != null else null
+		if pod != null and pod.has_method("learn_cartridge"): pod.learn_cartridge(what)
+		else: MHNotices.post("info", "Data drive", "A print file for the lander's suit printer: %s." % what, "log")
+	else:
+		if not MHChapterOne.known.has(what): MHChapterOne.known[what] = "found"
+		MHNotices.post("valid", "Data drive", "A plan on it: %s." % MHChapterOne.label(what), "log")
+	return true
+
+# ---------- the second key: strip it ----------
+
+func strip(id: String) -> bool:
+	var s := spec(id)
+	if s.is_empty() or not read.has(id) or stripped(id): return false
+	var want: Dictionary = s.get("strip", {})
+	var first := not copper_left.has(id)
+	var left := int(copper_left.get(id, int(want.get("copper", 0))))
+	var got := 0
+	while left > 0 and MHPack.room_for("copper"):
+		MHItems.carried.append("copper")
+		left -= 1
+		got += 1
+	MHPack.sync()
+	if got == 0 and not first:
+		get_tree().call_group("explore_hud", "show_equipment_note", label(id), "Your pack's full: make room for its copper.")
+		return false
+	copper_left[id] = left
+	if first: MHMaterials.add_salvage(float(want.get("salvage_kg", 0.0)))
+	_sync(id)
+	MHAudio.sfx("place", -4.0)
+	var bits: Array = []
+	if got > 0: bits.append("%d copper into your pack" % got)
+	if first and float(want.get("salvage_kg", 0.0)) > 0.0: bits.append("%d kg of salvage for the Print Shop" % roundi(float(want.salvage_kg)))
+	var tail := " Make room for the rest of its copper." if left > 0 else ""
+	var said := ", ".join(bits)
+	MHNotices.post("info", label(id) + " stripped", said.left(1).to_upper() + said.substr(1) + "." + tail, "log")
+	return true
+
+# ---------- the bodies ----------
+
+func _first_read() -> void:
+	if read.size() != 1: return
+	var world: Node = opening.get("world")
+	var notes: Node = world.get("notes") if world != null else null
+	if notes != null and notes.has_method("think"): notes.think("robot_stops")
+
+func _build(s: Dictionary) -> void:
+	var id := str(s.id)
+	var world: Node = opening.get("world")
+	var body := Stop.new()
+	body.stops = self
+	body.id = id
+	body.name = "Stop_" + id
+	world.add_child(body)
+	var at: Vector3 = opening.to_world(s.at)
+	body.global_position = at
+	body.rotation.y = float(hash(id) % 628) / 100.0
+	_model(body, str(s.kind))
+	body.lamp = MHStandIn.lamp(body, _lamp_at(str(s.kind)), .05)
+	body.set_meta("landmark_label", label(id).to_upper())
+	if bool(s.get("locator", true)):
+		body.add_to_group("signal_source")
+		body.set_meta("signal_id", "stop:" + id)
+		body.set_meta("signal_name", str(SIGNAL_NAMES.get(str(s.kind), "A robot's locator")))
+		body.set_meta("signal_power", SIGNAL_DBM)
+		body.set_meta("signal_range", SIGNAL_RANGE_M)
+	nodes[id] = body
+	var frags := fragments_of(id)
+	for i in frags.size():
+		var piece := StaticBody3D.new()
+		piece.name = "Fragment_%s_%s" % [id, frags[i]]
+		world.add_child(piece)
+		var a := body.rotation.y + PI * .35 + i * 2.1
+		var off := Vector3(cos(a), 0, sin(a)) * (5.0 + i * 1.5)
+		var p := at + off
+		piece.global_position = Vector3(p.x, MHSiteTerrain.height(p.x, p.z), p.z)
+		piece.rotation = Vector3(deg_to_rad(8.0), a * 1.7, deg_to_rad(-6.0))
+		_fragment_model(piece)
+		piece.add_to_group("scannable")
+		piece.set_meta("scan_id", MHFragments.scan_id(str(frags[i]), id))
+		piece.set_meta("scan_name", "A broken piece of something")
+	_sync(id)
+
+func _sync_all() -> void:
+	for id in nodes: _sync(str(id))
+
+func _sync(id: String) -> void:
+	var body: Node3D = nodes.get(id)
+	if body == null or not is_instance_valid(body): return
+	if body.has_meta("signal_id"): body.set_meta("signal_off", not pinging(id))
+	MHStandIn.set_lamp(body.lamp, "amber" if pinging(id) else "off")
+
+func _lamp_at(kind: String) -> Vector3:
+	match kind:
+		"hauler": return Vector3(.9, 1.15, 0)
+		"drone": return Vector3(0, .5, 0)
+		"walker": return Vector3(0, 2.6, .5)
+		"stakes": return Vector3(0, 1.3, 0)
+		"rover": return Vector3(.4, 1.1, .3)
+		"printer": return Vector3(0, 3.6, 0)
+	return Vector3(0, 1, 0)
+
+## The model (assets/models/stops/<kind>.glb), or a plain stand-in until it's built.
+func _model(body: StaticBody3D, kind: String) -> void:
+	var path := MODEL_DIR + kind + ".glb"
+	if ResourceLoader.exists(path):
+		var m := (load(path) as PackedScene).instantiate() as Node3D
+		body.add_child(m)
+		preload("res://scripts/mh_palette.gd").apply(m)
+	else:
+		_stand_in(body, kind)
+	match kind:
+		"hauler": MHStandIn.collider(body, Vector3(3.2, 1.2, 2.0), Vector3(0, .6, 0))
+		"drone": MHStandIn.collider(body, Vector3(3.2, .5, 3.2), Vector3(0, .25, 0))
+		"walker": MHStandIn.collider(body, Vector3(2.4, 2.6, 2.4), Vector3(0, 1.3, 0))
+		"stakes": MHStandIn.collider(body, Vector3(.6, 1.0, .6), Vector3(0, .5, 0))
+		"rover": MHStandIn.collider(body, Vector3(2.2, 1.0, 1.6), Vector3(0, .5, 0))
+		"printer": MHStandIn.collider(body, Vector3(6.5, 3.8, 1.2), Vector3(0, 1.9, 0))
+
+func _stand_in(body: Node3D, kind: String) -> void:
+	match kind:
+		"hauler":
+			MHStandIn.box(body, Vector3(3.0, .35, 1.8), Vector3(0, .75, 0), "white")
+			MHStandIn.box(body, Vector3(2.4, .4, 1.6), Vector3(-.2, 1.1, 0), "frame")
+			for w in [Vector3(1.1, .4, .95), Vector3(-1.1, .4, .95), Vector3(1.1, .4, -.95), Vector3(-1.1, .4, -.95)]:
+				MHStandIn.cylinder(body, .4, .3, w, "rubber", Vector3(PI * .5, 0, 0))
+		"drone":
+			MHStandIn.cylinder(body, 1.5, .12, Vector3(0, .06, 0), "graphite")
+			MHStandIn.box(body, Vector3(.6, .16, .6), Vector3(0, .25, 0), "white")
+			for k in 4:
+				var a := k * TAU / 4.0 + PI / 4.0
+				MHStandIn.box(body, Vector3(.6, .03, .05), Vector3(cos(a), 0, sin(a)) * .55 + Vector3(0, .3, 0), "frame", Vector3(0, -a, 0))
+		"walker":
+			MHStandIn.box(body, Vector3(1.6, .8, 1.2), Vector3(0, 2.1, 0), "white")
+			for l in [Vector3(.7, 1.0, .5), Vector3(-.7, 1.0, .5), Vector3(.7, 1.0, -.5), Vector3(-.7, 1.0, -.5)]:
+				MHStandIn.box(body, Vector3(.14, 2.0, .14), l, "frame", Vector3(.15 * signf(l.z), 0, .15 * signf(l.x)))
+		"stakes":
+			MHStandIn.box(body, Vector3(.4, .5, .3), Vector3(0, .25, 0), "graphite")
+			for k in 9:
+				var x := 2.0 + k * 2.0
+				MHStandIn.cylinder(body, .03, .6, Vector3(x, MHSiteTerrain.height(body.global_position.x + x, body.global_position.z) - body.global_position.y + .3, 0), "orange")
+		"rover":
+			MHStandIn.box(body, Vector3(2.0, .6, 1.3), Vector3(0, .55, 0), "white")
+			for w in [Vector3(.75, .15, .7), Vector3(-.75, .15, .7), Vector3(.75, .15, -.7), Vector3(-.75, .15, -.7)]:
+				MHStandIn.cylinder(body, .35, .25, w, "rubber", Vector3(PI * .5, 0, 0))
+			MHStandIn.box(body, Vector3(.08, .08, 1.0), Vector3(.9, .5, .3), "frame", Vector3(.6, 0, 0))
+		"printer":
+			MHStandIn.box(body, Vector3(6.0, 1.6, .35), Vector3(0, .8, 0), "ground_rock")
+			MHStandIn.box(body, Vector3(.25, 3.6, .25), Vector3(-2.8, 1.8, .6), "frame")
+			MHStandIn.box(body, Vector3(.25, 3.6, .25), Vector3(2.8, 1.8, .6), "frame")
+			MHStandIn.box(body, Vector3(6.0, .25, .3), Vector3(0, 3.5, .6), "frame")
+			MHStandIn.box(body, Vector3(.3, 1.9, .3), Vector3(.8, 2.4, .3), "graphite", Vector3(.25, 0, 0))
+
+func _fragment_model(piece: StaticBody3D) -> void:
+	var path := MODEL_DIR + "fragment.glb"
+	if ResourceLoader.exists(path):
+		var m := (load(path) as PackedScene).instantiate() as Node3D
+		piece.add_child(m)
+		preload("res://scripts/mh_palette.gd").apply(m)
+	else:
+		MHStandIn.box(piece, Vector3(.7, .06, .5), Vector3(0, .05, 0), "white", Vector3(0, 0, .2))
+		MHStandIn.box(piece, Vector3(.25, .2, .2), Vector3(.2, .12, .1), "graphite")
+	MHStandIn.collider(piece, Vector3(.8, .3, .6), Vector3(0, .12, 0))
+
+class Stop extends StaticBody3D:
+	var stops: Node
+	var id := ""
+	var lamp: MeshInstance3D
+	func _ready() -> void:
+		set_meta("interaction_target", self)
+	func interaction_prompt() -> Dictionary:
+		return stops.prompt(id)
+	func interact(_actor: Node = null) -> bool:
+		return stops.use(id)
+	func interact_secondary(_actor: Node = null) -> bool:
+		return stops.strip(id)
+	func signal_found() -> void:
+		pass

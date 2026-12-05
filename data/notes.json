@@ -437,6 +437,12 @@
         "start": "Something out on the plain is still pinging, weakly. A robot's locator? Hold C for the Signal lens and turn until it peaks."
       },
       "journal": "Found the survey drone that went down on the plain."
+    },
+    "robot_stops": {
+      "stages": {
+        "start": "There's a ping out past that one. One of theirs? Each unit seems to know where the next one stopped. And the bits lying round them look like they'd scan."
+      },
+      "journal": "Started following the robots' stalled units, one log to the next."
     }
   }
 }

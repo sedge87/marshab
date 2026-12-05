@@ -1,0 +1,30 @@
+{
+ "_about": "Slice 6: plans learned from fragments by robot stops (scripts/fragments.gd). 'need' scans of different pieces learn it; a piece of a plan you already know gives salvage instead.",
+ "plans": {
+  "medical_cabinet": {
+   "need": 2,
+   "label": "Medical cabinet"
+  },
+  "core_shielding": {
+   "need": 3,
+   "label": "Core shielding"
+  },
+  "surface_reactor": {
+   "need": 3,
+   "label": "Surface reactor"
+  },
+  "rack_extension": {
+   "need": 2,
+   "label": "Trike rack extension"
+  },
+  "range_pack": {
+   "need": 2,
+   "label": "Vehicle range pack"
+  },
+  "solar_wing": {
+   "need": 2,
+   "label": "Vehicle solar wing"
+  }
+ },
+ "duplicate_salvage_kg": 10
+}

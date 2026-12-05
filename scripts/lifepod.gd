@@ -564,10 +564,10 @@ func printer_rows() -> Array:
 		var id := str(PLANS[i][0])
 		out.append({"id": id, "name": str(PLANS[i][1]), "cost": _plan_cost(i), "needs": MHItems.recipe_line(recipe(id)), "short": short_line(id),
 			"state": "printing" if printing == id else ("ready" if can_print(id) else "short")})
-	var suit: Node = world.get("suit")
-	for id in ADDON_PLANS:
+	# Locked: the plans that need a cartridge you haven't found (slice 6: the
+	# robots' data drives). Was every add-on, so the open ones showed twice.
+	for id in FOUND_PLANS:
 		if cartridges.has(id) or prints.has(id): continue
-		if suit != null and (suit.addons.has(id) or suit.waiting.has(id) or (suit.get("stowed") as Array).has(id)): continue
 		var i := PLANS.map(func(spec): return str(spec[0])).find(id)
 		out.append({"id": id, "name": str(PLANS[i][1]), "cost": _plan_cost(i), "needs": MHItems.recipe_line(recipe(id)), "short": "", "state": "locked"})
 	return out

@@ -220,7 +220,7 @@ func _scan(c: Control) -> void:
 		if since < .25: c.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, (.25 - since) * 1.6))
 		var a := clampf((3.0 - since) / .6, 0.0, 1.0)
 		var top := "SCAN COMPLETE"
-		var low := "PRINT FILE SAVED · " + str(lens_node.scannables_data().get(str(lens_node.just_scanned), {}).get("name", "OBJECT")).to_upper()
+		var low := "PRINT FILE SAVED · " + str(lens_node.scan_label(str(lens_node.just_scanned))).to_upper()
 		var w := maxf(_width(top, 54), _width(low, 28)) + 80
 		var box := Rect2(size.x * .5 - w * .5, size.y * .38 - 70, w, 140)
 		c.draw_rect(box, Color(STRIP_BG, .92 * a))
