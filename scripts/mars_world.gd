@@ -189,7 +189,7 @@ const RegionTerrain := preload("res://scripts/region_terrain.gd")
 ## A7 test spawns, from the lander: [kind, metres out, degrees off the way
 ## to the region's middle]. C1 moves them: the buggy into a ring 1 cargo
 ## wreck, the rover into a big wreck at the edge of ring 2.
-const WRECK_SPAWNS := [["buggy", 600.0, 40.0], ["rover", 2400.0, -10.0]]
+const WRECK_SPAWNS := [["buggy", 2600.0, 40.0], ["rover", 2400.0, -10.0]]   # loop slice 4: the buggy's far out, a trike run (too far to walk on a bare suit's air)
 var crew_rover: CharacterBody3D
 var buggy: CharacterBody3D
 var drone: Node3D

@@ -912,9 +912,9 @@ func make_wreck() -> void:
 	_model.rotation = Vector3(.05, 0, -.08)
 	_sync_scannable()
 
-## Loop slice 4 (docs/subnautica-loop-gap.md): the found buggy wreck is a
-## thing to scan (the slate's Scan lens teaches the Garage's vehicle bay),
-## then strip for its two motors. It doesn't drive again.
+## Loop slice 4 (docs/subnautica-loop-gap.md): the found buggy wreck, far out,
+## is a thing to scan (the slate's Scan lens gives the Garage bench the buggy's
+## plan), then strip for its two motors. It doesn't drive again.
 const WRECK_SCAN := "buggy_wreck"
 const STRIP_MAGNETITE := 2
 const MHPack := preload("res://scripts/pack.gd")

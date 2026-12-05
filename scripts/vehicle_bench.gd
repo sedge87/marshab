@@ -6,7 +6,7 @@ const MHPack := preload("res://scripts/pack.gd")
 ## bench. E on the rover charger in a Garage (room_types.gd vehicle_bay)
 ## opens a small screen (scripts/vehicle_bench_screen.gd): build a cargo
 ## trike, or, once you've stripped the buggy wreck's motors for magnetite,
-## a scout buggy. Parts come from your pack. The build runs about a minute
+## a scout buggy (its plan from scanning the buggy wreck, far out). Parts come from your pack. The build runs about a minute
 ## by the charger, then the vehicle rolls out beside it, charged.
 ##
 ## The Garage itself is learned by scanning the buggy wreck (scan:buggy_wreck
@@ -66,6 +66,7 @@ func rows() -> Array:
 		var short := MHItems.short_of(RECIPES[kind])
 		var state := "ready"
 		if building == kind: state = "building"
+		elif kind == "buggy" and not buggy_known(): state = "locked"
 		elif have(kind) != null: state = "have"
 		elif building != "": state = "busy"
 		elif not short.is_empty(): state = "short"
@@ -74,8 +75,14 @@ func rows() -> Array:
 		out.append({"kind": kind, "name": NAMES[kind], "needs": MHItems.recipe_line(RECIPES[kind]), "short": ("Short: " + ", ".join(short_bits)) if not short_bits.is_empty() else "", "state": state})
 	return out
 
+## The buggy's plan: scan the buggy wreck out past the trike's first runs.
+func buggy_known() -> bool:
+	var lens: Node = world.get("slate_lens")
+	return lens != null and (lens.scanned as Dictionary).has("buggy_wreck")
+
 func start(kind: String) -> bool:
 	if building != "" or not RECIPES.has(kind) or have(kind) != null: return false
+	if kind == "buggy" and not buggy_known(): return false
 	if not MHItems.short_of(RECIPES[kind]).is_empty(): return false
 	for k in RECIPES[kind]: MHItems.take(str(k), int(RECIPES[kind][k]))
 	MHPack.sync()

@@ -56,8 +56,8 @@ func _run() -> void:
 	_check(wreck.is_in_group("scannable") and str(wreck.get_meta("scan_id")) == "buggy_wreck", "the buggy wreck is scannable")
 	_check(str(wreck.interaction_prompt().get("primary", "")).contains("Strip"), "its prompt: strip its motors (%s)" % str(wreck.interaction_prompt()))
 	_check(not wreck.interact() and str(wreck.repair) == "part", "not before it's scanned")
-	var learned := MHChapterOne.learn_after("scan:buggy_wreck")
-	_check(learned.has("core_vehicle_charging"), "the scan teaches the Garage (%s)" % str(learned))
+	var learned := MHChapterOne.learn_after("loop_free")
+	_check(learned.has("core_vehicle_charging"), "the Garage plan comes once the base runs (%s)" % str(learned))
 	world.slate_lens.scanned["buggy_wreck"] = 1
 	_check(wreck.interact() and MHItems.carried.count("magnetite") == 2 and str(wreck.repair) == "stripped", "stripped: two magnetite in the pack")
 	_check(not wreck.is_in_group("scannable") and not wreck.interaction_prompt().has("primary"), "a hulk now, nothing more to do")
@@ -76,6 +76,9 @@ func _run() -> void:
 	# The bench.
 	var bench: Node = BENCH.new().setup(world)
 	world.add_child(bench)
+	world.slate_lens.scanned.erase("buggy_wreck")
+	_check(str(bench.rows()[1].state) == "locked", "no buggy plan until its wreck's scanned")
+	world.slate_lens.scanned["buggy_wreck"] = 1
 	var rows: Array = bench.rows()
 	_check(rows.size() == 2 and str(rows[0].state) == "short", "the bench: trike and buggy, short of parts (%s)" % str(rows.map(func(r): return r.state)))
 	MHItems.carried.clear()

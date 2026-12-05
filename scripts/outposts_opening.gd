@@ -578,6 +578,16 @@ func wreck_scanned() -> void:
 	vehicle_said["scan"] = true
 	_ring("oo_wreck_scanned")
 
+## Loop slice 4 (5 Dec, the user's call): once the base runs, Mission Control
+## sends the Garage (the core's vehicle charging, then a bay with a charger),
+## and the trike is your first vehicle. The buggy is found later, far out.
+func _garage_plan() -> void:
+	var learned := MHChapterOne.learn_after("loop_free")
+	if learned.is_empty() or vehicle_said.has("garage"): return
+	vehicle_said["garage"] = true
+	MHNotices.post("info", "Plan from Mission Control", "Vehicle charging for the core's rack: it opens a Garage room, and the Garage's charger builds a cargo trike.", "log")
+	_ring("oo_garage_plan")
+
 func first_vehicle(kind: String) -> void:
 	if vehicle_said.has("built"): return
 	vehicle_said["built"] = true
@@ -1383,7 +1393,9 @@ func _home_tick(you: Vector3, notes: Node) -> void:
 		MHAudio.sfx("place", -6.0)
 	var hour := MHGame.sol_hour
 	if inside and (hour >= 19.0 or hour < 5.0): notes.think("first_night")
-	if sealed_crates() == 0 and intake_running(): notes.think("lab_idea")
+	if sealed_crates() == 0 and intake_running():
+		notes.think("lab_idea")
+		_garage_plan()
 	# Sol 2: you wake at home, free. GAR-Y waits outside.
 	if not sol_two and int(notes.call("_sol")) >= 2 and hour >= 6.0 and hour < 12.0:
 		sol_two = true

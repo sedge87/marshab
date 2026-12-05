@@ -64,21 +64,23 @@ func _initialize() -> void:
 	assert(known.things.has("wreck:buggy") and known.things.has("wreck:rover") and known.things.has("wreck:drone"), "Marked on the Map once seen up close.")
 	var buggy_out: float = Vector2(buggy.global_position.x, buggy.global_position.z).length()
 	var rover_out: float = Vector2(rover.global_position.x, rover.global_position.z).length()
-	assert(buggy_out > 450.0 and buggy_out < 750.0, "The buggy's wreck is in ring 1, about 600 m out (%d m)." % roundi(buggy_out))
+	assert(buggy_out > 2300.0 and buggy_out < 2900.0, "The buggy's wreck is far out, a trike run, about 2.6 km (%d m)." % roundi(buggy_out))
 	assert(rover_out > 2100.0 and rover_out < 2700.0, "The rover's wreck is at the edge of ring 2 (%d m)." % roundi(rover_out))
 	assert(buggy._screens.has("drive") and buggy._screens.has("home"), "Scout 02: its drive and return-to-hab screens.")
 	assert(rover._screens.has("drive") and rover._screens.has("nav") and rover._screens.has("cabin"), "Traverse 06: drive, nav and cabin screens.")
 	assert(buggy._wheels.size() == 4 and rover._wheels.size() == 6, "Four wheels and six, found on the models.")
 	assert(buggy._cab.has("glove_box") and buggy._cab.has("lead") and rover._cab.has("drawer_meals"), "The glove box, the suit lead and the galley drawers.")
 
-	# ---------- the buggy: fixed on the spot ----------
-	MHChapterOne.stock["spares_kit"] = 0
-	assert(not buggy.interact(), "No spares kit: it can't be fixed yet.")
-	MHChapterOne.stock["spares_kit"] = 5
-	assert(buggy.interact() and str(buggy.repair) == "battery", "A spares kit makes the new steering link; then its battery.")
-	suit.power = 1.0
-	assert(buggy.interact() and not buggy.wrecked, "Bridged from your suit: fixed.")
-	assert(is_equal_approx(float(buggy.battery), buggy.BUGGY_WAKE_CHARGE) and float(suit.power) < .75, "It wakes at %d%%, and your suit paid for it (%.2f)." % [roundi(buggy.battery), suit.power])
+	# ---------- the buggy (loop slice 4): scan the wreck, strip it, build one ----------
+	assert(not buggy.interact() and str(buggy.repair) == "part", "Not stripped before it's scanned.")
+	if world.slate_lens == null:
+		world.slate_lens = preload("res://scripts/slate_lens.gd").new().setup(world, {})
+		world.add_child(world.slate_lens)
+	world.slate_lens.scanned["buggy_wreck"] = 1
+	assert(buggy.interact() and str(buggy.repair) == "stripped", "Scanned, then stripped of its motors.")
+	buggy = world.build_vehicle("buggy", world._flat_spot(Vector3(20, 0, 20)), 0.0)
+	for i in 90: await physics_frame   # a fresh vehicle settles onto the ground first
+	assert(buggy != null and not buggy.wrecked and world.buggy == buggy, "A new buggy from the Garage's bench takes the wreck's place.")
 	assert(not known.things.has("wreck:buggy"), "Its wreck pin comes off the Map.")
 
 	# Bring it home to drive it.
@@ -88,6 +90,7 @@ func _initialize() -> void:
 	for i in 10: await physics_frame
 	assert(buggy.interact(), "Get in.")
 	for i in 30: await process_frame
+	for i in 90: await physics_frame   # climbing in takes a moment (BOARD_SECONDS)
 	assert(str(suit.where) == "outside", "The open buggy: you breathe your suit's air (%s)." % suit.where)
 	assert(buggy.first_person and not buggy._dash_echo.visible, "The cockpit view first: the dashboard is in the cab, not on screen.")
 	var before: float = buggy.battery

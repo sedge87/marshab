@@ -448,3 +448,11 @@ The user's answers: scan the buggy wreck, a cargo trike first, scan then strip t
 - **Castle** (data/radio/outposts_opening.txt, voiced): `oo_wreck_scanned` (two lines: that's a Garage, now strip the motors) and `oo_first_vehicle` (one line). Each plays once, saved in the opening's `vehicle_said`.
 - **Test:** tests/vehicle_bench_test.gd covers scan → strip, the plan, the trike and its rack, the model's parts, and the bench.
 - **Not done / later:** lockers feeding the bench; the HabRover's build (a later slice); the rack counting as a store for the Print Shop; hand-play.
+
+### Slice 4 follow-up (5 Dec): find the buggy later
+
+The user saw that the bench offered the trike and the buggy at once, and chose "find the buggy later":
+- **The Garage plan** (`core_vehicle_charging`) arrives from Mission Control once your stores are out and the intake runs (`loop_free`, scripts/outposts_opening.gd `_garage_plan`). Castle's `oo_garage_plan` line plays, and the trike is your first vehicle.
+- **The buggy wreck** is now 2.6 km out (mars_world.gd WRECK_SPAWNS): a trike run, too far for a bare suit's air on foot. Scanning it gives the bench the buggy (the row reads NO PLAN until then). Stripping it still gives the 2 magnetite the buggy needs. Castle's line after the scan is `oo_wreck_scanned_03`; `_01` is gone.
+- **Older saves** keep their wreck where it was.
+- **tests/vehicles_test.gd:** its buggy part now scans, strips and builds a new buggy. Its HabRover speed check (it expects about 3 m/s; the spec has been 7.5 since 3cd8101) fails, which was already the case before this slice.

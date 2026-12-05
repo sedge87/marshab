@@ -38,8 +38,12 @@ Castellanos: Now the landing pad, a couple of hundred metres out. It should be l
 => END
 
 ~ oo_wreck_scanned
-Castellanos: You've got its shape in your slate. That's a Garage: vehicle charging at your core's rack, then a bay with a charger in it. [ID:oo_wreck_scanned_01]
+Castellanos: You've got its shape in your slate. Your Garage bench can build one now, if you can find the parts. [ID:oo_wreck_scanned_03]
 Castellanos: Its motors are still good, by the way. Strip them. Magnetite doesn't grow on trees up there. [ID:oo_wreck_scanned_02]
+=> END
+
+~ oo_garage_plan
+Castellanos: Mission Control's sent you a Garage. Vehicle charging at your core's rack, then a bay with a charger in it. The charger builds you a cargo trike. [ID:oo_garage_plan_01]
 => END
 
 ~ oo_first_vehicle

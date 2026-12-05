@@ -32,6 +32,7 @@ func _fill(into: VBoxContainer) -> void:
 		var kind := str(r.kind)
 		var icon := str(ICONS.get(kind, "truck"))
 		match str(r.state):
+			"locked": into.add_child(row(icon, str(r.name), "Needs its plan. A buggy came down somewhere out there: scan its wreck.", "NO PLAN", MHStyle.TEXT_MUTED, "", Callable(), false, false))
 			"building": into.add_child(row(icon, str(r.name), str(r.needs), "BUILDING", MHStyle.accent))
 			"have": into.add_child(row(icon, str(r.name), "You have one. A wreck can be replaced.", "BUILT", MHStyle.TEXT_MUTED, "", Callable(), false, false))
 			"short": into.add_child(row(icon, str(r.name), "%s. %s" % [str(r.needs), str(r.short)], "", MHStyle.TEXT_MUTED, "Build", Callable(), false, false))
