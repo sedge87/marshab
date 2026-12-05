@@ -469,3 +469,39 @@ The user asked for the buggy to be found inside an outpost, and left the how to 
 - **The Garage bench** builds the trike only. Its first row is now **Recall your vehicles**, because the bench had taken over E on the charger, which hid its Recall (fixed in c95803e).
 - **Older saves** keep their buggy wreck (scan → strip), as built earlier.
 - **Tests:** vehicle_bench_test (the yard buggy: signal, bridge, wake) and vehicles_test (the buggy part) pass. vehicles_test's HabRover speed check fails as before.
+
+## Loop slice 5: rundown, base recipes by item (for the user's go)
+
+**What it is.** A handful of base machines also need named finds from the far places, on top of their bulk regolith, iron and salvage kg. The far places then feed your base as well as your suit, as Subnautica's lithium, quartz and magnetite do. Building shells, rooms and the opening's machines stay in bulk kg only.
+
+**How it plays.**
+- The Print Shop's plan card gains a line such as "2 clay · 1 silica (you have 1 · 0)", next to Feedstock, Iron and Salvage.
+- Finds are taken from your pack and from lockers within the hopper's reach (16 m, as the Lab and the hopper already use).
+- When you're short, it says where to look, like the suit printer: "Short: 1 clay (raised riverbeds, north-west of home)".
+- Machines already built in a save are untouched.
+
+**The proposed list (real-world reasons):**
+
+| Machine | Finds | Why |
+|---|---|---|
+| Oxygen generator | 2 clay, 2 copper | MOXIE-style electrolysis runs on a zirconia ceramic cell; clay is the ceramic. Copper for the wiring. |
+| Water reclaimer | 2 silica | Glass-fibre and ceramic membranes. |
+| Grow tray, greenhouse planter | 1 gypsum each | Gypsum (calcium sulphate) is a real soil amendment for regolith. |
+| Smelter | 2 clay | Crucible lining (firebrick). |
+| Ice drill | 1 magnetite | The drill motor. |
+| Atmosphere processor | 2 magnetite, 1 silica | Compressor motors, a glass sight window. |
+| Sabatier reactor | 2 copper, 1 iron-rich rock | Copper heat exchanger and a nickel-iron catalyst bed. |
+| Hydroponics room (the greenhouse) | 4 silica per room | Its glass glazing. Silica melts to glass, as in the Mars ISRU glass studies. |
+
+**Not here.** There's no wind turbine: Mars's thin air gives little wind power (NASA studies keep solar and fission as the mainstays), so magnetite goes into motors instead. Solar arrays, the intake, the airlock and the Print Shop stay kg-only, so the opening can't jam.
+
+**Pieces:**
+- an `items` cost per plan in data/plans.json;
+- the Print Shop's cost list and pay (fabricator_screen.gd);
+- the hopper taking finds from the pack and lockers (scripts/locker.gd near);
+- a room item cost for hydroponics (the site plan's cost line and pay);
+- tests; a short as-built note.
+
+**What you can try at the end:** go to the dry channel for gypsum before your first grow tray, the raised riverbeds for clay before the oxygen generator, and the dune sea for magnetite before the ice drill.
+
+**The user's answers (5 Dec):** the full list, rooms included (the hydroponics room's 4 silica), and paid from your pack plus lockers within 16 m of the Print Shop.
