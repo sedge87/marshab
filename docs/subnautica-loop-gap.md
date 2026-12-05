@@ -688,3 +688,12 @@ The user chose: 3 h of bare air, tanks that keep their totals, no lamp until pri
 - New: tests/weak_start_test.gd.
 - outposts_opening_test now expects +8 h from the big bottle.
 - suit_test's "no free slot: the lamp waits" check was already failing: it assumes 3 slots, and the suit has had 6 since slice 1.
+
+## Slice 7 (agreed 5 Dec, not built): outcrops you break, and GAR-Y's survey
+
+Playtest: the haematite lumps are small and hard to find; "break off chunks with the multitool and pick them up, like Subnautica".
+
+- **Outcrops plus loose lumps.** Big, readable rock outcrops of each material, where that material lies now (basalt near; iron 150–400 m; salt in low spots; silica on the pale patch; gypsum, clay and magnetite on their far ground). Hold the multitool (LMB) on one: a chunk cracks off, drops, and E picks it up. 3–5 chunks each, then the outcrop is spent. The small loose lumps stay as a bonus. Reuse the chipping in scripts/thread_site.gd.
+- **No respawn (Subnautica rule).** Plenty out there, but finite: spent outcrops and taken lumps stay gone (saved). Breaking down things you've built gives their materials back (check the builder's existing cargo refunds also return finds).
+- **GAR-Y's survey.** From the slate, send GAR-Y on a survey. He trundles about 300 m round you for a few minutes, then pings back. The nearest unspent outcrop of each kind goes on the compass and map ("GAR-Y: haematite, 240 m NE"), named as a geologist would name it. He recharges between surveys.
+- **Models:** one outcrop per material (Blender, HQ kit, `rock` materials, no lettering), plus a breakaway chunk.
