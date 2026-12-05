@@ -423,3 +423,9 @@ Subnautica's version: you scan fragments to learn the Mobile Vehicle Bay, craft 
 2. whether there's a trike;
 3. what happens to the buggy wreck;
 4. whether the HabRover waits.
+
+**The user's answers (5 Dec), all the recommended options:**
+1. **Learning the Garage:** scan the buggy wreck.
+2. **Trike:** yes, the cargo trike comes first.
+3. **The wreck:** scan it, then strip it. Its motors count as 2 magnetite, and it can't be driven.
+4. **The HabRover:** waits for a later slice.
