@@ -24,6 +24,9 @@ const KINDS := {
 	"fertiliser": {"label": "Fertiliser", "shape": Vector2i(1, 1), "what": "Gypsum ground fine with a little salt. E on the grow cabinet feeds it: the greens grow twice as fast for three sols."},
 	"gear:big_bottle": {"label": "Big air bottle", "shape": Vector2i(1, 3), "slot": "tank", "what": "A long iron bottle with a clay-sealed regulator: about eight more hours of air, where the spare gives five. Enough to walk to the dark dune sea and back."},
 	"gear:scrubber": {"label": "CO2 scrubber", "shape": Vector2i(2, 2), "slot": "back", "what": "A clay-bed scrubber on the back plate: when you lope or work hard you breathe easier, and the air lasts about a quarter longer."},
+	"gear:jump_pack_big": {"label": "Big jump pack", "shape": Vector2i(1, 1), "slot": "belt", "what": "Eight charges on your belt instead of five: enough to wake a hatch, light a beacon and still limp a flat buggy home. Goes on as soon as it's made."},
+	"gear:pack_frame_6x6": {"label": "6 × 6 pack frame", "shape": Vector2i(1, 1), "slot": "pack", "what": "A taller frame for your suit pack: two more rows. Your pack grows the moment it's made."},
+	"gear:pack_frame_8x6": {"label": "8 × 6 pack frame", "shape": Vector2i(1, 1), "slot": "pack", "what": "The robots' wide frame: two more columns on the 6 × 6. Your pack grows the moment it's made."},
 	"gear:cape": {"label": "Storm cape", "shape": Vector2i(2, 2), "slot": "layer", "what": "Basalt cloth lined with gypsum board: it does the heater pack's job at night, and keeps the cold off you."},
 	# Slice 8 (6 Dec): made at the Workshop's equipment bench (scripts/equipment_bench.gd).
 	# One lamp head at a time in the lamp slot (the helmet's own lamp when it's empty).

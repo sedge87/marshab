@@ -56,9 +56,23 @@ var beacon_names: Array = []    # (saved)
 var beacon_colours: Array = []  # keys of BEACON_COLOURS (saved)
 const BEACON_COLOURS := {"amber": Color("#FF9A4A"), "white": Color("#E6F1F3"), "teal": Color("#6FD3DF"), "green": Color("#7FE08A"), "red": Color("#FF5A4A")}
 const BEACON_ORDER := ["amber", "white", "teal", "green", "red"]
+## 6 Dec: a jump-pack charge lights a beacon: it strobes for a sol, seen far
+## off at night and through dust (a fixed-size flare), a real way home.
+var beacon_lit: Array = []      # hours of strobe left, same order (saved)
+const LIT_HOURS := 24.0
+const LIT_CHARGES := 1
+const STROBE_EVERY := 1.6       # s between flashes
+const STROBE_ON := .14
+var _last_hour := -1.0
+var _strobe_t := 0.0
 var spots: Array = []           # [{kind, model, at}]
 var _nodes := {}                # spot index -> node
 var _beacon_nodes: Array = []
+## Pack step 3 (6 Dec): what you put down (Q on the pack page) lies where you
+## left it, saved, and E picks it up again: {source, kind, label, ref, data, at}.
+var dropped: Array = []
+var _dropped_nodes: Array = []
+const DROP_MODELS := {"basalt": "basalt_chip", "copper": "copper_scrap", "ore": "hematite_nodule", "silica": "silica_nodule", "gypsum": "gypsum_vein", "clay": "clay_lump", "magnetite": "magnetite_sand", "salt": "salt_crust"}
 var outcrops: Node              # slice 7: rock outcrops you break (scripts/outcrops.gd)
 var _outcrops_state := {}
 
@@ -73,6 +87,9 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	for i in beacons.size():   # older saves: "Beacon N", amber
 		beacon_names.append(str(names[i]) if i < names.size() else "Beacon %d" % (i + 1))
 		beacon_colours.append(str(colours[i]) if i < colours.size() and BEACON_COLOURS.has(str(colours[i])) else "amber")
+	var lit: Array = saved.get("beacon_lit", [])
+	for i in beacons.size(): beacon_lit.append(float(lit[i]) if i < lit.size() else 0.0)
+	for d in saved.get("dropped", []): dropped.append((d as Dictionary).duplicate(true))
 	_outcrops_state = saved.get("outcrops", {})
 	return self
 
@@ -80,7 +97,7 @@ func _ready() -> void:
 	_place.call_deferred()
 
 func export_state() -> Dictionary:
-	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
+	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
 
 func _home() -> Vector3:
 	var lander: Node3D = world.get("lander")
@@ -154,6 +171,7 @@ func _place() -> void:
 		if taken.has(i): continue
 		_nodes[i] = _spawn(i)
 	for i in beacons.size(): _beacon_nodes.append(_spawn_beacon(beacons[i], i))
+	for d in dropped: _dropped_nodes.append(_spawn_dropped(d))
 	outcrops = OUTCROPS.new().setup(self, _outcrops_state)
 	add_child(outcrops)
 	outcrops.place(_home(), _origin(), _pale_patch())
@@ -253,6 +271,65 @@ func hint(kind: String) -> String:
 	var place := (", " + str(PLACES[kind])) if PLACES.has(kind) else ""
 	return ("about %s %s of the lander%s" % [dist, dir, place]) if best >= 100.0 else "close by the lander"
 
+# ---------- things you put down (pack step 3) ----------
+
+## A thing out of the pack (MHPack.drop's "thing"), on the ground in front of you.
+func leave(thing: Dictionary) -> void:
+	var player: Node3D = world.get("player")
+	if player == null: return
+	var ahead := -player.global_transform.basis.z
+	ahead.y = 0
+	var at := player.global_position + ahead.normalized() * .8 + Vector3(randf_range(-.2, .2), 0, randf_range(-.2, .2))
+	at.y = _floor_at(at, player)
+	var d := {"source": str(thing.get("source", "item")), "kind": str(thing.get("kind", "")), "label": str(thing.get("label", "")), "ref": thing.get("ref", ""), "data": thing.get("data", {}), "at": [at.x, at.y, at.z]}
+	dropped.append(d)
+	_dropped_nodes.append(_spawn_dropped(d))
+
+## The floor under a spot: a ray down (a cabin's or a hab's floor), else the ground.
+func _floor_at(at: Vector3, near: Node3D) -> float:
+	var ground := MHSiteTerrain.height(at.x, at.z)
+	if near != null and near.is_inside_tree():
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.0, 0), at - Vector3(0, 3.0, 0))
+		if near is CollisionObject3D: q.exclude = [(near as CollisionObject3D).get_rid()]
+		var hit := near.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty(): return (hit.position as Vector3).y
+	return ground
+
+func _spawn_dropped(d: Dictionary) -> Node3D:
+	var body := Dropped.new()
+	body.field = self
+	body.set_meta("thing_label", str(d.label))
+	world.add_child(body)
+	var p: Array = d.at
+	body.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+	body.rotation.y = randf() * TAU
+	var model := str(DROP_MODELS.get(str(d.kind), ""))
+	if not model.is_empty() and ResourceLoader.exists(MODELS % model): _model(model, body, PICKUP_SCALE)
+	else: MHStandIn.box(body, Vector3(.24, .14, .18), Vector3(0, .07, 0), "graphite" if str(d.source) != "sample" else "white")
+	return body
+
+## E on something you put down: back into the pack, if there's room.
+func pick_dropped(body: Node) -> bool:
+	var i := _dropped_nodes.find(body)
+	if i < 0: return false
+	var d: Dictionary = dropped[i]
+	var kind := str(d.kind)
+	if not MHPack.room_for(kind):
+		world.call("show_chapter_messages", [MHPack.full_message(str(d.label).to_lower())])
+		return false
+	match str(d.source):
+		"sample": MHSamples.case_items.append((d.data as Dictionary).duplicate(true))
+		"part": MHRepairKit.add_part(str(d.ref))
+		"ore": MHMaterials.carried[str(d.ref)] = float(MHMaterials.carried.get(str(d.ref), 0.0)) + MHPack.ORE_LUMP_KG
+		_: MHItems.carried.append(kind)
+	MHPack.sync()
+	dropped.remove_at(i)
+	_dropped_nodes.remove_at(i)
+	body.queue_free()
+	MHAudio.sfx("pick_up" if ResourceLoader.exists("res://assets/audio/sfx/pick_up.wav") else "place", -6.0)
+	world.call("show_chapter_messages", [{"id": "picked", "title": str(d.label), "text": MHPack.line(), "tone": "valid"}])
+	return true
+
 # ---------- beacon stakes ----------
 
 func can_plant() -> bool:
@@ -275,6 +352,7 @@ func plant_beacon() -> void:
 	beacons.append(at)
 	beacon_names.append(guess)
 	beacon_colours.append(beacon_colours[beacon_colours.size() - 1] if not beacon_colours.is_empty() else "amber")
+	beacon_lit.append(0.0)
 	_beacon_nodes.append(_spawn_beacon(at, beacons.size() - 1))
 	MHAudio.sfx("suit_clamp", -6.0)
 	var notes: Node = world.get("notes")
@@ -316,9 +394,53 @@ func compass_markers(from: Vector3) -> Array:
 	return out
 
 func _dress_beacon(body: Node3D, i: int) -> void:
+	var colour: Color = BEACON_COLOURS[beacon_colours[i]]
 	var glow := body.get_node_or_null("Glow") as OmniLight3D
-	if glow != null: glow.light_color = BEACON_COLOURS[beacon_colours[i]]
+	if glow != null: glow.light_color = colour
+	var strobe := body.get_node_or_null("Strobe") as OmniLight3D
+	if strobe != null: strobe.light_color = colour
+	var flare := body.get_node_or_null("Flare") as MeshInstance3D
+	if flare != null: (flare.material_override as StandardMaterial3D).albedo_color = colour
 	body.set_meta("beacon_name", str(beacon_names[i]))
+	body.set_meta("beacon_lit", lit_hours(i))
+
+func lit_hours(i: int) -> float:
+	return float(beacon_lit[i]) if i >= 0 and i < beacon_lit.size() else 0.0
+
+## G on a beacon: a charge from the jump pack, and it strobes for a sol.
+func light_beacon(i: int) -> bool:
+	if i < 0 or i >= beacons.size(): return false
+	if not MHRepairKit.carried or not MHRepairKit.use_jump(LIT_CHARGES):
+		world.call("show_chapter_messages", [{"id": "beacon_unlit", "title": "The jump pack's flat", "text": "Lighting a beacon takes a charge. Refill the pack at the lander or a base, or drain a wreck's cell into it.", "tone": "warn"}])
+		return false
+	while beacon_lit.size() < beacons.size(): beacon_lit.append(0.0)
+	beacon_lit[i] = LIT_HOURS
+	MHAudio.sfx("ui_confirm", -6.0)
+	world.call("show_chapter_messages", [{"id": "beacon_lit", "title": "%s: lit" % str(beacon_names[i]), "text": "It strobes for a sol: you'll see it a long way off at night and through dust. %d of %d charges left." % [MHRepairKit.jump_charges, MHRepairKit.jump_capacity], "tone": "valid"}])
+	if i < _beacon_nodes.size() and is_instance_valid(_beacon_nodes[i]): _dress_beacon(_beacon_nodes[i], i)
+	return true
+
+func _process(delta: float) -> void:
+	if beacon_lit.is_empty(): return
+	var hour := MHGame.sol_hour
+	var hours := wrapf(hour - _last_hour, 0.0, 24.0) if _last_hour >= 0.0 else 0.0
+	_last_hour = hour
+	if hours > 6.0: hours = 0.0   # a load or a skip, not time passing
+	_strobe_t = fmod(_strobe_t + delta, STROBE_EVERY)
+	var flash := _strobe_t < STROBE_ON
+	for i in beacon_lit.size():
+		var left := float(beacon_lit[i])
+		if left > 0.0:
+			left = maxf(0.0, left - hours)
+			beacon_lit[i] = left
+		if i >= _beacon_nodes.size() or not is_instance_valid(_beacon_nodes[i]): continue
+		var body: Node3D = _beacon_nodes[i]
+		var on := left > 0.0 and flash
+		var strobe := body.get_node_or_null("Strobe") as OmniLight3D
+		if strobe != null: strobe.visible = on
+		var flare := body.get_node_or_null("Flare") as Node3D
+		if flare != null: flare.visible = on
+		body.set_meta("beacon_lit", left)
 
 func _spawn_beacon(at: Vector3, i: int) -> Node3D:
 	var body := Beacon.new()
@@ -334,6 +456,29 @@ func _spawn_beacon(at: Vector3, i: int) -> Node3D:
 	glow.omni_range = 4.0
 	glow.position = Vector3(0, 1.3, 0)
 	body.add_child(glow)
+	var strobe := OmniLight3D.new()
+	strobe.name = "Strobe"
+	strobe.light_energy = 6.0
+	strobe.omni_range = 30.0
+	strobe.position = Vector3(0, 1.45, 0)
+	strobe.visible = false
+	body.add_child(strobe)
+	# The far flare: a few pixels on screen at any distance, hidden by the ground in front.
+	var flare := MeshInstance3D.new()
+	flare.name = "Flare"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(.03, .03)
+	flare.mesh = quad
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.fixed_size = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	flare.material_override = mat
+	flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flare.position = Vector3(0, 1.45, 0)
+	flare.visible = false
+	body.add_child(flare)
 	_dress_beacon(body, i)   # its own name and colour on the compass (compass_markers), not a landmark
 	return body
 
@@ -346,6 +491,7 @@ func pull_up(beacon: Node3D) -> bool:
 	beacons.remove_at(i)
 	beacon_names.remove_at(i)
 	beacon_colours.remove_at(i)
+	if i < beacon_lit.size(): beacon_lit.remove_at(i)
 	_beacon_nodes.remove_at(i)
 	beacon.queue_free()
 	MHItems.carried.append("beacon")
@@ -375,6 +521,24 @@ class Pickup extends StaticBody3D:
 	func interact(_player: Node = null) -> bool:
 		return bool(field.pick_up(index))
 
+class Dropped extends StaticBody3D:
+	var field: Node
+
+	func _ready() -> void:
+		set_meta("interaction_target", self)
+		var shape := CollisionShape3D.new()
+		var sphere := SphereShape3D.new()
+		sphere.radius = .3
+		shape.shape = sphere
+		shape.position = Vector3(0, .12, 0)
+		add_child(shape)
+
+	func interaction_prompt() -> Dictionary:
+		return {"label": str(get_meta("thing_label", "Something you put down")), "primary": "Pick up"}
+
+	func interact(_player: Node = null) -> bool:
+		return bool(field.pick_dropped(self))
+
 class Beacon extends StaticBody3D:
 	var field: Node
 
@@ -389,7 +553,15 @@ class Beacon extends StaticBody3D:
 		add_child(shape)
 
 	func interaction_prompt() -> Dictionary:
-		return {"label": "Beacon · " + str(get_meta("beacon_name", "")), "primary": "Rename it", "secondary": "Pull it up"}
+		var left := float(get_meta("beacon_lit", 0.0))
+		var out := {"label": "Beacon · " + str(get_meta("beacon_name", "")), "primary": "Rename it", "secondary": "Pull it up"}
+		if left > 0.0: out["label"] += " · strobing, %d h left" % ceili(left)
+		elif MHRepairKit.carried: out["tertiary"] = "Light it (%d charge: strobes for a sol)" % field.LIT_CHARGES
+		return out
+
+	func interact_tertiary(_actor: Node = null) -> bool:
+		if float(get_meta("beacon_lit", 0.0)) > 0.0: return false
+		return bool(field.light_beacon(int(field.beacon_index(self))))
 
 	func interact(_player: Node = null) -> bool:
 		var world: Node = field.world

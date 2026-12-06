@@ -106,3 +106,28 @@
   - `tools/pack_look.gd -- out.png locker`
   - `docs/screens/locker_two_sided.png`
   - the model previews in `asset_packs/outpost_lockers_v1/previews/`.
+
+## As built: step 3 (6 Dec, uncommitted)
+
+**The user's answers:**
+- The 6 × 6 frame is made at the equipment bench, with no drive needed.
+- The 8 × 6 frame needs a data drive first.
+- A frame grows the pack the moment it's made, with nothing to equip. Each one can only be made once.
+
+**Pack frames** (in `scripts/equipment_bench.gd` `SELF`):
+
+| Frame | Made from | How you get it |
+|---|---|---|
+| 6 × 6 | basalt 2, ore 1 | offered once you've held both materials |
+| 8 × 6 | basalt 3, ore 2, copper 1 | its file is in the dead service hatch at the survey rover, s09 |
+
+- A frame is a normal 20 s bench job. When it finishes, `MHPack.size` grows straight away. Items keep their places, and the new rows and columns are empty.
+- Once your pack is that size, its bench row reads "Done".
+
+**Dropped items** (in `scripts/item_field.gd`):
+- Q on the pack page puts the thing down about 0.8 m in front of you, on the ground or on a cabin's or hab's floor (found with a ray down).
+- It stays there and is saved under "dropped". E picks it up again if there's room.
+- Samples keep their full record. Parts, iron-rich rock and items come back as they were.
+- Materials use their loose-pickup models. Anything else gets a small stand-in box until a model is made.
+
+**Test:** `tests/jump_and_frames_test.gd`.

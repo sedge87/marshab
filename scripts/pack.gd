@@ -152,6 +152,7 @@ static func drop(key: String) -> Dictionary:
 		"sample":
 			for i in MHSamples.case_items.size():
 				if int(MHSamples.case_items[i].id) == int(it.ref):
+					it["data"] = (MHSamples.case_items[i] as Dictionary).duplicate(true)   # step 3: it lies where you left it
 					MHSamples.case_items.remove_at(i)
 					break
 		"part":
@@ -164,7 +165,7 @@ static func drop(key: String) -> Dictionary:
 			MHItems.carried.erase(str(it.ref))
 	placed.erase(key)
 	sync()
-	return {"id": "dropped", "title": "Left behind: %s" % str(it.label), "text": line(), "tone": "info"}
+	return {"id": "dropped", "title": "Put down: %s" % str(it.label), "text": "It lies where you left it: E picks it up again. " + line(), "tone": "info", "thing": it}
 
 ## "Pack: 9 of 24 cells · 2 samples, 1 part, 1 lump of rock"
 static func line() -> String:

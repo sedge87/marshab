@@ -46,7 +46,7 @@ func _initialize() -> void:
 	# Leave one behind.
 	var ore_key := "r:hematite#1"
 	var dropped := MHPack.drop(ore_key)
-	_check(str(dropped.title).begins_with("Left behind") and is_equal_approx(float(MHMaterials.carried.get("hematite", 0.0)), 10.0), "Q: a lump left behind, 10 kg still carried")
+	_check(str(dropped.title).begins_with("Put down") and is_equal_approx(float(MHMaterials.carried.get("hematite", 0.0)), 10.0), "Q: a lump left behind, 10 kg still carried")
 	_check(MHPack.room_for("ore"), "and there's room for one again")
 	# Home: unloading frees the space.
 	MHSamples.unload()

@@ -854,3 +854,37 @@ The user picked these from the "next?" list: the HabRover fixed with named parts
   - the ice extractor and airlock E targets are untested in the real scene;
   - `survey_console` and `equipment_bench` were added straight to data/resources.json, so re-running tools/import_balance.py from the spreadsheet would drop them;
   - all the new models are stand-ins (models come by brief).
+
+## The jump pack's new jobs (6 Dec, built, uncommitted)
+
+These finish the 2 Dec redesign, where the jump pack became a portable battery. That part was already built: charges refill at the lander or a base, each charge takes 0.5 kWh from that place's batteries, and you can drain a wreck's cell into it once.
+
+**The user's picks:**
+- A charge now powers three more things out in the world.
+- The 8-charge pack comes from a data drive found far out.
+
+**What a charge does now:**
+
+| Job | Charges | How |
+|---|---|---|
+| Wake a dead screen | 1 | As before. |
+| Jump a flat vehicle | 2 | Both batteries flat out in the world: G beside the buggy, trike or HabRover puts about 300 m of reserve crawl into it (`crew_rover.jump_flat`). |
+| Light a beacon | 1 | G on a beacon: it strobes for a sol (24 game hours). Its colour flashes every 1.6 s, with a 30 m light and a small flare that shows at any distance unless the ground is in the way (`item_field.light_beacon`). The hours left are saved. |
+| Wake a robot stop's hatch | 1–2 | A dead service hatch beside four stops (`robot_stops` `hatch`). The stop's log mentions it. E jumps it open, and what's inside goes in your pack or is learned. Whatever doesn't fit waits in the hatch. A stop's locator stays on until its hatch is empty. |
+
+**What's in the hatches:**
+
+| Stop | Charges | Inside |
+|---|---|---|
+| s06 printer arm | 1 | 3 copper, 2 silica |
+| s09 survey rover | 1 | the 8 × 6 pack frame's file |
+| s10 walker | 1 | 2 beacon stakes |
+| s12 printer arm | 2 | the big jump pack's file |
+
+**The pack sizes:** 3 charges at the start, 5 from the crew pack at s02, and 8 from the big jump pack.
+- The big pack is made at the equipment bench from copper 3, salt 2 and silica 1, once its file is learned.
+- It's on your belt the moment it's made, full.
+
+**Still to do:**
+- A hatch model. The hatch is a stand-in cabinet for now; brief it with the next set of models.
+- None of this has been hand-played.

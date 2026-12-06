@@ -4,7 +4,7 @@ extends "res://scripts/small_screen.gd"
 ## suit upgrades from what's in your pack (slice 8, 6 Dec).
 
 const MHPack := preload("res://scripts/pack.gd")
-const ICONS := {"lamp": "lamp", "visor": "eye", "tank": "wind", "back": "wind", "layer": "package"}
+const ICONS := {"lamp": "lamp", "visor": "eye", "tank": "wind", "back": "wind", "layer": "package", "belt": "zap", "pack": "layout-grid"}
 
 func _bench() -> Node: return world.get("equipment_bench")
 
@@ -37,7 +37,7 @@ func _fill(into: VBoxContainer) -> void:
 		var said := "%s. %s" % [str(r.needs), str(r.what)]
 		match str(r.state):
 			"making": into.add_child(row(icon, str(r.name), str(r.needs), "MAKING", MHStyle.accent))
-			"have": into.add_child(row(icon, str(r.name), "You have one: worn, in your pack, or on the rack.", "HAVE", MHStyle.TEXT_MUTED, "", Callable(), false, false))
+			"have": into.add_child(row(icon, str(r.name), "Done: it's yours now." if bool(r.get("self", false)) else "You have one: worn, in your pack, or on the rack.", "HAVE", MHStyle.TEXT_MUTED, "", Callable(), false, false))
 			"short": into.add_child(row(icon, str(r.name), "%s. %s" % [str(r.needs), str(r.short)], "", MHStyle.TEXT_MUTED, "Make", Callable(), false, false))
 			"busy": into.add_child(row(icon, str(r.name), str(r.needs), "", MHStyle.TEXT_MUTED, "Make", Callable(), false, false))
 			_: into.add_child(row(icon, str(r.name), said, "", MHStyle.TEXT_MUTED, "Make", func() -> void: bench.start(id), true))

@@ -27,6 +27,10 @@ var lit: Dictionary = {}      # stop id -> true: its locator pings
 var drives: Dictionary = {}   # stop id -> true: its data drive pulled
 var copper_left: Dictionary = {}   # stop id -> copper still on it (absent: not stripped yet)
 var nodes: Dictionary = {}    # stop id -> Stop
+## 6 Dec: a dead service hatch beside some stops ("hatch" in the data). A
+## jump-pack charge (or two) wakes its latch; inside, a data drive or parts.
+var hatches: Dictionary = {}  # stop id -> what's still inside [holds] (saved; present = open)
+var hatch_nodes: Dictionary = {}
 
 func setup(owner_opening: Node, saved: Dictionary) -> void:
 	opening = owner_opening
@@ -36,12 +40,13 @@ func setup(owner_opening: Node, saved: Dictionary) -> void:
 	lit = (saved.get("lit", {}) as Dictionary).duplicate()
 	drives = (saved.get("drives", {}) as Dictionary).duplicate()
 	copper_left = (saved.get("copper_left", {}) as Dictionary).duplicate()
+	hatches = (saved.get("hatches", {}) as Dictionary).duplicate(true)
 	for s in list:
 		if bool(s.get("start", false)): lit[str(s.id)] = true
 	for s in list: _build(s)
 
 func export_state() -> Dictionary:
-	return {"read": read.duplicate(), "lit": lit.duplicate(), "drives": drives.duplicate(), "copper_left": copper_left.duplicate()}
+	return {"read": read.duplicate(), "lit": lit.duplicate(), "drives": drives.duplicate(), "copper_left": copper_left.duplicate(), "hatches": hatches.duplicate(true)}
 
 func spec(id: String) -> Dictionary:
 	for s in list:
@@ -67,9 +72,18 @@ func fragments_of(id: String) -> Array:
 func stripped(id: String) -> bool:
 	return copper_left.has(id) and int(copper_left[id]) <= 0
 
-## Nothing left to do there: read, drive pulled, stripped. Its locator goes quiet.
+## Nothing left to do there: read, drive pulled, stripped, its hatch emptied. Its locator goes quiet.
 func done(id: String) -> bool:
-	return read.has(id) and (drive_of(id).is_empty() or drives.has(id)) and stripped(id)
+	return read.has(id) and (drive_of(id).is_empty() or drives.has(id)) and stripped(id) and hatch_done(id)
+
+func hatch_of(id: String) -> Dictionary:
+	return spec(id).get("hatch", {})
+
+func hatch_open(id: String) -> bool:
+	return hatches.has(id)
+
+func hatch_done(id: String) -> bool:
+	return hatch_of(id).is_empty() or (hatches.has(id) and (hatches[id] as Array).is_empty())
 
 func pinging(id: String) -> bool:
 	return bool(spec(id).get("locator", true)) and lit.has(id) and not done(id)
@@ -111,6 +125,7 @@ func read_log(id: String) -> bool:
 	var text := str(s.get("log", ""))
 	if not woke.is_empty(): text += "\n\nIts log names %s: %s now on the Signal lens." % ["another unit" if woke.size() == 1 else "%d more units" % woke.size(), "its locator's" if woke.size() == 1 else "their locators are"]
 	elif first and not fragments_of(id).is_empty(): text += "\n\nPieces of something lie round it: worth a scan."
+	if first and not hatch_of(id).is_empty(): text += "\n\nA service hatch beside it is dead, its latch unpowered. Your jump pack could wake it."
 	MHNotices.post("info", label(id) + "'s log", text, "log")
 	if first: _first_read()
 	if not woke.is_empty(): _say("oo_stop_chain")
@@ -123,6 +138,11 @@ func pull_drive(id: String) -> bool:
 	_sync(id)
 	_say("oo_first_drive")
 	MHAudio.sfx("remove", -4.0)
+	_learn_drive(what)
+	return true
+
+## What a data drive teaches: a bench file, a suit-printer cartridge, or a plan.
+func _learn_drive(what: String) -> void:
 	var world: Node = opening.get("world")
 	var bench: Node = world.get("equipment_bench") if world != null else null
 	if bench != null and bench.UPGRADES.has(what):
@@ -134,6 +154,59 @@ func pull_drive(id: String) -> bool:
 	else:
 		if not MHChapterOne.known.has(what): MHChapterOne.known[what] = "found"
 		MHNotices.post("valid", "Data drive", "A plan on it: %s." % MHChapterOne.label(what), "log")
+
+# ---------- the dead hatch (6 Dec) ----------
+
+func hatch_prompt(id: String) -> Dictionary:
+	var h := hatch_of(id)
+	var cost := int(h.get("cost", 1))
+	if not hatch_open(id):
+		var out := {"label": "Service hatch · dead, its latch unpowered"}
+		if MHRepairKit.carried: out["primary"] = "Jump it open (%d charge%s, %d in the pack)" % [cost, "" if cost == 1 else "s", MHRepairKit.jump_charges]
+		return out
+	if (hatches[id] as Array).is_empty(): return {"label": "Service hatch · open, empty"}
+	return {"label": "Service hatch · open", "primary": "Take what's inside"}
+
+## E on a dead hatch: the jump pack wakes the latch (spends its charges).
+func open_hatch(id: String) -> bool:
+	var h := hatch_of(id)
+	if h.is_empty(): return false
+	if hatch_open(id): return take_hatch(id)
+	var cost := int(h.get("cost", 1))
+	if not MHRepairKit.carried or not MHRepairKit.use_jump(cost):
+		MHNotices.post("warn", "Not enough charge", "Its latch takes %d charge%s: your pack has %d. Refill it at the lander or a base." % [cost, "" if cost == 1 else "s", MHRepairKit.jump_charges], "log")
+		return false
+	hatches[id] = (h.get("holds", []) as Array).duplicate()
+	MHAudio.sfx("remove", -4.0)
+	_sync(id)
+	return take_hatch(id)
+
+## Take what's inside: drives are learned, parts go in the pack (what doesn't fit waits).
+func take_hatch(id: String) -> bool:
+	if not hatches.has(id): return false
+	var left: Array = []
+	var got: Array = []
+	for h in hatches[id]:
+		var what := str(h)
+		if what.begins_with("drive:"):
+			_learn_drive(what.substr(6))
+			continue
+		if what.begins_with("item:"):
+			var bits := what.split(":")
+			var kind := bits[1]
+			var n := int(bits[2]) if bits.size() > 2 else 1
+			var took := 0
+			while took < n and MHPack.room_for(kind):
+				MHItems.carried.append(kind)
+				MHPack.sync()
+				took += 1
+			if took > 0: got.append("%d %s" % [took, MHItems.label(kind).to_lower()])
+			if took < n: left.append("item:%s:%d" % [kind, n - took])
+	hatches[id] = left
+	_sync(id)
+	MHPack.sync()
+	if not got.is_empty(): MHNotices.post("info", "Service hatch", "Inside: %s, into your pack.%s" % [", ".join(got), " The rest waits: make room." if not left.is_empty() else ""], "log")
+	elif not left.is_empty(): get_tree().call_group("explore_hud", "show_equipment_note", label(id), "Your pack's full: make room for what's in the hatch.")
 	return true
 
 # ---------- the second key: strip it ----------
@@ -213,6 +286,7 @@ func _build(s: Dictionary) -> void:
 		body.set_meta("signal_power", SIGNAL_DBM)
 		body.set_meta("signal_range", SIGNAL_RANGE_M)
 	nodes[id] = body
+	if not hatch_of(id).is_empty(): _build_hatch(id, body)
 	var frags := fragments_of(id)
 	for i in frags.size():
 		var piece := StaticBody3D.new()
@@ -229,6 +303,25 @@ func _build(s: Dictionary) -> void:
 		piece.set_meta("scan_name", "A broken piece of something")
 	_sync(id)
 
+## The hatch: a stand-in service cabinet 3 m off the unit's side, until a model's made.
+func _build_hatch(id: String, unit: Node3D) -> void:
+	var world: Node = opening.get("world")
+	var body := Hatch.new()
+	body.stops = self
+	body.id = id
+	body.name = "Hatch_" + id
+	world.add_child(body)
+	var a := unit.rotation.y - PI * .5
+	var p := unit.global_position + Vector3(cos(a), 0, sin(a)) * 3.2
+	body.global_position = Vector3(p.x, MHSiteTerrain.height(p.x, p.z), p.z)
+	body.rotation.y = unit.rotation.y
+	MHStandIn.box(body, Vector3(.8, 1.1, .55), Vector3(0, .55, 0), "graphite")
+	MHStandIn.box(body, Vector3(.66, .9, .04), Vector3(0, .58, -.29), "frame")
+	MHStandIn.box(body, Vector3(.82, .06, .57), Vector3(0, .8, 0), "amber")
+	MHStandIn.collider(body, Vector3(.8, 1.1, .55), Vector3(0, .55, 0))
+	body.lamp = MHStandIn.lamp(body, Vector3(.3, 1.14, -.2), .035)
+	hatch_nodes[id] = body
+
 func _sync_all() -> void:
 	for id in nodes: _sync(str(id))
 
@@ -237,6 +330,8 @@ func _sync(id: String) -> void:
 	if body == null or not is_instance_valid(body): return
 	if body.has_meta("signal_id"): body.set_meta("signal_off", not pinging(id))
 	MHStandIn.set_lamp(body.lamp, "amber" if pinging(id) else "off")
+	var hatch: Node3D = hatch_nodes.get(id)
+	if hatch != null and is_instance_valid(hatch): MHStandIn.set_lamp(hatch.lamp, "green" if hatch_open(id) else "off")
 
 func _lamp_at(kind: String) -> Vector3:
 	match kind:
@@ -317,6 +412,17 @@ func _fragment_model(piece: StaticBody3D) -> void:
 		MHStandIn.box(piece, Vector3(.7, .06, .5), Vector3(0, .05, 0), "white", Vector3(0, 0, .2))
 		MHStandIn.box(piece, Vector3(.25, .2, .2), Vector3(.2, .12, .1), "graphite")
 	MHStandIn.collider(piece, Vector3(.8, .3, .6), Vector3(0, .12, 0))
+
+class Hatch extends StaticBody3D:
+	var stops: Node
+	var id := ""
+	var lamp: MeshInstance3D
+	func _ready() -> void:
+		set_meta("interaction_target", self)
+	func interaction_prompt() -> Dictionary:
+		return stops.hatch_prompt(id)
+	func interact(_actor: Node = null) -> bool:
+		return stops.open_hatch(id)
 
 class Stop extends StaticBody3D:
 	var stops: Node

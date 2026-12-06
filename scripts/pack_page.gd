@@ -197,6 +197,9 @@ func drop_hovered() -> void:
 		MHAudio.sfx("invalid", -10.0)
 		return
 	var message := MHPack.drop(key)
+	if dropped_kind != "beacon" and message.has("thing") and world != null and world.get("item_field") != null:
+		world.item_field.leave(message.thing)   # step 3: it lies on the ground
+	message.erase("thing")
 	if dropped_kind == "beacon" and world != null and world.get("item_field") != null:
 		world.item_field.plant_beacon()
 		message = {"id": "beacon", "title": "Beacon stake planted", "text": "Name it: it shows on your compass by that name, at any distance. E on it renames it, F pulls it up.", "tone": "valid"}

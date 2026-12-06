@@ -31,14 +31,22 @@ const UPGRADES := {
 	"big_bottle": {"recipe": {}},
 	"scrubber": {"recipe": {}},
 	"cape": {"recipe": {}},
+	# 6 Dec: made for you, not worn: they take effect the moment they're done,
+	# once each (SELF). The big jump pack's file is behind a dead hatch far out
+	# (s12); the 8 x 6 frame's behind another (s09).
+	"jump_pack_big": {"recipe": {"copper": 3, "salt": 2, "silica": 1}, "found": true, "_why": "salt cells and copper bus bars, like the HabRover's battery"},
+	"pack_frame_6x6": {"recipe": {"basalt": 2, "ore": 1}, "_why": "basalt-fibre webbing on an iron frame"},
+	"pack_frame_8x6": {"recipe": {"basalt": 3, "ore": 2, "copper": 1}, "found": true},
 }
+## Done the moment they're made: the jump pack's charges, the pack's grid.
+const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6)}
 ## 6 Dec: the HabRover's parts, once you've scanned its wreck (scripts/crew_rover.gd ROVER_PARTS).
 const PARTS := {
 	"rover_hub": {"ore": 2, "basalt": 1},
 	"rover_battery": {"copper": 3, "salt": 2},
 	"rover_seal": {"clay": 1, "basalt": 1},
 }
-const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape"]
+const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big"]
 const TELL_EVERY := 3.0
 
 var world: Node
@@ -108,8 +116,13 @@ func known(id: String) -> bool:
 	if bool(UPGRADES[id].get("found", false)) and not _open_rules() and not learned.has(id): return false
 	return _met(id)
 
-## You have one already: worn, waiting to go on, or in your pack.
+## You have one already: worn, waiting to go on, or in your pack. For the
+## SELF ones: your jump pack or your pack frame is that big already.
 func have(id: String) -> bool:
+	if SELF.has(id):
+		if id == "jump_pack_big": return MHRepairKit.jump_capacity >= int(SELF[id])
+		var frame: Vector2i = SELF[id]
+		return MHPack.size.x >= frame.x and MHPack.size.y >= frame.y
 	var suit: Node = world.get("suit") if world != null else null
 	if suit != null and ((suit.addons as Array).has(id) or (suit.waiting as Array).has(id) or (suit.stowed as Array).has(id)): return true
 	return MHItems.carried.has("gear:" + id)
@@ -127,7 +140,7 @@ func rows() -> Array:
 		elif not short.is_empty(): state = "short"
 		var bits: Array = []
 		for k in short: bits.append("%d %s" % [int(short[k]), MHItems.label(str(k)).to_lower()])
-		out.append({"id": id, "name": label(id), "what": str(MHItems.KINDS.get("gear:" + id, {}).get("what", "")), "slot": MHItems.slot_of(id), "needs": MHItems.recipe_line(recipe(id)), "short": ("Short: " + ", ".join(bits)) if not bits.is_empty() else "", "state": state})
+		out.append({"id": id, "name": label(id), "what": str(MHItems.KINDS.get("gear:" + id, {}).get("what", "")), "slot": MHItems.slot_of(id), "self": SELF.has(id), "needs": MHItems.recipe_line(recipe(id)), "short": ("Short: " + ", ".join(bits)) if not bits.is_empty() else "", "state": state})
 	return out
 
 ## How many found upgrades are still out there (drives not pulled).
@@ -193,13 +206,28 @@ func finish() -> void:
 	making = ""
 	left = 0.0
 	if id.is_empty(): return
+	MHAudio.sfx("all_clear", -10.0)
+	if SELF.has(id):
+		_fit_self(id)
+		return
 	MHItems.carried.append(item_kind(id))
 	MHPack.sync()
-	MHAudio.sfx("all_clear", -10.0)
 	if PARTS.has(id):
 		MHNotices.post("valid", "Made: %s" % label(id).to_lower(), "In your pack, for the HabRover. The trike's rack carries what your pack can't.", "log")
 		return
 	MHNotices.post("valid", "Made: %s" % label(id).to_lower(), "In your pack. Open it (I) and drag it onto its %s slot to wear it." % str(MHItems.SLOT_LABELS.get(MHItems.slot_of(id), "Worn")).to_lower(), "log")
+
+## The big jump pack onto your belt, or a bigger frame into your pack: no
+## slot to put it in, it's just bigger now.
+func _fit_self(id: String) -> void:
+	if id == "jump_pack_big":
+		MHRepairKit.upgrade_pack(int(SELF[id]))
+		MHNotices.post("valid", "Made: the big jump pack", "It's on your belt: %d charges, full. It refills at the lander or in a base, like the old one." % MHRepairKit.jump_capacity, "log")
+		return
+	var frame: Vector2i = SELF[id]
+	MHPack.size = Vector2i(maxi(MHPack.size.x, frame.x), maxi(MHPack.size.y, frame.y))
+	MHPack.sync()
+	MHNotices.post("valid", "Made: a %d × %d pack frame" % [frame.x, frame.y], "Your pack's bigger now: %d × %d. %s" % [MHPack.size.x, MHPack.size.y, MHPack.line()], "log")
 
 ## A data drive at a robot stop (scripts/robot_stops.gd pull_drive).
 func learn(id: String) -> void:

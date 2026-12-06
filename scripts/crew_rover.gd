@@ -769,6 +769,7 @@ func interaction_prompt() -> Dictionary:
 		prompt["label"] = head + " · LIMPING (%d%% speed)" % roundi(LIMP_SHARE * 100.0)
 		if _spares_enough(): prompt["tertiary"] = "Fix it properly (%d spares kit%s)" % [_crash_spares(), "" if _crash_spares() == 1 else "s"]
 	if prompt.has("tertiary"): pass
+	elif flat(): prompt["tertiary"] = _jump_line()
 	elif leaking(): prompt["tertiary"] = "Patch the hull (patch kit)"
 	elif kind == "rover" and wheels < 99.0 and MHChapterOne.stock.get("spares_kit", 0) > 0: prompt["tertiary"] = "Fix the wheels (spares kit, %d%%)" % roundi(wheels)
 	elif SUIT.active(): prompt["tertiary"] = "Top up suit" if sealed() else "Charge suit"
@@ -782,6 +783,7 @@ func outside_prompt() -> Dictionary:
 	if hull < 100.0: head += " · hull %d%%" % roundi(hull)
 	var prompt := {"label": head + (" · BOGGED" if bogged else " · in by the rear hatch"), "secondary": "Headlights off" if lights_on else "Headlights on", "info": "About"}
 	if bogged: prompt["tertiary"] = "Dig it out (%ds)" % roundi(DIG_SECONDS - _dig)
+	elif flat(): prompt["tertiary"] = _jump_line()
 	elif SUIT.active(): prompt["tertiary"] = "Top up suit"
 	return prompt
 
@@ -860,12 +862,36 @@ func interact_tertiary(_actor: Node = null) -> bool:
 	if bogged:
 		_dig_step()
 		return true
+	if flat(): return jump_flat()
 	if not walk_in():   # the walk-in HabRover does these from its kit locker
 		if leaking(): return patch_hull()
 		if fix_wheels(): return true
 	var suit := get_tree().get_first_node_in_group("suit")
 	if suit == null: return false
 	_note(label(), str(suit.top_up_from_rover(self)))
+	return true
+
+## 6 Dec: both batteries flat out in the world. G beside it plugs your jump
+## pack into its reserve: JUMP_FLAT_CHARGES charges put about JUMP_FLAT_M of
+## slow crawl in it, enough to reach the lander, a base or the sun.
+const JUMP_FLAT_CHARGES := 2
+const JUMP_FLAT_M := 300.0
+
+func flat() -> bool:
+	return not wrecked and battery <= 0.0 and reserve <= 0.0 and MHGame.simulation_on() and MHRepairKit.carried
+
+func _jump_line() -> String:
+	if MHRepairKit.jump_charges < JUMP_FLAT_CHARGES: return "Jump it (needs %d charges: the pack has %d)" % [JUMP_FLAT_CHARGES, MHRepairKit.jump_charges]
+	return "Jump it from your pack (%d charges: about %d m)" % [JUMP_FLAT_CHARGES, roundi(JUMP_FLAT_M)]
+
+func jump_flat() -> bool:
+	if not flat(): return false
+	if not MHRepairKit.use_jump(JUMP_FLAT_CHARGES):
+		_refuse("Your jump pack has %d charge%s: it takes %d to wake a flat %s. Refill it at the lander or a base, or drain a wreck's cell into it." % [MHRepairKit.jump_charges, "" if MHRepairKit.jump_charges == 1 else "s", JUMP_FLAT_CHARGES, label().to_lower()])
+		return false
+	reserve = minf(100.0, JUMP_FLAT_M * _reserve_drain_per_m())
+	MHAudio.sfx("ui_confirm", -6.0)
+	_note(label(), "The pack's lead in its charge port: %d charges into the reserve. About %d m at a crawl: make it count. %d of %d left in the pack." % [JUMP_FLAT_CHARGES, roundi(JUMP_FLAT_M), MHRepairKit.jump_charges, MHRepairKit.jump_capacity])
 	return true
 
 ## Up to `o2_hours` of suit oxygen and `power_share` of a suit battery, both
