@@ -75,12 +75,16 @@ static func fresh_kg(world: Node) -> float:
 static func cook(world: Node) -> String:
 	var crops := _crops(world)
 	if crops == null or float(crops.fresh_kg()) < MEAL_KG - .001: return "Not enough fresh food in the store: %.1f kg of %.1f. Harvest a tray." % [fresh_kg(world), MEAL_KG]
+	# F3: algae paste alone fills you like a ration; with greens or potatoes
+	# in the pot it's a hot meal.
+	var hot := float(crops.plant_kg()) >= MEAL_KG * .5 - .001
 	crops.take_fresh(MEAL_KG)
 	var body: Node = world.get("body")
-	if body != null: body.eat(true)
+	if body != null: body.eat(hot)
 	MHAudio.sfx("ration_eat", -2.0, .06)
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("first_meal")
+	if not hot: return "Algae paste, warmed. It fills you, but it's no feast: greens or potatoes with it make a hot meal. %.1f kg fresh left." % fresh_kg(world)
 	return "A hot meal from your own harvest. Well fed: it keeps you going half as long again. %.1f kg fresh left." % fresh_kg(world)
 
 ## Galley, F: seal a meal for the pack (keeps PACKED_SOLS). The words.

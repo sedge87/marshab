@@ -30,6 +30,7 @@
   "lost_drone": {"_about": "Phase 3 (docs/silent-outposts.md §16): a robots' survey drone that came down on the plain; its locator still pings, weakly. The Signal lens's first far source.", "at": [-1880, 640], "power_dbm": -36, "range_m": 1600},
   "kit_finds": {"_about": "6 Dec (docs/timed-plans-pass.md): the robots' own machines, left standing where they worked: a room's key machine, learned by scanning it (data/scannables.json, plans.json after scan:<scan>). [region x, z], yaw in degrees. Built by scripts/outposts_opening.gd _build_kit_finds.", "list": [
     {"scan": "kit_greenhouse_planter", "model": "greenhouse_planter", "at": [-366, 2170], "yaw": 20},
+    {"scan": "kit_algae_tank", "model": "algae_tank", "at": [-372, 2164], "yaw": 20},
     {"scan": "kit_science_workbench", "model": "science_workbench", "at": [-1801, -231], "yaw": 200},
     {"scan": "kit_rover_charger", "model": "rover_charger", "at": [-1058, 1291], "yaw": 110},
     {"scan": "kit_equipment_bench", "model": "equipment_bench", "at": [-2041, 612], "yaw": 250},
@@ -45,6 +46,7 @@
   ]},
   "food_lockers": {"_about": "6 Dec F1 (docs/food-loop-rundown.md): crew food lockers at the hab outposts, stocked for a crew that never came. E takes what fits in the pack. Built by scripts/outposts_opening.gd _build_food_lockers.", "list": [
     {"id": "greenhouse", "at": [-362, 2176], "yaw": 20, "packs": 10},
+    {"id": "greenhouse_culture", "at": [-376, 2160], "yaw": 20, "packs": 2, "item": "algae_culture", "label": "Culture bank", "about": "sealed vials kept warm on their own battery"},
     {"id": "greenhouse_seeds", "at": [-358, 2172], "yaw": 20, "packs": 3, "item": "seed_tubers", "label": "Frozen seed store", "about": "some survived when the heater failed"},
     {"id": "vehicle_yard", "at": [-2283, 919], "yaw": 300, "packs": 8},
     {"id": "fuel_plant", "at": [1518, 1498], "yaw": 300, "packs": 8}

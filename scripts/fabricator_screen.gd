@@ -24,7 +24,7 @@ const ITEM_TABS := {
 	"solar_array": "Power", "surface_reactor": "Power",
 	"airlock": "Outside", "regolith_intake": "Outside", "docking_port": "Outside", "eva_station": "Outside", "base_radio": "Outside",
 	"storm_shelter_locker": "Safety", "hull_patch_kit": "Safety",
-	"crew_bunk": "Crew", "locker": "Crew", "potable_water_dispenser": "Water", "galley_kitchenette": "Food", "regolith_washer": "Food",
+	"crew_bunk": "Crew", "locker": "Crew", "potable_water_dispenser": "Water", "galley_kitchenette": "Food", "algae_tank": "Food", "regolith_washer": "Food",
 	"spares_kit": "Upkeep", "suit_locker": "Upkeep", "stores_locker": "Upkeep", "salvage_tub": "Upkeep", "site_plan_terminal": "Upkeep", "fabricator": "Upkeep",
 	"tool_bench": "Upkeep", "equipment_bench": "Upkeep", "smelter": "Upkeep",
 	"sample_storage_cabinet": "Work", "sample_display_case": "Work", "survey_console": "Work", "rover_charger": "Outside",

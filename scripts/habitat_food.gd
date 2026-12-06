@@ -23,6 +23,19 @@ const MHPack := preload("res://scripts/pack.gd")
 ## (scripts/carry_food.gd cook), so the sim doesn't feed you from the store,
 ## and potatoes need seed tubers from the Greenhouse's frozen store.
 const SEED_ITEM := {"potatoes": "seed_tubers"}
+## F3: the algae tank (spirulina, the MELiSSA idea). Seeded with a live
+## culture from the Greenhouse; under light and power, with water, it makes
+## a paste every ALGAE_PASTE_H, up to ALGAE_MAX waiting, and a little oxygen.
+## No power or no water: it goes dormant (never dies). Once it's ALGAE_SPLIT_SOLS
+## old, a culture can be drawn off to seed another tank.
+const ALGAE := "algae_tank"
+const CULTURE := "algae_culture"
+const ALGAE_PASTE_H := 12.0
+const ALGAE_MAX := 3
+const ALGAE_PASTE_KG := .5
+const ALGAE_WATER_L := 2.0     # a sol
+const ALGAE_O2_KG := .1        # a sol
+const ALGAE_SPLIT_SOLS := 3.0
 
 const CROPS := {
 	"greens": {"label": "greens", "sols": 8.0, "kg": 2.4},
@@ -48,12 +61,13 @@ var fresh_share := .3    # rolling share of food eaten fresh
 var nutrients_delivered := false
 var harvested := {}      # crop -> kg harvested in this game (reports)
 var seeds := {}          # crop -> true once its seed's been planted (F2)
+var algae := {}          # F3: placement id -> {seeded, grown, ready, age_h, dormant}
 
 func _init(owner: RefCounted) -> void:
 	sim = owner
 
 func save() -> Dictionary:
-	return {"trays": trays.duplicate(true), "batches": batches.duplicate(true), "fresh_share": fresh_share, "nutrients_delivered": nutrients_delivered, "harvested": harvested.duplicate(), "seeds": seeds.duplicate()}
+	return {"trays": trays.duplicate(true), "batches": batches.duplicate(true), "fresh_share": fresh_share, "nutrients_delivered": nutrients_delivered, "harvested": harvested.duplicate(), "seeds": seeds.duplicate(), "algae": algae.duplicate(true)}
 
 func load(state: Dictionary) -> void:
 	trays = (state.get("trays", {}) as Dictionary).duplicate(true)
@@ -62,6 +76,7 @@ func load(state: Dictionary) -> void:
 	nutrients_delivered = bool(state.get("nutrients_delivered", false))
 	harvested = (state.get("harvested", {}) as Dictionary).duplicate()
 	seeds = (state.get("seeds", {}) as Dictionary).duplicate()
+	algae = (state.get("algae", {}) as Dictionary).duplicate(true)
 
 # ---------- the trays ----------
 
@@ -143,6 +158,7 @@ func step(dt: float, inv: Dictionary, powered: Dictionary, crew: int) -> Diction
 		var grown := minf(1.0 - float(t.growth), per_sol / float(crop.sols) * pace)
 		t.growth = float(t.growth) + grown
 		sim.stores.nutrients_kg = maxf(0.0, float(sim.stores.nutrients_kg) - grown * float(crop.kg) * _yield(item) * NUTRIENT_PER_KG)
+	_algae_step(dt, inv, powered)
 	# Trays that were removed.
 	var live := {}
 	for item in growers: live[str(item.pid)] = true
@@ -214,6 +230,83 @@ func harvest(pid: String) -> Dictionary:
 	if first: return {"title": "First %s harvested: %.1f kg" % [CROPS[crop].label, kg], "text": "Picked by hand. From now on a harvest cart in the room picks them as they ripen, to the Galley's stores."}
 	if BASE_WATER.on(): return {"title": "Harvested %.1f kg of %s" % [kg, CROPS[crop].label], "text": "Into the galley's fresh store (%.1f kg). Cook a meal or pack one at the galley. Fresh food keeps %d sols (%d in a freezer)." % [fresh_kg(), roundi(SHELF_SOLS), roundi(FREEZER_SOLS)]}
 	return {"title": "Harvested %.1f kg of %s" % [kg, CROPS[crop].label], "text": "Fresh food keeps %d sols (%d in a freezer). %s planted next." % [roundi(SHELF_SOLS), roundi(FREEZER_SOLS), str(CROPS[str(t.crop)].label).capitalize()]}
+
+# ---------- F3: the algae tank ----------
+
+func algae_tank(pid: String) -> Dictionary:
+	if not algae.has(pid): algae[pid] = {"seeded": false, "grown": 0.0, "ready": 0, "age_h": 0.0, "dormant": false}
+	return algae[pid]
+
+func _algae_step(dt: float, inv: Dictionary, powered: Dictionary) -> void:
+	var per_sol := dt / 24.0
+	var placed := {}
+	for item in inv.items:
+		if str(item.id) != ALGAE or str(item.get("pid", "")).is_empty(): continue
+		placed[str(item.pid)] = true
+		var a := algae_tank(str(item.pid))
+		if not bool(a.seeded): continue
+		var live := bool(item.get("on", true)) and bool(powered.get(int(item.get("tier", 1)), true)) and float(sim.water_l) > .5
+		a.dormant = not live
+		if not live: continue
+		a.age_h = float(a.age_h) + dt
+		sim.water_l = maxf(0.0, float(sim.water_l) - ALGAE_WATER_L * per_sol)
+		sim.o2_reserve_kg = float(sim.o2_reserve_kg) + ALGAE_O2_KG * per_sol
+		if int(a.ready) >= ALGAE_MAX: continue
+		a.grown = float(a.grown) + dt
+		while float(a.grown) >= ALGAE_PASTE_H and int(a.ready) < ALGAE_MAX:
+			a.grown = float(a.grown) - ALGAE_PASTE_H
+			a.ready = int(a.ready) + 1
+	for pid in algae.keys():
+		if not placed.has(pid): algae.erase(pid)
+
+## The tank's line for its E prompt.
+func algae_status(pid: String) -> String:
+	var a := algae_tank(pid)
+	if not bool(a.seeded): return "empty: it needs a live culture (the Greenhouse's culture bank)"
+	if bool(a.dormant): return "dormant (no power or no water): it wakes when they're back"
+	if int(a.ready) > 0: return "%d paste%s ready" % [int(a.ready), "" if int(a.ready) == 1 else "s"]
+	return "growing (%d%%)" % roundi(float(a.grown) / ALGAE_PASTE_H * 100.0)
+
+func algae_can_split(pid: String) -> bool:
+	var a := algae_tank(pid)
+	return bool(a.seeded) and float(a.age_h) >= ALGAE_SPLIT_SOLS * 24.0
+
+## E: seed an empty tank from a culture in the pack, or harvest the paste
+## into the galley's fresh store. {title, text}.
+func algae_use(pid: String) -> Dictionary:
+	var a := algae_tank(pid)
+	if not bool(a.seeded):
+		if not MHItems.take(CULTURE): return {"title": "Algae tank", "text": "It needs a live culture. The Greenhouse outpost's culture bank still has some."}
+		MHPack.sync()
+		a.seeded = true
+		a.grown = 0.0
+		a.age_h = 0.0
+		return {"title": "Algae tank seeded", "text": "The culture's in. Under light and power, with water, it makes a paste every %d hours. In %d sols it's thick enough to split for another tank." % [roundi(ALGAE_PASTE_H), roundi(ALGAE_SPLIT_SOLS)]}
+	if int(a.ready) <= 0: return {"title": "Algae tank", "text": "Nothing ready yet: " + algae_status(pid) + "."}
+	var kg := float(a.ready) * ALGAE_PASTE_KG
+	a.ready = 0
+	batches.append({"crop": "algae", "kg": kg, "at": float(sim.hours_run)})
+	harvested["algae"] = float(harvested.get("algae", 0.0)) + kg
+	sim.food_kg = float(sim.food_kg) + kg
+	_sync_produce()
+	return {"title": "Algae paste: %.1f kg" % kg, "text": "Into the galley's fresh store (%.1f kg). Cooked with greens or potatoes it's a hot meal; on its own it fills you like a ration." % fresh_kg()}
+
+## F: draw off a culture (a 1 x 1 bag) to seed another tank. It thins the tank.
+func algae_split(pid: String) -> Dictionary:
+	if not algae_can_split(pid): return {"title": "Algae tank", "text": "Not thick enough to split yet: it needs %d sols of growing." % roundi(ALGAE_SPLIT_SOLS)}
+	if not MHPack.room_for(CULTURE): return {"title": "Algae tank", "text": "No room in your pack for a culture bag."}
+	MHItems.carried.append(CULTURE)
+	MHPack.sync()
+	var a := algae_tank(pid)
+	a.age_h = 0.0
+	return {"title": "A culture drawn off", "text": "In your pack. E on an empty algae tank seeds it. This one needs %d sols to thicken again." % roundi(ALGAE_SPLIT_SOLS)}
+
+## Fresh food that isn't algae paste (for a hot meal).
+func plant_kg() -> float:
+	var total := 0.0
+	for batch in batches:
+		if str(batch.crop) != "algae": total += float(batch.kg)
+	return total
 
 # ---------- F2: the galley's fresh store ----------
 

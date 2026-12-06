@@ -3,6 +3,7 @@
   "objects": {
     "kit_rodwell": {"name": "The robots' Rodwell", "plan": "ice_drill", "where": "the well head at the Ice Mine", "parts": ["its heater controller board"]},
     "yard_lamp": {"name": "Yard lamp post", "plan": "high_light_post", "parts": ["a lamp head and its driver board"]},
+    "kit_algae_tank": {"name": "The robots' algae tank", "plan": "algae_tank", "where": "the one by the robots' Greenhouse dome", "parts": ["its light panel"]},
     "kit_greenhouse_planter": {"name": "The robots' planter", "plan": "greenhouse_planter", "where": "the one by the robots' Greenhouse dome", "parts": ["its grow lamp board"]},
     "kit_science_workbench": {"name": "The mast's instrument bench", "plan": "science_workbench", "where": "the bench at the north scarp weather mast", "parts": ["its analyser head"]},
     "kit_survey_console": {"name": "The relay's survey console", "plan": "survey_console", "where": "the console at the Relay Mast", "parts": ["its spectrometer board"]},

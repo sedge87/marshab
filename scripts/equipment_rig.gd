@@ -17,6 +17,13 @@ const HABITAT_WEAR := preload("res://scripts/habitat_wear.gd")
 const BASE_WATER := preload("res://scripts/base_water.gd")
 const CARRY_FOOD := preload("res://scripts/carry_food.gd")
 const GALLEY := "galley_kitchenette"
+const ALGAE := "algae_tank"
+
+## The habitat's food (habitat_food.gd), for the algae tank.
+func _algae() -> RefCounted:
+	var builder := _builder()
+	if builder == null or _placement_id().is_empty(): return null
+	return builder.simulation().get("food")
 
 @export var equipment_id := ""
 var _maps: Dictionary = {}  # action index -> survey map Control
@@ -83,6 +90,16 @@ func _level(action: Dictionary) -> int:
 	return clampi(int(_state.get(str(action.get("state", "")), int(action.get("default", 0)))), 0, (action.get("levels", ["Off", "On"]) as Array).size() - 1)
 
 func _action_label(action: Dictionary) -> String:
+	# F3: the algae tank.
+	if equipment_id == ALGAE and str(action.get("key", "")) in ["primary", "secondary"]:
+		var algae := _algae()
+		if algae == null: return "Algae tank"
+		var pid := _placement_id()
+		var a: Dictionary = algae.algae_tank(pid)
+		if str(action.get("key")) == "primary":
+			if not bool(a.seeded): return "Seed it with a live culture (%d in your pack)" % CARRY_FOOD.MHItems.count("algae_culture")
+			return "Harvest the paste · %s" % str(algae.algae_status(pid))
+		return "Draw off a culture for another tank" if algae.algae_can_split(pid) else "Algae tank · %s" % str(algae.algae_status(pid))
 	# F2 (docs/food-loop-rundown.md): the galley cooks and packs your harvest.
 	if equipment_id == GALLEY and CARRY_FOOD.on() and str(action.get("key", "")) in ["primary", "secondary"]:
 		var kg := CARRY_FOOD.fresh_kg(_world())
@@ -189,6 +206,13 @@ func interact_info(_actor: Node = null) -> bool:
 
 func _run(key: String, _actor: Node) -> bool:
 	if equipment_id == BASE_WATER.DISPENSER and key == "primary" and BASE_WATER.on(): _dispense()
+	if equipment_id == ALGAE and key in ["primary", "secondary"]:
+		var algae := _algae()
+		if algae == null: return false
+		var note: Dictionary = algae.algae_use(_placement_id()) if key == "primary" else algae.algae_split(_placement_id())
+		get_tree().call_group("explore_hud", "show_equipment_note", str(note.title), str(note.text))
+		MHAudio.sfx("place", -8.0)
+		return true
 	if equipment_id == GALLEY and CARRY_FOOD.on() and key in ["primary", "secondary"]:
 		var said := CARRY_FOOD.cook(_world()) if key == "primary" else CARRY_FOOD.pack_meal(_world())
 		var ok := said.begins_with("A hot") or said.begins_with("Meal packed")

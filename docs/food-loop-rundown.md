@@ -75,3 +75,19 @@
 - **Potatoes:** need seed tubers in the loop. The Greenhouse's **frozen seed store** (3, beside its food locker) gives them. G on a tray to potatoes uses one the first time; after that, trays keep their own seed (`habitat_food.gd seeds`, saved).
 - **Base page:** the galley's fresh kilos (and how many hot meals that is) and the packed meals you carry, with the oldest's days left.
 - **Numbers:** a greens tray gives 2.4 kg every 8 sols (about 0.6 meals a sol); a potato tray gives 9 kg every 20 (about 0.9). Two or three trays plus the cabinet keep you fed.
+
+## F3 as built (7 Dec)
+- **At the Greenhouse:** the robots' **algae tank** to scan (`kit_algae_tank`, giving the `algae_tank` plan: 10 kg iron, 8 kg salvage, 1 silica), and the **culture bank** beside it (2 live cultures, 1×1 `algae_culture` in the pack).
+- **The printed tank** (Food rail; 1×1 floor; the water wall panel's model stands in):
+  - E with a culture seeds it.
+  - Under power, with water in the base tank, it makes a 0.5 kg paste every 12 h, up to 3 waiting. It drinks 2 L a sol and gives 0.1 kg of oxygen a sol.
+  - E harvests the paste into the galley's fresh store.
+  - After 3 sols, F draws off a culture to seed another tank, which thins this one back to 0 sols.
+  - With no power or no water it goes **dormant** and wakes when they're back. It never dies.
+- **The galley:** a meal with at least half its fresh food from greens or potatoes is hot (well fed). Algae paste alone fills you like a ration.
+- **Base page:** tanks growing and pastes ready.
+- State lives in `habitat_food.gd algae` (saved); the actions are in `equipment_rig.gd`.
+
+## Still to do
+- Model briefs: the algae tank, culture bag, crew food locker, packed meal, seed tubers.
+- Recorded voice for Castle's `oo_rations_low` lines.

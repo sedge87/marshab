@@ -963,6 +963,15 @@ func _food_line() -> Control:
 		var line := "Galley store: %.1f kg fresh (%d hot meal%s)." % [fresh, floori(fresh / cf.MEAL_KG), "" if floori(fresh / cf.MEAL_KG) == 1 else "s"]
 		if meals > 0: line += " %d packed meal%s in your pack, the oldest good for %d sol%s." % [meals, "" if meals == 1 else "s", ceili(cf.packed_sols_left()), "" if ceili(cf.packed_sols_left()) == 1 else "s"]
 		col.add_child(MHStyle.body(line, 13, MHStyle.TEXT_MUTED))
+	var crops: RefCounted = cf._crops(world)
+	if crops != null:
+		var tanks := 0
+		var ready := 0
+		for a in (crops.get("algae") as Dictionary).values():
+			if bool(a.get("seeded", false)):
+				tanks += 1
+				ready += int(a.get("ready", 0))
+		if tanks > 0: col.add_child(MHStyle.body("Algae: %d tank%s growing, %d paste%s ready." % [tanks, "" if tanks == 1 else "s", ready, "" if ready == 1 else "s"], 13, MHStyle.TEXT_MUTED))
 	if total <= cf.LOW_RATIONS: col.add_child(MHStyle.body("Running low. The robots stocked crew food lockers at their outposts.", 13, MHStyle.WARN))
 	return col
 

@@ -45,6 +45,7 @@
     "methane_tank": {"source": "discovered", "after": "oxygen", "feedstock_kg": 80, "hours": 4, "metal_kg": 25},
     "atmosphere_processor": {"items": {"magnetite": 2, "silica": 1}, "source": "discovered", "after": "discovery:mars_air", "feedstock_kg": 300, "hours": 16, "metal_kg": 40, "salvage_kg": 30},
     "science_workbench": {"source": "scanned", "after": "scan:kit_science_workbench", "metal_kg": 12, "salvage_kg": 15, "hours": 4, "_comment": "6 Dec: the Lab's key machine: scan the bench at the north scarp weather mast (docs/timed-plans-pass.md)."},
+    "algae_tank": {"items": {"silica": 1}, "source": "scanned", "after": "scan:kit_algae_tank", "metal_kg": 10, "salvage_kg": 8, "hours": 3, "_7dec": "F3 (docs/food-loop-rundown.md): scan the robots' algae tank at the Greenhouse; seed it with a live culture from the culture bank there."},
     "galley_kitchenette": {"source": "discovered", "after": "water", "note": "Water of my own. I could cook properly with a galley, not just heat packs.", "metal_kg": 12, "salvage_kg": 6, "hours": 4},
     "rover_charger": {"source": "scanned", "after": "scan:kit_rover_charger", "metal_kg": 20, "salvage_kg": 25, "hours": 6, "_comment": "6 Dec: the Garage's key (GAR-Y Dock + the trike bench): scan the dock by hauler s01."},
     "storm_shelter_locker": {"source": "scanned", "after": "scan:kit_storm_shelter_locker", "metal_kg": 10, "salvage_kg": 12, "hours": 4, "_comment": "6 Dec: the Shelter's key: scan the locker at the Fuel Plant."},

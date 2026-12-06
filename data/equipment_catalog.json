@@ -440,6 +440,26 @@
       ]
     },
     {
+      "id": "algae_tank",
+      "label": "Algae Tank",
+      "group": "hydroponics",
+      "status": "catalogue",
+      "icon": "droplets",
+      "height": 1.9,
+      "description": "A lit spirulina tank: a live culture turns light, water and carbon dioxide into protein paste and a little oxygen.",
+      "role": "Food and a little oxygen; uses power and water",
+      "asset_scene": "res://assets/equipment/mars_living_on_mars_v1/water_wall_panel.tscn",
+      "_7dec": "F3 stand-in: the water wall panel's model until the algae tank's own (docs/food-loop-rundown.md model briefs).",
+      "cargo_cost": 60,
+      "valid_zones": ["hydroponics", "galley", "science", "general", "living"],
+      "footprint": [1, 1],
+      "placement": "floor",
+      "effects": {"food": 1, "water_draw": 1, "power_draw": 1},
+      "size_m": [1.24, 2.06, 0.35],
+      "system_note": "Spirulina is a tiny blue-green alga that grows fast in lit water. Europe's MELiSSA project grows it to recycle air and make food for long missions: it takes in carbon dioxide, gives out oxygen and is about 60% protein.",
+      "system_links": ["Food", "Water", "Power", "Air"]
+    },
+    {
       "id": "grow_tray",
       "label": "Grow Tray",
       "group": "hydroponics",

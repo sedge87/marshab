@@ -30,7 +30,7 @@ func _run() -> void:
 	var lockers := []
 	for n in world.get_children():
 		if str(n.name).begins_with("FoodLocker_"): lockers.append(n)
-	_check(lockers.size() == 4, "a crew food locker at each of the three hab outposts, and the Greenhouse's seed store (%d)" % lockers.size())
+	_check(lockers.size() == 5, "a crew food locker at each of the three hab outposts, and the Greenhouse's seed store and culture bank (%d)" % lockers.size())
 	var locker = null
 	var seed_store = null
 	for l in lockers:
@@ -100,6 +100,34 @@ func _run() -> void:
 		_check(ITEMS.count("seed_tubers") > 0, "the Greenhouse's frozen seed store gives seed tubers")
 	_check(crops.can_plant("potatoes"), "with seed tubers, potatoes can be planted")
 	_check(crops.save().has("seeds"), "planted seeds are saved")
+
+	# ---- F3: the algae tank ----
+	ITEMS.carried.clear()
+	var inv := {"items": [{"id": "algae_tank", "pid": "t1", "on": true, "tier": 1}]}
+	_check(not str(crops.algae_use("t1").title).contains("seeded"), "an empty tank needs a culture")
+	if seed_store != null:
+		for l in lockers:
+			if str(l.item) == "algae_culture": l.interact()
+	_check(ITEMS.count("algae_culture") > 0, "the Greenhouse's culture bank gives a live culture")
+	_check(str(crops.algae_use("t1").title) == "Algae tank seeded" and ITEMS.count("algae_culture") == 1, "E seeds the tank with one")
+	var sim2: Object = world.builder.simulation()
+	sim2.water_l = 50.0
+	var o2_before := float(sim2.o2_reserve_kg)
+	crops._algae_step(24.0, inv, {})
+	_check(int(crops.algae_tank("t1").ready) == 2, "a sol under power and light: two pastes (%d)" % int(crops.algae_tank("t1").ready))
+	_check(float(sim2.water_l) < 50.0 and float(sim2.o2_reserve_kg) > o2_before, "it drinks water and gives a little oxygen")
+	_check(not crops.algae_can_split("t1"), "too young to split")
+	crops._algae_step(24.0, inv, {1: false})
+	_check(bool(crops.algae_tank("t1").dormant) and int(crops.algae_tank("t1").ready) == 2 and bool(crops.algae_tank("t1").seeded), "no power: dormant, never dead")
+	crops._algae_step(72.0, inv, {})
+	_check(int(crops.algae_tank("t1").ready) == crops.get_script().ALGAE_MAX and crops.algae_can_split("t1"), "up to three wait; after three sols it can split")
+	_check(str(crops.algae_split("t1").title) == "A culture drawn off" and ITEMS.count("algae_culture") == 2, "F draws off a culture for another tank")
+	crops.batches.clear()
+	crops.algae_use("t1")
+	_check(absf(CF.fresh_kg(world) - 1.5) < .01, "the paste goes to the galley's store (%.1f kg)" % CF.fresh_kg(world))
+	world.body.fed_hours = 20.0
+	_check(CF.cook(world).begins_with("Algae paste") and float(world.body.fed_stretch) <= 1.0, "paste alone fills you, no hot meal")
+	_check((crops.save().algae as Dictionary).has("t1"), "the tanks are saved")
 
 	print("food_loop_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(failures)

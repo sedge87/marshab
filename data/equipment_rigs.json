@@ -398,6 +398,12 @@
       }
     ]
   },
+  "algae_tank": {
+    "actions": [
+      {"key": "primary", "type": "inspect", "label": "Algae tank"},
+      {"key": "secondary", "type": "inspect", "label": "Algae tank"}
+    ]
+  },
   "grow_tray": {
     "actions": [
       {
