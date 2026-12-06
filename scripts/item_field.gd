@@ -62,7 +62,20 @@ const UNCOVER_PATCHES := {"storm": 2, "quake": 1}
 const UNCOVER_NEAR := 150.0
 const UNCOVER_FAR := 600.0
 const UNCOVER_MAX_LYING := 40
-const UNCOVER_KINDS := [["ore", "hematite_nodule", 4.0], ["basalt", "basalt_chip", 3.0], ["salt", "salt_crust", 1.5], ["copper", "copper_scrap", 1.5]]
+const UNCOVER_KINDS := [["ore", "hematite_nodule", 4.0], ["basalt", "basalt_chip", 3.0], ["salt", "salt_crust", 1.5], ["copper", "copper_scrap", 1.5], ["salvage", "", 2.0]]
+## 7 Dec playtest ("every salvage I pick up is copper wire"): Earth-made scrap
+## (brackets, panels, boards off the descent stages and the robots) is its own
+## find. E puts it straight into the salvage store, no pack room needed. Every
+## second copper spot near home is scrap instead (not the two by the hatch);
+## more lies round the landing in patches, and round every robot stop.
+## Added after the others; older saves' later spot numbers are moved up (_place).
+const SCRAP_KG := 10.0
+const SCRAP_MODELS := ["res://assets/models/storm_cargo/debris_lid.glb", "res://assets/models/storm_cargo/debris_foam.glb", "res://assets/models/storm_cargo/debris_strip.glb"]
+const SCRAP_SCALE := .45
+## patches, least, most per patch, nearest, furthest (m), patch radius
+const SCRAP_PATCHES := [6, 3, 5, 30.0, 450.0, 12.0]
+const SCRAP_AT_STOPS := Vector2i(4, 6)
+const SCRAP_STOP_RING := Vector2(5.0, 18.0)
 
 var world: Node
 var taken := {}                 # spot index -> true (saved)
@@ -99,6 +112,11 @@ const RELAY_M := 30.0
 ## What storms and quakes have turned up: [{kind, model, at, yaw}] (saved),
 ## appended to the spots after the fixed ones.
 var uncovered: Array = []
+## How many fixed spots the save was made with (7 Dec): when more are added,
+## what you'd taken of the storm finds after them keeps its number. Older saves
+## have none: theirs ended where the scrap now starts (_scrap_from).
+var _saved_fixed := -1
+var _scrap_from := -1
 var outcrops: Node              # slice 7: rock outcrops you break (scripts/outcrops.gd)
 var _outcrops_state := {}
 
@@ -119,13 +137,14 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	for r in saved.get("relays", []): relays.append(Vector3(float(r[0]), float(r[1]), float(r[2])))
 	for u in saved.get("uncovered", []): uncovered.append({"kind": str(u.kind), "model": str(u.model), "at": Vector3(float(u.at[0]), float(u.at[1]), float(u.at[2])), "yaw": float(u.yaw)})
 	_outcrops_state = saved.get("outcrops", {})
+	_saved_fixed = int(saved.get("fixed", -1))
 	return self
 
 func _ready() -> void:
 	_place.call_deferred()
 
 func export_state() -> Dictionary:
-	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "relays": relays.map(func(r: Vector3): return [r.x, r.y, r.z]), "uncovered": uncovered.map(func(u): return {"kind": u.kind, "model": u.model, "at": [u.at.x, u.at.y, u.at.z], "yaw": u.yaw}), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
+	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "relays": relays.map(func(r: Vector3): return [r.x, r.y, r.z]), "uncovered": uncovered.map(func(u): return {"kind": u.kind, "model": u.model, "at": [u.at.x, u.at.y, u.at.z], "yaw": u.yaw}), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state, "fixed": spots.size() - uncovered.size() if not spots.is_empty() else _saved_fixed}
 
 func _home() -> Vector3:
 	var lander: Node3D = world.get("lander")
@@ -180,6 +199,7 @@ func make_spots(home: Vector3, origin := Vector2.ZERO) -> Array:
 				p = a.lerp(b, t) + side * off
 			p -= origin
 			out.append({"kind": str(spec[0]), "model": str(spec[1]), "at": Vector3(p.x, MHSiteTerrain.height(p.x, p.y), p.y), "yaw": far_rng.randf() * TAU})
+	var hatch_from := out.size()
 	for n in BY_HATCH.size():
 		var a := TAU * (n + .3) / BY_HATCH.size() + rng.randf_range(-.4, .4)
 		var r := rng.randf_range(12.0, 35.0)
@@ -192,7 +212,40 @@ func make_spots(home: Vector3, origin := Vector2.ZERO) -> Array:
 	for spec in CLUSTERS:
 		for n in int(spec[2]):
 			out.append_array(_patch(patch_rng, home, str(spec[0]), str(spec[1]), patch_rng.randi_range(int(spec[3]), int(spec[4])), float(spec[5]), float(spec[6]), float(spec[7])))
+	# 7 Dec: Earth-made scrap. Every second copper spot (not the hatch's two)...
+	var nth := 0
+	for i in out.size():
+		if str(out[i].kind) != "copper" or (i >= hatch_from and i < hatch_from + BY_HATCH.size()): continue
+		if nth % 2 == 1:
+			out[i].kind = "salvage"
+			out[i].model = SCRAP_MODELS[(nth / 2) % SCRAP_MODELS.size()]
+		nth += 1
+	# ...then patches round the landing and some round every robot stop.
+	_scrap_from = out.size()
+	var scrap_rng := RandomNumberGenerator.new()
+	scrap_rng.seed = hash(Vector2i(roundi(home.x), roundi(home.z))) + 77
+	for n in int(SCRAP_PATCHES[0]):
+		for piece in _patch(scrap_rng, home, "salvage", "", scrap_rng.randi_range(int(SCRAP_PATCHES[1]), int(SCRAP_PATCHES[2])), float(SCRAP_PATCHES[3]), float(SCRAP_PATCHES[4]), float(SCRAP_PATCHES[5])):
+			piece.model = SCRAP_MODELS[scrap_rng.randi() % SCRAP_MODELS.size()]
+			out.append(piece)
+	for stop in _stops():
+		var at: Array = stop.get("at", [])
+		if at.size() < 2: continue
+		var c := Vector2(float(at[0]), float(at[1])) - origin
+		for i in scrap_rng.randi_range(SCRAP_AT_STOPS.x, SCRAP_AT_STOPS.y):
+			var off := Vector2.from_angle(scrap_rng.randf() * TAU) * scrap_rng.randf_range(SCRAP_STOP_RING.x, SCRAP_STOP_RING.y)
+			var p := Vector3(c.x + off.x, 0, c.y + off.y)
+			p.y = MHSiteTerrain.height(p.x, p.z)
+			out.append({"kind": "salvage", "model": SCRAP_MODELS[scrap_rng.randi() % SCRAP_MODELS.size()], "at": p, "yaw": scrap_rng.randf() * TAU})
 	return out
+
+## The robot stops (data/outposts.json), for the scrap round them.
+static func _stops() -> Array:
+	var file := FileAccess.open("res://data/outposts.json", FileAccess.READ)
+	if file == null: return []
+	var data = JSON.parse_string(file.get_as_text())
+	if not data is Dictionary: return []
+	return ((data as Dictionary).get("stops", {}) as Dictionary).get("list", [])
 
 ## One patch of a kind: a middle somewhere in the ring, the pieces round it.
 ## Salt takes the lowest of a few middles, where water last stood.
@@ -236,6 +289,7 @@ func weather_uncovers(event: String) -> void:
 				kind = k
 				break
 		for piece in _patch(rng, _home(), str(kind[0]), str(kind[1]), rng.randi_range(4, 8), UNCOVER_NEAR, UNCOVER_FAR, 14.0):
+			if str(kind[0]) == "salvage": piece.model = SCRAP_MODELS[rng.randi() % SCRAP_MODELS.size()]
 			uncovered.append(piece)
 			spots.append(piece)
 			_nodes[spots.size() - 1] = _spawn(spots.size() - 1)
@@ -248,6 +302,13 @@ func _origin() -> Vector2:
 
 func _place() -> void:
 	spots = make_spots(_home(), _origin())
+	# 7 Dec: more fixed spots than the save had: what you'd taken of the storm
+	# finds after them moves up with them.
+	var was := _saved_fixed if _saved_fixed >= 0 else _scrap_from
+	if not uncovered.is_empty() and was >= 0 and was < spots.size():
+		var moved := {}
+		for i in taken.keys(): moved[int(i) + (spots.size() - was) if int(i) >= was else int(i)] = true
+		taken = moved
 	spots.append_array(uncovered)   # 6 Dec: what storms and quakes turned up
 	for i in spots.size():
 		if taken.has(i): continue
@@ -270,7 +331,7 @@ func _pale_patch() -> Vector3:
 	return sum / n if n > 0 else Vector3.INF
 
 func _model(id: String, parent: Node3D, scale_by := 1.0) -> void:
-	var path := MODELS % id
+	var path := id if id.begins_with("res://") else MODELS % id
 	if ResourceLoader.exists(path):
 		var scene: PackedScene = load(path)
 		var model: Node3D = scene.instantiate()
@@ -288,18 +349,25 @@ func _spawn(i: int) -> Node3D:
 	world.add_child(body)
 	body.global_position = spot.at
 	body.rotation.y = float(spot.yaw)
-	_model(str(spot.model), body, PICKUP_SCALE)
+	_model(str(spot.model), body, SCRAP_SCALE if str(spot.kind) == "salvage" else PICKUP_SCALE)
 	return body
 
 ## E on a pickup: into the pack if there's room.
 func pick_up(i: int) -> bool:
 	if taken.has(i) or i >= spots.size(): return false
-	if not give(str(spots[i].kind), COPPER_PER_SCRAP if str(spots[i].kind) == "copper" else 1): return false
+	if str(spots[i].kind) == "salvage": _scrap()
+	elif not give(str(spots[i].kind), COPPER_PER_SCRAP if str(spots[i].kind) == "copper" else 1): return false
 	taken[i] = true
 	var node: Node = _nodes.get(i)
 	if node != null and is_instance_valid(node): node.queue_free()
 	_nodes.erase(i)
 	return true
+
+## Earth-made scrap: straight into the salvage store (no pack room needed).
+func _scrap() -> void:
+	MHMaterials.add_salvage(SCRAP_KG)
+	MHAudio.sfx("pick_up" if ResourceLoader.exists("res://assets/audio/sfx/pick_up.wav") else "place", -6.0)
+	world.call("show_chapter_messages", [{"id": "picked", "title": "Salvage +%s" % MHStyle.kg(roundi(SCRAP_KG)), "text": "Earth-made scrap: brackets, panel, a board. Into the salvage store for the Print Shop (%s now)." % MHStyle.kg(roundi(MHMaterials.salvage_kg)), "tone": "valid"}])
 
 ## A find of `kind` into the pack (a loose one, or a chunk off an outcrop,
 ## scripts/outcrops.gd), with its note. False if there's no room.
@@ -681,7 +749,7 @@ class Pickup extends StaticBody3D:
 		add_child(shape)
 
 	func interaction_prompt() -> Dictionary:
-		var words: String = "Haematite (iron)" if kind == "ore" else MHItems.label(kind)
+		var words: String = "Haematite (iron)" if kind == "ore" else ("Earth-made scrap (salvage)" if kind == "salvage" else MHItems.label(kind))
 		if kind == "gypsum": words = "Gypsum vein"
 		return {"label": words, "primary": "Pick up"}
 

@@ -462,7 +462,8 @@ func stripped(piece: Node) -> void:
 	MHPack.sync()
 	MHMaterials.add_salvage(MHMaterials.SALVAGE_PER_DEBRIS)   # A5: and salvage for the Print Shop
 	stripped_keys[str(piece.get_meta("key", ""))] = true
-	MHNotices.post("info", "Copper wire × %d" % wire, MHPack.line(), "log")
+	# 7 Dec playtest: it said only the wire, so the salvage went unnoticed.
+	MHNotices.post("info", "Copper wire × %d · salvage +%s" % [wire, MHStyle.kg(roundi(MHMaterials.SALVAGE_PER_DEBRIS))], "%s Salvage store: %s." % [MHPack.line(), MHStyle.kg(roundi(MHMaterials.salvage_kg))], "log")
 	var notes: Node = world.get("notes")
 	if notes != null and _salvage_told(): notes.think("salvage")
 

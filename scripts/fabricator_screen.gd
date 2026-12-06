@@ -566,7 +566,7 @@ static func _sources(cost: Dictionary) -> String:
 	if MHMaterials.metal_kg < float(cost.get("metal_kg", 0.0)) - .001:
 		bits.append("Iron: haematite, the dark iron-rich rock. Break chunks off an outcrop with the rock hammer (2) and bring them into a base: they're iron in the store at once.")
 	if MHMaterials.salvage_kg < float(cost.get("salvage_kg", 0.0)) - .001:
-		bits.append("Salvage: strip the pallets you've emptied for parts (hold E on one), or storm debris.")
+		bits.append("Salvage: Earth-made scrap (bent panels, brackets) lies round the landing and round every robot outpost; pick it up and it's in the store. Stripping storm debris and robot stops gives more.")
 	return "\n".join(bits)
 
 ## This printer's queue: each waiting plan with a button to take it off

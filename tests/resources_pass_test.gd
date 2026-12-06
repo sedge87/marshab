@@ -1,6 +1,7 @@
 extends SceneTree
 const ITEM_FIELD := preload("res://scripts/item_field.gd")
 const FAKE_WORLD := preload("res://tests/resources_pass_world.gd")
+const MHItems := preload("res://scripts/items.gd")
 
 # The 6 Dec resources pass (docs/resource-density-2026-12-06.md): rock brought
 # into a base is iron at once (no smelter), prints take real seconds, the basics
@@ -67,5 +68,27 @@ func _run() -> void:
 	for i in 20: field.weather_uncovers("storm")
 	var lying: int = field.uncovered.size()
 	_check(lying <= ITEM_FIELD.UNCOVER_MAX_LYING + 8, "it never piles up past the cap (%d)" % lying)
+	# 7 Dec: Earth-made scrap is its own find, straight into the salvage store.
+	var fresh: Array = field.make_spots(field._home())
+	var scrap := fresh.filter(func(s): return str(s.kind) == "salvage")
+	var copper := fresh.filter(func(s): return str(s.kind) == "copper")
+	var near_scrap := scrap.filter(func(s): return (s.at as Vector3).distance_to(world.lander.position) < 500.0)
+	_check(near_scrap.size() >= 25, "plenty of scrap near home (%d pieces, %d in all)" % [near_scrap.size(), scrap.size()])
+	_check(scrap.size() > near_scrap.size() + 40, "and round the robot stops (%d)" % (scrap.size() - near_scrap.size()))
+	_check(copper.size() >= 12, "copper wire's still out there (%d)" % copper.size())
+	field.spots = fresh
+	var one := -1
+	for i in fresh.size():
+		if str(fresh[i].kind) == "salvage": one = i; break
+	MHMaterials.salvage_kg = 0.0
+	var pack_before: int = MHItems.carried.size()
+	_check(field.pick_up(one) and is_equal_approx(MHMaterials.salvage_kg, ITEM_FIELD.SCRAP_KG) and MHItems.carried.size() == pack_before, "a piece of scrap is %.0f kg of salvage, no pack room" % ITEM_FIELD.SCRAP_KG)
+	# An older save: a storm find taken after the old fixed spots keeps its number.
+	var old_fixed: int = field._scrap_from
+	var old := ITEM_FIELD.new().setup(world, {"taken": [old_fixed + 1], "uncovered": [{"kind": "ore", "model": "hematite_nodule", "at": [0, 0, 0], "yaw": 0.0}, {"kind": "ore", "model": "hematite_nodule", "at": [1, 0, 1], "yaw": 0.0}]})
+	old._place()
+	_check(old.taken.has(old.spots.size() - 1) and not old.taken.has(old_fixed + 1), "an older save's taken storm find moves up with the new spots")
+	_check(int(old.export_state().fixed) == old.spots.size() - 2, "and saves how many fixed spots there were")
+	old.free()
 	print("resources_pass_test: ", "PASS" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures > 0 else 0)
