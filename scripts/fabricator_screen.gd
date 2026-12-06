@@ -36,13 +36,17 @@ const GROUP_TABS := {
 	"waste_management": "Upkeep", "storage": "Upkeep", "odds_and_ends": "Decor",
 }
 const CARD_SIZE := Vector2(212, 154)
+## 6 Dec playtest (mock-up B): a rail of a few categories, a grid of tiles,
+## the picked one on the right. The old purpose tabs fold into these.
+const RAIL := ["Life support", "Power", "Food", "Living", "Lab", "Outside", "Parts & upkeep"]
+const RAIL_ICONS := {"Life support": "wind", "Power": "zap", "Food": "sprout", "Living": "bed-double", "Lab": "flask-conical", "Outside": "mountain-snow", "Parts & upkeep": "wrench"}
+const RAIL_OF := {"Water": "Life support", "Air": "Life support", "Safety": "Life support", "Power": "Power", "Food": "Food", "Crew": "Living", "Decor": "Living", "Work": "Lab", "Outside": "Outside", "Upkeep": "Parts & upkeep"}
+const TILE := Vector2(132, 124)
 
 var world: Node
 var _selected := ""
-var _tab := "All"
-var _search := ""
-var _tabs_row: HFlowContainer
-var _needed: HBoxContainer
+var _tab := ""
+var _rail: VBoxContainer
 var _grid_box: VBoxContainer
 var _detail: VBoxContainer
 var _stock: Label
@@ -127,45 +131,32 @@ func _ready() -> void:
 	close.pressed.connect(_close)
 	head.add_child(close)
 	column.add_child(head)
-	# Search, and what's needed now beside it; the tabs below.
-	var bar := MHStyle.hbox(24)
-	var search := LineEdit.new()
-	search.placeholder_text = "Search plans"
-	search.right_icon = MHIcons.texture("search", 18)
-	search.custom_minimum_size = Vector2(280, 44)
-	search.clear_button_enabled = true
-	search.text_changed.connect(func(text: String) -> void:
-		_search = text.strip_edges().to_lower()
-		_render())
-	bar.add_child(search)
-	_needed = MHStyle.hbox(10)
-	_needed.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_child(_needed)
-	column.add_child(bar)
-	_tabs_row = HFlowContainer.new()
-	_tabs_row.add_theme_constant_override("h_separation", 6)
-	_tabs_row.add_theme_constant_override("v_separation", 6)
-	column.add_child(_tabs_row)
-	# Cards on the left, the picked plan on the right.
-	var body := MHStyle.hbox(28)
+	# The rail, the tiles, the picked one.
+	var body := MHStyle.hbox(24)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
+	_rail = MHStyle.vbox(6)
+	_rail.custom_minimum_size.x = 230
+	body.add_child(_rail)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_stretch_ratio = 1.9
+	scroll.size_flags_stretch_ratio = 1.6
 	body.add_child(scroll)
-	_grid_box = MHStyle.vbox(18)
+	_grid_box = MHStyle.vbox(12)
 	_grid_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_grid_box)
+	var detail_scroll := ScrollContainer.new()
+	detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(detail_scroll)
 	var detail_panel := MHStyle.hud_panel(24, false, true)
 	detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	body.add_child(detail_panel)
+	detail_scroll.add_child(detail_panel)
 	_detail = MHStyle.vbox(12)
 	detail_panel.add_child(_detail)
 	_render()
-	search.grab_focus.call_deferred()
 
 func _process(delta: float) -> void:
 	_refresh -= delta
@@ -230,58 +221,47 @@ func _icon(id: String) -> String:
 
 # ---------- drawing ----------
 
+static func rail_of(id: String) -> String:
+	return str(RAIL_OF.get(tab_of(id), "Lab"))
+
 func _render() -> void:
 	_shown_state = _signature()
 	var ids := MHChapterOne.fabricable()
 	var needed := needed_now(ids)
+	var by_rail := {}
+	for id in ids:
+		var r := rail_of(str(id))
+		if not by_rail.has(r): by_rail[r] = []
+		(by_rail[r] as Array).append(id)
 	if _selected.is_empty() or not ids.has(_selected):
 		_selected = str(needed[0]) if not needed.is_empty() else (str(ids[0]) if not ids.is_empty() else "")
-	# Needed now.
-	for child in _needed.get_children(): child.queue_free()
-	_needed.visible = not needed.is_empty()
-	if not needed.is_empty():
-		var tag := MHStyle.eyebrow("NEEDED NOW", MHStyle.accent, 13)
-		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_needed.add_child(tag)
-		for id in needed: _needed.add_child(_chip(str(id)))
-	# Tabs: only those with plans in them.
-	var by_tab := {}
-	for id in ids:
-		if not _search.is_empty() and not _label(str(id)).to_lower().contains(_search): continue
-		var t := tab_of(str(id))
-		if not by_tab.has(t): by_tab[t] = []
-		(by_tab[t] as Array).append(id)
-	if _tab != "All" and not by_tab.has(_tab): _tab = "All"
-	for child in _tabs_row.get_children(): child.queue_free()
-	for t in TABS:
-		if t != "All" and not by_tab.has(t): continue
-		var count: int = ids.size() if t == "All" and _search.is_empty() else (by_tab.values().reduce(func(n, a): return n + (a as Array).size(), 0) if t == "All" else (by_tab[t] as Array).size())
+	if _tab.is_empty() or not by_rail.has(_tab): _tab = rail_of(_selected) if not _selected.is_empty() else ""
+	# The rail: only categories with something in them.
+	for child in _rail.get_children(): child.queue_free()
+	for r in RAIL:
+		if not by_rail.has(r): continue
 		var b := Button.new()
-		b.text = "%s  %d" % [t, count]
-		b.icon = MHIcons.texture(str(TAB_ICONS[t]), 16)
-		b.add_theme_constant_override("icon_max_width", 16)
-		b.add_theme_font_size_override("font_size", 15)
-		b.custom_minimum_size.y = 36
-		b.theme_type_variation = "SelectedButton" if t == _tab else "Button"
+		b.text = "%s   %d" % [r, (by_rail[r] as Array).size()]
+		b.icon = MHIcons.texture(str(RAIL_ICONS[r]), 18)
+		b.add_theme_constant_override("icon_max_width", 18)
+		b.add_theme_font_size_override("font_size", 16)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = 44
+		b.theme_type_variation = "SelectedButton" if r == _tab else "Button"
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.pressed.connect(func() -> void: _tab = t; _render())
-		_tabs_row.add_child(b)
-	# Cards, in sections when showing All.
+		b.pressed.connect(func() -> void: _tab = r; _selected = str(by_rail[r][0]); _render())
+		_rail.add_child(b)
+	# The tiles.
 	for child in _grid_box.get_children(): child.queue_free()
-	if by_tab.is_empty():
-		_grid_box.add_child(MHStyle.body("No plans match \"%s\"." % _search if not _search.is_empty() else "No plans yet.", 16, MHStyle.TEXT_MUTED))
-	for t in TABS:
-		if not by_tab.has(t) or (_tab != "All" and t != _tab): continue
-		if _tab == "All":
-			var section := MHStyle.hbox(8)
-			section.add_child(MHStyle.icon(str(TAB_ICONS[t]), 16, MHStyle.TEXT_MUTED))
-			section.add_child(MHStyle.eyebrow(t.to_upper(), MHStyle.TEXT_MUTED, 13))
-			_grid_box.add_child(section)
+	if by_rail.is_empty():
+		_grid_box.add_child(MHStyle.body("Nothing to print yet. Scan machines at the outposts, and their plans come here.", 16, MHStyle.TEXT_MUTED))
+	else:
+		_grid_box.add_child(MHStyle.eyebrow("%s · %d" % [_tab.to_upper(), (by_rail[_tab] as Array).size()], MHStyle.TEXT_MUTED, 13))
 		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 12)
-		flow.add_theme_constant_override("v_separation", 12)
-		for id in by_tab[t]: flow.add_child(_card(str(id), needed.has(id)))
+		flow.add_theme_constant_override("h_separation", 10)
+		flow.add_theme_constant_override("v_separation", 10)
+		for id in by_rail[_tab]: flow.add_child(_tile(str(id), needed.has(id)))
 		_grid_box.add_child(flow)
 	_render_detail()
 	_update_status()
@@ -292,11 +272,43 @@ func _state(id: String) -> Array:
 	if str((work.current as Dictionary).get("id", "")) == id: return ["Printing…", MHStyle.accent]
 	if (work.queue as Array).has(id): return ["Queued", MHStyle.accent]
 	if MHChapterOne.HAND.has(id) and MHChapterOne.made.has(id): return ["Printed · in the drawer", MHStyle.VALID]
-	if MHChapterOne.made.has(id) and not MHChapterOne.repeatable(id): return ["Printed · on the build bar", MHStyle.VALID]
+	if MHChapterOne.made.has(id) and not MHChapterOne.repeatable(id): return ["Printed · on the build wheel (B)", MHStyle.VALID]
 	var reason := MHChapterOne.job_reason(id, _builder(), printer)
 	if reason.is_empty(): return ["Ready to print", MHStyle.TEXT_PRIMARY]
 	if reason.begins_with("Not enough"): return [reason.replace("Not enough", "Short of"), MHStyle.WARN]
 	return [reason, MHStyle.TEXT_MUTED]
+
+## A square tile: the icon, the name, greyed when you're short of something.
+func _tile(id: String, needed: bool) -> Control:
+	var picked := id == _selected
+	var ready := MHChapterOne.job_reason(id, _builder(), printer).is_empty() or str((_work().current as Dictionary).get("id", "")) == id
+	var tile := Button.new()
+	tile.focus_mode = Control.FOCUS_NONE
+	tile.custom_minimum_size = TILE
+	tile.tooltip_text = _label(id)
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var border := MHStyle.accent if picked or needed else MHStyle.BORDER_SUBTLE
+	tile.add_theme_stylebox_override("normal", MHStyle.box(MHStyle.tint(MHStyle.accent, .18) if picked else MHStyle.SURFACE_CONTROL, border, 8, 2 if picked else 1, Vector4(8, 10, 8, 8)))
+	tile.add_theme_stylebox_override("hover", MHStyle.box(MHStyle.SURFACE_CONTROL_HOVER, MHStyle.accent if picked else MHStyle.BORDER_STRONG, 8, 2 if picked else 1, Vector4(8, 10, 8, 8)))
+	tile.add_theme_stylebox_override("pressed", tile.get_theme_stylebox("hover"))
+	tile.pressed.connect(func() -> void: _selected = id; _render())
+	var col := MHStyle.vbox(6)
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.offset_left = 8; col.offset_top = 12; col.offset_right = -8; col.offset_bottom = -8
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	var icon := MHStyle.icon(_icon(id), 40, MHStyle.accent if picked or needed else MHStyle.STRUCTURAL_WHITE)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(icon)
+	var name_label := MHStyle.label(_label(id), 13, MHStyle.TEXT_PRIMARY, 600, false, 1)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.max_lines_visible = 2
+	col.add_child(name_label)
+	for child in col.get_children(): _ignore_mouse(child)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(col)
+	if not ready and not picked: tile.modulate = Color(1, 1, 1, .45)
+	return tile
 
 func _card(id: String, needed: bool) -> Control:
 	var picked := id == _selected
@@ -336,7 +348,7 @@ func _card(id: String, needed: bool) -> Control:
 	card.add_child(col)
 	return card
 
-func _chip(id: String) -> Control:
+func _chip(id: String) -> Control:   # (unused since 6 Dec)
 	var b := Button.new()
 	b.text = _label(id)
 	b.icon = MHIcons.texture(_icon(id), 16)
@@ -346,7 +358,7 @@ func _chip(id: String) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.theme_type_variation = "SelectedButton" if id == _selected else "Button"
-	b.pressed.connect(func() -> void: _selected = id; _tab = "All"; _render())
+	b.pressed.connect(func() -> void: _selected = id; _tab = ""; _render())
 	return b
 
 func _ignore_mouse(control: Node) -> void:
@@ -366,7 +378,7 @@ func _render_detail() -> void:
 	var hand := MHChapterOne.HAND.has(_selected)
 	if hand: entry = {"description": str(MHChapterOne.HAND[_selected].says)}
 	var cost := MHChapterOne.plan_cost(_selected)
-	_detail.add_child(MHStyle.eyebrow("PLAN · TAMSIN'S" if hand else {"brought": "PLAN · BROUGHT FROM EARTH", "found": "PLAN · FOUND OUT THERE", "discovered": "PLAN · FROM A DISCOVERY", "scanned": "PLAN · SCANNED BY HAND"}.get(MHChapterOne.plan_source(_selected), "PLAN") + "  ·  " + tab_of(_selected).to_upper()))
+	_detail.add_child(MHStyle.eyebrow("PLAN · TAMSIN'S" if hand else {"brought": "PLAN · BROUGHT FROM EARTH", "found": "PLAN · FOUND OUT THERE", "discovered": "PLAN · FROM A DISCOVERY", "scanned": "PLAN · SCANNED BY HAND"}.get(MHChapterOne.plan_source(_selected), "PLAN") + "  ·  " + rail_of(_selected).to_upper()))
 	var head := MHStyle.hbox(14)
 	head.add_child(MHStyle.icon_tile(_icon(_selected), 52, 30, MHStyle.accent, MHStyle.TEXT_ON_ACCENT, MHStyle.RADIUS_MD))
 	var name_label := MHStyle.title(_label(_selected), 26)
@@ -389,7 +401,7 @@ func _render_detail() -> void:
 		var haves: Array = []
 		for k in finds: haves.append(str(MHFinds.have(str(k), _builder(), at)))
 		list.append(["box", "Finds", "%s (you have %s)" % [MHFinds.line(finds), " · ".join(haves)], MHFinds.short_of(finds, _builder(), at).is_empty()])
-	list.append_array([["clock", "Time", duration(float(cost.hours)) + " (game time)", true], ["zap", "Power", "1.2 kW while it prints", true]])
+	list.append_array([["clock", "Time", duration(float(cost.hours)) + " (game time)", true], ["zap", "Power", "1.5 kW from the base battery while it prints", true]])
 	for row in list:
 		var line := MHStyle.hbox(10)
 		line.add_child(MHStyle.icon(str(row[0]), 16, MHStyle.TEXT_SECONDARY if bool(row[3]) else MHStyle.WARN))
@@ -407,7 +419,7 @@ func _render_detail() -> void:
 		var where := MHStyle.body(sources, 14, MHStyle.WARN)
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(where)
-	var on_bar := "On the build bar: each extra one takes this iron and salvage as you place it" if MHChapterOne.made.has(_selected) else "Not printed yet: the first job puts it on the build bar for good"
+	var on_bar := "On the build wheel (B): each extra one takes this iron and salvage as you place it" if MHChapterOne.made.has(_selected) else "Not printed yet: the first job puts it on the build wheel for good"
 	if _selected == MHChapterOne.SPARES_KIT: on_bar = "Print them as you need them: worn machines lose output, then break"
 	if _selected == MHChapterOne.LINE_KIT: on_bar = "A 40 m rope and two anchors, straight into your kit. One anchor holds you; two make a route rescue-rated. A rigged rope stays for good"
 	if hand: on_bar = "Hand-sized: it comes out in the output drawer, and E at the Print Shop takes it"

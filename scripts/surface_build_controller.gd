@@ -12,6 +12,10 @@ const MODEL_PREVIEW := preload("res://scripts/model_preview.gd")
 ## fit-or-not tag under the crosshair. (It was Q / E cycling one prop at a time.)
 
 const BUILD_RANGE := 7.5
+## 6 Dec playtest: the builder wheel, as inside (scripts/build_wheel.gd).
+const BUILD_WHEEL := preload("res://scripts/build_wheel.gd")
+const FAB_SCREEN := preload("res://scripts/fabricator_screen.gd")
+var _wheel: Control
 ## The bar's tabs. Props not listed here go on the first tab.
 const TABS := [
 	{"id": "cargo", "label": "Cargo", "icon": "package", "ids": ["cargo_crate_small", "cargo_crate_large", "equipment_pallet", "exterior_workbench"]},
@@ -99,6 +103,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not active:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_B and not _selector_open:
+			_set_selector_open(true)
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == KEY_B or event.keycode == KEY_ESCAPE:
 			exit()
 			get_viewport().set_input_as_handled()
@@ -119,7 +127,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_refresh_preview(true)
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode == KEY_Q or event.keycode == KEY_E:
+		if false and (event.keycode == KEY_Q or event.keycode == KEY_E):   # (the bar's tabs)
 			var tabs := _tab_ids()
 			var index := maxi(0, tabs.find(_tab))
 			_select_tab(str(tabs[wrapi(index + (1 if event.keycode == KEY_E else -1), 0, tabs.size())]))
@@ -128,7 +136,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Only the number keys 1-9 pick cards, as inside.
 		var number := int(event.keycode) - int(KEY_1)
 		var shown := _ids_in(_tab)
-		if event.keycode >= KEY_1 and event.keycode <= KEY_9 and not event.ctrl_pressed and number < shown.size():
+		if false and event.keycode >= KEY_1 and event.keycode <= KEY_9 and not event.ctrl_pressed and number < shown.size():
 			_pick(str(shown[number]))
 			get_viewport().set_input_as_handled()
 			return
@@ -140,9 +148,48 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _remove_mode: _remove_target()
 			else: _place_preview()
 			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_RIGHT and not _selector_open:
+			_remove_target()   # take it back
+			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			rotation_offset = wrapf(rotation_offset + (PI / 24.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -PI / 24.0), -PI, PI)
 			_refresh_preview(true)
+
+# ---------- the wheel ----------
+
+## Site machines you've printed (solar arrays, the reactor...), placed with
+## the site plan's own ghost; then the outdoor props, by the bar's old tabs.
+const MACHINE_KINDS := {"solar_array": "solar", "surface_reactor": "reactor", "ice_drill": "ice_extractor", "regolith_intake": "regolith_intake", "atmosphere_processor": "atmosphere_processor"}
+func _wheel_groups() -> Array:
+	var machines: Array = []
+	var ready: Array = MHChapterOne.on_build_bar(builder) if MHChapterOne.on() else MACHINE_KINDS.keys()
+	for id in MACHINE_KINDS:
+		if not ready.has(id): continue
+		var why := MHChapterOne.item_reason(id, builder)
+		machines.append({"id": "machine:" + id, "label": str(MHChapterOne.ZONE_STOCK_LABELS.get(id, id)), "icon": "sun" if id == "solar_array" else ("atom" if id == "surface_reactor" else "zap"), "line": MHChapterOne.card_line(id, builder), "ok": why.is_empty(), "why": why})
+	var out: Array = [{"id": "Outside", "label": "Machines", "icon": "zap", "items": machines, "empty": "No machines printed yet. Solar arrays and the rest come from the Print Shop, then they're here."}]
+	for tab in TABS:
+		var items: Array = []
+		for id in _ids_in(str(tab.id)):
+			var entry := builder.surface_entry(str(id))
+			items.append({"id": str(id), "label": str(entry.get("label", id)), "icon": str(entry.get("icon", "package")), "ok": true, "picked": str(id) == selected_id and not _remove_mode})
+		out.append({"id": str(tab.id), "label": str(tab.label), "icon": str(tab.icon), "items": items})
+	return out
+
+func _wheel_pick(id: String) -> void:
+	if id.begins_with("machine:"):
+		var stock_id := id.trim_prefix("machine:")
+		var why := MHChapterOne.item_reason(stock_id, builder)
+		if not why.is_empty():
+			MHAudio.sfx("invalid")
+			builder._flash_notice("info", str(MHChapterOne.ZONE_STOCK_LABELS.get(stock_id, stock_id)), why)
+			return
+		# Machines stand on the site grid: the site plan's ghost places them.
+		exit()
+		if not builder.build_mode: builder._toggle()
+		builder._select_kind(str(MACHINE_KINDS[stock_id]))
+		return
+	_pick(id)
 
 # ---------- what's on the bar ----------
 
@@ -185,6 +232,13 @@ func _pick(id: String) -> void:
 ## Clicking the scene places the prop and captures the mouse again.
 func _set_selector_open(open: bool) -> void:
 	_selector_open = open
+	if _wheel != null:
+		_wheel.queue_free()
+		_wheel = null
+	if open and active and _hud != null:
+		_wheel = BUILD_WHEEL.new().setup(_wheel_groups(), _wheel_pick, func() -> void: _set_selector_open(false), "click a thing to place it   ·   click off the wheel to go back   ·   R turn   ·   RMB take back   ·   B / Esc leave building", "Outside")
+		_hud.add_child(_wheel)
+	if _details != null: _details.visible = not open
 	if active: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 	_update_hud()
 
@@ -336,6 +390,7 @@ func _build_hud() -> void:
 	root.add_child(_build_tag())
 	root.add_child(_build_details())
 	root.add_child(_build_bar())
+	_bar.visible = false   # the wheel (B) does its job now
 	_render_bar()
 	_update_hud()
 

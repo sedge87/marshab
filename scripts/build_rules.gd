@@ -25,7 +25,11 @@ const MODULE_CELLS := Vector2i(2, 3)
 ## Seen this much on the Map (scripts/known_things.gd seen_at) counts as explored.
 const EXPLORED := .5
 ## The fit-out kit that rides with the module: unfolded where you put it.
-const KIT := {"crew_bunk": 1, "general_module_rack": 1, "common_table": 1, "crew_chair": 1}   # (the work light came out, 24 Nov)
+## 6 Dec playtest: "the player shouldn't start with any free objects to
+## place. Just the print shop and site plan terminal." No bunk, rack, table or
+## chair: print them. (The terminal is added by kit(); the Print Shop comes
+## in its own box, unpack_print_shop().)
+const KIT := {}
 
 ## The walker of the base the plan is on, or null.
 static func walker(builder: Node) -> Node:

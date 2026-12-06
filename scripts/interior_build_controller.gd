@@ -13,6 +13,10 @@ const MODEL_PREVIEW := preload("res://scripts/model_preview.gd")
 const BUILD_RULES := preload("res://scripts/build_rules.gd")   # step 3c: the fit-out kit first
 ## The build bar's last tab: doors, windows and removing things.
 const STRUCTURE_TAB := "_structure"
+## 6 Dec playtest: the builder wheel replaces the bar (scripts/build_wheel.gd).
+const BUILD_WHEEL := preload("res://scripts/build_wheel.gd")
+const FAB_SCREEN := preload("res://scripts/fabricator_screen.gd")
+var _wheel: Control
 const HERE_TAB := "_here"
 ## Chapter one: what's been unpacked or made and not placed yet.
 const UNPACKED_TAB := "_unpacked"
@@ -156,6 +160,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_switch_to_site_plan()
 			get_viewport().set_input_as_handled()
 			return
+		if event.keycode == KEY_B and not _selector_open:
+			_set_selector_open(true)   # B: the wheel; B again (wheel open) leaves
+			get_viewport().set_input_as_handled()
+			return
 		if event.keycode == KEY_B or event.keycode == KEY_ESCAPE:
 			exit()
 			get_viewport().set_input_as_handled()
@@ -187,7 +195,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if builder.undo_last_structure(): _refresh_preview(true)
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode == KEY_Q or event.keycode == KEY_E:
+		if false and (event.keycode == KEY_Q or event.keycode == KEY_E):   # (the bar's tabs; the wheel has none)
 			var tabs := _tab_ids()
 			if not tabs.is_empty():
 				var index := maxi(0, tabs.find(_selector_group))
@@ -198,7 +206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Only the number keys 1-9 pick cards (letters are movement and tools).
 		var number := int(event.keycode) - int(KEY_1)
 		var visible_cards := _visible_ids()
-		if event.keycode >= KEY_1 and event.keycode <= KEY_9 and not event.ctrl_pressed and number < visible_cards.size():
+		if false and event.keycode >= KEY_1 and event.keycode <= KEY_9 and not event.ctrl_pressed and number < visible_cards.size():
 			_pick_card(visible_cards[number])
 			get_viewport().set_input_as_handled()
 			return
@@ -216,6 +224,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_remove_target()
 			else:
 				_place_preview()
+			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_RIGHT and not _selector_open:
+			# Take back what you're aiming at: it goes back on the wheel.
+			_remove_target()
 			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			rotation_offset = wrapf(rotation_offset + (PI / 24.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -PI / 24.0), -PI, PI)
@@ -767,6 +779,7 @@ func _build_hud() -> void:
 	root.add_child(_build_placement_tag())
 	root.add_child(_build_details())
 	root.add_child(_build_bar())
+	_bar.visible = false   # the wheel (B) does its job now
 	_refresh_contextual_selector(true)
 	_update_hud()
 
@@ -901,10 +914,74 @@ func _set_remove_mode(enabled: bool) -> void:
 ## (Tab). Clicking the scene places the item and captures the mouse again.
 func _set_selector_open(open: bool) -> void:
 	_selector_open = open
+	if _wheel != null:
+		_wheel.queue_free()
+		_wheel = null
+	if open and active and _hud != null:
+		_wheel = BUILD_WHEEL.new().setup(_wheel_groups(), _wheel_pick, func() -> void: _set_selector_open(false), "click a thing to place it   ·   click off the wheel to go back   ·   R turn   ·   RMB take back   ·   B / Esc leave building", _wheel_start())
+		_hud.add_child(_wheel)
+	if _details != null: _details.visible = not open
 	if active:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 	_update_hud()
 
+
+## The wheel's categories: the Print Shop's, holding what's printed and not
+## placed (under the new rules; everything in the older ones), then the
+## room's structure tools.
+func _wheel_groups() -> Array:
+	var by_rail := {}
+	for raw in _catalog_items:
+		var id := str(raw)
+		if not _on_wheel(id): continue
+		var r := FAB_SCREEN.rail_of(id)
+		if not by_rail.has(r): by_rail[r] = []
+		var why := ""
+		if not _fits_here(id): why = _fits_in(id)
+		elif not MHChapterOne.item_reason(id, builder).is_empty(): why = MHChapterOne.item_reason(id, builder)
+		var entry := EquipmentCatalog.get_entry(id)
+		(by_rail[r] as Array).append({"id": id, "label": str(entry.get("label", id)), "icon": str(entry.get("icon", "package")), "line": MHChapterOne.card_line(id, builder), "ok": why.is_empty(), "why": why, "picked": id == selected_id and _selected_structure.is_empty() and not _remove_mode})
+	var out: Array = []
+	for r in FAB_SCREEN.RAIL:
+		var items: Array = by_rail.get(r, [])
+		items.sort_custom(func(a, b): return bool(a.ok) and not bool(b.ok))
+		out.append({"id": r, "label": r, "icon": str(FAB_SCREEN.RAIL_ICONS[r]), "items": items})
+	var tools: Array = []
+	for tool in STRUCTURE_TOOLS:
+		tools.append({"id": "structure:" + str(tool.id), "label": str(tool.label), "icon": str(tool.icon), "line": "", "ok": true, "picked": (str(tool.id) == "remove" and _remove_mode) or (not _remove_mode and _selected_structure == str(tool.id))})
+	out.append({"id": "_structure", "label": "Walls & doors", "icon": "door-closed", "items": tools})
+	return out
+
+## On the wheel: printed (or unpacked) and not all placed. Free copies and
+## the older rules' unlimited kit included; nothing free under the new rules.
+func _on_wheel(id: String) -> bool:
+	if not MHChapterOne.on(): return true
+	var kit := BUILD_RULES.kit_left(builder)
+	if kit.has(id): return BUILD_RULES.unpacked_kit(builder).has(id)
+	return MHChapterOne.on_build_bar(builder).has(id)
+
+## The category to open on: the selected thing's, else the room's own.
+func _wheel_start() -> String:
+	if not _selected_structure.is_empty() or _remove_mode: return "_structure"
+	if not selected_id.is_empty() and _on_wheel(selected_id): return FAB_SCREEN.rail_of(selected_id)
+	return ""
+
+func _wheel_pick(id: String) -> void:
+	if id.begins_with("structure:"):
+		var tool := id.trim_prefix("structure:")
+		MHAudio.sfx("ui_click", -6.0)
+		if tool == "remove": _set_remove_mode(true)
+		else: _select_structure(tool)
+		return
+	var why := _fits_in(id) if not _fits_here(id) else MHChapterOne.item_reason(id, builder)
+	if not why.is_empty():
+		MHAudio.sfx("invalid")
+		_blocked_note = "%s · %s" % [str(EquipmentCatalog.get_entry(id).get("label", id)), why]
+		_blocked_until = Time.get_ticks_msec() + 2500
+		_update_hud()
+		return
+	MHAudio.sfx("ui_click", -6.0)
+	_select_item(id)
 
 ## Interior → Site plan, e.g. to add an airlock or rooms from inside.
 func _switch_to_site_plan() -> void:

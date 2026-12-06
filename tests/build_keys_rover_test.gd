@@ -37,8 +37,17 @@ func _initialize() -> void:
 	for code in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_SPACE, KEY_SHIFT, KEY_M]:
 		ib._unhandled_input(_key(code))
 	_check(ib.selected_id == chosen, "letters and movement keys don't change the selection (%s → %s)" % [chosen, ib.selected_id])
+	# 6 Dec: the builder wheel replaces the bar. It opens on entering; B
+	# with it closed brings it back; a pick closes it.
+	_check(ib._wheel != null and ib._selector_open, "B opens on the wheel")
+	var groups: Array = ib._wheel_groups()
+	_check(groups.size() >= 8 and str(groups[-1].id) == "_structure", "the wheel has the Print Shop's categories and walls & doors (%d)" % groups.size())
+	ib._wheel_pick("structure:partition")
+	_check(ib._selected_structure == "partition" and not ib._selector_open, "a pick closes the wheel and arms it")
+	ib._unhandled_input(_key(KEY_B))
+	_check(ib.active and ib._selector_open, "B while placing brings the wheel back")
 	ib._unhandled_input(_key(KEY_3))
-	_check(ib.selected_id == str(ib._visible_ids()[2]), "3 picks the third card")
+	_check(ib._selected_structure == "partition", "number keys don't pick any more")
 	ib.exit()
 
 	# GAR-Y.
@@ -58,5 +67,5 @@ func _initialize() -> void:
 	panel._weather("forecast")
 	_check(b.simulation().storm_eta_hours > 0.0, "debug: forecast")
 	if failures == 0:
-		print("Build keys and rover test passed: 1-9 only, GAR-Y, debug weather.")
+		print("Build keys and rover test passed: the builder wheel, GAR-Y, debug weather.")
 	quit(1 if failures > 0 else 0)
