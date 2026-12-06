@@ -3,7 +3,7 @@
   "depot": {"at": [-1350, 950], "yaw_deg": 20},
   "landing": {"centre": [-1560, 1040], "radius": 90, "keep_off": 140},
   "walker": {"at": [-1385, 760], "dest": "C", "quiet": -707, "quiet_time": "16:52"},
-  "site_grade": {"_about": "The home sites are graded dead level by the robots (docs/silent-outposts.md §17, 2 Dec playtest): a square 2 x half metres across round each site's centre, then an earthwork slope over the apron back to the land.", "half": 30, "apron": 30},
+  "site_grade": {"_about": "The home sites are graded dead level by the robots (docs/silent-outposts.md §17, 2 Dec playtest): a square 2 x half metres across round each site's centre, then an earthwork slope over the apron back to the land.", "half": 45, "apron": 35, "_6dec": "widened from 60 to 90 m across after the 6 Dec playtest"},
   "pads": [
     {"id": "A", "name": "the ridge", "at": [-1740, 1050], "good": "the longest sun, and a view over the plain", "cost": "wind, and the coldest nights"},
     {"id": "B", "name": "the hollow", "at": [-1250, 860], "good": "sheltered: the warmest nights", "cost": "shorter days: the rim shades it morning and evening", "changed": true},

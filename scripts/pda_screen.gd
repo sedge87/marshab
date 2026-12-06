@@ -719,6 +719,7 @@ func _base_page() -> Control:
 	if module != null and module.running() and bool(module.commissioned):
 		left.add_child(_heading(_base_title(), "Power, heat and air, and how long each lasts as things are set. With no power it gets cold first, then the air goes stale."))
 		for entry in READINGS: left.add_child(_gauge(str(entry[1]), str(entry[2]), _cabin_rows(module)[entry[0]]))
+		left.add_child(_power_flow(module))
 		if cabin != null and cabin.running():
 			left.add_child(_heading("Lander", "Your lifepod: it looks after itself."))
 			for entry in READINGS: left.add_child(_gauge(str(entry[1]), str(entry[2]), _cabin_rows(cabin)[entry[0]]))
@@ -923,6 +924,22 @@ func _base_switcher() -> Control:
 ## Changes when the Base page would look different.
 ## The cabin's three gauges: {battery, warmth, air} → {tone, fraction, text}.
 const READINGS := [["battery", "Power", "zap"], ["warmth", "Heat", "thermometer"], ["air", "Air", "wind"]]
+
+## 6 Dec: what's making and using the base's power right now, in kW.
+func _power_flow(life: Node) -> Control:
+	var p := preload("res://scripts/base_power.gd").now(life)
+	var col := MHStyle.vbox(4)
+	for part in [["MAKING", p.makers, MHStyle.VALID], ["USING", p.users, MHStyle.WARN]]:
+		col.add_child(MHStyle.mono(str(part[0]), 12, MHStyle.TEXT_MUTED, 600))
+		if (part[1] as Array).is_empty(): col.add_child(MHStyle.body("Nothing", 14, MHStyle.TEXT_MUTED))
+		for r in part[1]:
+			var row := MHStyle.hbox(8)
+			var label := MHStyle.body(str(r[0]), 14, MHStyle.TEXT_SECONDARY)
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(label)
+			row.add_child(MHStyle.mono("%.2f kW" % float(r[1]), 14, part[2], 600))
+			col.add_child(row)
+	return col
 
 func _cabin_rows(cabin: Node) -> Dictionary:
 	var core: RefCounted = cabin.core

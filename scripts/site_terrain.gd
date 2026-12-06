@@ -784,7 +784,7 @@ const CACHE_DIR := "user://terrain_cache"
 static func _cache_key(tag: String) -> String:
 	var source := FileAccess.get_file_as_string("res://scripts/site_terrain.gd")
 	if source.is_empty(): return ""   # exported build without sources: just generate
-	return "%s/%s_%s_%d.res" % [CACHE_DIR, str(MHGame.site().get("id", "site")), tag, hash([source, settings(), MHGame.site().get("ice_deposits", [])])]
+	return "%s/%s_%s_%d.res" % [CACHE_DIR, str(MHGame.site().get("id", "site")), tag, hash([source, settings(), MHGame.site().get("ice_deposits", []), str(graded_sites)])]
 
 static func _cached(tag: String, make: Callable) -> Resource:
 	var path := _cache_key(tag)

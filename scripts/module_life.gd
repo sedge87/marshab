@@ -17,6 +17,7 @@ extends Node
 ## - The body and the suit read conditions() while you're inside.
 
 const CORE := preload("res://scripts/survival_core.gd")
+const BASE_POWER := preload("res://scripts/base_power.gd")
 const SWITCH := preload("res://scripts/cabin_switch.gd")
 const MHResources := preload("res://scripts/mh_resources.gd")
 const SOCKET_REACH := 16.0       # the blanket lays out this near the socket
@@ -119,8 +120,23 @@ func lit() -> bool:
 func advance(hours: float, start_hour: float) -> void:
 	if not running() or hours <= 0.0: return
 	core.people = 1.0 if player_inside() else 0.0
+	_feed_ledger()
 	core.advance(hours, start_hour)
 	if commissioned: _wear_check()
+
+## 6 Dec: the whole base on the core's battery (scripts/base_power.gd).
+var ledger: Dictionary = {}
+func _feed_ledger() -> void:
+	ledger = BASE_POWER.ledger(world.builder, base_id)
+	var sun := 0.0
+	var steady := 0.0
+	for r in ledger.makers:
+		if str(r[2]) == "sun": sun += float(r[1])
+		else: steady += float(r[1])
+	core.extra_sun_kw = sun
+	core.extra_steady_kw = steady
+	core.extra_draw_kw = BASE_POWER.total(ledger.users)
+	core.extra_ua = float(ledger.ua)
 
 # ---------- the hull (power + hull, 21 Nov) ----------
 

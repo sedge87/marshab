@@ -435,6 +435,7 @@ func _ready() -> void:
 		add_child(corer_counter)
 	if not MHGame.showcase:
 		add_child(preload("res://scripts/qa_panel.gd").new().setup(self))   # F6: the playtest QA panel
+		add_child(preload("res://scripts/power_bar.gd").new().setup(self))   # the base's battery, top left (6 Dec)
 	if str(_tutorial_state.get("mode", "off")) == "full" and not MHGame.showcase:
 		tutorial = TUTORIAL_SCRIPT.new()
 		tutorial.setup(self, _tutorial_state)
