@@ -204,6 +204,11 @@ var mats := 0                   # traction mats left in the rack
 var slip := 0.0                 # 0..1: bogging builds
 var bogged := false
 var wrecked := false            # found as a wreck: needs fixing on the spot
+## 6 Dec playtest: a wreck is yours once you've been to it (within FOUND_M);
+## a vehicle you build is yours at once. Until then the Garage's recall and
+## the dock's notes don't mention it (saved).
+var found := false
+const FOUND_M := 25.0
 var wreck_packs := 0            # F1: ration packs still in a found wreck's locker (saved)
 const WRECK_PACKS := {"buggy": 2, "rover": 3}
 const CARRY_FOOD := preload("res://scripts/carry_food.gd")
@@ -1837,6 +1842,7 @@ func _unbog() -> void:
 
 func _physics_process(delta: float) -> void:
 	_mark_tick(delta)
+	if not found: _check_found()
 	if _cabin != null:
 		var walk := walk_in() and not driving and not recalling and tow.is_empty()
 		if walk != bool(_cabin.walk): _cabin.set_walk(walk)
@@ -2830,8 +2836,16 @@ func _home_marker() -> String:
 
 # ---------- saving ----------
 
+## Yours once you've been near it (or it was never a wreck).
+func _check_found() -> void:
+	if not wrecked:
+		found = true
+		return
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p != null and p.global_position.distance_to(global_position) <= FOUND_M: found = true
+
 func export_state() -> Dictionary:
-	return {"kind": kind, "position": global_position, "yaw": rotation.y, "battery": battery, "reserve": reserve, "spare_air": spare_air, "o2": o2, "hull": hull, "lights": lights_on, "recalling": recalling, "radio": radio_on,
+	return {"kind": kind, "found": found, "position": global_position, "yaw": rotation.y, "battery": battery, "reserve": reserve, "spare_air": spare_air, "o2": o2, "hull": hull, "lights": lights_on, "recalling": recalling, "radio": radio_on,
 		"water_l": water_l, "meals": meals, "wheels": wheels, "addons": addons, "mats": mats, "bogged": bogged, "slip": slip, "wrecked": wrecked, "repair": repair, "wreck_packs": wreck_packs,
 		"trail": Array(trail), "stash": stash.duplicate(), "crash": crash, "tow": tow.duplicate(), "safe": _safe, "limping": limping, "repair_kits": repair_kits}
 
@@ -2851,6 +2865,7 @@ func restore_state(state: Dictionary) -> void:
 	bogged = bool(state.get("bogged", false))
 	slip = float(state.get("slip", 0.0))
 	wrecked = bool(state.get("wrecked", false))
+	found = bool(state.get("found", not wrecked))
 	repair = str(state.get("repair", ""))
 	wreck_packs = int(state.get("wreck_packs", 0))
 	trail = PackedVector2Array(state.get("trail", []) as Array)

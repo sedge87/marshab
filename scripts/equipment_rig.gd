@@ -229,11 +229,8 @@ func _run(key: String, _actor: Node) -> bool:
 				return true
 			"recall_rover":
 				# The vehicles drive themselves home (scripts/crew_rover.gd; A7: the rover and the buggy).
-				var notes: Array = []
-				for vehicle in get_tree().get_nodes_in_group("vehicle"): notes.append(str(vehicle.label()) + ": " + str(vehicle.recall()))
-				var note := "There are no vehicles yet: they're out in the land as wrecks to fix." if notes.is_empty() else "
-".join(notes)
-				get_tree().call_group("explore_hud", "show_equipment_note", "Vehicles", note)
+				# 6 Dec playtest: only yours (built, or a wreck you've been to).
+				get_tree().call_group("explore_hud", "show_equipment_note", "Vehicles", preload("res://scripts/vehicle_bench_screen.gd").recall_note(get_tree()))
 				return true
 			"monitor":
 				get_tree().call_group("habitat_world", "open_monitor")

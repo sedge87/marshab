@@ -29,8 +29,10 @@ func _fill(into: VBoxContainer) -> void:
 		into.add_child(MHStyle.mono("BUILDING %s · %ds" % [str(bench.NAMES[bench.building]).to_upper(), ceili(float(bench.left))], 14, MHStyle.accent, 600))
 		into.add_child(bar)
 	# The charger's own job (data/equipment_rigs.json recall_rover): your
-	# vehicles left out in the land drive themselves home.
-	into.add_child(row("map-pin", "Recall your vehicles", "Each one out in the land drives itself home to the Garage, if it isn't bogged or wrecked.", "", MHStyle.TEXT_MUTED, "Recall", _recall, false, true))
+	# vehicles left out in the land drive themselves home. Only once you have
+	# one (6 Dec playtest: wrecks you've never seen aren't yours).
+	if not yours(get_tree()).is_empty():
+		into.add_child(row("map-pin", "Recall your vehicles", "Each one out in the land drives itself home to the Garage, if it isn't bogged or wrecked.", "", MHStyle.TEXT_MUTED, "Recall", _recall, false, true))
 	for r in bench.rows():
 		var kind := str(r.kind)
 		var icon := str(ICONS.get(kind, "truck"))
@@ -57,7 +59,14 @@ func _fill(into: VBoxContainer) -> void:
 			_: into.add_child(row("wrench", str(r.label), "%s. %s" % [str(r.needs), str(r.says)], "", MHStyle.TEXT_MUTED, "Fit", func() -> void: v.call("fit_addon", id), true))
 
 func _recall() -> void:
+	get_tree().call_group("explore_hud", "show_equipment_note", "Vehicles", recall_note(get_tree()))
+
+## The vehicles that are yours: built, or a wreck you've been to.
+static func yours(tree: SceneTree) -> Array:
+	return tree.get_nodes_in_group("vehicle").filter(func(v): return v.get("found") != false)
+
+## What the recall says, one line per vehicle of yours.
+static func recall_note(tree: SceneTree) -> String:
 	var notes: Array = []
-	for vehicle in get_tree().get_nodes_in_group("vehicle"): notes.append(str(vehicle.label()) + ": " + str(vehicle.recall()))
-	get_tree().call_group("explore_hud", "show_equipment_note", "Vehicles", "No vehicles out there yet." if notes.is_empty() else "
-".join(notes))
+	for vehicle in yours(tree): notes.append(str(vehicle.label()) + ": " + str(vehicle.recall()))
+	return "You've no vehicles yet. Build one here, or find a wreck out there and fix it." if notes.is_empty() else "\n".join(notes)
