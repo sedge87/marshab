@@ -49,6 +49,11 @@ var _selected := ""
 ## The tile under the mouse: the detail shows it while you hover, like
 ## Subnautica's tooltips; leave and it goes back to the picked one.
 var _hover := ""
+## The search box (6 Dec): it lives outside everything _render rebuilds, so it
+## keeps focus while you type; the tiles only refilter once you pause.
+var _search: LineEdit
+var _search_wait: Timer
+var _query := ""
 var _tab := ""
 var _rail: VBoxContainer
 var _grid_box: VBoxContainer
@@ -139,9 +144,27 @@ func _ready() -> void:
 	var body := MHStyle.hbox(24)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
+	var left := MHStyle.vbox(12)
+	left.custom_minimum_size.x = 230
+	body.add_child(left)
+	_search = LineEdit.new()
+	_search.placeholder_text = "Search plans…"
+	_search.clear_button_enabled = true
+	_search.custom_minimum_size.y = 44
+	_search.right_icon = MHIcons.texture("search", 18) if MHIcons.SVG.has("search") else null
+	_search.add_theme_font_size_override("font_size", 16)
+	left.add_child(_search)
+	_search_wait = Timer.new()
+	_search_wait.one_shot = true
+	_search_wait.wait_time = .25
+	add_child(_search_wait)
+	_search.text_changed.connect(func(_text: String) -> void: _search_wait.start())
+	_search_wait.timeout.connect(_apply_search)
+	_search.text_submitted.connect(func(_text: String) -> void:
+		_apply_search()
+		_search.release_focus())
 	_rail = MHStyle.vbox(6)
-	_rail.custom_minimum_size.x = 230
-	body.add_child(_rail)
+	left.add_child(_rail)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -170,7 +193,28 @@ func _process(delta: float) -> void:
 	# Redraw when something the cards show changes (a job ends, stock arrives).
 	if _signature() != _shown_state: _render()
 
+func _apply_search() -> void:
+	var q := _search.text.strip_edges().to_lower()
+	if q == _query: return
+	_query = q
+	_hover = ""
+	_render()
+
+## Whether a plan matches the search: its name, what it does, or its rail.
+func _matches(id: String) -> bool:
+	if _query.is_empty(): return true
+	var hay := ("%s %s %s" % [_label(id), MHChapterOne.shop_info(id).get("does", ""), rail_of(id)]).to_lower()
+	for word in _query.split(" ", false):
+		if not hay.contains(word): return false
+	return true
+
 func _unhandled_input(event: InputEvent) -> void:
+	# Esc in the search box clears it first; a second Esc closes.
+	if _search != null and _search.has_focus() and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _search.text.is_empty(): _search.release_focus()
+		else: _search.text = ""; _apply_search()
+		return
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_E and not get_viewport().gui_get_focus_owner() is LineEdit):
 		get_viewport().set_input_as_handled()
 		_close()
@@ -253,21 +297,31 @@ func _render() -> void:
 		b.add_theme_font_size_override("font_size", 16)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.y = 44
-		b.theme_type_variation = "SelectedButton" if r == _tab else "Button"
+		b.theme_type_variation = "SelectedButton" if r == _tab and _query.is_empty() else "Button"
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.pressed.connect(func() -> void: _tab = r; _selected = str(by_rail[r][0]); _render())
+		b.pressed.connect(func() -> void:
+			_tab = r; _selected = str(by_rail[r][0])
+			if not _query.is_empty(): _search.text = ""; _query = ""
+			_render())
 		_rail.add_child(b)
 	# The tiles.
 	for child in _grid_box.get_children(): child.queue_free()
 	if by_rail.is_empty():
 		_grid_box.add_child(MHStyle.body("Nothing to print yet. Scan machines at the outposts, and their plans come here.", 16, MHStyle.TEXT_MUTED))
 	else:
-		_grid_box.add_child(MHStyle.eyebrow("%s · %d" % [_tab.to_upper(), (by_rail[_tab] as Array).size()], MHStyle.TEXT_MUTED, 13))
+		# Searching: matches from every rail; else the picked rail.
+		var shown: Array = ids.filter(func(i): return _matches(str(i))) if not _query.is_empty() else by_rail[_tab]
+		var heading := "SEARCH “%s” · %d" % [_search.text.strip_edges(), shown.size()] if not _query.is_empty() else "%s · %d" % [_tab.to_upper(), shown.size()]
+		_grid_box.add_child(MHStyle.eyebrow(heading, MHStyle.TEXT_MUTED, 13))
+		if shown.is_empty():
+			_grid_box.add_child(MHStyle.body("No plan matches that. Plans you haven't found yet don't show here.", 15, MHStyle.TEXT_MUTED))
+		elif not _query.is_empty() and not shown.has(_selected):
+			_selected = str(shown[0])
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 10)
 		flow.add_theme_constant_override("v_separation", 10)
-		for id in by_rail[_tab]: flow.add_child(_tile(str(id), needed.has(id)))
+		for id in shown: flow.add_child(_tile(str(id), needed.has(id)))
 		_grid_box.add_child(flow)
 	_render_detail()
 	_update_status()
