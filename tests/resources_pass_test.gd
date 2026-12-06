@@ -90,5 +90,15 @@ func _run() -> void:
 	_check(old.taken.has(old.spots.size() - 1) and not old.taken.has(old_fixed + 1), "an older save's taken storm find moves up with the new spots")
 	_check(int(old.export_state().fixed) == old.spots.size() - 2, "and saves how many fixed spots there were")
 	old.free()
+	# 7 Dec: scrap round a wreck, the same each load; taken ones stay taken.
+	MHMaterials.salvage_kg = 0.0
+	field.scrap_round("wreck:test", Vector3(-1500, 0, 1000))
+	var round_wreck := world.get_children().filter(func(n): return n.get("extra") != null and str(n.get("extra")).begins_with("wreck:test"))
+	_check(round_wreck.size() == ITEM_FIELD.WRECK_SCRAP, "scrap lies round a wreck (%d)" % round_wreck.size())
+	_check(round_wreck[0].interact() and is_equal_approx(MHMaterials.salvage_kg, ITEM_FIELD.SCRAP_KG), "and picking one up is salvage")
+	var again2: Node = ITEM_FIELD.new().setup(world, field.export_state())
+	again2.scrap_round("wreck:test", Vector3(-1500, 0, 1000))
+	var after := world.get_children().filter(func(n): return n.get("extra") != null and str(n.get("extra")).begins_with("wreck:test") and not n.is_queued_for_deletion())
+	_check(after.size() == ITEM_FIELD.WRECK_SCRAP * 2 - 2, "a reload leaves the taken one gone (%d)" % after.size())
 	print("resources_pass_test: ", "PASS" if failures == 0 else "%d FAILED" % failures)
 	quit(1 if failures > 0 else 0)

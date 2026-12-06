@@ -69,6 +69,12 @@ const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 ## The same pull as the player (scripts/player.gd), not Godot's Earth default
 ## (28 Nov step 0: it fell at 9.8 while you fell at 5.5).
 const GRAVITY: float = preload("res://scripts/player.gd").GRAVITY
+## 6 Dec playtest (GAR-Y "677892 m away"): the ground only has collision about
+## 500 m round you (Terrain3D dynamic, 256 vertices), so GAR-Y left further out
+## than that fell through the world for good. Out there he's held on the
+## surface instead, and if he's ever well under it (not in a cave) he's put back.
+const SOLID_GROUND_M := 400.0
+const UNDER_GROUND_M := 3.0
 ## Chapter one: ice surveys stay on the build pad, where an extractor can go.
 const OFF_PAD := "That's outside the build site: GAR-Y surveys for ice where you can build."
 const ESCORT_MS := 90000
@@ -363,7 +369,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 		if task_goal != Vector3.INF and not _busy and not waiting and not _edge_hold: _arrived()
 		elif not _rope_next.is_empty() and not _busy: _arrived()   # coming back by rope
-	if not is_on_floor():
+	if _hold_on_surface():
+		velocity.y = 0.0
+	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	else:
 		velocity.y = -.1
@@ -1791,6 +1799,9 @@ func restore_state(state: Dictionary) -> void:
 	# Older saves have none of these: it stays where the world put it.
 	var at := _vec(state.get("at"))
 	if at != Vector3.INF and is_inside_tree():
+		# A save from when he'd fallen through the world: back on the surface.
+		if at.y < MHSiteTerrain.height(at.x, at.z) - UNDER_GROUND_M and MHCaves.cave_at(at).is_empty():
+			at.y = MHSiteTerrain.height(at.x, at.z)
 		global_position = at + Vector3(0, .05, 0)
 		rotation.y = float(state.get("yaw", rotation.y))
 		velocity = Vector3.ZERO
@@ -2142,6 +2153,19 @@ static func line_of_sight(from: Vector3, to: Vector3) -> bool:
 		var t := float(i) / steps
 		var at := from.lerp(to, t)
 		if MHSiteTerrain.height(at.x, at.z) > at.y + .05: return false
+	return true
+
+## Holds GAR-Y on the ground's surface where there's no collision to stand
+## on (far from you), and lifts him back if he's sunk under it. True when held.
+func _hold_on_surface() -> bool:
+	if _self_indoors(): return false
+	var p := global_position
+	var ground := MHSiteTerrain.height(p.x, p.z)
+	var far := Vector2(p.x - target.global_position.x, p.z - target.global_position.z).length() > SOLID_GROUND_M
+	if not far and p.y > ground - UNDER_GROUND_M: return false
+	if not MHCaves.cave_at(p).is_empty(): return false
+	if far and p.y > ground + .5: return false   # still coming down onto it
+	global_position.y = ground + .05
 	return true
 
 ## The safety net (pit-prototype §1): out of your sight and no closer to

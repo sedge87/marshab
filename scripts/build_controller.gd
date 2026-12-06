@@ -3116,13 +3116,11 @@ func _rebuild() -> void:
 		MHChapterOne.settle_regolith(self)   # 23 Nov: the site plan takes its regolith
 		MHChapterOne.settle_glazing(self)    # loop slice 5: a hydroponics room's silica glazing
 		MHStores.storage_cells = MHStores.count_cells(zones)   # Storage cells raise every store's cap
-		if MHChapterOne.on():
-			var piles := get_node_or_null("StoragePiles")
-			if piles == null:
-				piles = preload("res://scripts/storage_piles.gd").new()
-				piles.setup(self)
-				add_child(piles)
-			piles.refresh(true)
+		# 7 Dec playtest: the stock piles that filled Storage rooms by themselves
+		# (scripts/storage_piles.gd) stood in the doorways. Gone: a Storage room
+		# still raises the caps; what's in store shows on the slate and the tub.
+		var piles := get_node_or_null("StoragePiles")
+		if piles != null: piles.queue_free()
 	# Solar on a roof comes down with the room under it (cargo back).
 	zones = zones.filter(func(z): return not z.get("roof", false) or _roof_under(z.at))
 	_prune_angled_outline_connectors()
@@ -6173,6 +6171,9 @@ func _place_key_piece(zone: Dictionary) -> void:
 func _key_spot(zone: Dictionary, id: String, against_wall: bool) -> Dictionary:
 	var outline := zone_outline(zone)
 	if outline.size() < 3: return {}
+	if against_wall:
+		var on_wall := _wall_spot(zone, id, outline)
+		if not on_wall.is_empty(): return on_wall
 	var centre := Vector2.ZERO
 	for p in outline: centre += p
 	centre /= float(outline.size())
@@ -6195,6 +6196,40 @@ func _key_spot(zone: Dictionary, id: String, against_wall: bool) -> Dictionary:
 				found = {"position": Vector3(p.x, habitat_base_y, p.y), "yaw": yaw}
 				break
 		if not found.is_empty(): break
+	_placing_key = false
+	return found
+
+## 7 Dec playtest: back to a wall, front to the room. Walks each wall of the
+## outline (middles first) and stands the item a hand's width off it, its
+## front (-Z) facing in. {} if nowhere along a wall fits.
+func _wall_spot(zone: Dictionary, id: String, outline: PackedVector2Array) -> Dictionary:
+	var entry := EquipmentCatalog.get_entry(id)
+	var size := _free_interior_size(entry)
+	var turn := float(entry.get("model_rotation_y", 0.0))
+	var points: Array = []
+	for i in outline.size():
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % outline.size()]
+		var length := a.distance_to(b)
+		if length < size.x + .4: continue
+		var along := (b - a) / length
+		var inward := Vector2(-along.y, along.x)
+		if not Geometry2D.is_point_in_polygon((a + b) * .5 + inward * .3, outline): inward = -inward
+		var steps := maxi(1, floori((length - size.x - .4) / .4))
+		for s in steps + 1:
+			var t := .5 + (float(s) / steps - .5) if steps > 0 else .5
+			var on := a.lerp(b, clampf(t, (size.x * .5 + .2) / length, 1.0 - (size.x * .5 + .2) / length))
+			for gap in [.12, .3, .5]:
+				var p: Vector2 = on + inward * (size.z * .5 + gap)
+				points.append({"p": p, "yaw": atan2(-inward.x, -inward.y) + turn, "score": absf(t - .5) + gap})
+	points.sort_custom(func(x, y): return float(x.score) < float(y.score))
+	_placing_key = true
+	var found := {}
+	for point in points:
+		var at := Vector3(point.p.x, habitat_base_y, point.p.y)
+		if free_interior_invalid_reason(id, at, Vector3.UP, float(point.yaw)).is_empty():
+			found = {"position": at, "yaw": float(point.yaw)}
+			break
 	_placing_key = false
 	return found
 

@@ -1103,6 +1103,8 @@ func _add_debris(kind: String, spot: Vector3) -> void:
 	var at := spot + Vector3(6.0 if kind == "rover" else 4.0, 0, 4.0)
 	debris.global_position = Vector3(at.x, MHSiteTerrain.height(at.x, at.z), at.z)
 	_add_shell(kind, spot)
+	# 7 Dec: Earth-made scrap lies round it (scripts/item_field.gd scrap_round).
+	if item_field != null and not (item_field.spots as Array).is_empty(): item_field.scrap_round("wreck:" + kind, spot)
 
 ## A test spawn's spot: `metres` out from the lander, turned `degrees` off
 ## the way to the region's middle (so it stays inside the region).

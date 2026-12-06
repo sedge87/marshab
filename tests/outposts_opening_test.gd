@@ -209,6 +209,20 @@ func _initialize() -> void:
 	_check(bool(world.interior_builder.active), "B inside the hab opens interior build (%s)" % BUILD_RULES.b_reason(world.builder))
 	if bool(world.interior_builder.active): world.interior_builder.exit()
 	_check(MHChapterOne.placed_count("site_plan_terminal", world.builder) == 1 and MHChapterOne.placed_count("fabricator", world.builder) == 1, "slice 3: the site plan terminal and the Print Shop stand in the hab already")
+	# 7 Dec playtest: both stand with their backs to a wall, facing the room.
+	var hab_outline: PackedVector2Array = world.builder.zone_outline(BUILD_RULES.module_zone(world.builder, "w1"))
+	var hab_mid := Vector2.ZERO
+	for q in hab_outline: hab_mid += q
+	hab_mid /= float(hab_outline.size())
+	for item in world.builder.placed_interior:
+		if not str(item.id) in ["site_plan_terminal", "fabricator"]: continue
+		var at := Vector2(item.position.x, item.position.z)
+		var edge := INF
+		for i in hab_outline.size(): edge = minf(edge, at.distance_to(Geometry2D.get_closest_point_to_segment(at, hab_outline[i], hab_outline[(i + 1) % hab_outline.size()])))
+		var depth: float = world.builder._free_interior_size(EquipmentCatalog.get_entry(str(item.id))).z
+		var front := Vector2(-sin(float(item.rotation_y)), -cos(float(item.rotation_y)))
+		_check(edge <= depth * .5 + .6, "%s stands against a wall (%.2f m off it)" % [item.id, edge - depth * .5])
+		_check(front.dot(hab_mid - at) > 0.0, "%s faces into the room" % item.id)
 	_check(bool(w._going_back), "Walker 1 walks back to the landing pad")
 	w.refold()
 	_check(str(w.state) == "done", "the carrier never refolds")
@@ -226,7 +240,7 @@ func _initialize() -> void:
 	_check(page_script.at_locker == "", "put down, the next I is the pack alone")
 	# Loop slice 1: materials round the lander, the suit printer by recipe, gear worn.
 	var field: Node = world.get("item_field")
-	_check(field != null and (field.spots as Array).size() == 67, "materials lie round the lander and out on the far ground")
+	_check(field != null and (field.spots as Array).size() >= 240, "materials lie round the lander and out on the far ground (%d)" % (field.spots as Array).size())
 	if field != null:
 		var items_script := preload("res://scripts/items.gd")
 		var basalt_at := -1

@@ -116,6 +116,11 @@ var uncovered: Array = []
 ## what you'd taken of the storm finds after them keeps its number. Older saves
 ## have none: theirs ended where the scrap now starts (_scrap_from).
 var _saved_fixed := -1
+## Scrap round each vehicle wreck (7 Dec): not numbered spots, keyed by the
+## wreck ("wreck:buggy:2"), so taken ones stay taken (saved).
+var extra_taken := {}
+const WRECK_SCRAP := 6
+const WRECK_RING := Vector2(4.0, 14.0)
 var _scrap_from := -1
 var outcrops: Node              # slice 7: rock outcrops you break (scripts/outcrops.gd)
 var _outcrops_state := {}
@@ -138,13 +143,14 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	for u in saved.get("uncovered", []): uncovered.append({"kind": str(u.kind), "model": str(u.model), "at": Vector3(float(u.at[0]), float(u.at[1]), float(u.at[2])), "yaw": float(u.yaw)})
 	_outcrops_state = saved.get("outcrops", {})
 	_saved_fixed = int(saved.get("fixed", -1))
+	for k in saved.get("extra_taken", []): extra_taken[str(k)] = true
 	return self
 
 func _ready() -> void:
 	_place.call_deferred()
 
 func export_state() -> Dictionary:
-	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "relays": relays.map(func(r: Vector3): return [r.x, r.y, r.z]), "uncovered": uncovered.map(func(u): return {"kind": u.kind, "model": u.model, "at": [u.at.x, u.at.y, u.at.z], "yaw": u.yaw}), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state, "fixed": spots.size() - uncovered.size() if not spots.is_empty() else _saved_fixed}
+	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "relays": relays.map(func(r: Vector3): return [r.x, r.y, r.z]), "uncovered": uncovered.map(func(u): return {"kind": u.kind, "model": u.model, "at": [u.at.x, u.at.y, u.at.z], "yaw": u.yaw}), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state, "fixed": spots.size() - uncovered.size() if not spots.is_empty() else _saved_fixed, "extra_taken": extra_taken.keys()}
 
 func _home() -> Vector3:
 	var lander: Node3D = world.get("lander")
@@ -316,6 +322,8 @@ func _place() -> void:
 	for i in beacons.size(): _beacon_nodes.append(_spawn_beacon(beacons[i], i))
 	for d in dropped: _dropped_nodes.append(_spawn_dropped(d))
 	for i in relays.size(): _relay_nodes.append(_spawn_relay(relays[i]))
+	for v in (get_tree().get_nodes_in_group("vehicle") if is_inside_tree() else []):
+		if v.get("wrecked") == true: scrap_round("wreck:" + str(v.get("kind")), (v as Node3D).global_position)
 	outcrops = OUTCROPS.new().setup(self, _outcrops_state)
 	add_child(outcrops)
 	outcrops.place(_home(), _origin(), _pale_patch())
@@ -361,6 +369,36 @@ func pick_up(i: int) -> bool:
 	var node: Node = _nodes.get(i)
 	if node != null and is_instance_valid(node): node.queue_free()
 	_nodes.erase(i)
+	return true
+
+## Scrap lying round a wreck: the same each load from its key.
+var _rounds := {}   # wreck keys already laid out this load
+func scrap_round(key: String, centre: Vector3, count := WRECK_SCRAP) -> void:
+	if _rounds.has(key): return
+	_rounds[key] = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	for i in count:
+		var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(WRECK_RING.x, WRECK_RING.y)
+		var model: String = SCRAP_MODELS[rng.randi() % SCRAP_MODELS.size()]
+		var yaw := rng.randf() * TAU
+		var id := "%s:%d" % [key, i]
+		if extra_taken.has(id): continue
+		var body := Pickup.new()
+		body.field = self
+		body.index = -1
+		body.extra = id
+		body.kind = "salvage"
+		world.add_child(body)
+		body.global_position = Vector3(centre.x + off.x, MHSiteTerrain.height(centre.x + off.x, centre.z + off.y), centre.z + off.y)
+		body.rotation.y = yaw
+		_model(model, body, SCRAP_SCALE)
+
+func pick_extra(id: String, node: Node) -> bool:
+	if extra_taken.has(id): return false
+	_scrap()
+	extra_taken[id] = true
+	node.queue_free()
 	return true
 
 ## Earth-made scrap: straight into the salvage store (no pack room needed).
@@ -738,6 +776,7 @@ class Pickup extends StaticBody3D:
 	var field: Node
 	var index := 0
 	var kind := ""
+	var extra := ""   # scrap round a wreck: its key, not a spot number
 
 	func _ready() -> void:
 		set_meta("interaction_target", self)
@@ -754,7 +793,7 @@ class Pickup extends StaticBody3D:
 		return {"label": words, "primary": "Pick up"}
 
 	func interact(_player: Node = null) -> bool:
-		return bool(field.pick_up(index))
+		return bool(field.pick_extra(extra, self)) if not extra.is_empty() else bool(field.pick_up(index))
 
 class Relay extends StaticBody3D:
 	var field: Node

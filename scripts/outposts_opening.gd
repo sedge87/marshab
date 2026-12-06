@@ -989,7 +989,8 @@ func _pre_install() -> void:
 		if MHChapterOne.placed_count(id, builder) > 0: continue
 		# In stock first: the spot finder only offers what you could place.
 		if MHChapterOne.available(id, builder) <= 0: MHChapterOne.stock[id] = int(MHChapterOne.stock.get(id, 0)) + 1
-		var spot: Dictionary = builder._key_spot(core, id, str(EquipmentCatalog.get_entry(id).get("placement", "floor")) == "floor_wall")
+		# 7 Dec playtest: both stand against a wall, facing into the room.
+		var spot: Dictionary = builder._key_spot(core, id, true)
 		if spot.is_empty(): continue
 		var at: Vector3 = spot.position
 		builder.place_free_interior_equipment(id, at, float(spot.yaw), Vector2i(roundi(at.x / builder.CELL), roundi(at.z / builder.CELL)), builder.free_interior_visual(id, at, float(spot.yaw)))
