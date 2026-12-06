@@ -251,8 +251,7 @@ func eat_ration() -> bool:
 	var notes: Node = world.get("notes")
 	if notes != null:
 		notes.answer("first_meal")
-		if rations <= 2 and rations_carried <= 0: notes.think("rations_low")
-		elif notes.is_open("rations_low"): notes.let_go("rations_low")
+		if rations_carried <= 0: CARRY_FOOD.check_rations(world)
 	MHNotices.post("valid", "Ate a ration", "%d pack%s left in the crate." % [rations, "" if rations == 1 else "s"], "log")
 	return true
 

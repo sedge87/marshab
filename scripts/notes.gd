@@ -201,7 +201,7 @@ static func _fill(text: String, fills: Dictionary) -> String:
 ## 6 Dec playtest: no inner voice on screen. A thought goes quietly onto the
 ## slate's Notes (a dot, no pop-up); the few that are real pointers come from
 ## Castle on the radio instead (CASTLE_SAYS, data/radio/outposts_opening.txt).
-const CASTLE_SAYS := {"lost_drone": "oo_lost_drone", "air_short": "oo_air_short", "water": "oo_water_low"}
+const CASTLE_SAYS := {"lost_drone": "oo_lost_drone", "air_short": "oo_air_short", "water": "oo_water_low", "rations_low": "oo_rations_low"}
 var _castle_said: Dictionary = {}
 func _post(id: String) -> void:
 	var at := _find(id)

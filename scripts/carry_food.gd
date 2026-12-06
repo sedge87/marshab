@@ -16,6 +16,16 @@ const BASE_WATER := preload("res://scripts/base_water.gd")
 const POUCH := "water_pouch"
 const RATION := "ration"
 const POUCH_L := 1.0
+const LOW_RATIONS := 5   # F1: this few left (shelf + pack) and the note and Castle come
+
+## After any ration's eaten or packed: the low note (and Castle's call), or
+## let it go once there's food again.
+static func check_rations(world: Node) -> void:
+	var notes: Node = world.get("notes") if world != null else null
+	if notes == null or not MHGame.needs_food_water(): return
+	var low := rations_total(world) <= (LOW_RATIONS if on() else 2)
+	if low: notes.think("rations_low")
+	elif notes.is_open("rations_low"): notes.let_go("rations_low")
 
 static func on() -> bool:
 	return BASE_WATER.on()
@@ -46,6 +56,24 @@ static func pack_ration(world: Node) -> String:
 	MHPack.sync()
 	return "Ration packed · %d in the pack" % MHItems.count(RATION)
 
+## Up to `count` ration packs into the pack, as many as fit (a found locker
+## or wreck, F1). How many went in.
+static func take_packs(count: int) -> int:
+	var got := 0
+	while got < count and MHPack.room_for(RATION):
+		MHItems.carried.append(RATION)
+		got += 1
+	if got > 0:
+		MHPack.sync()
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree != null: check_rations(tree.get_first_node_in_group("habitat_world"))
+	return got
+
+## Every ration pack you have: the lander's shelf and the pack (F1).
+static func rations_total(world: Node) -> int:
+	var pod: Node = world.get("lifepod") if world != null else null
+	return (int(pod.rations) if pod != null else 0) + MHItems.count(RATION)
+
 ## E on one in the pack. "" when it isn't food or water; else the words.
 static func use(world: Node, kind: String) -> String:
 	var suit: Node = world.get("suit")
@@ -68,5 +96,6 @@ static func use(world: Node, kind: String) -> String:
 			if body != null: body.eat()
 			MHItems.take(RATION); MHPack.sync()
 			MHAudio.sfx("ration_eat", -4.0, .06)
+			check_rations(world)
 			return "Ate a ration"
 	return ""

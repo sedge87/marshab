@@ -33,6 +33,8 @@ var pad_power: MHMachine        # the landing pad (data/machines/pad_power.json)
 var depot: Node3D               # scripts/depot.gd: the landing pad and its yard
 var opened: Array = []          # the hab's store crates emptied ("spares", "rations", "kit")
 var rations_left := 0
+var food_left := {}             # crew food lockers: id -> packs left (F1, data food_lockers)
+const FOOD_LOCKER := preload("res://scripts/food_locker.gd")
 var library := false            # downloaded the pad's library
 var pad_ran := false            # the pad's beacon has been lit
 var walker_called := false      # the beacon called Walker 1 in
@@ -88,6 +90,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	pad_power = MHMachine.make("pad_power", pad_saved)
 	opened = (saved.get("opened", []) as Array).duplicate()
 	rations_left = int(saved.get("rations_left", int(data.get("rations", 30))))
+	food_left = (saved.get("food_left", {}) as Dictionary).duplicate()
 	library = bool(saved.get("library", false))
 	manifest_read = bool(saved.get("manifest_read", false))
 	drone_card = bool(saved.get("drone_card", false))
@@ -138,7 +141,7 @@ func _add_pad_ice() -> void:
 
 func export_state() -> Dictionary:
 	return {"machines": {"pad_power": pad_power.export_state()},
-		"opened": opened.duplicate(), "rations_left": rations_left, "library": library, "manifest_read": manifest_read, "drone_card": drone_card, "pad_ran": pad_ran, "walker_called": walker_called,
+		"opened": opened.duplicate(), "rations_left": rations_left, "food_left": food_left.duplicate(), "library": library, "manifest_read": manifest_read, "drone_card": drone_card, "pad_ran": pad_ran, "walker_called": walker_called,
 		"pad": pad, "home_down": home_down, "gary_arrived": gary_arrived, "sol_two": sol_two, "first_printed": first_printed, "vehicle_said": vehicle_said.duplicate(),
 		"stops": stops.export_state() if stops != null and is_instance_valid(stops) else _stops_state,
 		"cabinet": cabinet.export_state() if cabinet != null and is_instance_valid(cabinet) else _cabinet_state, "kit": MHRepairKit.export_state()}
@@ -194,6 +197,7 @@ func _build_depot() -> void:
 	depot.setup(self, pad_power)
 	_build_silhouettes()
 	_build_kit_finds()
+	_build_food_lockers()
 	_build_pads()
 	_build_lost_drone()
 	stops = ROBOT_STOPS.new()
@@ -1236,6 +1240,16 @@ func _build_kit_finds() -> void:
 		holder.add_to_group("scannable")
 		holder.set_meta("scan_id", str(k.scan))
 		holder.set_meta("scan_name", str((preload("res://scripts/slate_lens.gd").scannables_data().get(str(k.scan), {}) as Dictionary).get("name", "Machine")))
+
+## F1 (docs/food-loop-rundown.md): a crew food locker at each hab outpost.
+func _build_food_lockers() -> void:
+	for f in (data.get("food_lockers", {}) as Dictionary).get("list", []):
+		var id := str(f.id)
+		var locker: Node3D = FOOD_LOCKER.new()
+		world.add_child(locker)
+		locker.global_position = to_world(f.at)
+		locker.rotation.y = deg_to_rad(float(f.get("yaw", 0.0)))
+		locker.setup(self, id, int(food_left.get(id, int(f.get("packs", 6)))))
 
 func _build_silhouettes() -> void:
 	for o in data.get("outposts", []):

@@ -132,6 +132,7 @@ func cook() -> bool:
 	if notes != null:
 		notes.answer("first_meal")
 		notes.think("well_fed")
+	preload("res://scripts/carry_food.gd").check_rations(world)
 	return true
 
 ## Gypsum fertiliser from the pack: twice as fast for three sols.

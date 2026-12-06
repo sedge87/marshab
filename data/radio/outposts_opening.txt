@@ -61,6 +61,11 @@ Castellanos: Your cabin tank's down by half, and nothing's putting it back. The 
 Castellanos: There's an ice scarp out past a kilometre from you, in the low ground. Chip a block off, carry it home, and the melter by the hatch turns it into water. [ID:oo_water_low_02]
 => END
 
+~ oo_rations_low
+Castellanos: I'm counting your ration packs from up here, and I don't love the number. [ID:oo_rations_low_01]
+Castellanos: The robots stocked crew food lockers at their outposts: the Greenhouse, the Vehicle Yard, the Fuel Plant. Wrecks carried a few packs too. Bring a pack with room in it. [ID:oo_rations_low_02]
+=> END
+
 ~ oo_air_short
 Castellanos: Your suit's air is draining faster than I'd like. It's the starter tank: it doesn't hold much. [ID:oo_air_short_01]
 Castellanos: Short trips for now. Bring back a lump of that iron-rich rock and some copper, and your suit printer can make a spare air bottle. [ID:oo_air_short_02]
@@ -127,7 +132,7 @@ Castellanos: That looks like a home to me. Hit Build this, and Walker 1 will put
 => END
 
 ~ oo_lesson_solar
-Castellanos: Your solar array's printed. It's on the plan's Resources tab. Click it down on open ground, in the sun. [ID:oo_lesson_solar_01]
+Castellanos: Your solar array's printed. Step outside and press B: it's under Machines. Set it down on open ground, facing the sun. [ID:oo_lesson_solar_01]
 => END
 
 ~ oo_lesson_furnish

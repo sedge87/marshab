@@ -204,6 +204,9 @@ var mats := 0                   # traction mats left in the rack
 var slip := 0.0                 # 0..1: bogging builds
 var bogged := false
 var wrecked := false            # found as a wreck: needs fixing on the spot
+var wreck_packs := 0            # F1: ration packs still in a found wreck's locker (saved)
+const WRECK_PACKS := {"buggy": 2, "rover": 3}
+const CARRY_FOOD := preload("res://scripts/carry_food.gd")
 var repair := ""                # the wreck's next step: "part" (buggy), "battery" (buggy), "parts" (rover)
 var _last_hour := -1.0
 var _dig := 0.0                 # seconds dug so far
@@ -609,8 +612,12 @@ func _cab_label(what: String) -> String:
 	match what:
 		"glove_box": return ("Take from the glove box" if _stash_has() else "Close the glove box (empty)") if open else "Open the glove box"
 		"lead": return "Unplug the suit lead" if lead else "Plug in the suit lead"
-		"drawer_meals": return ("Eat a meal" if meals > 0 or not MHGame.needs_food_water() else "Close (no meals)") if open else "Open the meals drawer"
-		"drawer_water": return ("Drink and fill the drink bag" if water_l > .1 or not MHGame.needs_food_water() else "Close (tank empty)") if open else "Open the water drawer"
+		"drawer_meals":
+			if open and _packs_to_stow() > 0: return "Stow your %d ration pack%s (%d of %d meals)" % [_packs_to_stow(), "" if _packs_to_stow() == 1 else "s", meals, MEALS]
+			return ("Eat a meal (%d left)" % meals if meals > 0 or not MHGame.needs_food_water() else "Close (no meals)") if open else "Open the meals drawer"
+		"drawer_water":
+			if open and _pouch_next(): return "Fill a water pouch (%.0f L in the tank)" % water_l
+			return ("Drink and fill the drink bag" if water_l > .1 or not MHGame.needs_food_water() else "Close (tank empty)") if open else "Open the water drawer"
 		"drawer_bars": return ("Pack a food bar" if meals > 0 or not MHGame.needs_food_water() else "Close (empty)") if open else "Open the snacks drawer"
 	return what
 
@@ -633,8 +640,8 @@ func use_cab_part(what: String) -> bool:
 	var took := false
 	match what:
 		"glove_box": took = _take_from_stash()
-		"drawer_meals": took = _eat_meal()
-		"drawer_water": took = _drink()
+		"drawer_meals": took = _stow_packs() if _packs_to_stow() > 0 else _eat_meal()
+		"drawer_water": took = _fill_pouch() if _pouch_next() else _drink()
 		"drawer_bars": took = _pack_bar()
 	if not took:
 		_cab_move(what, false)
@@ -702,6 +709,35 @@ func _eat_meal() -> bool:
 	if world != null and world.get("body") != null: world.body.eat()
 	MHAudio.sfx("ui_confirm", -8.0)
 	_note(label(), "You eat a meal from the galley drawer (%d left)." % meals if needs else "You eat.")
+	return true
+
+## F1, the HabRover as the trip pantry: ration packs from your pack go into
+## the meals drawer, and the water drawer fills pouches once your bag's full.
+func _packs_to_stow() -> int:
+	if not MHGame.needs_food_water(): return 0
+	return mini(MHItems.count(CARRY_FOOD.RATION), MEALS - meals)
+
+func _stow_packs() -> bool:
+	var n := _packs_to_stow()
+	if n <= 0: return false
+	MHItems.take(CARRY_FOOD.RATION, n)
+	MHPack.sync()
+	meals += n
+	MHAudio.sfx("place", -8.0)
+	_note(label(), "%d ration pack%s into the meals drawer: %d of %d meals." % [n, "" if n == 1 else "s", meals, MEALS])
+	return true
+
+func _pouch_next() -> bool:
+	var suit := _suit_node()
+	return suit != null and CARRY_FOOD.on() and float(suit.drink_l) > float(SUIT.DRINK_L) - .05 and water_l >= CARRY_FOOD.POUCH_L and MHPack.room_for(CARRY_FOOD.POUCH)
+
+func _fill_pouch() -> bool:
+	if not _pouch_next(): return false
+	water_l -= CARRY_FOOD.POUCH_L
+	MHItems.carried.append(CARRY_FOOD.POUCH)
+	MHPack.sync()
+	MHAudio.sfx("suit_fill", -8.0)
+	_note(label(), "Water pouch filled: %d in your pack (%.0f L left in the tank)." % [MHItems.count(CARRY_FOOD.POUCH), water_l])
 	return true
 
 func _drink() -> bool:
@@ -854,6 +890,11 @@ func interact_secondary(_actor: Node = null) -> bool:
 ## G beside it: dig it out when bogged, fix worn wheels with a spares kit,
 ## or top your suit up (the buggy gives power only: it has no air).
 func interact_tertiary(_actor: Node = null) -> bool:
+	if _packs_to_take():
+		var got := CARRY_FOOD.take_packs(wreck_packs)
+		wreck_packs -= got
+		_note(label(), ("%d ration pack%s into your pack." % [got, "" if got == 1 else "s"]) if got > 0 else "No room in your pack for its ration packs.")
+		return true
 	# A crash: G radios GAR-Y to tow it home (the Garage, or beside the base).
 	if wrecked and repair == "crash" and not driving:
 		_note(label(), _start_tow(_tow_home()) if tow.is_empty() else _tow_line() + ".")
@@ -949,6 +990,7 @@ func make_wreck() -> void:
 	o2 = 0.0
 	water_l = 0.0
 	meals = 0
+	wreck_packs = int(WRECK_PACKS.get(kind, 0))
 	repair = "part" if kind == "buggy" else "parts"
 	if kind == "rover": wheels = 60.0
 	_model.rotation = Vector3(.05, 0, -.08)
@@ -982,6 +1024,7 @@ func park_flat() -> void:
 	o2 = 0.0
 	water_l = 0.0
 	meals = 0
+	wreck_packs = int(WRECK_PACKS.get(kind, 0))
 	repair = "battery"
 	_model.rotation = Vector3.ZERO
 	_sync_signal()
@@ -1086,7 +1129,12 @@ func _wreck_prompt() -> Dictionary:
 	# A found wreck's locator cell (docs/silent-outposts.md §17): drained into
 	# the jump pack once, out in the world.
 	if _cell_to_drain(): prompt["secondary"] = "Drain its locator cell into the jump pack"
+	if _packs_to_take() and not prompt.has("tertiary"): prompt["tertiary"] = "Take its %d ration pack%s" % [wreck_packs, "" if wreck_packs == 1 else "s"]
 	return prompt
+
+## F1: a found wreck's crew food, still sealed in its locker.
+func _packs_to_take() -> bool:
+	return wrecked and repair != "crash" and wreck_packs > 0 and MHGame.needs_food_water()
 
 ## A found wreck (not your own crash) whose locator cell is still there.
 func _cell_to_drain() -> bool:
@@ -2784,7 +2832,7 @@ func _home_marker() -> String:
 
 func export_state() -> Dictionary:
 	return {"kind": kind, "position": global_position, "yaw": rotation.y, "battery": battery, "reserve": reserve, "spare_air": spare_air, "o2": o2, "hull": hull, "lights": lights_on, "recalling": recalling, "radio": radio_on,
-		"water_l": water_l, "meals": meals, "wheels": wheels, "addons": addons, "mats": mats, "bogged": bogged, "slip": slip, "wrecked": wrecked, "repair": repair,
+		"water_l": water_l, "meals": meals, "wheels": wheels, "addons": addons, "mats": mats, "bogged": bogged, "slip": slip, "wrecked": wrecked, "repair": repair, "wreck_packs": wreck_packs,
 		"trail": Array(trail), "stash": stash.duplicate(), "crash": crash, "tow": tow.duplicate(), "safe": _safe, "limping": limping, "repair_kits": repair_kits}
 
 func restore_state(state: Dictionary) -> void:
@@ -2804,6 +2852,7 @@ func restore_state(state: Dictionary) -> void:
 	slip = float(state.get("slip", 0.0))
 	wrecked = bool(state.get("wrecked", false))
 	repair = str(state.get("repair", ""))
+	wreck_packs = int(state.get("wreck_packs", 0))
 	trail = PackedVector2Array(state.get("trail", []) as Array)
 	crash = str(state.get("crash", ""))
 	tow = (state.get("tow", {}) as Dictionary).duplicate()

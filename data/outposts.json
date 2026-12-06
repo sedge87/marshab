@@ -43,6 +43,11 @@
     {"scan": "kit_mk2_fabricator", "model": "fabricator", "at": [-2287, 913], "yaw": 300},
     {"scan": "kit_storm_shelter_locker", "model": "storm_shelter_locker", "at": [1514, 1492], "yaw": 300}
   ]},
+  "food_lockers": {"_about": "6 Dec F1 (docs/food-loop-rundown.md): crew food lockers at the hab outposts, stocked for a crew that never came. E takes what fits in the pack. Built by scripts/outposts_opening.gd _build_food_lockers.", "list": [
+    {"id": "greenhouse", "at": [-362, 2176], "yaw": 20, "packs": 10},
+    {"id": "vehicle_yard", "at": [-2283, 919], "yaw": 300, "packs": 8},
+    {"id": "fuel_plant", "at": [1518, 1498], "yaw": 300, "packs": 8}
+  ]},
   "stops": {"_about": "Slice 6 (docs/subnautica-loop-gap.md): the robots' stalled units out on the plain. Each has a log (E reads it; that lights its 'next' locators on the Signal lens), maybe a data drive (E again), fragments lying by it (scan them), and parts to strip (the second key). 'start' pings from day one; 'locator' false is found by eye.",
    "list": [
     {"id": "s01", "kind": "hauler", "at": [-1050, 1300], "locator": true, "start": true, "holds": ["frag:medical_cabinet", "frag:rack_extension"], "next": ["s05"], "strip": {"copper": 2, "salvage_kg": 15}, "log": "HAULER H-4 · LOOP 2 · trip 3,311. Load cell reads 0 kg. Charging dock D-2 idle beside it. Waypoint 7 not acknowledged. Holding for traffic. Holding for traffic. Survey rover SR-2 last seen east, toward the channel's far bank."},

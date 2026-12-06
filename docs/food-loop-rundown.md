@@ -55,3 +55,11 @@
 2. **Spoiling:** fresh produce spoils (10 sols, already in), packed meals keep 30 sols, and rations never spoil. Survival, not a sim: the counts are shown on the item.
 3. **The algae with no power:** it goes **dormant** and wakes when power's back. It never dies, so the limit is beatable.
 4. **Potatoes:** they need the Greenhouse's seed tubers, a reason to go there before the algae.
+
+## F1 as built (6 Dec)
+- **Crew food lockers** (`scripts/food_locker.gd`, `data/outposts.json` food_lockers): Greenhouse 10 packs, Vehicle Yard 8, Fuel Plant 8, beside each outpost's kit find. E takes what fits in the pack; what's left is saved. The outpost stores locker model stands in.
+- **Wrecks:** a found buggy holds 2 packs and a HabRover wreck 3 (`crew_rover.gd wreck_packs`). G ("Take its N ration packs") puts them in the pack. A wreck from your own crash has none.
+- **HabRover pantry:** the meals drawer stows the packs you carry (up to 6 meals); with your bag full, the water drawer fills a pouch.
+- **Low rations:** 5 or fewer packs (shelf + pack) opens the note and Castle calls (`oo_rations_low`). It lets go once you have food again.
+- **Base page:** a FOOD block with the pack count, about how many sols that is, and the grow cabinet's greens.
+- Test: `tests/food_loop_test.gd`. The Castle lines have no recorded voice yet (`tools/generate_voice.py`).

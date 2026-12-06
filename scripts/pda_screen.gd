@@ -721,6 +721,7 @@ func _base_page() -> Control:
 		for entry in READINGS: left.add_child(_gauge(str(entry[1]), str(entry[2]), _cabin_rows(module)[entry[0]]))
 		left.add_child(_power_flow(module))
 		left.add_child(_water_line())
+		left.add_child(_food_line())
 		if cabin != null and cabin.running():
 			left.add_child(_heading("Lander", "Your lifepod: it looks after itself."))
 			for entry in READINGS: left.add_child(_gauge(str(entry[1]), str(entry[2]), _cabin_rows(cabin)[entry[0]]))
@@ -938,6 +939,25 @@ func _water_line() -> Control:
 	var recycling := builder != null and (builder.get("placed_interior") as Array).any(func(i): return str(i.get("id", "")) == "water_reclaimer")
 	col.add_child(MHStyle.body("A Water Processor gets most of what you drink back." if recycling else "No Water Processor: what you drink is lost. Print one.", 13, MHStyle.TEXT_MUTED if recycling else MHStyle.WARN))
 	if not bw.has_dispenser(world): col.add_child(MHStyle.body("Print a Water Dispenser to drink and fill your bag here.", 13, MHStyle.WARN))
+	return col
+
+## F1 (docs/food-loop-rundown.md): the ration packs you have and the grow
+## cabinet's greens.
+func _food_line() -> Control:
+	var cf := preload("res://scripts/carry_food.gd")
+	var col := MHStyle.vbox(4)
+	if not MHGame.needs_food_water(): return col
+	col.add_child(MHStyle.mono("FOOD", 12, MHStyle.TEXT_MUTED, 600))
+	var pod: Node = world.get("lifepod")
+	var shelf := int(pod.rations) if pod != null else 0
+	var packed := cf.MHItems.count(cf.RATION)
+	var total := shelf + packed
+	col.add_child(MHStyle.body("%d ration pack%s: %d on the shelf, %d in your pack. About %d sol%s at two a sol." % [total, "" if total == 1 else "s", shelf, packed, total / 2, "" if total / 2 == 1 else "s"], 14, MHStyle.TEXT_SECONDARY))
+	var cab := get_tree().get_first_node_in_group("grow_cabinet")
+	if cab != null:
+		var ready := int(cab.get("meals"))
+		col.add_child(MHStyle.body(("Grow cabinet: %d meal%s of greens to pick." % [ready, "" if ready == 1 else "s"]) if ready > 0 else "Grow cabinet: greens growing (%d%%)." % roundi(float(cab.get("grown")) / float(cab.get_script().HOURS_PER_MEAL) * 100.0), 13, MHStyle.TEXT_MUTED))
+	if total <= cf.LOW_RATIONS: col.add_child(MHStyle.body("Running low. The robots stocked crew food lockers at their outposts.", 13, MHStyle.WARN))
 	return col
 
 func _power_flow(life: Node) -> Control:
