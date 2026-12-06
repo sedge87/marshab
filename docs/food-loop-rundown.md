@@ -50,7 +50,7 @@
 - Plant potatoes from the Greenhouse tubers. Cook a hot meal, then pack three for a long drive and eat one in the HabRover.
 - Carry a culture home, seed a tank, then split it into a second.
 
-## Choices (my picks first)
+## Choices (all four agreed 6 Dec)
 1. **Where finds are:** crew food lockers at hab outposts, plus a few packs in wrecks.
 2. **Spoiling:** fresh produce spoils (10 sols, already in), packed meals keep 30 sols, and rations never spoil. Survival, not a sim: the counts are shown on the item.
 3. **The algae with no power:** it goes **dormant** and wakes when power's back. It never dies, so the limit is beatable.
