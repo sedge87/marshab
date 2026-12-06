@@ -357,15 +357,6 @@ func _title_screen() -> void:
 		_use_region_site()
 		show_screen("landing"))
 	menu.add_child(quick)
-	# The pit prototype (docs/pit-prototype.md): straight in, by the Collapse pit.
-	if MHGame.pit_start_ready():
-		var pit := MHStyle.button("Pit prototype · the Collapse pit", "ghost", "mountain-snow")
-		pit.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		pit.tooltip_text = "A small working base (core, Print Shop, Lab) a short walk from the Collapse pit, GAR-Y with you and one line kit"
-		pit.pressed.connect(func() -> void:
-			MHSaves.current_path = ""
-			if MHGame.start_pit_prototype(): show_screen("loading"))
-		menu.add_child(pit)
 	var row := MHStyle.hbox(12)
 	var settings := MHStyle.button("Settings", "ghost", "settings")
 	settings.pressed.connect(_open_settings)

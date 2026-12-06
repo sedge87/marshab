@@ -142,6 +142,15 @@ func _spectrum(c: Control) -> void:
 	var off: bool = float(lens_node.spec_off) > 0.0
 	var aimed: Dictionary = lens_node.spec_aimed()
 	_crosshair(c, size * .5, WARN if off else (INK if not aimed.is_empty() else Color(INK, .4)))
+	# The ring: fills while you hold steady, drains (amber) when you swing off, whole when it's read.
+	var mid := size * .5
+	c.draw_arc(mid, 52.0, 0, TAU, 64, Color(INK, .15), 6.0)
+	var fill: float = lens_node.spec_progress()
+	if off: fill = float(lens_node.spec_ring_left) * float(lens_node.spec_off) / .6
+	if fill > .005: c.draw_arc(mid, 52.0, -PI * .5, -PI * .5 + TAU * fill, 64, WARN if off or done else INK, 6.0)
+	if not done and not off and fill > 0.0:
+		var pct := "%d%%" % roundi(fill * 100.0)
+		_text(c, mid + Vector2(-_width(pct, 22) * .5, 86), pct, 22, INK)
 	var b := _strip(c, 270)
 	var lo := .45
 	var hi := 2.55
@@ -290,7 +299,39 @@ func _signal(c: Control) -> void:
 	c.draw_rect(Rect2(size.x - 48 - w - 14, b.position.y - 70, w + 28, 52), STRIP_BG)
 	_text(c, Vector2(size.x - 48 - w, b.position.y - 32), dbm, 30, INK)
 	_text(c, Vector2(size.x - 48 - _width(att_words, 30), b.position.y - 32), att_words, 30, WARN if att > 0 else INK_DIM)
-	_text(c, Vector2(48, b.position.y - 32), "TURN TO SWEEP · E MARK", 24, INK_DIM)
+	# The peak you're facing: above or below you, and (with the demodulator) its shape.
+	var facing: Dictionary = lens_node.sig_facing()
+	if not facing.is_empty():
+		var hw := str(facing.height_words)
+		var dy := float(facing.dy)
+		var ax := 48.0 + 12.0
+		var ay := b.position.y - 46.0
+		c.draw_rect(Rect2(34, b.position.y - 70, _width(hw, 28) + 78, 52), STRIP_BG)
+		if dy > 6.0: c.draw_colored_polygon(PackedVector2Array([Vector2(ax, ay - 12), Vector2(ax - 11, ay + 8), Vector2(ax + 11, ay + 8)]), INK)
+		elif dy < -6.0: c.draw_colored_polygon(PackedVector2Array([Vector2(ax, ay + 12), Vector2(ax - 11, ay - 8), Vector2(ax + 11, ay - 8)]), INK)
+		else: c.draw_rect(Rect2(ax - 11, ay - 2, 22, 4), INK)
+		_text(c, Vector2(ax + 24, b.position.y - 34), hw, 28, INK)
+		var words := str(facing.words)
+		if not words.is_empty():
+			var y := b.position.y - 92.0
+			c.draw_rect(Rect2(34, y - 34, _width(words, 26) + 112, 48), STRIP_BG)
+			_shape_glyph(c, Rect2(48, y - 24, 52, 28), str(facing.shape))
+			_text(c, Vector2(112, y), words, 26, WARN)
+	var hint := "TURN TO SWEEP · E MARK"
+	if lens_node.demod and lens_node.bands().size() > 1: hint += " · WHEEL TUNE: " + ("ALL" if str(lens_node.band) == "all" else str(lens_node.SHAPE_WORDS.get(str(lens_node.band), "")))
+	_text(c, Vector2(size.x - 32 - _width(hint, 22), 96), hint, 22, INK_DIM)
+
+## A little picture of each shape: a flat carrier, a slow blip.
+func _shape_glyph(c: Control, r: Rect2, shape: String) -> void:
+	var pts := PackedVector2Array()
+	for i in 27:
+		var t := i / 26.0
+		var v := 0.0
+		match shape:
+			"blip": v = 1.0 if fmod(t * 2.0, 1.0) < .12 else 0.0
+			_: v = .5
+		pts.append(Vector2(r.position.x + r.size.x * t, r.end.y - r.size.y * v))
+	c.draw_polyline(pts, WARN, 3.0)
 
 func _wheel(c: Control) -> void:
 	c.draw_rect(Rect2(Vector2.ZERO, size), Color(.016, .04, .027, .35))

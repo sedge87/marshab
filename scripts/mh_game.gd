@@ -311,29 +311,6 @@ static func challenge_summary(saved: Dictionary, mode: String) -> String:
 
 ## Showcase mode (scripts/showcase.gd): a save presenting itself. Nothing is saved.
 static var showcase := false
-## A game started from the Pit prototype entry (docs/pit-prototype.md): a
-## small working base near the Collapse pit, the old chunk 2 pit fall off.
-## Saved with the game.
-static var pit_prototype := false
-const PIT_START := "res://data/pit_start.state"
-
-## The new-game screen's "Pit prototype": a small working base (core, Print
-## Shop, Lab) captured from the end of the opening slice
-## (tests/opening_slice_test.gd, MH_EXPORT_PIT_START=1); the world then puts
-## you and GAR-Y a short walk from the Collapse pit with one line kit.
-static func pit_start_ready() -> bool:
-	return FileAccess.file_exists(PIT_START)
-
-static func start_pit_prototype() -> bool:
-	var file := FileAccess.open(PIT_START, FileAccess.READ)
-	if file == null: return false
-	var state: Variant = file.get_var(false)
-	if not (state is Dictionary): return false
-	state["pit_prototype"] = true
-	state["pit_fresh"] = true
-	state["colony_name"] = "Pit prototype"
-	showcase = false
-	return prepare_state_load(state)
 ## Where the player chose to land (site x, z in metres), set on the menu's
 ## Land step; INF means "let the game pick" (quick start, loaded games).
 static var landing_target := Vector2.INF

@@ -26,7 +26,7 @@ func _under(sim) -> int:
 	return n
 
 func _initialize() -> void:
-	MHGame.site_id = "region"; MHGame.game_mode = "creative"; MHGame.pending_save_state = {}; MHGame.pit_prototype = true; MHGame.landing_target = Vector2.INF
+	MHGame.site_id = "region"; MHGame.game_mode = "creative"; MHGame.pending_save_state = {}; MHGame.landing_target = Vector2.INF
 	MHGame._settings["gary_autonomy"] = false
 	var world = load("res://scenes/mars_world.tscn").instantiate()
 	root.add_child(world)

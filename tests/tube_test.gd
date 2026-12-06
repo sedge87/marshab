@@ -27,7 +27,7 @@ func _in(points: PackedVector3Array, v: Vector3) -> Vector3:
 	return v
 
 func _initialize() -> void:
-	MHGame.site_id = "region"; MHGame.game_mode = "creative"; MHGame.pending_save_state = {}; MHGame.pit_prototype = true; MHGame.landing_target = Vector2.INF
+	MHGame.site_id = "region"; MHGame.game_mode = "creative"; MHGame.pending_save_state = {}; MHGame.landing_target = Vector2.INF
 	MHGame._settings["gary_autonomy"] = false
 	var world = load("res://scenes/mars_world.tscn").instantiate()
 	root.add_child(world)
@@ -119,19 +119,10 @@ func _initialize() -> void:
 	_check(not suit.cold() and suit.power_rate() < 1.1, "the heater eases off on the warm floor")
 	_check(notes.is_open("tube_deep"), "the warm floor raises a thought")
 	_check(MHSamples.rock_at(vein2) == "magnetic_vein", "the second vein chips")
-	# The playtest checklist ticks itself (docs/pit-prototype.md §10).
-	var list = world.playtest_checklist
-	_check(list != null, "the Pit prototype shows the playtest checklist")
-	if list != null:
-		# A core still in your case counts (29 Nov playtest: only unloaded ones did).
-		MHSamples.case_items.append({"id": 991, "kind": "ice_core", "unit": "pit_ice_band", "depth_m": 10.0, "sol": 1, "hours": 13.0, "analysed": false, "findings": []})
-		_check(MHSamples.sample_label(MHSamples.case_items[-1]).contains("pale band"), "the bag says which ice it is")
-		await _wait(.8)
-		_check(list.done.has("pit_ice"), "checklist ticks a carried ice core")
-		print("checklist done: ", list.done)
-		for id in ["tube_in", "vein", "choke", "quake", "deep"]: _check(list.done.has(id), "checklist ticks " + id)
-		_check(not list.done.has("lab"), "but not the Lab before a read")
-		_check(list.export_state().done == list.done, "the checklist saves its ticks")
+	# A core still in your case says which ice it is.
+	MHSamples.case_items.append({"id": 991, "kind": "ice_core", "unit": "pit_ice_band", "depth_m": 10.0, "sol": 1, "hours": 13.0, "analysed": false, "findings": []})
+	_check(MHSamples.sample_label(MHSamples.case_items[-1]).contains("pale band"), "the bag says which ice it is")
+	MHSamples.case_items.pop_back()
 	# Saved and loaded: the choke stays open.
 	var state: Dictionary = pit.export_state()
 	MHCaves.open_gates = []

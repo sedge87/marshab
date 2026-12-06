@@ -24,7 +24,6 @@ func _check(ok: bool, what: String) -> void:
 
 func _world(saved := {}) -> Node:
 	MHGame.site_id = "region"; MHGame.game_mode = "survival"; MHGame.pending_save_state = saved; MHGame.landing_target = Vector2.INF
-	MHGame.pit_prototype = false
 	if saved.is_empty(): MHChapterOne.reset()
 	var world = load("res://scenes/mars_world.tscn").instantiate()
 	root.add_child(world)

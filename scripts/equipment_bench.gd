@@ -40,6 +40,9 @@ const UPGRADES := {
 	# 6 Dec, gear that opens places: the line launcher fires an anchor up a
 	# face (scripts/rope_routes.gd launch). Its file is in s11's hatch.
 	"line_launcher": {"recipe": {"copper": 2, "magnetite": 1, "ore": 1}, "found": true},
+	# 6 Dec: the slate's demodulator (scripts/slate_lens.gd): the Signal lens
+	# reads each peak's shape, and the wheel tunes it to one. File at s02.
+	"slate_demod": {"recipe": {"copper": 2, "silica": 1}, "found": true},
 }
 ## Field kit made as often as you like, into the pack: line kits (learned by
 ## scanning the surveyors' kit at s03) and relay stakes (a drive at the stop
@@ -49,14 +52,14 @@ const KIT := {
 	"relay_stake": {"copper": 1, "silica": 1},
 }
 ## Done the moment they're made: the jump pack's charges, the pack's grid.
-const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6), "line_launcher": true}
+const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6), "line_launcher": true, "slate_demod": true}
 ## 6 Dec: the HabRover's parts, once you've scanned its wreck (scripts/crew_rover.gd ROVER_PARTS).
 const PARTS := {
 	"rover_hub": {"ore": 2, "basalt": 1},
 	"rover_battery": {"copper": 3, "salt": 2},
 	"rover_seal": {"clay": 1, "basalt": 1},
 }
-const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big", "line_launcher"]
+const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big", "line_launcher", "slate_demod"]
 const TELL_EVERY := 3.0
 
 var world: Node
@@ -134,6 +137,7 @@ func have(id: String) -> bool:
 	if SELF.has(id):
 		if id == "jump_pack_big": return MHRepairKit.jump_capacity >= int(SELF[id])
 		if id == "line_launcher": return _ropes() != null and bool(_ropes().launcher)
+		if id == "slate_demod": return _lens() != null and bool(_lens().demod)
 		var frame: Vector2i = SELF[id]
 		return MHPack.size.x >= frame.x and MHPack.size.y >= frame.y
 	var suit: Node = world.get("suit") if world != null else null
@@ -240,7 +244,14 @@ func finish() -> void:
 func _ropes() -> Node:
 	return get_tree().get_first_node_in_group("rope_routes") if is_inside_tree() else null
 
+func _lens() -> Node:
+	return world.get("slate_lens") if world != null else null
+
 func _fit_self(id: String) -> void:
+	if id == "slate_demod":
+		if _lens() != null: _lens().demod = true
+		MHNotices.post("valid", "Made: the slate's demodulator", "The Signal lens now shows each peak's shape: a steady carrier or a slow blip. Stand on one of each and it learns what they are. The mouse wheel tunes it to one shape.", "log")
+		return
 	if id == "line_launcher":
 		if _ropes() != null: _ropes().launcher = true
 		MHNotices.post("valid", "Made: the line launcher", "Clipped to your line kit. With the line kit in hand (6), aim up at rock above you and hold to fire an anchor up to %d m: a rope drops to you, and you climb. It takes one line kit a shot." % 35, "log")

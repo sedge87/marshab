@@ -951,3 +951,48 @@ Tested in the real lava tube: a dark spot 120 m in has no link with the chain st
 - The rope coil, hatch and relay stake are stand-ins. Brief them with the next models.
 - The deep's drops haven't been checked rope by rope.
 - Climbing back out of the deep with the launcher is untested: in a cave, the ray may hit the ceiling.
+
+## The Signal lens as a "what next" hint (6 Dec, built)
+
+The user wanted the Signal lens to say "there's something over there" without naming what it is. It should hint at the next place without telling you outright.
+
+### What it hears
+| Source | Shape | Reach |
+|---|---|---|
+| Robot stops (haulers, walkers, printer arms, survey lines) | steady | as before (2.2 km) |
+| Lost units: drone pads, survey rovers, the lost drone, the yard buggy | blip | as before |
+| Machines lying out that you haven't scanned (kit finds) | steady, faint (−62 dBm) | 120 m |
+
+**Not too busy.** The lens only ever hears the 3 loudest sources, worked out from strength alone, from where you stand. At most one of the 3 is a machine lying out, so a faint one close by never drowns the far beacons that lead you on. A source goes quiet only once there's nothing left there:
+- a stop goes quiet when it's done;
+- a kit find, once scanned;
+- a wreck, once its card is taken.
+
+Standing on a source doesn't make it fade.
+
+### What it says
+**Above or below.** For the peak you're facing (within 25°), it shows an arrow and one of five readings: WELL ABOVE YOU (more than 30 m up), ABOVE YOU, LEVEL (within 6 m), BELOW YOU, DEEP BELOW (more than 30 m down). This tells you whether you'll need rope, a launcher or relays before you set out.
+
+**Caves were cut** (6 Dec, after the user asked how you'd tell a cave from the wind). Signal is a radio, and caves give off no radio. Caves are for a thermal lens instead: see docs/thermal-lens.md, which is for discussion and not built yet.
+
+**The demodulator** is a bench self-upgrade: 2 copper and 1 silica, made once. Its file is on s02's drive, with the pick head. With it fitted:
+- Each peak you face shows its shape, with a small glyph: STEADY (flat) or BLIP (spikes).
+- **It learns.** The first time you stand on a source of a shape, that shape is named from then on: a working machine or a lost unit's beacon. After 2 of the same sort, it names the sort: a robot stop, a robot stop with a sealed hatch, a machine lying out, a crashed unit.
+- Shapes you learned before fitting it count straight away. Each lesson is a notice in the log, not a Journal page yet.
+- **Bands.** The mouse wheel cycles through All and each shape you've learned. Tuned to one shape, the lens hears only that shape, still at most 3.
+
+### Spectrum lens ring
+- A ring round the aim mark fills as the reading settles, with a % under it.
+- Swing off and it drains in amber over 0.6 s, then starts again.
+- It's whole and amber once read, with the usual chime.
+
+### Pit prototype removed
+- The main menu entry, `MHGame.pit_prototype` and its start file, the `playtest_checklist` and `data/pit_checklist.json` are gone. Old saves with those keys still load and ignore them.
+- The Collapse pit itself stays in the survival region.
+- `tests/pit_prototype_test.gd` is now `tests/pit_site_test.gd`, running in Creative on the region, without its ice-cut check, which needed the prototype's own start.
+- Line kits in the Print Shop now come only under the old rules.
+
+### Not done
+- Nothing has been hand-played.
+- Stop and wreck reach are unchanged (2.2 km and 1.6 km), not the 800 m and 500 m first floated: shorter reach would cut the breadcrumb trail the opening relies on.
+- There's no sound for the shapes yet: the readout is visual only.

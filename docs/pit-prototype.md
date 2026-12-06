@@ -1,5 +1,7 @@
 # Pit prototype design
 
+> **6 Dec: the Pit prototype mode is removed.** The menu entry, start file and playtest checklist are gone; the pit itself is part of the survival region. See docs/subnautica-loop-gap.md.
+
 *Started 28 Nov 2026, from `docs/phase0-assessment-2026-11-28.md` §10. This is the first build of the opening rebuild: an isolated test scene around the Collapse pit (#7, region -1050, 1340), with the Dry channel and part of Home plain, about 1.2 × 1 km. Decided one topic at a time with the user. Nothing here is built yet.*
 
 **What it must prove** (assessment §10 acceptance list):

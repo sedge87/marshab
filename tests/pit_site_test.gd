@@ -4,9 +4,9 @@ extends SceneTree
 # zones and what the hammer finds; GAR-Y's Look there pins; his work reserve
 # and its rescue share; rigging a rope on the west lip, riding it down and
 # GAR-Y winching after you; the tube profile; who can reach you when you're
-# down; what you dropped; and the new-game start, when data/pit_start.state
-# has been written.
-# Run with: godot --headless --path . --script res://tests/pit_prototype_test.gd
+# down; what you dropped. The Collapse pit in the
+# survival region (the Pit prototype's own start was removed 6 Dec).
+# Run with: godot --headless --path . --script res://tests/pit_site_test.gd
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 var failures := 0
 
@@ -27,7 +27,7 @@ func _ground(p: Vector2, h := 0.0) -> Vector3:
 	return Vector3(p.x, preload("res://scripts/pit_walls.gd").ground(p.x, p.y) + h, p.y)   # the full pit's rock where it stands
 
 func _initialize() -> void:
-	MHGame.site_id = "region"; MHGame.game_mode = "creative"; MHGame.pending_save_state = {}; MHGame.pit_prototype = true; MHGame.landing_target = Vector2.INF
+	MHGame.site_id = "region"; MHGame.game_mode = "creative"; MHGame.pending_save_state = {}; MHGame.landing_target = Vector2.INF
 	MHGame._settings["gary_autonomy"] = false
 	var world = load("res://scenes/mars_world.tscn").instantiate()
 	root.add_child(world)
@@ -172,65 +172,10 @@ func _initialize() -> void:
 
 	# ---------- saved ----------
 	var state: Dictionary = world.current_state()
-	_check(state.pit_prototype and state.rope_routes.routes.size() == 1 and state.gary.has("reserve") and state.gary.tube_profiled, "the prototype flag, routes, reserve and the tube are saved")
+	_check(state.rope_routes.routes.size() == 1 and state.gary.has("reserve") and state.gary.tube_profiled, "routes, reserve and the tube are saved")
 	world.queue_free()
 	await process_frame
 
-	# ---------- the new-game entry ----------
-	if MHGame.pit_start_ready():
-		MHSaves_dir()
-		_check(MHGame.start_pit_prototype(), "the Pit prototype start loads")
-		var w2 = load("res://scenes/mars_world.tscn").instantiate()
-		root.add_child(w2)
-		for i in 30: await process_frame
-		await _wait(3.0)
-		var c2: Vector2 = w2.pit_site.centre
-		var you := Vector2(w2.player.global_position.x, w2.player.global_position.z)
-		_check(MHGame.pit_prototype and you.distance_to(c2) > 50.0 and you.distance_to(c2) < 90.0, "you start a short walk from the pit (%.0f m)" % you.distance_to(c2))
-		_check(w2.rope_routes.ropes >= 1 and w2.scout_rover.global_position.distance_to(w2.player.global_position) < 8.0, "with a line kit and GAR-Y beside you")
-		_check(not MHSamples.benches(w2.builder).is_empty() and not MHChapterOne.fabricators(w2.builder).is_empty(), "the base has a Lab bench and a Print Shop")
-		_check(not MHSaves_path().is_empty(), "and the first save is made")
-		var kit2: Node = w2.get("field_kit")
-		_check(kit2 != null and kit2.has("line"), "the line kit is a slot in your field kit (key 6)")
-		if kit2 != null:
-			kit2.select(5)
-			_check(kit2.held == "line" and w2.rope_routes._rigging(), "and in hand, it rigs")
-		_check(w2.rope_routes.can_clip("none") == false, "no clipping on to a rope that isn't there")
-		await _cut_check(w2)
-	else:
-		print("(no data/pit_start.state: the start isn't checked; write it with MH_EXPORT_PIT_START=1 on the opening slice test)")
-
 	if failures == 0:
-		print("Pit prototype test passed: the pit's zones and rock, Look there pins from short of the edge, the reserve keeps its rescue share, a rope rigged on the west lip and ridden down, GAR-Y winching after you on Come here, the tube profile, who can reach you, what you dropped, saving, and the start.")
+		print("Pit site test passed: the pit's zones and rock, Look there pins from short of the edge, the reserve keeps its rescue share, a rope rigged on the west lip and ridden down, GAR-Y winching after you on Come here, the tube profile, who can reach you, what you dropped, and saving.")
 	quit(1 if failures > 0 else 0)
-
-## Cutting ice by hand (scripts/ice_cut.gd): four clean strikes and a prise.
-func _cut_check(w: Node) -> void:
-	var tools: Node = w.get("sample_tools")
-	_check(tools != null and tools.get("ice_cut") != null, "the ice cut is there")
-	if tools == null or tools.get("ice_cut") == null: return
-	var cut: Node = tools.ice_cut
-	var pit = w.pit_site
-	MHSamples.case_items.clear()
-	var spot: Vector3 = pit.band_spot()
-	cut._rock = {"point": spot, "key": "pit_band:test", "cave": {}, "band": true}
-	cut._centre = spot; cut._normal = Vector3(0, 0, -1); cut._right = Vector3.RIGHT; cut._up = Vector3.UP
-	cut._cut.clear(); cut.active = true; cut._build()
-	for side in ["top", "right", "bottom", "left"]:
-		cut._beat = .8
-		cut._strike(side)
-	_check(cut._cut.size() == 4 and cut._cracks() == 0, "four clean strikes score the block")
-	cut._free()
-	await _wait(.3)
-	_check(MHSamples.case_items.size() == 1 and bool(MHSamples.case_items[0].get("intact", false)) and str(MHSamples.case_items[0].get("unit", "")) == "pit_ice_band", "prised out: an intact band sample in the case (%s)" % str(MHSamples.case_items))
-	MHSamples.case_items.clear()
-
-# Saves from this test go to a scratch folder, not your own.
-func MHSaves_dir() -> void:
-	var saves := preload("res://scripts/saves.gd")
-	MHGame.save_directory = "user://test_saves_pit"
-	DirAccess.make_dir_recursive_absolute(MHGame.save_directory)
-	saves.current_path = ""
-
-func MHSaves_path() -> String:
-	return preload("res://scripts/saves.gd").current_path

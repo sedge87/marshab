@@ -1302,6 +1302,8 @@ func _build_lost_drone() -> void:
 	wreck.set_meta("signal_power", float(spec.get("power_dbm", -36.0)))
 	wreck.set_meta("signal_range", float(spec.get("range_m", 1600.0)))
 	wreck.set_meta("signal_off", drone_card)
+	wreck.set_meta("signal_shape", "blip")
+	wreck.set_meta("signal_sub", "wreck")
 
 # ---------- the water story's exposures (phase 3) ----------
 

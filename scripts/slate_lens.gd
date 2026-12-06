@@ -20,7 +20,8 @@ extends Node
 ##   closes its holes. Whole, it's a print file (data/scannables.json).
 ## - Signal: turn on the spot and strength plots against heading; walk the
 ##   peak up. E marks the heading on the compass.
-## No bars, no rings: the reading getting better is the progress.
+## The reading getting better is the progress; Spectrum also fills a ring
+## round the aim mark (6 Dec playtest: how long's left wasn't clear).
 ## The page it draws on is scripts/slate_lens_page.gd. Saved under "lens".
 
 const LENS_PAGE := preload("res://scripts/slate_lens_page.gd")
@@ -54,6 +55,20 @@ const SIG_FLOOR := -120.0        # dBm: the receiver's noise floor
 const SIG_SPAN := 60.0           # dB the plot shows above the floor (less the attenuator)
 const SIG_FOUND_M := 6.0
 const SIG_RESET_M := 25.0        # walk this far and the old plot is cleared
+## 6 Dec: what the lens hears, and how it says so without saying what it is.
+## Every source has a shape (a working machine's steady carrier, a lost unit's
+## slow blip) and a sort within it. Radio only: caves give off none (they're
+## for a thermal lens, docs/thermal-lens.md). The lens only ever
+## hears the 3 loudest; a source goes quiet once there's nothing left there.
+const SIG_HEAR := 3
+const FIND_DBM := -62.0          # a machine lying out: faint, close only
+const FIND_RANGE_M := 120.0
+const SHAPES := ["steady", "blip"]
+const SHAPE_WORDS := {"steady": "STEADY", "blip": "BLIP"}
+const SHAPE_KNOWN := {"steady": "A WORKING MACHINE", "blip": "A LOST UNIT'S BEACON"}
+const SUB_KNOWN := {"stop": "A ROBOT STOP", "stop_hatch": "A ROBOT STOP · SEALED HATCH", "kit": "A MACHINE LYING OUT", "wreck": "A CRASHED UNIT"}
+const SUB_LEARN := 2             # stand on this many of a sort and the lens names the sort
+const SIG_FACING := 25.0         # degrees: the peak you're facing
 
 var world: Node
 var lens := "photo"              # the last one used
@@ -72,6 +87,10 @@ var scanned: Dictionary = {}     # scannable id -> sol
 var coverage: Dictionary = {}    # scannable id -> [s per face]
 var signal_mark := -1.0          # a compass bearing marked from the signal's peak, or -1
 var heard: Dictionary = {}       # signal source id -> true once stood on
+var demod := false               # the demodulator's fitted (equipment bench, file at s02)
+var band := "all"                # the shape the wheel's tuned to (with the demodulator)
+var shapes_known: Dictionary = {}   # shape -> true once you've stood on one
+var subs_found: Dictionary = {}  # sort -> how many you've stood on
 ## 6 Dec (docs/unlock-map.md): lenses open as you first need them, Photo from
 ## the start. Not under the new rules (Creative, tests): all open.
 var unlocked: Dictionary = {"photo": true}
@@ -92,6 +111,10 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	coverage = (saved.get("coverage", {}) as Dictionary).duplicate(true)
 	signal_mark = float(saved.get("signal_mark", -1.0))
 	heard = (saved.get("heard", {}) as Dictionary).duplicate(true)
+	demod = bool(saved.get("demod", false))
+	band = str(saved.get("band", "all"))
+	shapes_known = (saved.get("shapes_known", {}) as Dictionary).duplicate()
+	subs_found = (saved.get("subs_found", {}) as Dictionary).duplicate()
 	# A save from before staged lenses has them all.
 	if saved.has("unlocked"): unlocked = (saved.get("unlocked", {}) as Dictionary).duplicate(true)
 	elif not saved.is_empty(): for id in LENSES: unlocked[id] = true
@@ -101,7 +124,8 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	return self
 
 func export_state() -> Dictionary:
-	return {"lens": lens, "spec_reads": spec_reads.duplicate(true), "scanned": scanned.duplicate(true), "coverage": coverage.duplicate(true), "signal_mark": signal_mark, "heard": heard.duplicate(true), "unlocked": unlocked.duplicate()}
+	return {"lens": lens, "spec_reads": spec_reads.duplicate(true), "scanned": scanned.duplicate(true), "coverage": coverage.duplicate(true), "signal_mark": signal_mark, "heard": heard.duplicate(true), "unlocked": unlocked.duplicate(),
+		"demod": demod, "band": band, "shapes_known": shapes_known.duplicate(), "subs_found": subs_found.duplicate()}
 
 func _pda() -> Node:
 	return world.get("pda") if world != null else null
@@ -271,6 +295,9 @@ func handle(event: InputEvent) -> bool:
 		if button.button_index == MOUSE_BUTTON_RIGHT and button.pressed:
 			lower()
 			return true
+		if button.pressed and lens == "signal" and button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			tune(1 if button.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			return true
 		if button.pressed and lens == "photo" and _camera() != null:
 			if button.button_index == MOUSE_BUTTON_WHEEL_UP: _camera().zoom_by(1); return true
 			if button.button_index == MOUSE_BUTTON_WHEEL_DOWN: _camera().zoom = maxf(FEED_ZOOM, float(_camera().zoom) / 1.25); return true
@@ -369,6 +396,7 @@ var spec_sum := PackedFloat32Array()
 var spec_looks := 0
 var spec_done := false
 var spec_off := 0.0              # the aim mark stays amber this long after you swung off
+var spec_ring_left := 0.0        # how full the ring was when you swung off (it drains)
 var spec_words := ""
 var spec_ref := ""               # the reference card that landed on it
 var _spec_tick_left := 0.0
@@ -427,6 +455,10 @@ static func spectrum_truth(target: Dictionary) -> PackedFloat32Array:
 	for i in SPEC_BINS: out[i] = SPECTRUM.mix(mix, wavelength(i))
 	return out
 
+## How far the reading's got, 0..1 (the ring round the aim mark).
+func spec_progress() -> float:
+	return 1.0 if spec_done else clampf(float(spec_looks) / float(SPEC_LOOKS), 0.0, 1.0)
+
 ## The averaged trace so far (empty before the first look).
 func spec_trace() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
@@ -477,7 +509,9 @@ func _spec_tick(delta: float) -> void:
 		return
 	if aimed.is_empty() or (not spec_target.is_empty() and str(aimed.key) != str(spec_target.get("key", ""))):
 		# Swung off: start again on whatever it's on now.
-		if spec_looks > 0 and not spec_done: spec_off = .6
+		if spec_looks > 0 and not spec_done:
+			spec_off = .6
+			spec_ring_left = spec_progress()
 		_spec_reset()
 		spec_target = aimed
 		return
@@ -733,23 +767,114 @@ func _sig_reset() -> void:
 	sig_plot.fill(-999.0)
 	_sig_from = Vector3.INF
 
-## Every beacon still talking, in reach: [{id, name, at, power, range}].
-func _sources_in_range() -> Array:
+## Everything still calling, in reach: [{id, name, at, power, range, shape,
+## sort, found_m, node}]. Beacons and robots (the "signal_source" group), and
+## the machines lying out that you haven't scanned.
+func _sources_in_range(you := Vector3.INF) -> Array:
 	var out: Array = []
-	var you: Vector3 = world.player.global_position if world != null and world.get("player") != null else Vector3.ZERO
+	if you == Vector3.INF: you = world.player.global_position if world != null and world.get("player") != null else Vector3.ZERO
+	var near := func(at: Vector3, reach: float) -> bool: return Vector2(at.x - you.x, at.z - you.z).length() <= reach
 	for node in get_tree().get_nodes_in_group("signal_source"):
 		var n := node as Node3D
 		if n == null or bool(n.get_meta("signal_off", false)): continue
 		var reach := float(n.get_meta("signal_range", 800.0))
-		if Vector2(n.global_position.x - you.x, n.global_position.z - you.z).length() > reach: continue
-		out.append({"id": str(n.get_meta("signal_id", n.name)), "name": str(n.get_meta("signal_name", "Beacon")), "at": n.global_position, "power": float(n.get_meta("signal_power", -20.0)), "range": reach, "node": n})
+		if not near.call(n.global_position, reach): continue
+		out.append({"id": str(n.get_meta("signal_id", n.name)), "name": str(n.get_meta("signal_name", "Beacon")), "at": n.global_position, "power": float(n.get_meta("signal_power", -20.0)), "range": reach,
+			"shape": str(n.get_meta("signal_shape", "steady")), "sort": str(n.get_meta("signal_sub", "stop")), "found_m": SIG_FOUND_M, "node": n})
+	for node in get_tree().get_nodes_in_group("scannable"):
+		var n := node as Node3D
+		if n == null or not n.is_visible_in_tree(): continue
+		var id := str(n.get_meta("scan_id", ""))
+		if not id.begins_with("kit_") or scanned.has(id) or not near.call(n.global_position, FIND_RANGE_M): continue
+		out.append({"id": "find:" + id, "name": str(n.get_meta("scan_name", "Machine")), "at": n.global_position, "power": FIND_DBM, "range": FIND_RANGE_M,
+			"shape": "steady", "sort": "kit", "found_m": SIG_FOUND_M, "node": n})
 	return out
+
+## What the lens actually hears from `you`: the 3 loudest (as the antenna
+## would hear them all round), only the tuned shape if it's tuned. At most one
+## machine lying out among them, so a faint one close by never drowns the
+## far beacons that lead you on.
+func heard_now(you := Vector3.INF) -> Array:
+	if you == Vector3.INF: you = world.player.global_position if world != null and world.get("player") != null else Vector3.ZERO
+	var out: Array = []
+	for s in _sources_in_range(you):
+		if demod and band != "all" and str(s.shape) != band: continue
+		var off: Vector3 = (s.at as Vector3) - you
+		s["rx"] = float(s.power) - 20.0 * log(maxf(1.0, Vector2(off.x, off.z).length())) / log(10.0)
+		out.append(s)
+	out.sort_custom(func(a, b): return float(a.rx) > float(b.rx))
+	var kept: Array = []
+	var finds := 0
+	for s in out:
+		if str(s.sort) == "kit":
+			if finds >= 1: continue
+			finds += 1
+		kept.append(s)
+		if kept.size() >= SIG_HEAR: break
+	return kept
+
+## The peak you're facing: {shape, sort, dy, words, height_words} or {}.
+## Above or below always; the shape with the demodulator; its name once learned.
+func sig_facing(you := Vector3.INF, heading := -1.0) -> Dictionary:
+	if you == Vector3.INF: you = world.player.global_position if world != null and world.get("player") != null else Vector3.ZERO
+	if heading < 0.0: heading = sig_heading
+	var best := {}
+	for s in heard_now(you):
+		var off: Vector3 = (s.at as Vector3) - you
+		var d := Vector2(off.x, off.z).length()
+		var bearing := wrapf(rad_to_deg(atan2(off.x, -off.z)), 0.0, 360.0)
+		if d > float(s.found_m) and absf(wrapf(bearing - heading, -180.0, 180.0)) > SIG_FACING: continue
+		best = s
+		break   # loudest first
+	if best.is_empty(): return {}
+	var dy := (best.at as Vector3).y - you.y
+	var out := {"shape": str(best.shape), "sort": str(best.sort), "dy": dy, "height_words": height_words(dy), "words": ""}
+	if demod:
+		var shape := str(best.shape)
+		out.words = str(SHAPE_WORDS.get(shape, ""))
+		if int(subs_found.get(str(best.sort), 0)) >= SUB_LEARN: out.words += " · " + str(SUB_KNOWN.get(str(best.sort), ""))
+		elif shapes_known.has(shape): out.words += " · " + str(SHAPE_KNOWN.get(shape, ""))
+	return out
+
+static func height_words(dy: float) -> String:
+	if dy > 30.0: return "WELL ABOVE YOU"
+	if dy > 6.0: return "ABOVE YOU"
+	if dy < -30.0: return "DEEP BELOW"
+	if dy < -6.0: return "BELOW YOU"
+	return "LEVEL"
+
+## The wheel (with the demodulator): All, then each shape you've learned.
+func bands() -> Array:
+	var out: Array = ["all"]
+	if demod:
+		for shape in SHAPES:
+			if shapes_known.has(shape): out.append(shape)
+	return out
+
+func tune(step: int) -> void:
+	var all := bands()
+	if all.size() < 2: return
+	band = all[posmod(all.find(band) + step, all.size())] if all.has(band) else "all"
+	sig_plot.fill(-999.0)
+	MHAudio.sfx("ui_click", -10.0, 0.0)
+
+## Stood on a source: the lens learns its shape, and after a few, its sort.
+func _learn_source(s: Dictionary) -> void:
+	var shape := str(s.get("shape", ""))
+	var sort := str(s.get("sort", ""))
+	if not shape.is_empty() and not shapes_known.has(shape):
+		shapes_known[shape] = true
+		if demod: MHNotices.post("valid", "Signal learned: " + str(SHAPE_WORDS[shape]).to_lower(), "That shape is %s. The lens names it from now on." % str(SHAPE_KNOWN.get(shape, "")).to_lower(), "log")
+	if sort.is_empty(): return
+	subs_found[sort] = int(subs_found.get(sort, 0)) + 1
+	if demod and int(subs_found[sort]) == SUB_LEARN:
+		MHNotices.post("valid", "Signal learned", "You can tell %s from its signal now." % str(SUB_KNOWN.get(sort, "it")).to_lower(), "log")
 
 ## Strength (dBm) facing `heading` (compass degrees) from `you`: each source's
 ## power less the spreading loss, times the slate's directional antenna.
 func strength(you: Vector3, heading: float) -> float:
 	var total := pow(10.0, SIG_FLOOR / 10.0)
-	for s in _sources_in_range():
+	for s in heard_now(you):
 		var off: Vector3 = (s.at as Vector3) - you
 		var d := maxf(1.0, Vector2(off.x, off.z).length())
 		var bearing := wrapf(rad_to_deg(atan2(off.x, -off.z)), 0.0, 360.0)
@@ -783,10 +908,11 @@ func _sig_tick(_delta: float) -> void:
 		sig_att += 10
 		MHAudio.sfx("ui_click", -10.0, 0.0)
 	# Stood on a source: strong all round.
-	for s in _sources_in_range():
+	for s in heard_now(you):
 		var off: Vector3 = (s.at as Vector3) - you
-		if Vector2(off.x, off.z).length() < SIG_FOUND_M and not heard.has(str(s.id)):
+		if Vector2(off.x, off.z).length() < float(s.found_m) and not heard.has(str(s.id)):
 			heard[str(s.id)] = _sol()
+			_learn_source(s)
 			MHAudio.sfx("ui_confirm", -6.0, 0.0)
 			MHNotices.post("valid", "On it", "%s: strong at every heading. It's right here." % str(s.name), "log")
 			var n: Node = s.node

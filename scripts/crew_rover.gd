@@ -994,6 +994,8 @@ func _sync_signal() -> void:
 		set_meta("signal_name", "A buggy's locator")
 		set_meta("signal_power", -30.0)
 		set_meta("signal_range", 1500.0)
+		set_meta("signal_shape", "blip")
+		set_meta("signal_sub", "wreck")
 		set_meta("signal_off", MHRepairKit.cell_drained("wreck_buggy"))
 	elif is_in_group("signal_source"):
 		remove_from_group("signal_source")

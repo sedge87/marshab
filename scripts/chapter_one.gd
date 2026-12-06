@@ -522,7 +522,7 @@ static func fabricable() -> Array:
 	# Rope and anchors: known from the start in the pit prototype and the older
 	# rules. Under the new rules (6 Dec) they're made at the equipment bench,
 	# once the surveyors' kit at s03 is scanned.
-	if not on() or MHGame.pit_prototype: out.append(LINE_KIT)
+	if not on(): out.append(LINE_KIT)
 	for id in HAND:
 		if plan_known(str(id)) and not parts.has(id) and not made.has(id): out.append(str(id))
 	for id in ZONE_STOCK_LABELS:

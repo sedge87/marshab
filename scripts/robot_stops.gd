@@ -299,6 +299,10 @@ func _build(s: Dictionary) -> void:
 		body.set_meta("signal_name", str(SIGNAL_NAMES.get(str(s.kind), "A robot's locator")))
 		body.set_meta("signal_power", SIGNAL_DBM)
 		body.set_meta("signal_range", SIGNAL_RANGE_M)
+		# The Signal lens's shapes (6 Dec): a working machine's steady carrier,
+		# or a lost unit's slow blip (the drones and rovers that came down).
+		body.set_meta("signal_shape", "blip" if str(s.kind) in ["drone", "rover"] else "steady")
+		body.set_meta("signal_sub", "wreck" if str(s.kind) in ["drone", "rover"] else "stop")
 	nodes[id] = body
 	if not hatch_of(id).is_empty(): _build_hatch(id, body)
 	for kit in scans_of(id): _build_scan_kit(id, str(kit), body)
@@ -362,7 +366,10 @@ func _sync_all() -> void:
 func _sync(id: String) -> void:
 	var body: Node3D = nodes.get(id)
 	if body == null or not is_instance_valid(body): return
-	if body.has_meta("signal_id"): body.set_meta("signal_off", not pinging(id))
+	if body.has_meta("signal_id"):
+		body.set_meta("signal_off", not pinging(id))
+		# A sealed hatch beside it pulses in the carrier.
+		if str(body.get_meta("signal_shape", "")) == "steady": body.set_meta("signal_sub", "stop_hatch" if not hatch_of(id).is_empty() and not hatch_open(id) else "stop")
 	MHStandIn.set_lamp(body.lamp, "amber" if pinging(id) else "off")
 	var hatch: Node3D = hatch_nodes.get(id)
 	if hatch != null and is_instance_valid(hatch): MHStandIn.set_lamp(hatch.lamp, "green" if hatch_open(id) else "off")

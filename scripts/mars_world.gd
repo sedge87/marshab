@@ -109,14 +109,10 @@ var walkers: Dictionary = {}
 var _walkers_state := {}
 var pit_site: Node3D  # scripts/pit_site.gd: the Collapse pit's overhang, ice band and what the hammer and GAR-Y find there
 var _pit_state := {}
-const PLAYTEST_CHECKLIST := preload("res://scripts/playtest_checklist.gd")
-var playtest_checklist: CanvasLayer   # scripts/playtest_checklist.gd: the Pit prototype's steps (H)
-var _checklist_state := {}
 var rope_routes: Node3D  # scripts/rope_routes.gd: anchors, ropes and your line kit
 var _ropes_state := {}
 var rescue_reach: Node3D  # scripts/rescue_reach.gd: can GAR-Y reach you, and what you dropped
 var _reach_state := {}
-var _pit_fresh := false   # a new Pit prototype game: place you by the pit (once)
 var _first_step_state := {}
 var first_step: Node             # the first step on Mars and its boot print (scripts/first_step.gd)
 var _lifepod_state := {}
@@ -383,10 +379,6 @@ func _ready() -> void:
 		pit_site = PIT_SITE.new()
 		pit_site.setup(self, _pit_state)
 		add_child(pit_site)
-		if MHGame.pit_prototype:
-			playtest_checklist = PLAYTEST_CHECKLIST.new()
-			playtest_checklist.setup(self, _checklist_state)
-			add_child(playtest_checklist)
 	rope_routes = ROPE_ROUTES.new()
 	rope_routes.setup(self, _ropes_state)
 	add_child(rope_routes)
@@ -394,7 +386,6 @@ func _ready() -> void:
 	rescue_reach = RESCUE_REACH.new()
 	rescue_reach.setup(self, _reach_state)
 	add_child(rescue_reach)
-	if _pit_fresh: call_deferred("_pit_fresh_start")
 	replies = REPLIES.new()
 	replies.setup(self, _replies_state)
 	add_child(replies)
@@ -1577,7 +1568,6 @@ func current_state() -> Dictionary:
 	if carry != null: carry.put_back()
 	return {
 		"site_id": MHGame.site_id,
-		"pit_prototype": MHGame.pit_prototype,
 		"base_site": MHGame.base_site,   # where the base was founded (empty: the site's named zone)
 		"site_name": MHGame.site_name(),
 		"colony_name": MHGame.colony_name,
@@ -1614,7 +1604,6 @@ func current_state() -> Dictionary:
 		"known": known.export_state() if known != null else {},
 		"notes": notes.export_state() if notes != null else {},
 		"pit_site": pit_site.export_state() if pit_site != null else _pit_state,
-		"playtest_checklist": playtest_checklist.export_state() if playtest_checklist != null else _checklist_state,
 		"rope_routes": rope_routes.export_state() if rope_routes != null else _ropes_state,
 		"rescue_reach": rescue_reach.export_state() if rescue_reach != null else _reach_state,
 		"first_step": first_step.export_state() if first_step != null else {},
@@ -1642,39 +1631,6 @@ func current_state() -> Dictionary:
 		"made_by": made_by if not made_by.is_empty() else MHGame.maker(),
 		"tutorial": tutorial.export_state() if tutorial != null else {"mode": str(_tutorial_state.get("mode", "off"))}
 	}
-
-## A new Pit prototype game: you and GAR-Y out on the plain about 70 m west
-## of the Collapse pit (not in sight of a marker: you find it), suited, in
-## the morning, with one line kit; then the first save, so a failed rescue
-## always has something to load (pit-prototype §6).
-func _pit_fresh_start() -> void:
-	_pit_fresh = false
-	for i in 5: await get_tree().physics_frame
-	if pit_site == null or is_inf(pit_site.centre.x): return
-	var c: Vector2 = pit_site.centre
-	var at := c + Vector2(-70.0, 6.0)
-	player.global_position = Vector3(at.x, MHSiteTerrain.height(at.x, at.y) + 1.0, at.y)
-	player.rotation.y = -PI * .5   # facing east, towards it
-	player.safe_position = player.global_position
-	player.velocity = Vector3.ZERO
-	if suit != null:
-		suit.helmet = true
-		suit.o2 = 1.0
-	if scout_rover != null:
-		var g: Vector2 = at + Vector2(-3.0, 3.0)
-		scout_rover.global_position = Vector3(g.x, MHSiteTerrain.height(g.x, g.y) + .4, g.y)
-		scout_rover.staying = false
-		scout_rover.returning = false
-		scout_rover.task = ""
-		scout_rover.task_goal = Vector3.INF
-		scout_rover.reserve = 1.0
-		scout_rover.docked = false
-		scout_rover.napping = false
-	if rope_routes != null and rope_routes.ropes == 0: rope_routes.add_line_kit()
-	if day_night != null: day_night.set_hour(9.0)
-	await get_tree().create_timer(2.0).timeout
-	MHSaves.save_current(current_state(), null, save_details())
-	if explore_hud != null: explore_hud.show_equipment_note("Pit prototype", "Somewhere east of here, out on the plain, the ground's been giving way. GAR-Y's with you. You've a line kit (40 m, two anchors: key 6) and the hammer (key 2).")
 
 ## From Settings: turn this game's tutorial to Full, Hints only or Off.
 ## Full again picks up from the step it was on.
@@ -1752,11 +1708,8 @@ func _restore_pending_habitat() -> void:
 	_known_state = state.get("known", {}) as Dictionary
 	_notes_state = state.get("notes", {}) as Dictionary
 	_pit_state = state.get("pit_site", {}) as Dictionary
-	_checklist_state = state.get("playtest_checklist", {}) as Dictionary
 	_ropes_state = state.get("rope_routes", {}) as Dictionary
 	_reach_state = state.get("rescue_reach", {}) as Dictionary
-	MHGame.pit_prototype = bool(state.get("pit_prototype", false))
-	_pit_fresh = bool(state.get("pit_fresh", false))
 	_first_step_state = state.get("first_step", {}) as Dictionary
 	_lifepod_state = state.get("lifepod", {}) as Dictionary
 	_item_field_state = state.get("item_field", {}) as Dictionary
