@@ -214,7 +214,9 @@ static func with_airlock(builder: Node, zone: Dictionary) -> void:
 	zone["base"] = base
 	zones.append({"kind": "airlock", "cells": [at], "door_direction": dir, "cost": 0, "base": base})
 	var used: int = (zone.cells as Array).size()
-	builder.call("_flash_notice", "valid", "Your hab's planned: %d of %d cells" % [used, KIT_CELLS], "Happy with it? Press Build this and Walker 1 builds it here, airlock first. Not yet: Ctrl+Z, draw it again (R turns the door). Closing the plan keeps it for later.")
+	# 6 Dec playtest: no confirm step. Drawn is built: Walker 1 sets off now.
+	if build_now(builder):
+		builder.call("_flash_notice", "valid", "Walker 1's building your hab: %d of %d cells" % [used, KIT_CELLS], "It walks to the stakes and puts it together, airlock first.")
 
 ## The kit drop (5 Dec, docs/first-base-kit.md): Walker 1 brings flat-packed
 ## shell for this many cells and one airlock, and you draw the hab.

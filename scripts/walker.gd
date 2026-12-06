@@ -1294,6 +1294,7 @@ func deliver(zone: Dictionary) -> void:
 	target_yaw = 0.0 if (hi.y - lo.y) >= (hi.x - lo.x) else PI * .5
 	state = "carrying"
 	_hide_base(true)
+	_show_mark(zone)   # 6 Dec playtest: the plan never just vanishes; stakes show where it's going
 
 ## Its base's pieces (the core and its airlock) wait unbuilt until it's down
 ## (A4: the other bases stay as they are).
@@ -1309,6 +1310,7 @@ func _hide_base(hidden: bool) -> void:
 func _start_lowering() -> void:
 	state = "lowering"
 	_lowered = 0.0
+	_clear_mark()
 	if carrier:
 		# The kit drop: it builds the airlock first (you can always get in), then
 		# the shell goes up as the stack on its back goes down.

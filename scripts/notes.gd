@@ -198,11 +198,19 @@ static func _fill(text: String, fills: Dictionary) -> String:
 	for key in fills: text = text.replace("{%s}" % key, str(fills[key]))
 	return text
 
-## Your own words on the notice line ("You think…", a pencil); a pressing
-## thought has the amber edge and goes first. The slate's Notes gets a dot.
+## 6 Dec playtest: no inner voice on screen. A thought goes quietly onto the
+## slate's Notes (a dot, no pop-up); the few that are real pointers come from
+## Castle on the radio instead (CASTLE_SAYS, data/radio/outposts_opening.txt).
+const CASTLE_SAYS := {"lost_drone": "oo_lost_drone", "air_short": "oo_air_short"}
+var _castle_said: Dictionary = {}
 func _post(id: String) -> void:
 	var at := _find(id)
-	if at >= 0: MHNotices.post("info", MHNotices.YOU_THINK, text_of(open[at]), "notes", 1 if rank(open[at]) < PRESSING.size() else 0, true, {"thought": id})
+	if at < 0: return
+	MHNotices.post("info", MHNotices.YOU_THINK, text_of(open[at]), "notes", 1 if rank(open[at]) < PRESSING.size() else 0, false, {"thought": id})
+	var radio: Node = world.get("radio") if world != null else null
+	if CASTLE_SAYS.has(id) and not _castle_said.has(id) and radio != null and radio.has_method("ring"):
+		_castle_said[id] = true
+		radio.ring(str(CASTLE_SAYS[id]))
 
 func _sol() -> int:
 	var builder: Variant = world.get("builder") if world != null else null

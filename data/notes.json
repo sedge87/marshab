@@ -362,7 +362,7 @@
     },
     "place_hab": {
       "stages": {
-        "start": "It's knelt at the edge of the site with shell for six cells and an airlock. I draw the hab: E on it, or B. Then Build this."
+        "start": "It's knelt at the edge of the site with shell for six cells and an airlock. I draw the hab: E on it, or B. It builds as soon as it's drawn."
       },
       "journal": "Planned where the hab sits."
     },

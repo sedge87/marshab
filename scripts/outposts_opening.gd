@@ -919,7 +919,7 @@ func choose_pad(id: String) -> bool:
 
 ## It's knelt on the home site: your call where the hab goes.
 func _walker_at_site() -> void:
-	MHNotices.post("valid", "Walker 1's on site " + pad, "It carries shell for %d cells and one airlock. Press E on it, or B, and draw your hab on the levelled ground: click for all %d cells, or drag your own rectangle. R turns the door. Then Build this." % [BUILD_RULES.KIT_CELLS, BUILD_RULES.KIT_CELLS], "", 1)
+	MHNotices.post("valid", "Walker 1's on site " + pad, "It carries shell for %d cells and one airlock. Press E on it, or B, and draw your hab on the levelled ground: click for all %d cells, or drag your own rectangle. R turns the door. It builds as soon as you've drawn it." % [BUILD_RULES.KIT_CELLS, BUILD_RULES.KIT_CELLS], "", 1)
 	_ring("oo_walker_at_site")
 	var notes: Node = world.get("notes")
 	if notes != null: notes.think("place_hab")

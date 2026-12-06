@@ -8,6 +8,9 @@ const MHResources := preload("res://scripts/mh_resources.gd")
 # and the controls strip.
 
 const INTERACT_RANGE := 2.8
+## Sample-tool prompts that are something to do with the tool in hand (the
+## rest, like "bring out the hammer", get no key).
+const FIELD_KIT_TOOLS := ["Hold to", "Tap to"]
 const COLLAPSE_AFTER := 8.0
 
 var player: Node3D
@@ -714,7 +717,7 @@ func _update_prompt() -> void:
 		var corer := get_tree().get_first_node_in_group("hand_corer")
 		if corer != null and not str(corer.call("prompt")).is_empty():
 			show = true
-			_prompt_keys.text = MHInput.glyph("use")
+			_prompt_keys.text = MHInput.glyph("tool")   # 6 Dec playtest: tools work on the mouse, not E
 			_prompt_verb.text = str(corer.call("prompt_verb"))
 			_prompt_state.text = ""
 	# Chunk 2: the survey stakes in hand (scripts/survey_line.gd).
@@ -724,7 +727,7 @@ func _update_prompt() -> void:
 		if not said.is_empty():
 			show = true
 			var can := said.begins_with("Plant")
-			_prompt_keys.text = MHInput.glyph("use") if can else ""
+			_prompt_keys.text = MHInput.glyph("tool") if can else ""
 			_prompt_verb.text = said
 			_prompt_state.text = ""
 	# Chunk 4: the wind logger in hand (scripts/chunk_four.gd).
@@ -742,7 +745,7 @@ func _update_prompt() -> void:
 		var rope_said: String = ropes.call("prompt_text") if ropes != null else ""
 		if not rope_said.is_empty():
 			show = true
-			_prompt_keys.text = "W · S" if rope_said.begins_with("W:") else ("" if rope_said.contains("No anchor") else MHInput.glyph("use"))
+			_prompt_keys.text = "W · S" if rope_said.begins_with("W:") else ("" if rope_said.contains("No anchor") else MHInput.glyph("tool"))
 			_prompt_verb.text = rope_said
 			_prompt_state.text = ""
 	# Step 5: a rock to chip, or the ground at your feet to scoop.
@@ -751,7 +754,7 @@ func _update_prompt() -> void:
 		var text: String = tools.call("prompt_text") if tools != null else ""
 		if not text.is_empty():
 			show = true
-			_prompt_keys.text = "" if text == "Already sampled" else MHInput.glyph("use")
+			_prompt_keys.text = "" if text == "Already sampled" or not FIELD_KIT_TOOLS.any(func(t): return text.begins_with(t)) else MHInput.glyph("tool")
 			_prompt_verb.text = text
 			_prompt_state.text = ""
 	# Looking at the pit or a cave mouth, GAR-Y can go and look.
@@ -764,12 +767,12 @@ func _update_prompt() -> void:
 			_prompt_verb.text = look
 			_prompt_state.text = ""
 	# Chapter one: holding E on ground GAR-Y hasn't surveyed says why no core.
-	if not show and MHInput.held("use") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if not show and MHInput.held("tool") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var corer := get_tree().get_first_node_in_group("hand_corer")
 		var why: String = corer.call("why_not") if corer != null else ""
 		if not why.is_empty():
 			show = true
-			_prompt_keys.text = MHInput.glyph("use")
+			_prompt_keys.text = MHInput.glyph("tool")
 			_prompt_verb.text = "No core"
 			_prompt_state.text = "· " + why
 	# 120 ms fade

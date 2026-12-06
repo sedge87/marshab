@@ -51,6 +51,16 @@ Castellanos: The yard's buggy, and it still runs. The robots parked it and never
 Castellanos: And your trike can drive itself back. Recall it from the Garage's charger. [ID:oo_buggy_woken_02]
 => END
 
+~ oo_lost_drone
+Castellanos: I'm picking up a locator on your band. Weak, out on the plain somewhere. One of the robots, maybe. [ID:oo_lost_drone_01]
+Castellanos: Hold C and bring up your slate's Signal lens. Turn slowly till the hump peaks, then walk that way. [ID:oo_lost_drone_02]
+=> END
+
+~ oo_air_short
+Castellanos: Your suit's air is draining faster than I'd like. It's the starter tank: it doesn't hold much. [ID:oo_air_short_01]
+Castellanos: Short trips for now. Bring back a lump of that iron-rich rock and some copper, and your suit printer can make a spare air bottle. [ID:oo_air_short_02]
+=> END
+
 ~ oo_stop_chain
 Castellanos: Their logs name each other. One stalled unit points at the next. Follow them out. [ID:oo_stop_chain_01]
 => END

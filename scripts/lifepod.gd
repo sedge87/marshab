@@ -547,7 +547,9 @@ func short_line(id: String) -> String:
 		bits.append("%d %s%s" % [int(MHItems.short_of(recipe(id))[kind]), what, (" (" + where + ")") if not where.is_empty() else ""])
 	return "Short: " + ", ".join(bits) if not bits.is_empty() else ""
 
-func _open_plans() -> Array:
+## need_known false: also the ones whose materials you've never held (the
+## printer lists them greyed, 6 Dec playtest: an empty printer looked broken).
+func _open_plans(need_known := true) -> Array:
 	var out: Array = []
 	for i in PLANS.size():
 		if prints.has(str(PLANS[i][0])) and not AGAIN.has(str(PLANS[i][0])): continue
@@ -559,7 +561,7 @@ func _open_plans() -> Array:
 		if str(PLANS[i][0]) == "hitch" and int(world.get("opening_version")) >= 3: continue
 		if str(PLANS[i][0]) == "seal" and not _seal_wanted(): continue
 		if FOUND_PLANS.has(str(PLANS[i][0])) and not cartridges.has(str(PLANS[i][0])): continue
-		if not recipe_known(str(PLANS[i][0])): continue   # 6 Dec: not until you've held its materials
+		if need_known and not recipe_known(str(PLANS[i][0])): continue   # 6 Dec: not until you've held its materials
 		if str(PLANS[i][0]) == "beacon" and MHChapterOne.on() and not far_walked: continue   # nor stakes before you've been far
 		if ADDON_PLANS.has(str(PLANS[i][0])):
 			# The suit already has it, or one's waiting to go on.
@@ -627,8 +629,8 @@ func print_now() -> bool:
 ## "locked" (a suit add-on whose cartridge you haven't found) or "printing".
 func printer_rows() -> Array:
 	var out: Array = []
-	var open := _open_plans()
-	_bring_up(open)
+	var open := _open_plans(false)
+	_bring_up(_open_plans())
 	for i in open:
 		var id := str(PLANS[i][0])
 		out.append({"id": id, "name": str(PLANS[i][1]), "cost": _plan_cost(i), "needs": MHItems.recipe_line(recipe(id)), "short": short_line(id),

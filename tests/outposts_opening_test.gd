@@ -184,15 +184,13 @@ func _initialize() -> void:
 	var core := {"kind": "general", "cells": cells, "door_direction": b.airlock_direction, "cost": 0}
 	BUILD_RULES.placed(b, core)
 	b.zones.append(core)
+	var feed_before := float(MHChapterOne.feedstock_kg)
 	BUILD_RULES.with_airlock(b, core)
 	_check(bool(core.carried) and b.zones.filter(func(z): return str(z.kind) == "airlock" and str(z.get("base", "")) == "w1").size() == 1, "one click: the module and its airlock")
 	_check(not op.can_call("B"), "planned: the site's settled")
-	BUILD_RULES.plan_closed(b)
-	_check(str(w.state) == "parked" and BUILD_RULES.ready_to_build(b), "closing the plan keeps it: Walker 1 waits for Build this")
-	_check(BUILD_RULES.tray_line(b).contains("6 of 6"), "the tray: all six cells used (%s)" % BUILD_RULES.tray_line(b))
-	_check(b._lesson_step() == "build", "placed, door turned: the last step is Build this (%s)" % b._lesson_step())
-	var feed_before := float(MHChapterOne.feedstock_kg)
-	_check(BUILD_RULES.build_now(b) and str(w.state) == "carrying", "Build this: it carries the kit to your plan")
+	# 6 Dec playtest: no confirm step; drawn is built.
+	_check(str(w.state) == "carrying", "drawn: Walker 1 carries the kit to your plan straight away (%s)" % str(w.state))
+	_check(w._mark != null, "stakes show where it's going")
 	until = Time.get_ticks_msec() + 30000
 	while str(w.state) != "done" and Time.get_ticks_msec() < until:
 		await process_frame
