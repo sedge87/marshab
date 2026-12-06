@@ -1,6 +1,7 @@
 class_name MHSamples
 extends RefCounted
 const MHPack := preload("res://scripts/pack.gd")
+const MHItems := preload("res://scripts/items.gd")
 
 ## Samples, the lab and discoveries (core-loop step 5, docs/samples-lab-journal.md).
 ## You take regolith, rock and ice-core samples outside into a six-slot case,
@@ -204,6 +205,7 @@ static var placed_rocks: Array = []
 
 static func rock_at(position: Vector3) -> String:
 	for placed in placed_rocks:
+		if (placed as Array).size() > 3 and absf(position.y - float(placed[3])) > 6.0: continue   # in a cave: not the ground above it
 		if (placed[0] as Vector2).distance_to(Vector2(position.x, position.z)) <= float(placed[1]): return str(placed[2])
 	var find := find_near(position)
 	if (data().get("rock_types", {}) as Dictionary).has(find): return find
@@ -573,7 +575,24 @@ static func finish_analysis(record: Dictionary, hours: float, have = null, reads
 	for id in LAB_READS.fill_auto(record, CHAIN if have == null else have):
 		if not changed.has(id): changed.append(id)
 	out.append_array(LAB_READS.messages(record, changed, hours))
+	out.append_array(_salts(record, changed))
 	return out
+
+## 6 Dec, far places: the ice fields' salty ice, melted down in the oven,
+## leaves perchlorate salt (two to a core, once), and the bench learns the
+## oxygen candle from it.
+const SALTY_UNITS := ["ice_mantle", "glacier_ice"]
+const SALTS_PER_CORE := 2
+static func _salts(record: Dictionary, changed: Array) -> Array:
+	if str(record.get("kind", "")) != "ice_core" or bool(record.get("salts_given", false)): return []
+	if not changed.has("oven") or not SALTY_UNITS.has(str(record.get("unit", ""))): return []
+	record["salts_given"] = true
+	for i in SALTS_PER_CORE: MHItems.carried.append("perchlorate")
+	MHPack.sync()
+	var tree := Engine.get_main_loop() as SceneTree
+	var bench: Node = tree.get_first_node_in_group("equipment_bench_logic") if tree != null else null
+	if bench != null: bench.learn_kit("o2_candle")
+	return [{"id": "salts", "title": "Perchlorate salt", "tone": "info", "text": "Melted down, the salty ice left %d pinches of white perchlorate salt: in your pack. Toxic to drink, but it holds oxygen." % SALTS_PER_CORE}]
 
 static func _add_evidence(id: String, record: Dictionary, hours: float) -> Array:
 	if found.has(id): return []

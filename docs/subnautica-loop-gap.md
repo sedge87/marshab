@@ -996,3 +996,32 @@ Standing on a source doesn't make it fade.
 - Nothing has been hand-played.
 - Stop and wreck reach are unchanged (2.2 km and 1.6 km), not the 800 m and 500 m first floated: shorter reach would cut the breadcrumb trail the opening relies on.
 - There's no sound for the shapes yet: the readout is visual only.
+
+## Far places give their own stuff (6 Dec, built)
+
+This is Subnautica's "the map is the progression", trimmed to avoid bloat.
+
+**The user's rule:** don't invent gear just to give a material a use. Each new material is either a discovery, or it fills a real need with real chemistry. How you get each (picked up, chipped or cored) and what names it are set per material.
+
+| Material | Where | How you get it | What names it | What it's for |
+|---|---|---|---|---|
+| **Olivine sand** | 3 green sand patches on the east's young lava | chip or scoop a sample | the Spectrum lens on sight, then the Lab | **Science only:** green crystals that water would have destroyed, so this ground has been dry for a very long time |
+| **Manganese oxide** | 3 black fills at the foot of the north canyon walls (one more already sits near home) | chip | the Lab (the Spectrum lens only says "oxide?"; the oven's oxygen without chlorine settles it) | **Science only:** oxygen in old water, a big step in the water story |
+| **Native sulfur** | 3 yellow clusters on the lava tube's floor by the Heart's chamber, in the deep | chip | the Spectrum lens, then the Lab | **Science + Heart:** hot gas once came up through the rock. Its wonder line asks what was hot that deep, and whether it still is |
+| **Perchlorate** | dissolved in the ice fields' salty ice (ice mantle, glacier) | core it, then the Lab's oven melts it down | the oven (its perchlorate peak) | **Oxygen candles** |
+
+**Oxygen candles:**
+- Each core from the ice fields leaves 2 pinches of perchlorate salt in your pack the first time the oven reads it. Clean tube ice leaves none.
+- The first salt teaches the bench the **oxygen candle**: 2 perchlorate salt and 1 iron-rich rock, made as often as you like. It's real: the ISS's backup oxygen is a chlorate candle with iron powder.
+- In the pack (I), press E on a candle to light it. It gives **2 game hours of air** (about 2½ real minutes at a walk), and only works outside on your suit's air.
+- This is the reserve before blackout from "survival, not a sim". I first said 20 minutes; at the game's time scale, 2 game hours is the useful amount.
+
+**Under the hood:**
+- The exposures go through the existing water-story list (`data/outposts.json` exposures). A `"cave"` field puts one on a cave's floor.
+- A placed rock can carry a height. Inside a cave, it then answers only near the floor, not on the ground above it.
+- Ice-mantle and glacier cores now read as salty (20%), like the pit's pale band.
+
+**Not done:**
+- Hand-play.
+- Models for the patches, fills and clusters. They're stand-in lumps tinted green, black and yellow; a brief is to follow if wanted.
+- GAR-Y's rock survey doesn't mark exposures, only the hammer's outcrops.

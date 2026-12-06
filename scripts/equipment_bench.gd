@@ -52,6 +52,10 @@ const UPGRADES := {
 const KIT := {
 	"line_kit": {"basalt": 3, "ore": 1},
 	"relay_stake": {"copper": 1, "silica": 1},
+	# 6 Dec, far places: the ISS's backup oxygen is a candle of chlorate and
+	# iron powder. Ours burns the perchlorate from the ice fields' salty ice,
+	# learned the first time the Lab leaves you some.
+	"o2_candle": {"perchlorate": 2, "ore": 1},
 }
 ## Done the moment they're made: the jump pack's charges, the pack's grid.
 const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6), "line_launcher": true, "slate_demod": true, "slate_thermal": true}
@@ -80,6 +84,7 @@ func setup(target_world: Node) -> Node:
 
 func _ready() -> void:
 	add_to_group("interaction_claims")
+	add_to_group("equipment_bench_logic")
 
 static func recipe(id: String) -> Dictionary:
 	if PARTS.has(id): return PARTS[id]

@@ -158,7 +158,7 @@
      "text": "Clay forms in water that isn't too acidic or salty: water that life could have used.",
      "reply": "Clay. The Life team is very quiet, which means very excited."},
     {"id": "sulfur", "stations": ["rock_saw", "spectrometer"], "label": "Pure sulfur", "section": "geology", "kind": "rock", "rock": "sulfur", "need": 1,
-     "text": "Bright yellow crystals. In 2024 Curiosity cracked a rock open and found pure sulfur inside.",
+     "text": "Bright yellow crystals. In 2024 Curiosity cracked a rock open and found pure sulfur inside. Down here it grew where hot gas came up through the rock and cooled.", "means": "Hot gas once came up through this rock from below.", "wonder": "What was hot enough, this deep under the Reach? Is it still?",
      "reply": "Sulfur, pure. Nobody expected that, on Earth or here."},
     {"id": "meteorite", "stations": ["rock_saw", "microscope_station", "spectrometer"], "label": "Iron meteorite", "section": "geology", "kind": "rock", "rock": "meteorite", "need": 1,
      "text": "A lump of iron and nickel from space. Rovers have found several lying on Mars.",

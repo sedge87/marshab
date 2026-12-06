@@ -487,6 +487,17 @@ func has_addon(id: String) -> bool:
 func has_lamp() -> bool:
 	return true   # 5 Dec playtest: every EVA suit has a lamp built in; upgrades come from the Workshop
 
+## 6 Dec, far places: an oxygen candle (scripts/equipment_bench.gd KIT)
+## burns for this many game hours of air (about two and a half real minutes
+## at a walk). Only out on your suit: indoors there's air to breathe.
+const CANDLE_HOURS := 2.0
+func light_candle() -> bool:
+	if where != "outside" or passed_out: return false
+	o2 = minf(1.0, o2 + CANDLE_HOURS / o2_hours())
+	MHAudio.sfx("place", -6.0)
+	MHNotices.post("valid", "Oxygen candle lit", "It hisses in its can on your hip: about two hours of air. Head for somewhere you can refill.", "log")
+	return true
+
 func o2_hours() -> float:
 	return O2_HOURS - AIR_PACK_HOURS + _tank_h("big_bottle" if has_addon("big_bottle") else ("air_pack" if has_addon("air_pack") else ""))
 

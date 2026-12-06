@@ -1313,6 +1313,7 @@ const EXPOSURE_TINTS := {
 	"gypsum": Color("#e6ddcc"), "chloride": Color("#d9d2c4"), "jarosite": Color("#c9a24a"),
 	"fe_clay": Color("#7d7656"), "siderite": Color("#9a7b5a"), "mg_carbonate": Color("#cfc6b2"),
 	"mn_oxide": Color("#3b3430"),
+	"olivine": Color("#6e7448"), "sulfur": Color("#d8c25a"),
 }
 
 ## Outcrops of the water story's rocks (data/outposts.json "exposures"):
@@ -1321,17 +1322,25 @@ const EXPOSURE_TINTS := {
 func _build_exposures() -> void:
 	var tools: Node = world.get("sample_tools")
 	for e in (data.get("exposures", {}) as Dictionary).get("list", []):
+		if not e.has("rock"): continue   # a note
 		var at := to_world(e.at)
+		# In a cave (6 Dec, the deep's sulfur): on its floor, not the ground above.
+		var cave := {}
+		if e.has("cave"):
+			for c in MHCaves.caves():
+				if str(c.id) == str(e.cave): cave = c
+			if cave.is_empty(): continue
+			at.y = MHCaves.floor_in(cave, at.x, at.z)
 		var size := float(e.get("size", 2.0))
 		var rock := str(e.rock)
 		var centre := Vector2(at.x, at.z)
 		for k in range(MHSamples.placed_rocks.size() - 1, -1, -1):
 			if (MHSamples.placed_rocks[k][0] as Vector2).distance_to(centre) < .5: MHSamples.placed_rocks.remove_at(k)
-		MHSamples.placed_rocks.append([centre, size * .6, rock])
+		MHSamples.placed_rocks.append([centre, size * .6, rock, at.y] if not cave.is_empty() else [centre, size * .6, rock])
 		if tools != null and tools.has_method("add_rock"): tools.add_rock(centre, size * .5)
 		var body := StaticBody3D.new()
 		body.name = "Exposure_" + rock
-		body.add_to_group("water_exposure")
+		body.add_to_group("far_exposure" if bool(e.get("far", false)) else "water_exposure")
 		world.add_child(body)
 		body.global_position = at
 		var material := StandardMaterial3D.new()
@@ -1351,7 +1360,7 @@ func _build_exposures() -> void:
 			mi.mesh = sphere
 			mi.material_override = material
 			var off := Vector2(rng.randf_range(-.5, .5), rng.randf_range(-.5, .5)) * size * .6
-			var y := MHSiteTerrain.height(at.x + off.x, at.z + off.y) - at.y
+			var y := (MHCaves.floor_in(cave, at.x + off.x, at.z + off.y) if not cave.is_empty() else MHSiteTerrain.height(at.x + off.x, at.z + off.y)) - at.y
 			mi.position = Vector3(off.x, y + sphere.height * (.15 if flat else .3), off.y)
 			mi.rotation = Vector3(rng.randf_range(-.25, .25), rng.randf() * TAU, rng.randf_range(-.25, .25))
 			body.add_child(mi)

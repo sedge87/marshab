@@ -65,5 +65,15 @@
     {"rock": "jarosite", "at": [-1566, 826], "size": 1.8},
     {"rock": "fe_clay", "at": [-1684, 758], "size": 2.4},
     {"rock": "siderite", "at": [-1792, 704], "size": 1.6},
-    {"rock": "mn_oxide", "at": [-1340, 520], "size": 1.4}]}
+    {"rock": "mn_oxide", "at": [-1340, 520], "size": 1.4},
+    {"_about": "6 Dec, far places: olivine sand on the east's young lava (green, never touched by water); manganese-oxide fills at the foot of the canyon walls (oxygen in old water); pure sulfur in the deep by the heart (cave: on the tube's floor, kept warm from below)."},
+    {"far": true, "rock": "olivine", "at": [1680, 1320], "size": 3.4, "flat": true},
+    {"far": true, "rock": "olivine", "at": [1380, 1560], "size": 2.8, "flat": true},
+    {"far": true, "rock": "olivine", "at": [2400, 840], "size": 3.0, "flat": true},
+    {"far": true, "rock": "mn_oxide", "at": [-600, -2220], "size": 1.8},
+    {"far": true, "rock": "mn_oxide", "at": [300, -1980], "size": 1.6},
+    {"far": true, "rock": "mn_oxide", "at": [-1680, -2220], "size": 1.8},
+    {"far": true, "rock": "sulfur", "at": [2903, 276], "size": 1.4, "cave": "lava_tube"},
+    {"far": true, "rock": "sulfur", "at": [2896, 262], "size": 1.2, "cave": "lava_tube"},
+    {"far": true, "rock": "sulfur", "at": [2900, 249], "size": 1.6, "cave": "lava_tube"}]}
 }

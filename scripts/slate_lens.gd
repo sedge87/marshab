@@ -435,6 +435,7 @@ func spec_aimed() -> Dictionary:
 		return {"key": "%s:%d,%d" % [cave.id, roundi(p.x / 3.0), roundi(p.z / 3.0)], "rock": MHSamples.rock_at(p), "kind": "rock", "point": p}
 	var at := Vector2(p.x, p.z)
 	for placed in MHSamples.placed_rocks:
+		if (placed as Array).size() > 3 and absf(p.y - float(placed[3])) > 6.0: continue
 		if (placed[0] as Vector2).distance_to(at) <= float(placed[1]) + .4:
 			return {"key": MHSamples.rock_key(placed[0]), "rock": str(placed[2]), "kind": "rock", "point": p}
 	var best: Array = []

@@ -89,7 +89,7 @@ static func truth(record: Dictionary) -> Dictionary:
 	# The spectrum's mix.
 	match kind:
 		"ice_core":
-			var salt := .2 if unit == "pit_ice_band" else (0.0 if unit == "tube_ice" else .05)
+			var salt := .2 if unit in ["pit_ice_band", "ice_mantle", "glacier_ice"] else (0.0 if unit == "tube_ice" else .05)
 			out.mix = {"ice": purity * (1.0 - salt), "salty_ice": purity * salt, "dust": 1.0 - purity}
 		"regolith": out.mix = {"dust": .55, "basalt": .2, "hematite": .1, "clay": .1, "perchlorate": .05}
 		_:
