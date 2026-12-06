@@ -30,8 +30,12 @@ func _run() -> void:
 	var lockers := []
 	for n in world.get_children():
 		if str(n.name).begins_with("FoodLocker_"): lockers.append(n)
-	_check(lockers.size() == 3, "a crew food locker at each of the three hab outposts (%d)" % lockers.size())
-	var locker = lockers[0] if not lockers.is_empty() else null
+	_check(lockers.size() == 4, "a crew food locker at each of the three hab outposts, and the Greenhouse's seed store (%d)" % lockers.size())
+	var locker = null
+	var seed_store = null
+	for l in lockers:
+		if str(l.item) == "ration" and locker == null: locker = l
+		if str(l.item) == "seed_tubers": seed_store = l
 	if locker != null:
 		var had := int(locker.packs)
 		_check(str(locker.interaction_prompt().get("primary", "")).begins_with("Take"), "the locker offers its packs")
@@ -68,6 +72,34 @@ func _run() -> void:
 	_check(rover._pouch_next(), "bag full: the water drawer fills a pouch next")
 	rover._fill_pouch()
 	_check(ITEMS.count("water_pouch") == 1 and absf(float(rover.water_l) - 9.0) < .01, "a pouch from the rover's tank")
+
+	# ---- F2: grow, cook and pack ----
+	ITEMS.carried.clear(); ITEMS.packed_left.clear()
+	_check(MHChapterOne.plan_known("grow_tray") and MHChapterOne.plan_known("galley_kitchenette"), "grow trays and the galley are known from the start")
+	var crops = world.builder.simulation().food
+	crops.batches.clear()
+	crops.batches.append({"crop": "greens", "kg": 1.2, "at": float(world.builder.simulation().hours_run)})
+	world.builder.simulation().food_kg = float(world.builder.simulation().food_kg) + 1.2
+	_check(is_equal_approx(CF.fresh_kg(world), 1.2), "a harvest sits in the galley's fresh store")
+	world.body.fed_hours = 20.0
+	_check(CF.cook(world).begins_with("A hot meal") and is_zero_approx(float(world.body.fed_hours)) and float(world.body.fed_stretch) > 1.0, "the galley cooks a hot meal: fed, and well fed")
+	_check(absf(CF.fresh_kg(world) - .7) < .01, "it took half a kilo (%.2f left)" % CF.fresh_kg(world))
+	_check(CF.pack_meal(world).begins_with("Meal packed") and ITEMS.count("packed_meal") == 1 and ITEMS.packed_left.size() == 1, "a meal packed for the pack")
+	_check(not CF.pack_meal(world).begins_with("Meal packed"), "not enough left for another")
+	world.suit.where = "lander"
+	world.body.fed_hours = 10.0
+	_check(CF.use(world, "packed_meal") == "Ate a packed meal" and ITEMS.count("packed_meal") == 0 and ITEMS.packed_left.is_empty(), "eaten inside like a ration")
+	ITEMS.carried.append("packed_meal"); ITEMS.packed_left.append(30.0 * 24.0)
+	CF.spoil(29.0 * 24.0)
+	_check(ITEMS.count("packed_meal") == 1, "it keeps 29 sols")
+	CF.spoil(2.0 * 24.0)
+	_check(ITEMS.count("packed_meal") == 0 and ITEMS.packed_left.is_empty(), "and goes off after 30")
+	_check(not crops.can_plant("potatoes") and crops.can_plant("greens"), "no seed tubers: potatoes can't be planted, greens can")
+	if seed_store != null:
+		seed_store.interact()
+		_check(ITEMS.count("seed_tubers") > 0, "the Greenhouse's frozen seed store gives seed tubers")
+	_check(crops.can_plant("potatoes"), "with seed tubers, potatoes can be planted")
+	_check(crops.save().has("seeds"), "planted seeds are saved")
 
 	print("food_loop_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(failures)

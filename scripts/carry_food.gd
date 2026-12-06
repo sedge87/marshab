@@ -16,6 +16,9 @@ const BASE_WATER := preload("res://scripts/base_water.gd")
 const POUCH := "water_pouch"
 const RATION := "ration"
 const POUCH_L := 1.0
+const PACKED := "packed_meal"
+const MEAL_KG := .5            # F2: fresh food a galley meal (or a packed one) takes
+const PACKED_SOLS := 30.0      # a packed meal keeps this long in the pack
 const LOW_RATIONS := 5   # F1: this few left (shelf + pack) and the note and Castle come
 
 ## After any ration's eaten or packed: the low note (and Castle's call), or
@@ -56,15 +59,80 @@ static func pack_ration(world: Node) -> String:
 	MHPack.sync()
 	return "Ration packed · %d in the pack" % MHItems.count(RATION)
 
+# ---------- F2: the galley ----------
+
+## The base's fresh food store (habitat_food.gd batches), or null.
+static func _crops(world: Node) -> RefCounted:
+	var builder: Node = world.get("builder") if world != null else null
+	var sim: Object = builder.simulation() if builder != null else null
+	return sim.get("food") if sim != null else null
+
+static func fresh_kg(world: Node) -> float:
+	var crops := _crops(world)
+	return float(crops.fresh_kg()) if crops != null else 0.0
+
+## Galley, E: a hot meal from the fresh store. Well fed (body.gd). The words.
+static func cook(world: Node) -> String:
+	var crops := _crops(world)
+	if crops == null or float(crops.fresh_kg()) < MEAL_KG - .001: return "Not enough fresh food in the store: %.1f kg of %.1f. Harvest a tray." % [fresh_kg(world), MEAL_KG]
+	crops.take_fresh(MEAL_KG)
+	var body: Node = world.get("body")
+	if body != null: body.eat(true)
+	MHAudio.sfx("ration_eat", -2.0, .06)
+	var notes: Node = world.get("notes")
+	if notes != null: notes.answer("first_meal")
+	return "A hot meal from your own harvest. Well fed: it keeps you going half as long again. %.1f kg fresh left." % fresh_kg(world)
+
+## Galley, F: seal a meal for the pack (keeps PACKED_SOLS). The words.
+static func pack_meal(world: Node) -> String:
+	var crops := _crops(world)
+	if crops == null or float(crops.fresh_kg()) < MEAL_KG - .001: return "Not enough fresh food in the store: %.1f kg of %.1f." % [fresh_kg(world), MEAL_KG]
+	if not MHPack.room_for(PACKED): return "No room in your pack for a packed meal"
+	crops.take_fresh(MEAL_KG)
+	MHItems.carried.append(PACKED)
+	MHItems.packed_left.append(PACKED_SOLS * 24.0)
+	MHItems.packed_left.sort()
+	MHPack.sync()
+	MHAudio.sfx("place", -6.0)
+	return "Meal packed: %d in your pack, each keeps about %d sols. %.1f kg fresh left." % [MHItems.count(PACKED), roundi(PACKED_SOLS), fresh_kg(world)]
+
+## Packed meals age in the pack; one that's gone off is thrown out. Timers
+## follow the packed meals actually in the pack (one stored elsewhere and
+## brought back starts fresh).
+static func spoil(hours: float) -> void:
+	var n := MHItems.count(PACKED)
+	while MHItems.packed_left.size() > n: MHItems.packed_left.pop_front()
+	while MHItems.packed_left.size() < n: MHItems.packed_left.append(PACKED_SOLS * 24.0)
+	if n == 0: return
+	var gone := 0
+	for i in MHItems.packed_left.size(): MHItems.packed_left[i] = float(MHItems.packed_left[i]) - hours
+	while not MHItems.packed_left.is_empty() and float(MHItems.packed_left[0]) <= 0.0:
+		MHItems.packed_left.pop_front()
+		MHItems.take(PACKED)
+		gone += 1
+	if gone > 0:
+		MHPack.sync()
+		MHNotices.post("warn", "A packed meal's gone off", "%d thrown out. Packed meals keep about %d sols." % [gone, roundi(PACKED_SOLS)], "log")
+
+## Sols until the oldest packed meal goes off (-1: none carried).
+static func packed_sols_left() -> float:
+	if MHItems.packed_left.is_empty() or MHItems.count(PACKED) == 0: return -1.0
+	return float(MHItems.packed_left[0]) / 24.0
+
+## Up to `count` of `kind` into the pack, as many as fit. How many went in.
+static func take_items(kind: String, count: int) -> int:
+	var got := 0
+	while got < count and MHPack.room_for(kind):
+		MHItems.carried.append(kind)
+		got += 1
+	if got > 0: MHPack.sync()
+	return got
+
 ## Up to `count` ration packs into the pack, as many as fit (a found locker
 ## or wreck, F1). How many went in.
 static func take_packs(count: int) -> int:
-	var got := 0
-	while got < count and MHPack.room_for(RATION):
-		MHItems.carried.append(RATION)
-		got += 1
+	var got := take_items(RATION, count)
 	if got > 0:
-		MHPack.sync()
 		var tree := Engine.get_main_loop() as SceneTree
 		if tree != null: check_rations(tree.get_first_node_in_group("habitat_world"))
 	return got
@@ -72,7 +140,7 @@ static func take_packs(count: int) -> int:
 ## Every ration pack you have: the lander's shelf and the pack (F1).
 static func rations_total(world: Node) -> int:
 	var pod: Node = world.get("lifepod") if world != null else null
-	return (int(pod.rations) if pod != null else 0) + MHItems.count(RATION)
+	return (int(pod.rations) if pod != null else 0) + MHItems.count(RATION) + MHItems.count(PACKED)
 
 ## E on one in the pack. "" when it isn't food or water; else the words.
 static func use(world: Node, kind: String) -> String:
@@ -90,6 +158,16 @@ static func use(world: Node, kind: String) -> String:
 			MHItems.take(POUCH); MHPack.sync()
 			BASE_WATER.dry_hours = 0.0
 			return "You drink the pouch"
+		PACKED:
+			if outside: return "Eat inside: the helmet stays on"
+			var eater: Node = world.get("body")
+			if eater != null: eater.eat()
+			MHItems.take(PACKED)
+			if not MHItems.packed_left.is_empty(): MHItems.packed_left.pop_front()
+			MHPack.sync()
+			MHAudio.sfx("ration_eat", -4.0, .06)
+			check_rations(world)
+			return "Ate a packed meal"
 		RATION:
 			if outside: return "Eat inside: the helmet stays on"
 			var body: Node = world.get("body")

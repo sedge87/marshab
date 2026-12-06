@@ -15,6 +15,8 @@ const INFO_SCREEN := preload("res://scripts/info_screen.gd")
 const HABITAT_CHAINS := preload("res://scripts/habitat_chains.gd")
 const HABITAT_WEAR := preload("res://scripts/habitat_wear.gd")
 const BASE_WATER := preload("res://scripts/base_water.gd")
+const CARRY_FOOD := preload("res://scripts/carry_food.gd")
+const GALLEY := "galley_kitchenette"
 
 @export var equipment_id := ""
 var _maps: Dictionary = {}  # action index -> survey map Control
@@ -81,6 +83,11 @@ func _level(action: Dictionary) -> int:
 	return clampi(int(_state.get(str(action.get("state", "")), int(action.get("default", 0)))), 0, (action.get("levels", ["Off", "On"]) as Array).size() - 1)
 
 func _action_label(action: Dictionary) -> String:
+	# F2 (docs/food-loop-rundown.md): the galley cooks and packs your harvest.
+	if equipment_id == GALLEY and CARRY_FOOD.on() and str(action.get("key", "")) in ["primary", "secondary"]:
+		var kg := CARRY_FOOD.fresh_kg(_world())
+		if str(action.get("key")) == "primary": return "Cook a hot meal (%.1f kg fresh in the store)" % kg
+		return "Pack a meal for the pack (%.1f kg of fresh food)" % CARRY_FOOD.MEAL_KG
 	if equipment_id == BASE_WATER.DISPENSER and str(action.get("key", "primary")) == "primary" and BASE_WATER.on():
 		var s: Node = _world().get("suit") if _world() != null else null
 		var full := s != null and float(s.drink_l) >= float(s.DRINK_L) - .01
@@ -182,6 +189,11 @@ func interact_info(_actor: Node = null) -> bool:
 
 func _run(key: String, _actor: Node) -> bool:
 	if equipment_id == BASE_WATER.DISPENSER and key == "primary" and BASE_WATER.on(): _dispense()
+	if equipment_id == GALLEY and CARRY_FOOD.on() and key in ["primary", "secondary"]:
+		var said := CARRY_FOOD.cook(_world()) if key == "primary" else CARRY_FOOD.pack_meal(_world())
+		var ok := said.begins_with("A hot") or said.begins_with("Meal packed")
+		MHNotices.post("valid" if ok else "info", "Galley", said, "log")
+		return true
 	for index in range(_actions.size()):
 		var action: Dictionary = _actions[index]
 		if str(action.get("key", "primary")) != key: continue
@@ -208,7 +220,9 @@ func _run(key: String, _actor: Node) -> bool:
 				var crops := _crops()
 				if crops != null:
 					var next := str(crops.cycle_next(_placement_id()))
-					get_tree().call_group("explore_hud", "show_equipment_note", "Next crop: %s" % next, "Planted at the next harvest. Greens are quick (8 sols) and lift the crew's spirits; potatoes take 20 sols but feed them.")
+					var why := "Planted at the next harvest. Greens are quick (8 sols) and lift the crew's spirits; potatoes take 20 sols but feed them."
+					if BASE_WATER.on(): why = "Planted at the next harvest. Greens are quick (8 sols); potatoes take 20 but give far more." + ("" if crops.can_plant("potatoes") else " Potatoes need seed tubers: the Greenhouse outpost's frozen seed store.")
+					get_tree().call_group("explore_hud", "show_equipment_note", "Next crop: %s" % next, why)
 				return true
 			"play":
 				_play(action)

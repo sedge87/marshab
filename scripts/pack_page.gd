@@ -177,7 +177,7 @@ func use_hovered() -> bool:
 	var key := _key_at("pack", _cell_in("pack", _mouse))
 	if key.is_empty(): return false
 	var kind := str(MHPack.item(key).get("kind", ""))
-	if kind in ["water_pouch", "ration"]:
+	if kind in ["water_pouch", "ration", "packed_meal"]:
 		# 6 Dec (scripts/carry_food.gd): water and food you carry.
 		_said = preload("res://scripts/carry_food.gd").use(world, kind)
 		return true
@@ -344,7 +344,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(lo.x, 30), "%s · %d × %d" % [MHLocker.label_of(locker), ls.x, ls.y], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, MHStyle.TEXT_PRIMARY)
 		draw_string(font, Vector2(o.x + MHPack.size.x * _cell() + 10, o.y + MHPack.size.y * _cell() * .5), "⇄", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, MHStyle.TEXT_MUTED)
 	else:
-		draw_string(font, Vector2(o.x + 300, 30), "Drag to move · R turn · Q leave behind · E use (pouch, ration, candle) · right click: what it is", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, MHStyle.TEXT_MUTED)
+		draw_string(font, Vector2(o.x + 300, 30), "Drag to move · R turn · Q leave behind · E use (pouch, meal, candle) · right click: what it is", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, MHStyle.TEXT_MUTED)
 	for grid in (["pack", "locker"] if two else ["pack"]):
 		_draw_grid(grid)
 	# Loose things below the pack, if any.

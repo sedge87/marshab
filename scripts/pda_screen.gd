@@ -957,6 +957,12 @@ func _food_line() -> Control:
 	if cab != null:
 		var ready := int(cab.get("meals"))
 		col.add_child(MHStyle.body(("Grow cabinet: %d meal%s of greens to pick." % [ready, "" if ready == 1 else "s"]) if ready > 0 else "Grow cabinet: greens growing (%d%%)." % roundi(float(cab.get("grown")) / float(cab.get_script().HOURS_PER_MEAL) * 100.0), 13, MHStyle.TEXT_MUTED))
+	var fresh := cf.fresh_kg(world)
+	var meals := cf.MHItems.count(cf.PACKED)
+	if fresh > .01 or meals > 0:
+		var line := "Galley store: %.1f kg fresh (%d hot meal%s)." % [fresh, floori(fresh / cf.MEAL_KG), "" if floori(fresh / cf.MEAL_KG) == 1 else "s"]
+		if meals > 0: line += " %d packed meal%s in your pack, the oldest good for %d sol%s." % [meals, "" if meals == 1 else "s", ceili(cf.packed_sols_left()), "" if ceili(cf.packed_sols_left()) == 1 else "s"]
+		col.add_child(MHStyle.body(line, 13, MHStyle.TEXT_MUTED))
 	if total <= cf.LOW_RATIONS: col.add_child(MHStyle.body("Running low. The robots stocked crew food lockers at their outposts.", 13, MHStyle.WARN))
 	return col
 

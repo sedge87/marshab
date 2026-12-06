@@ -45,6 +45,7 @@
   ]},
   "food_lockers": {"_about": "6 Dec F1 (docs/food-loop-rundown.md): crew food lockers at the hab outposts, stocked for a crew that never came. E takes what fits in the pack. Built by scripts/outposts_opening.gd _build_food_lockers.", "list": [
     {"id": "greenhouse", "at": [-362, 2176], "yaw": 20, "packs": 10},
+    {"id": "greenhouse_seeds", "at": [-358, 2172], "yaw": 20, "packs": 3, "item": "seed_tubers", "label": "Frozen seed store", "about": "some survived when the heater failed"},
     {"id": "vehicle_yard", "at": [-2283, 919], "yaw": 300, "packs": 8},
     {"id": "fuel_plant", "at": [1518, 1498], "yaw": 300, "packs": 8}
   ]},

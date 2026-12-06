@@ -1250,7 +1250,7 @@ func _build_food_lockers() -> void:
 		world.add_child(locker)
 		locker.global_position = to_world(f.at)
 		locker.rotation.y = deg_to_rad(float(f.get("yaw", 0.0)))
-		locker.setup(self, id, int(food_left.get(id, int(f.get("packs", 6)))))
+		locker.setup(self, id, int(food_left.get(id, int(f.get("packs", 6)))), str(f.get("item", "ration")), str(f.get("label", "")), str(f.get("about", "")))
 
 func _build_silhouettes() -> void:
 	for o in data.get("outposts", []):

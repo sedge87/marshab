@@ -16,6 +16,13 @@ extends RefCounted
 ## - Eating mostly rations wears on the crew: fresh_share feeds the
 ##   "Fresh food" wellbeing need (habitat_life.gd).
 const MHResources := preload("res://scripts/mh_resources.gd")
+const BASE_WATER := preload("res://scripts/base_water.gd")   # on(): the water and food loop
+const MHItems := preload("res://scripts/items.gd")
+const MHPack := preload("res://scripts/pack.gd")
+## F2 (docs/food-loop-rundown.md): in the loop you eat by hand at the galley
+## (scripts/carry_food.gd cook), so the sim doesn't feed you from the store,
+## and potatoes need seed tubers from the Greenhouse's frozen store.
+const SEED_ITEM := {"potatoes": "seed_tubers"}
 
 const CROPS := {
 	"greens": {"label": "greens", "sols": 8.0, "kg": 2.4},
@@ -40,12 +47,13 @@ var batches: Array = []  # fresh produce [{crop, kg, at}] (at = hours_run harves
 var fresh_share := .3    # rolling share of food eaten fresh
 var nutrients_delivered := false
 var harvested := {}      # crop -> kg harvested in this game (reports)
+var seeds := {}          # crop -> true once its seed's been planted (F2)
 
 func _init(owner: RefCounted) -> void:
 	sim = owner
 
 func save() -> Dictionary:
-	return {"trays": trays.duplicate(true), "batches": batches.duplicate(true), "fresh_share": fresh_share, "nutrients_delivered": nutrients_delivered, "harvested": harvested.duplicate()}
+	return {"trays": trays.duplicate(true), "batches": batches.duplicate(true), "fresh_share": fresh_share, "nutrients_delivered": nutrients_delivered, "harvested": harvested.duplicate(), "seeds": seeds.duplicate()}
 
 func load(state: Dictionary) -> void:
 	trays = (state.get("trays", {}) as Dictionary).duplicate(true)
@@ -53,6 +61,7 @@ func load(state: Dictionary) -> void:
 	fresh_share = float(state.get("fresh_share", .3))
 	nutrients_delivered = bool(state.get("nutrients_delivered", false))
 	harvested = (state.get("harvested", {}) as Dictionary).duplicate()
+	seeds = (state.get("seeds", {}) as Dictionary).duplicate()
 
 # ---------- the trays ----------
 
@@ -140,7 +149,9 @@ func step(dt: float, inv: Dictionary, powered: Dictionary, crew: int) -> Diction
 	for pid in trays.keys():
 		if not live.has(pid): trays.erase(pid)
 	_spoil(inv, powered)
-	# Eating: fresh produce first (oldest first), then rations.
+	# Eating: fresh produce first (oldest first), then rations. In the food
+	# loop you're not one of the "crew" the store feeds: you eat at the galley.
+	if BASE_WATER.on(): crew = maxi(0, crew - 1)
 	var want := crew * MHGame.food_per_person() * per_sol
 	var fresh := 0.0
 	while not batches.is_empty() and fresh < want - .000001:
@@ -201,12 +212,44 @@ func harvest(pid: String) -> Dictionary:
 	MHGreenhouse.picked_by_hand[crop] = true
 	var kg := _pick(pid, _yield(item))
 	if first: return {"title": "First %s harvested: %.1f kg" % [CROPS[crop].label, kg], "text": "Picked by hand. From now on a harvest cart in the room picks them as they ripen, to the Galley's stores."}
+	if BASE_WATER.on(): return {"title": "Harvested %.1f kg of %s" % [kg, CROPS[crop].label], "text": "Into the galley's fresh store (%.1f kg). Cook a meal or pack one at the galley. Fresh food keeps %d sols (%d in a freezer)." % [fresh_kg(), roundi(SHELF_SOLS), roundi(FREEZER_SOLS)]}
 	return {"title": "Harvested %.1f kg of %s" % [kg, CROPS[crop].label], "text": "Fresh food keeps %d sols (%d in a freezer). %s planted next." % [roundi(SHELF_SOLS), roundi(FREEZER_SOLS), str(CROPS[str(t.crop)].label).capitalize()]}
+
+# ---------- F2: the galley's fresh store ----------
+
+func fresh_kg() -> float:
+	var total := 0.0
+	for batch in batches: total += float(batch.kg)
+	return total
+
+## Takes `kg` of fresh food, oldest first. What it got.
+func take_fresh(kg: float) -> float:
+	var got := 0.0
+	while not batches.is_empty() and got < kg - .000001:
+		var batch: Dictionary = batches[0]
+		var bite := minf(float(batch.kg), kg - got)
+		batch.kg = float(batch.kg) - bite
+		got += bite
+		if float(batch.kg) <= .000001: batches.pop_front()
+	sim.food_kg = maxf(0.0, float(sim.food_kg) - got)
+	_sync_produce()
+	return got
+
+## Can this crop be planted? In the loop, potatoes need their seed once.
+func can_plant(crop: String) -> bool:
+	if not BASE_WATER.on() or not SEED_ITEM.has(crop) or bool(seeds.get(crop, false)): return true
+	return MHItems.count(str(SEED_ITEM[crop])) > 0
 
 ## G on a tray: the crop it grows next.
 func cycle_next(pid: String) -> String:
 	var t := tray(pid)
 	t.next = CROP_ORDER[(CROP_ORDER.find(str(t.next)) + 1) % CROP_ORDER.size()]
+	if not can_plant(str(t.next)): t.next = CROP_ORDER[(CROP_ORDER.find(str(t.next)) + 1) % CROP_ORDER.size()]
+	if BASE_WATER.on() and SEED_ITEM.has(str(t.next)) and not bool(seeds.get(str(t.next), false)):
+		# The first planting uses the seed; trays keep their own after that.
+		MHItems.take(str(SEED_ITEM[str(t.next)]))
+		MHPack.sync()
+		seeds[str(t.next)] = true
 	if float(t.growth) <= 0.0: t.crop = t.next   # nothing in yet: plant it now
 	return str(t.next)
 
@@ -221,7 +264,9 @@ func status(pid: String) -> String:
 	return "%s · %d%% grown" % [str(crop.label).capitalize(), floori(float(t.growth) * 100.0)]
 
 func next_label(pid: String) -> String:
-	return "Next crop: %s → %s" % [CROPS[str(tray(pid).next)].label, CROPS[CROP_ORDER[(CROP_ORDER.find(str(tray(pid).next)) + 1) % CROP_ORDER.size()]].label]
+	var after := str(CROP_ORDER[(CROP_ORDER.find(str(tray(pid).next)) + 1) % CROP_ORDER.size()])
+	var after_label := str(CROPS[after].label) + ("" if can_plant(after) else " (needs seed tubers)")
+	return "Next crop: %s → %s" % [CROPS[str(tray(pid).next)].label, after_label]
 
 ## Fresh food keeping, and the trays: for the Monitor.
 func summary(inv: Dictionary) -> Dictionary:

@@ -7,15 +7,22 @@ extends Node3D
 ## until its own (model brief: docs/food-loop-rundown.md).
 
 const CARRY_FOOD := preload("res://scripts/carry_food.gd")
+const MHItems := preload("res://scripts/items.gd")
 
 var opening: Node
 var id := ""
 var packs := 0
+var item := "ration"             # what it holds: ration packs, or (F2) seed tubers
+var title := "Crew food locker"
+var blurb := "stocked for a crew that never came"
 
-func setup(owner: Node, locker_id: String, left: int) -> void:
+func setup(owner: Node, locker_id: String, left: int, holds := "ration", label := "", about := "") -> void:
 	opening = owner
 	id = locker_id
 	packs = left
+	item = holds
+	if not label.is_empty(): title = label
+	if not about.is_empty(): blurb = about
 	name = "FoodLocker_" + id
 	var entry := EquipmentCatalog.get_entry("stores_locker")
 	var path := str(entry.get("asset_scene", ""))
@@ -33,19 +40,25 @@ func setup(owner: Node, locker_id: String, left: int) -> void:
 	add_child(body)
 
 func interaction_prompt() -> Dictionary:
-	if packs <= 0: return {"label": "Crew food locker · empty"}
-	var out := {"label": "Crew food locker · %d ration pack%s, stocked for a crew that never came" % [packs, "" if packs == 1 else "s"]}
+	if packs <= 0: return {"label": title + " · empty"}
+	var out := {"label": "%s · %d %s, %s" % [title, packs, _things(packs), blurb]}
 	if MHGame.needs_food_water(): out["primary"] = "Take what fits in your pack"
 	return out
 
 func interact(_actor: Node = null) -> bool:
 	if packs <= 0 or not MHGame.needs_food_water(): return false
-	var got := CARRY_FOOD.take_packs(packs)
+	var got := CARRY_FOOD.take_packs(packs) if item == CARRY_FOOD.RATION else CARRY_FOOD.take_items(item, packs)
 	if got <= 0:
-		MHNotices.post("info", "Crew food locker", "No room in your pack. Make room and come back: %d packs wait here." % packs, "log")
+		MHNotices.post("info", title, "No room in your pack. Make room and come back: %d %s wait here." % [packs, _things(packs)], "log")
 		return true
 	packs -= got
 	if opening != null: opening.food_left[id] = packs
 	MHAudio.sfx("place", -6.0)
-	MHNotices.post("valid", "Ration packs", "%d into your pack%s." % [got, (" · %d left in the locker" % packs) if packs > 0 else " · the locker's empty"], "log")
+	var more := (" · %d left" % packs) if packs > 0 else " · it's empty now"
+	if item == "seed_tubers": more += ". G on a grow tray picks potatoes; the first planting uses one"
+	MHNotices.post("valid", MHItems.label(item), "%d into your pack%s." % [got, more], "log")
 	return true
+
+func _things(n: int) -> String:
+	if item == CARRY_FOOD.RATION: return "ration pack" + ("" if n == 1 else "s")
+	return MHItems.label(item).to_lower()

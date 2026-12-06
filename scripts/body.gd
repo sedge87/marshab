@@ -268,6 +268,7 @@ func _out_cold() -> bool:
 ## left you tired and blinking for good).
 func tick_needs(hours: float, asleep: bool, out_cold := false) -> void:
 	if hunger_on(): fed_hours = minf(fed_hours + hours, 24.0 * 10.0)
+	preload("res://scripts/carry_food.gd").spoil(hours)   # F2: packed meals keep about 30 sols
 	if not tiredness_on():
 		awake_hours = 0.0
 		return

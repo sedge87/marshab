@@ -63,3 +63,15 @@
 - **Low rations:** 5 or fewer packs (shelf + pack) opens the note and Castle calls (`oo_rations_low`). It lets go once you have food again.
 - **Base page:** a FOOD block with the pack count, about how many sols that is, and the grow cabinet's greens.
 - Test: `tests/food_loop_test.gd`. The Castle lines have no recorded voice yet (`tools/generate_voice.py`).
+
+## F2 as built (7 Dec)
+- **Known from the start in the loop:** grow trays and the galley (`chapter_one.gd FOOD_LOOP_KNOWN`). There's no soil-test chain first.
+- **Harvests** go into the galley's fresh store (`habitat_food.gd fresh_kg / take_fresh`; keeps 10 sols, 60 with a freezer). In the loop the sim no longer feeds you from the store. You eat by hand.
+- **The galley:**
+  - **E** cooks a hot meal: 0.5 kg fresh, well fed (1.5×).
+  - **F** packs a meal: 0.5 kg fresh becomes a `packed_meal` in the pack (`scripts/carry_food.gd cook / pack_meal`).
+  - The galley's oven-door animations are skipped for these two in the loop; its cupboard (G) still opens.
+- **Packed meal** (1×1): eaten inside like a ration (E in the pack). It keeps 30 sols; `items.gd packed_left` counts down from `body.tick_needs`, and one that's gone off is thrown out with a notice. One stored in a locker and brought back starts fresh.
+- **Potatoes:** need seed tubers in the loop. The Greenhouse's **frozen seed store** (3, beside its food locker) gives them. G on a tray to potatoes uses one the first time; after that, trays keep their own seed (`habitat_food.gd seeds`, saved).
+- **Base page:** the galley's fresh kilos (and how many hot meals that is) and the packed meals you carry, with the oldest's days left.
+- **Numbers:** a greens tray gives 2.4 kg every 8 sols (about 0.6 meals a sol); a potato tray gives 9 kg every 20 (about 0.9). Two or three trays plus the cabinet keep you fed.

@@ -30,6 +30,7 @@ const PLANS_PATH := "res://data/plans.json"
 const ZONE_STOCK := {"airlock": "airlock", "solar": "solar_array", "reactor": "surface_reactor", "ice_extractor": "ice_drill", "regolith_intake": "regolith_intake", "atmosphere_processor": "atmosphere_processor"}
 const ZONE_STOCK_LABELS := {"airlock": "Airlock", "solar_array": "Solar Array", "surface_reactor": "Compact Reactor", "ice_drill": "Rodwell", "regolith_intake": "Regolith Intake", "atmosphere_processor": "Atmosphere Processor"}
 const STEPS := ["ice", "water", "oxygen", "food"]
+const FOOD_LOOP_KNOWN := ["grow_tray", "galley_kitchenette"]
 ## The fabricator's one standing job: spares kits for servicing and repairs
 ## (habitat_wear.gd). Always known; each job makes KITS_PER_JOB.
 const SPARES_KIT := "spares_kit"
@@ -476,6 +477,9 @@ static func shop_lists(id: String) -> bool:
 
 static func plan_known(id: String) -> bool:
 	if HAND.has(id): return known.has(id)   # the story hands these over
+	# F2 (docs/food-loop-rundown.md): in the food loop you grow and cook your
+	# own from the start, as Subnautica lets you cook from day one.
+	if id in FOOD_LOOP_KNOWN and preload("res://scripts/base_water.gd").on(): return true
 	if str(MHGame.rule("plans")) == "all" or plan_source(id) == "brought": return true
 	return known.has(id)
 

@@ -29,6 +29,8 @@ const KINDS := {
 	"gear:pack_frame_8x6": {"label": "8 × 6 pack frame", "shape": Vector2i(1, 1), "slot": "pack", "what": "The robots' wide frame: two more columns on the 6 × 6. Your pack grows the moment it's made."},
 	"perchlorate": {"label": "Perchlorate salt", "shape": Vector2i(1, 1), "what": "White salt left when the ice fields' salty ice is melted down in the Lab. Toxic to drink, but it holds oxygen: the bench makes oxygen candles from it."},
 	"water_pouch": {"label": "Water pouch", "shape": Vector2i(1, 2), "what": "A litre of drinking water in a soft pouch. Fill it at a dispenser. Outside, open the pack (I), point at it and press E: it clips to the suit's fill port and tops up the drink bag."},
+	"packed_meal": {"label": "Packed meal", "shape": Vector2i(1, 1), "what": "Your own harvest, cooked and sealed at the galley. It keeps about 30 sols. Eat it inside (E in the pack), like a ration: trip food."},
+	"seed_tubers": {"label": "Seed tubers", "shape": Vector2i(1, 1), "what": "Seed potatoes from the Greenhouse's frozen store. G on a grow tray picks potatoes: the first planting uses this, and the trays keep their own seed after that."},
 	"ration": {"label": "Ration pack", "shape": Vector2i(1, 1), "what": "A day's sealed meal from the lander's crate. Eat it inside (E in the pack): the lander, a base, a vehicle's cabin. Outside, the helmet stays on."},
 	"o2_candle": {"label": "Oxygen candle", "shape": Vector2i(1, 2), "what": "Perchlorate and iron powder in a can. Open the pack (I), point at it and press E: it burns for about two hours of air, like the ISS's backup oxygen. One use."},
 	"gear:slate_thermal": {"label": "Slate thermal core", "shape": Vector2i(1, 1), "slot": "belt", "what": "A small uncooled heat sensor for the slate's camera: the Thermal lens. Rock glows after dusk, ice-cold ground shows in the afternoon, and holes into the ground stand out, warm at night and cool by day."},
@@ -57,15 +59,20 @@ const SLOTS := ["tank", "back", "lamp", "visor", "boots", "layer", "power"]
 const SLOT_LABELS := {"tank": "Tank", "back": "Back", "lamp": "Lamp", "visor": "Visor", "boots": "Boots", "layer": "Layer", "power": "Power"}
 
 static var carried: Array = []    # kinds, one entry per thing in the pack
+## Packed meals' hours left before they go off, one per packed meal carried,
+## soonest first (F2, scripts/carry_food.gd).
+static var packed_left: Array = []
 
 static func reset() -> void:
 	carried = []
+	packed_left = []
 
 static func export_state() -> Dictionary:
-	return {"carried": carried.duplicate()}
+	return {"carried": carried.duplicate(), "packed_left": packed_left.duplicate()}
 
 static func load_state(state: Dictionary) -> void:
 	carried = (state.get("carried", []) as Array).map(func(k): return str(k))
+	packed_left = (state.get("packed_left", []) as Array).map(func(h): return float(h))
 
 static func label(kind: String) -> String:
 	if kind == "ore": return "Iron-rich rock"
