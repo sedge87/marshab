@@ -469,13 +469,24 @@ func flashlight_enabled() -> bool:
 	return _flashlight_enabled
 
 func _toggle_nearby_airlock_door() -> void:
+	# Looking at a hatch, E works that one (AirlockDoor.interact). Looking
+	# past it: the hatch you're facing, nearest first; never one behind you
+	# (6 Dec playtest: in an airlock E worked the hatch at your back).
 	var nearest: Node3D
 	var nearest_distance := 2.8
+	var ahead := -global_transform.basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized()
 	for candidate in get_tree().get_nodes_in_group("airlock_door"):
 		var door := candidate as Node3D
-		if door != null and global_position.distance_to(door.global_position) < nearest_distance:
-			nearest = door
-			nearest_distance = global_position.distance_to(door.global_position)
+		if door == null: continue
+		var to := door.global_position - global_position
+		to.y = 0.0
+		var d := to.length()
+		if d >= nearest_distance: continue
+		if d > .6 and to.normalized().dot(ahead) < .35: continue
+		nearest = door
+		nearest_distance = d
 	if nearest == null: return
 	# Airlock hatches: E throws the lever and it swings open; you walk through
 	# (scripts/airlock_door.gd hand_open). Others swing away from you.

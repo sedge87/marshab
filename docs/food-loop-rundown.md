@@ -1,0 +1,57 @@
+# Food loop rundown (6 Dec, before building F1–F3)
+
+**Goal.** Food works like Subnautica's: you start on packs, find more, and grow and cook your own until you never run short. It fits Mars: nothing grows wild, so "the planet's food" is what the robots left and what you grow.
+
+## What's in the game today
+- **Hunger:** peckish at 12 h, hungry at 24 h (slower), harm from 72 h. A hot meal keeps you fed 1.5× as long.
+- **Rations:** 2 in the lander's crate, the kit's on the shelf, then the hab's rations crate (30 in all). A ration pack can ride in the pack (W5b) and is eaten inside only.
+- **Grow cabinet** in the hab: slow greens, one meal every 20 h, up to 2 waiting. Fertiliser doubles it for 3 sols. "Hot meal" = greens + a ration.
+- **Suit food bar**, the **HabRover's** meals, water and snacks drawers, and the **buggy's** glove box.
+- **Gap:** grow trays, the Greenhouse planter (scanned at the Greenhouse) and the galley feed only the old crew stores (`food_kg`). **You never eat what they grow.** That's the main thing to fix.
+
+## How it would play
+1. **Sols 1–10:** rations and the cabinet's greens. The Base page shows "Rations 26 · greens 60%". When fewer than 6 packs are left, a note and a Castle call: "there'll be crew food at the outposts".
+2. **Finding food (F1):** every outpost with a hab module (Depot, Greenhouse, Vehicle Yard, Fuel Plant) has a sealed **crew food locker**, stocked for a crew that never came: 6–10 packs. E takes what fits in your pack. Some wrecks have a few. It's finite, like Subnautica's supply crates.
+3. **Growing (F2):**
+   - Grow trays (printed) grow **greens** (8 sols) in any room. **Potatoes** (20 sols, filling) need seed tubers from the Greenhouse's frozen seed store (pick one up there) and washed regolith from the washer.
+   - Ripe trays: E harvests into the **galley's store** (fresh, keeps 10 sols, 60 with a freezer).
+4. **Cooking (F2):** the **galley** (printed once you've got water in) has two choices:
+   - **Cook a meal:** eat it now. Hot, so well fed (1.5×).
+   - **Pack food:** a sealed packed meal in your pack. It keeps about 30 sols. It's your trip food, like Subnautica's cured fish; it fills like a ration, and you eat it inside, or in the HabRover's cabin.
+5. **The algae tank (F3):**
+   - Scan the robots' algae tank at the Greenhouse, and take a **live culture** bag from it (1×1 in the pack).
+   - Print the tank at home, then E with the culture to seed it.
+   - It needs light, about 0.3 kW and 2 L of water a sol. It gives a protein paste every 12 h (up to 3 waiting) and a little oxygen.
+   - When the tank's thick, E "take a culture" to seed a second tank.
+   - Paste + greens or potatoes at the galley = a hot meal. Paste alone fills you like a ration.
+6. **The HabRover as pantry** (left over from water): its meals drawer takes packed meals and rations you put in. Its water drawer fills pouches.
+
+## Pieces (built in order, tested after each)
+- **F1, rations:**
+  - a ration count on the Base page;
+  - the low-rations note and a Castle line;
+  - crew food lockers at the 4 hab outposts and a few wrecks (`data/outposts.json`);
+  - the HabRover's drawers take packs and fill pouches.
+- **F2, grow and cook:**
+  - trays and the planter harvest into a galley store you eat from (`habitat_food.gd`);
+  - a seed tuber find at the Greenhouse unlocks potatoes;
+  - galley actions Cook a meal and Pack food;
+  - a new pack item `packed_meal` that spoils after 30 sols.
+- **F3, algae:**
+  - the scannable tank and the culture pickup at the Greenhouse;
+  - a printed `algae_tank` with seeding, growing (power, water, light), harvest and split;
+  - paste in galley recipes.
+- **F4, docs + tests:** `docs/food-loop.md` and `tests/food_loop_test.gd`.
+- **Model briefs:** crew food locker, packed meal, culture bag, algae tank (stand-ins until then).
+
+## Things you could try
+- Live on rations and greens. Watch the count fall and the hint arrive.
+- Raid the Depot's food locker and fill your pack.
+- Plant potatoes from the Greenhouse tubers. Cook a hot meal, then pack three for a long drive and eat one in the HabRover.
+- Carry a culture home, seed a tank, then split it into a second.
+
+## Choices (my picks first)
+1. **Where finds are:** crew food lockers at hab outposts, plus a few packs in wrecks.
+2. **Spoiling:** fresh produce spoils (10 sols, already in), packed meals keep 30 sols, and rations never spoil. Survival, not a sim: the counts are shown on the item.
+3. **The algae with no power:** it goes **dormant** and wakes when power's back. It never dies, so the limit is beatable.
+4. **Potatoes:** they need the Greenhouse's seed tubers, a reason to go there before the algae.

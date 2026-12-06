@@ -66,6 +66,9 @@ const AUTO_RANGE := 2.3
 var _auto_check := 0.0
 var _auto_away := 0.0
 var _manual_until := 0
+## Shut (or opened) by hand: it won't work itself again until you and GAR-Y
+## have walked away from it once (6 Dec playtest: it swung open on you again).
+var _auto_armed := true
 
 func setup(door_name := "AIRLOCK", create_inner_frame := false, shutter_width := 2.64, shutter_height := 2.46) -> void:
 	add_to_group("airlock_door")
@@ -314,11 +317,17 @@ func hand_open(player: Node3D) -> void:
 	throw.tween_property(self, "_lever_angle", 0.0, .3)
 	MHAudio.sfx_at("door_interlock", self, -8.0)
 	toggle(player)
-	# It swings its one way: if that's towards you, a quick step back out of its arc.
-	if player != null and signf(_face) == signf(side_of(player)) and in_sweep(player):
-		var back := to_global(Vector3(.55, 0.0, side_of(player) * 1.95))
-		back.y = player.global_position.y
-		create_tween().tween_property(player, "global_position", back, .25).set_trans(Tween.TRANS_SINE)
+	# 6 Dec playtest ("pushed all over"): no more stepping you back out of its
+	# arc. The leaf goes ghost while it swings (_pose_leaf) and rests flat on
+	# the wall plate, so it can swing your way without shoving you.
+
+## E while looking at this hatch (its frame, leaf or plate): this one, not
+## whichever hatch is nearest (6 Dec playtest: "can't open the right door").
+func interact(actor: Node = null) -> bool:
+	var who := actor as Node3D
+	if wants_hands(): hand_open(who)
+	else: toggle(who)
+	return true
 
 ## Nobody (you or GAR-Y) at this hatch.
 func _nobody_near() -> bool:
@@ -368,11 +377,17 @@ func _auto_step(delta: float) -> void:
 	_auto_check = .15
 	if Time.get_ticks_msec() < _manual_until: return
 	var near := false
+	var close_by := false
 	for group in ["player", "gar_y"]:
 		var body := get_tree().get_first_node_in_group(group) as Node3D
 		if body == null: continue
 		var offset := body.global_position - global_position
-		if Vector2(offset.x, offset.z).length() < AUTO_RANGE and absf(offset.y) < 2.5: near = true
+		var d := Vector2(offset.x, offset.z).length()
+		if d < AUTO_RANGE and absf(offset.y) < 2.5: near = true
+		if d < AUTO_RANGE + 1.5 and absf(offset.y) < 2.5: close_by = true
+	if not _auto_armed:
+		if not close_by: _auto_armed = true
+		return
 	if near:
 		_auto_away = 0.0
 		if _target_amount < .5 and _habitat_inner_doors_closed():
@@ -448,6 +463,10 @@ func _pose_leaf() -> void:
 	centre.z *= face
 	var turned := Basis(Vector3.UP, angle * signf(face))
 	_leaf_body.transform = Transform3D(turned, centre - turned * _leaf_collision.position)
+	# Solid only at rest (shut, or open on the wall): a moving static body
+	# shoves whoever it passes through (6 Dec playtest).
+	var moving := absf(_face - _face_target) > .01 or absf(_amount - _target_amount) > .01 or (_amount > .04 and _amount < .96)
+	if _leaf_collision.disabled != moving: _leaf_collision.set_deferred("disabled", moving)
 
 ## Door-local centre of the lever that faces `side` (the one you'd grab).
 func lever_point(side: float) -> Vector3:
@@ -455,7 +474,9 @@ func lever_point(side: float) -> Vector3:
 	return Vector3(LEVER_HUB.x, .97, face_z * signf(_face))
 
 func toggle(who: Node3D = null) -> void:
-	if is_automatic() or _door_name == "INTERIOR": _manual_until = Time.get_ticks_msec() + 5000
+	if is_automatic() or _door_name == "INTERIOR":
+		_manual_until = Time.get_ticks_msec() + 5000
+		_auto_armed = false
 	_alarm_shut = false   # opened again by hand
 	if _target_amount>.5:
 		_pending_open=false
