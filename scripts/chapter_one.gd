@@ -69,6 +69,20 @@ const OLD_SAVE_TOP_UP := 1500.0
 ## Prints take an eighth of the plan's time, at least five minutes (§13.4).
 const PRINT_PACE := .125
 const MIN_PRINT_HOURS := 5.0 / 60.0
+## 6 Dec resources pass: prints take real seconds, like Subnautica's
+## fabricator ("if you have the stuff, you have the thing"). A plan's own
+## hours (1-20) only set where it falls between these.
+const PRINT_SECONDS_MIN := 5.0
+const PRINT_SECONDS_MAX := 20.0
+
+## A plan's own hours as print time: 5-20 real seconds, in game hours.
+static func print_hours(plan_hours: float) -> float:
+	var t := clampf((plan_hours - 1.0) / 19.0, 0.0, 1.0)
+	return lerpf(PRINT_SECONDS_MIN, PRINT_SECONDS_MAX, t) / real_seconds_per_hour()
+
+## Real seconds one game hour lasts, on average over a sol.
+static func real_seconds_per_hour() -> float:
+	return maxf(1.0, MHResources.revamp("sol_real_minutes", 30.0) * 60.0 / 24.0)
 const QUEUE_MAX := 5
 const STEP_LABELS := {"ice": "Ice found", "water": "Water self-sufficient", "oxygen": "Oxygen self-sufficient", "food": "Food self-sufficient"}
 ## A core this rich is a find (the same line GAR-Y flags at).
@@ -507,9 +521,9 @@ static func _give_first(id: String) -> void:
 
 ## {feedstock_kg, hours} for one job.
 static func plan_cost(id: String) -> Dictionary:
-	if id == SPARES_KIT: return {"feedstock_kg": 0.0, "metal_kg": KIT_COST.metal_kg, "salvage_kg": KIT_COST.salvage_kg, "hours": maxf(MIN_PRINT_HOURS, KIT_COST.hours * PRINT_PACE)}
-	if id == LINE_KIT: return {"feedstock_kg": 0.0, "metal_kg": LINE_KIT_COST.metal_kg, "salvage_kg": LINE_KIT_COST.salvage_kg, "hours": maxf(MIN_PRINT_HOURS, LINE_KIT_COST.hours * PRINT_PACE)}
-	if HAND.has(id): return {"feedstock_kg": 0.0, "metal_kg": float(HAND[id].metal_kg), "salvage_kg": float(HAND[id].salvage_kg), "hours": maxf(MIN_PRINT_HOURS, float(HAND[id].hours) * PRINT_PACE)}
+	if id == SPARES_KIT: return {"feedstock_kg": 0.0, "metal_kg": KIT_COST.metal_kg, "salvage_kg": KIT_COST.salvage_kg, "hours": print_hours(KIT_COST.hours)}
+	if id == LINE_KIT: return {"feedstock_kg": 0.0, "metal_kg": LINE_KIT_COST.metal_kg, "salvage_kg": LINE_KIT_COST.salvage_kg, "hours": print_hours(LINE_KIT_COST.hours)}
+	if HAND.has(id): return {"feedstock_kg": 0.0, "metal_kg": float(HAND[id].metal_kg), "salvage_kg": float(HAND[id].salvage_kg), "hours": print_hours(float(HAND[id].hours) * 8.0)}
 	var p := plan(id)
 	var d: Dictionary = plans_data().get("defaults", {})
 	var mass := float(p.get("cargo_kg", EquipmentCatalog.get_entry(id).get("cargo_cost", 50)))
@@ -518,7 +532,7 @@ static func plan_cost(id: String) -> Dictionary:
 	var small := clampf(roundf(mass * SMALL_IRON_PER_CARGO_KG), SMALL_IRON_MIN, SMALL_IRON_MAX)
 	return {"feedstock_kg": 0.0, "items": (p.get("items", {}) as Dictionary).duplicate(),
 		"metal_kg": float(p.get("metal_kg", small)), "salvage_kg": float(p.get("salvage_kg", 0.0)),
-		"hours": maxf(MIN_PRINT_HOURS, PRINT_PACE * float(p.get("hours", clampf(roundf(mass / float(d.get("kg_per_hour", 25))), float(d.get("min_hours", 1)), float(d.get("max_hours", 20))))))}
+		"hours": print_hours(float(p.get("hours", clampf(roundf(mass / float(d.get("kg_per_hour", 25))), float(d.get("min_hours", 1)), float(d.get("max_hours", 20))))))}
 
 ## Whether any base's core (survival_core.gd) has charge in its battery.
 static func cores_powered(builder: Object) -> bool:

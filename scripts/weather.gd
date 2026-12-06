@@ -144,7 +144,8 @@ func _announce(state: String, eta: float, storm_left: float) -> void:
 		"calm":
 			MHAudio.sfx("all_clear")
 			MHAudio.voice("storm_cleared")
-			_show_toast("Storm cleared", "The sky is clearing and the solar arrays are back to full output.", MHStyle.VALID)
+			_show_toast("Storm cleared", "The sky is clearing and the solar arrays are back to full output. The wind will have stripped the dust off fresh rock out on the plain.", MHStyle.VALID)
+			if is_inside_tree(): get_tree().call_group("item_field", "weather_uncovers", "storm")   # 6 Dec: storms turn up finds
 
 func _duration(hours: float) -> String:
 	return "%d hours" % ceili(hours) if hours < 24.0 else "%.1f sols" % (hours / 24.0)

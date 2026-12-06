@@ -46,6 +46,23 @@ const FAR := [
 ## (added after the others, so older saves' spot numbers still match).
 const BY_HATCH := [["copper", "copper_scrap"], ["basalt", "basalt_chip"], ["copper", "copper_scrap"], ["basalt", "basalt_chip"]]
 const PLACES := {"gypsum": "in the dry channel's walls", "clay": "on the raised riverbeds", "magnetite": "on the dark dune sea"}
+## 6 Dec resources pass (docs/resource-density-2026-12-06.md): patches near
+## home, so one find leads to the next (Subnautica's Safe Shallows).
+## kind, model, patches, least, most per patch, nearest, furthest (m), patch radius.
+## Added after the others, so older saves' spot numbers still match.
+const CLUSTERS := [
+	["basalt", "basalt_chip", 6, 4, 7, 40.0, 450.0, 12.0],
+	["ore", "hematite_nodule", 6, 4, 6, 100.0, 650.0, 15.0],
+	["copper", "copper_scrap", 4, 3, 5, 40.0, 350.0, 10.0],
+	["salt", "salt_crust", 3, 4, 6, 200.0, 700.0, 15.0],
+]
+## Storms and quakes turn up more (6 Dec): wind strips the dust off, ground
+## shifts. Patches per event, how far out, and the most left lying at once.
+const UNCOVER_PATCHES := {"storm": 2, "quake": 1}
+const UNCOVER_NEAR := 150.0
+const UNCOVER_FAR := 600.0
+const UNCOVER_MAX_LYING := 40
+const UNCOVER_KINDS := [["ore", "hematite_nodule", 4.0], ["basalt", "basalt_chip", 3.0], ["salt", "salt_crust", 1.5], ["copper", "copper_scrap", 1.5]]
 
 var world: Node
 var taken := {}                 # spot index -> true (saved)
@@ -79,6 +96,9 @@ const DROP_MODELS := {"basalt": "basalt_chip", "copper": "copper_scrap", "ore": 
 var relays: Array = []          # [Vector3] (saved)
 var _relay_nodes: Array = []
 const RELAY_M := 30.0
+## What storms and quakes have turned up: [{kind, model, at, yaw}] (saved),
+## appended to the spots after the fixed ones.
+var uncovered: Array = []
 var outcrops: Node              # slice 7: rock outcrops you break (scripts/outcrops.gd)
 var _outcrops_state := {}
 
@@ -97,6 +117,7 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	for i in beacons.size(): beacon_lit.append(float(lit[i]) if i < lit.size() else 0.0)
 	for d in saved.get("dropped", []): dropped.append((d as Dictionary).duplicate(true))
 	for r in saved.get("relays", []): relays.append(Vector3(float(r[0]), float(r[1]), float(r[2])))
+	for u in saved.get("uncovered", []): uncovered.append({"kind": str(u.kind), "model": str(u.model), "at": Vector3(float(u.at[0]), float(u.at[1]), float(u.at[2])), "yaw": float(u.yaw)})
 	_outcrops_state = saved.get("outcrops", {})
 	return self
 
@@ -104,7 +125,7 @@ func _ready() -> void:
 	_place.call_deferred()
 
 func export_state() -> Dictionary:
-	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "relays": relays.map(func(r: Vector3): return [r.x, r.y, r.z]), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
+	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "relays": relays.map(func(r: Vector3): return [r.x, r.y, r.z]), "uncovered": uncovered.map(func(u): return {"kind": u.kind, "model": u.model, "at": [u.at.x, u.at.y, u.at.z], "yaw": u.yaw}), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
 
 func _home() -> Vector3:
 	var lander: Node3D = world.get("lander")
@@ -165,7 +186,60 @@ func make_spots(home: Vector3, origin := Vector2.ZERO) -> Array:
 		var p := Vector3(home.x + sin(a) * r, 0, home.z + cos(a) * r)
 		p.y = MHSiteTerrain.height(p.x, p.z)
 		out.append({"kind": str(BY_HATCH[n][0]), "model": str(BY_HATCH[n][1]), "at": p, "yaw": rng.randf() * TAU})
+	# 6 Dec: the patches (their own random stream, so nothing above moves).
+	var patch_rng := RandomNumberGenerator.new()
+	patch_rng.seed = hash(Vector2i(roundi(home.x), roundi(home.z))) + 31
+	for spec in CLUSTERS:
+		for n in int(spec[2]):
+			out.append_array(_patch(patch_rng, home, str(spec[0]), str(spec[1]), patch_rng.randi_range(int(spec[3]), int(spec[4])), float(spec[5]), float(spec[6]), float(spec[7])))
 	return out
+
+## One patch of a kind: a middle somewhere in the ring, the pieces round it.
+## Salt takes the lowest of a few middles, where water last stood.
+func _patch(rng: RandomNumberGenerator, home: Vector3, kind: String, model: String, count: int, near: float, far: float, radius: float) -> Array:
+	var centre := Vector3.ZERO
+	var best := INF
+	for t in (6 if kind == "salt" else 1):
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(near, far)
+		var p := Vector3(home.x + sin(a) * r, 0, home.z + cos(a) * r)
+		var h := MHSiteTerrain.height(p.x, p.z)
+		if kind != "salt" or h < best:
+			best = h
+			centre = p
+	var out: Array = []
+	for i in count:
+		var off := Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * radius
+		var at := centre + Vector3(off.x, 0, off.y)
+		at.y = MHSiteTerrain.height(at.x, at.z)
+		out.append({"kind": kind, "model": model, "at": at, "yaw": rng.randf() * TAU})
+	return out
+
+## A dust storm has cleared or a quake has shaken the ground (weather.gd,
+## site_weather.gd): a patch or two of fresh finds lie out on the plain.
+func weather_uncovers(event: String) -> void:
+	if spots.is_empty(): return
+	var lying := 0
+	for i in spots.size():
+		if i >= spots.size() - uncovered.size() and not taken.has(i): lying += 1
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var total := 0.0
+	for k in UNCOVER_KINDS: total += float(k[2])
+	for n in int(UNCOVER_PATCHES.get(event, 1)):
+		if lying >= UNCOVER_MAX_LYING: return
+		var pick := rng.randf() * total
+		var kind: Array = UNCOVER_KINDS[0]
+		for k in UNCOVER_KINDS:
+			pick -= float(k[2])
+			if pick <= 0.0:
+				kind = k
+				break
+		for piece in _patch(rng, _home(), str(kind[0]), str(kind[1]), rng.randi_range(4, 8), UNCOVER_NEAR, UNCOVER_FAR, 14.0):
+			uncovered.append(piece)
+			spots.append(piece)
+			_nodes[spots.size() - 1] = _spawn(spots.size() - 1)
+			lying += 1
 
 ## The landing zone's centre, region metres (the world is centred on it).
 func _origin() -> Vector2:
@@ -174,6 +248,7 @@ func _origin() -> Vector2:
 
 func _place() -> void:
 	spots = make_spots(_home(), _origin())
+	spots.append_array(uncovered)   # 6 Dec: what storms and quakes turned up
 	for i in spots.size():
 		if taken.has(i): continue
 		_nodes[i] = _spawn(i)

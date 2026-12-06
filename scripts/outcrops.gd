@@ -8,7 +8,7 @@ const FIELD_KIT := preload("res://scripts/field_kit.gd")
 ## outcrops of each Mars material, big enough to see from a way off. With the
 ## rock hammer in hand (2), hold the left mouse on one: a chunk cracks off and
 ## drops at its foot, and E picks it up like a loose find (scripts/item_field.gd).
-## Each holds 3-5 chunks, then it's rubble for good. Nothing grows back: there's
+## Each holds 6-8 chunks (6 Dec), then it's rubble for good. Outcrops don't grow back;
 ## plenty out there, but it's finite (taking down what you built gives back).
 ## GAR-Y's rock survey (scripts/companion_rover.gd) marks the nearest of each.
 ##
@@ -33,6 +33,10 @@ const KINDS := {
 ## Near the lander: kind, count, nearest, furthest (m).
 const NEAR := [["basalt", 8, 40.0, 400.0], ["ore", 10, 150.0, 700.0], ["salt", 5, 200.0, 750.0], ["silica", 4, 0.0, 0.0]]
 ## On the far ground (scripts/item_field.gd FAR): kind, count, from anchor, to anchor, spread (m).
+## 6 Dec resources pass: more near home (kind, count, nearest, furthest),
+## and every outcrop holds 3 more chunks (6-8, was 3-5).
+const NEAR_MORE := [["ore", 10, 120.0, 650.0], ["basalt", 6, 40.0, 400.0]]
+const CHUNKS_MORE := 3
 const FAR := [["gypsum", 4, "channel.start", "channel.end", 40.0], ["clay", 4, "raised_riverbeds.start", "raised_riverbeds.end", 20.0], ["magnetite", 4, "dune_sea.centre", "", 300.0]]
 
 var field: Node                 # scripts/item_field.gd
@@ -81,7 +85,7 @@ static func make_spots(home: Vector3, origin: Vector2, silica_at: Vector3) -> Ar
 				var r := rng.randf_range(float(spec[2]), float(spec[3]))
 				at = Vector3(home.x + sin(a) * r, 0, home.z + cos(a) * r)
 			at.y = MHSiteTerrain.height(at.x, at.z)
-			out.append({"id": "oc_%s_%d" % [kind, n], "kind": kind, "at": at, "yaw": rng.randf() * TAU, "chunks": rng.randi_range(3, 5)})
+			out.append({"id": "oc_%s_%d" % [kind, n], "kind": kind, "at": at, "yaw": rng.randf() * TAU, "chunks": rng.randi_range(3, 5) + CHUNKS_MORE})
 	var far_rng := RandomNumberGenerator.new()
 	far_rng.seed = 5122026
 	for spec in FAR:
@@ -97,7 +101,20 @@ static func make_spots(home: Vector3, origin: Vector2, silica_at: Vector3) -> Ar
 				var t := (n + .5) / float(spec[1]) + far_rng.randf_range(-.05, .05)
 				p = a.lerp(b, t) + side * far_rng.randf_range(.6, 1.0) * float(spec[4]) * (1.0 if n % 2 == 0 else -1.0)
 			p -= origin
-			out.append({"id": "oc_%s_%d" % [str(spec[0]), n], "kind": str(spec[0]), "at": Vector3(p.x, MHSiteTerrain.height(p.x, p.y), p.y), "yaw": far_rng.randf() * TAU, "chunks": far_rng.randi_range(3, 5)})
+			out.append({"id": "oc_%s_%d" % [str(spec[0]), n], "kind": str(spec[0]), "at": Vector3(p.x, MHSiteTerrain.height(p.x, p.y), p.y), "yaw": far_rng.randf() * TAU, "chunks": far_rng.randi_range(3, 5) + CHUNKS_MORE})
+	# 6 Dec: more near home, on their own random stream; ids carry on from NEAR's.
+	var more_rng := RandomNumberGenerator.new()
+	more_rng.seed = hash(Vector2i(roundi(home.x), roundi(home.z))) + 53
+	for spec in NEAR_MORE:
+		var first := 0
+		for s in NEAR:
+			if str(s[0]) == str(spec[0]): first = int(s[1])
+		for n in int(spec[1]):
+			var a := more_rng.randf() * TAU
+			var r := more_rng.randf_range(float(spec[2]), float(spec[3]))
+			var at := Vector3(home.x + sin(a) * r, 0, home.z + cos(a) * r)
+			at.y = MHSiteTerrain.height(at.x, at.z)
+			out.append({"id": "oc_%s_%d" % [str(spec[0]), first + n], "kind": str(spec[0]), "at": at, "yaw": more_rng.randf() * TAU, "chunks": more_rng.randi_range(3, 5) + CHUNKS_MORE})
 	return out
 
 func place(home: Vector3, origin: Vector2, silica_at: Vector3) -> void:

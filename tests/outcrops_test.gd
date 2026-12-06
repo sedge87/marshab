@@ -52,7 +52,7 @@ func _run() -> void:
 	_check(same, "the same spots every time")
 	_check(ids.size() == a.size(), "ids are unique")
 	var ores: Array = a.filter(func(s): return str(s.kind) == "ore")
-	_check(ores.size() == 10, "ten haematite outcrops (%d)" % ores.size())
+	_check(ores.size() == 20, "twenty haematite outcrops, 6 Dec resources pass (%d)" % ores.size())
 	_check(ores.all(func(s): var d := Vector2(s.at.x - home.x, s.at.z - home.z).length(); return d >= 149.0 and d <= 701.0), "haematite 150-700 m out")
 
 	var world := FakeWorld.new()

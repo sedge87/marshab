@@ -5820,7 +5820,9 @@
       "status": "catalogue",
       "placement": "floor",
       "pack": "outpost_stations_a5",
-      "asset_scene": "res://assets/equipment/outpost_stations_a5/smelter.tscn"
+      "asset_scene": "res://assets/equipment/outpost_stations_a5/smelter.tscn",
+      "retired": true,
+      "retired_note": "Retired 6 Dec: rock is iron in the store at once"
     },
     {
       "id": "docking_port",

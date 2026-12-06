@@ -34,7 +34,7 @@ const REGOLITH_RESERVE := 300.0
 ## The first batch, smelted by hand at the smelter (E).
 const FIRST_BATCH_ORE := 10.0
 const FIRST_BATCH_REGOLITH := 60.0
-const SALVAGE_PER_DEBRIS := 6.0
+const SALVAGE_PER_DEBRIS := 10.0   # 6 Dec resources pass: was 6
 const SALVAGE_PER_PALLET := 25.0
 const SMELTERS := ["smelter"]
 const SMELT_ROOMS := ["engineering"]
@@ -146,23 +146,32 @@ static func pull(rock: String, key: String) -> Dictionary:
 	MHPack.sync()
 	return {"id": "ore", "title": "Iron-rich rock: %s" % MHSamples.rock_label(rock).to_lower(), "text": "%s lump in the pack (%s carried). The Print Shop's hopper takes it from your pack, or Stow all at a locker. %s" % [MHStyle.kg(roundi(PULL_KG)), MHStyle.kg(roundi(carried_kg())), MHPack.line()], "tone": "info"}
 
-## Inside a base: the suit's rock goes into the shared store.
+## Inside a base: the suit's rock goes into the shared store, and is iron at
+## once (6 Dec: no smelting wait, "if you have the stuff, you build it").
+## Rock that won't fit the iron store waits as rock until there's room.
 static func unload() -> Array:
 	if carried.is_empty(): return []
 	var kg := carried_kg()
 	for rock in carried: ore[rock] = float(ore.get(rock, 0.0)) + float(carried[rock])
 	carried = {}
+	var made := to_iron()
 	MHPack.sync()
-	return [{"id": "ore_in", "title": "Iron-rich rock stored", "text": "%s for the smelter. %s" % [MHStyle.kg(roundi(kg)), "A smelter in the Workshop turns it into metal." if not smelted_by_hand else "The smelter will get to it."], "tone": "valid"}]
+	return [{"id": "ore_in", "title": "Iron in the store: %s" % MHStyle.kg(roundi(made)), "text": "From %s of iron-rich rock.%s" % [MHStyle.kg(roundi(kg)), " The iron store's full: the rest waits as rock until there's room." if ore_kg() > .01 else ""], "tone": "valid"}]
+
+## Stored rock straight into iron, as much as the iron store holds. Returns the iron made.
+static func to_iron() -> float:
+	if not on() or ore_kg() <= 0.0: return 0.0
+	var room_kg := MHStores.room("iron")
+	if room_kg <= .001: return 0.0
+	var made := _melt_ore(room_kg / .5)
+	metal_kg += made
+	return made
 
 ## Chunk 3: the Print Shop's hopper takes the store's iron-rich rock by hand
 ## (E at the printer), at the smelter's yield, so the opening needs no
 ## Workshop. Returns the iron made (0 if there was no rock).
 static func feed_hopper() -> float:
-	if not on() or ore_kg() <= 0.0: return 0.0
-	var made := _melt_ore(ore_kg())
-	metal_kg += made
-	return made
+	return to_iron()
 
 # ---------- salvage ----------
 
@@ -223,16 +232,6 @@ static func _melt_ore(kg: float) -> float:
 
 ## Each tick, with power: every smelter works the store (after the first batch).
 static func tick(hours: float, builder: Object, powered: bool) -> Array:
-	if not on() or not smelted_by_hand or not powered or hours <= 0.0: return []
-	var count := smelters(builder).size()
-	if count == 0: return []
-	# The iron store full: the smelter waits (scripts/stores.gd).
-	if MHStores.fit("iron", 1.0) <= 0.0: return []
-	var sols := hours / 24.0 * count
-	if ore_kg() > 0.0:
-		metal_kg += _melt_ore(minf(SMELT_ORE_PER_SOL * sols, MHStores.room("iron") / .5))
-	elif MHChapterOne.feedstock_kg > REGOLITH_RESERVE:
-		var take := minf(minf(SMELT_REGOLITH_PER_SOL * sols, MHChapterOne.feedstock_kg - REGOLITH_RESERVE), MHStores.room("iron") / REGOLITH_YIELD)
-		MHChapterOne.feedstock_kg -= take
-		metal_kg += take * REGOLITH_YIELD
+	# 6 Dec: no smelter. Rock still waiting becomes iron as soon as there's room.
+	if on() and ore_kg() > 0.0 and hours > 0.0: to_iron()
 	return []

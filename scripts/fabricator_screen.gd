@@ -76,6 +76,9 @@ func _work() -> Dictionary:
 
 ## "8 min", "1 h 15 min".
 static func duration(hours: float) -> String:
+	# 6 Dec: prints take seconds; say them in real seconds.
+	var secs := hours * MHChapterOne.real_seconds_per_hour()
+	if secs < 120.0: return "%d s" % maxi(1, ceili(secs))
 	var minutes := maxi(1, ceili(hours * 60.0))
 	if minutes < 60: return "%d min" % minutes
 	return "%d h" % (minutes / 60) if minutes % 60 == 0 else "%d h %d min" % [minutes / 60, minutes % 60]
@@ -525,7 +528,7 @@ func _render_detail() -> void:
 	chips.add_theme_constant_override("v_separation", 8)
 	for part in _cost_parts(id): chips.add_child(_cost_chip(part))
 	_detail.add_child(chips)
-	_detail.add_child(MHStyle.mono("%s to print (game time)  ·  1.5 kW from the base battery while it prints" % duration(float(cost.hours)), 13, MHStyle.TEXT_SECONDARY))
+	_detail.add_child(MHStyle.mono("Prints in about %s  ·  1.5 kW from the base battery while it prints" % duration(float(cost.hours)), 13, MHStyle.TEXT_SECONDARY))
 	# Chunk 3, scene 16: where each short material comes from (Tamsin's lesson).
 	var sources := _sources(cost)
 	var finds_where := MHChapterOne.finds_short(cost, _builder(), printer)
@@ -561,7 +564,7 @@ func _render_detail() -> void:
 static func _sources(cost: Dictionary) -> String:
 	var bits: Array = []
 	if MHMaterials.metal_kg < float(cost.get("metal_kg", 0.0)) - .001:
-		bits.append("Iron: the dark, iron-rich rock. Break some off with the hammer (2) and bring it in; the Print Shop's hopper takes it." if MHMaterials.told.has("hematite") else "Iron: smelted from iron-rich rock.")
+		bits.append("Iron: haematite, the dark iron-rich rock. Break chunks off an outcrop with the rock hammer (2) and bring them into a base: they're iron in the store at once.")
 	if MHMaterials.salvage_kg < float(cost.get("salvage_kg", 0.0)) - .001:
 		bits.append("Salvage: strip the pallets you've emptied for parts (hold E on one), or storm debris.")
 	return "\n".join(bits)

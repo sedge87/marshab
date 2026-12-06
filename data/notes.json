@@ -250,7 +250,7 @@
     },
     "next_metal": {
       "stages": {
-        "start": "Hardly any metal left. Dark, heavy iron-rich rock and a smelter would make more. Achterberg would know."
+        "start": "Hardly any iron left. That dark, heavy haematite out on the plain is iron: break some off and bring it in."
       },
       "journal": "Found a way to make metal."
     },

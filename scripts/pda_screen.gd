@@ -780,7 +780,7 @@ func _feedstock_block(sim: RefCounted) -> Control:
 	box.add_child(MHStyle.body(_feedstock_words(sim), 17, MHStyle.TEXT_SECONDARY))
 	# A5: the other materials, and each room's chain at this base.
 	var more := "%s · %s" % [MHStores.line("iron"), MHStores.line("salvage")]
-	if MHMaterials.ore_kg() > 0.0: more += " · %s for the smelter" % MHStores.line("ore")
+	if MHMaterials.ore_kg() > 0.0: more += " · %s waiting for room in the iron store" % MHStores.line("ore")
 	if MHMaterials.carried_kg() > 0.0: more += " · %s in the suit" % MHStyle.kg(floori(MHMaterials.carried_kg()))
 	box.add_child(MHStyle.body(more, 17, MHStyle.TEXT_SECONDARY))
 	var chains := _chains_words()

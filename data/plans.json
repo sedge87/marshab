@@ -26,10 +26,10 @@
     "seedling_station": {"source": "discovered", "after": "food", "salvage_kg": 5},
     "nutrient_mixer": {"source": "discovered", "after": "food", "metal_kg": 5, "salvage_kg": 5},
     "regolith_printer": {"feedstock_kg": 400, "hours": 18},
-    "regolith_intake": {"source": "brought", "feedstock_kg": 250, "hours": 12, "cargo_kg": 900, "metal_kg": 40, "salvage_kg": 15},
-    "solar_array": {"source": "brought", "feedstock_kg": 120, "hours": 8, "cargo_kg": 300, "metal_kg": 15, "salvage_kg": 25},
-    "airlock": {"source": "brought", "feedstock_kg": 500, "hours": 20, "cargo_kg": 1500, "metal_kg": 60, "salvage_kg": 20},
-    "fabricator": {"source": "brought", "feedstock_kg": 300, "hours": 20, "metal_kg": 30, "salvage_kg": 30},
+    "regolith_intake": {"source": "brought", "feedstock_kg": 250, "hours": 12, "cargo_kg": 900, "metal_kg": 20, "salvage_kg": 15},
+    "solar_array": {"source": "brought", "feedstock_kg": 120, "hours": 8, "cargo_kg": 300, "metal_kg": 10, "salvage_kg": 25},
+    "airlock": {"source": "brought", "feedstock_kg": 500, "hours": 20, "cargo_kg": 1500, "metal_kg": 25, "salvage_kg": 20},
+    "fabricator": {"source": "brought", "feedstock_kg": 300, "hours": 20, "metal_kg": 20, "salvage_kg": 30},
     "surface_reactor": {"source": "found", "feedstock_kg": 600, "hours": 20, "cargo_kg": 1200, "metal_kg": 120, "salvage_kg": 80},
     "eva_tool_station": {"source": "brought", "metal_kg": 10},
     "medical_cabinet": {"source": "found", "salvage_kg": 10},
@@ -57,6 +57,6 @@
     "bake_oven": {"note": "Maybe bake a pinch slowly and catch what comes off? That's how Phoenix found the perchlorate.", "source": "discovered", "after": "partial:spectrometer", "feedstock_kg": 45, "metal_kg": 12, "salvage_kg": 20, "hours": 5},
     "sample_display_case": {"source": "discovered", "after": "first_discovery", "feedstock_kg": 30, "metal_kg": 5, "hours": 2},
     "regolith_washer": {"note": "Wash it well and it will grow.", "source": "discovered", "after": "food", "owner": "Tupou", "feedstock_kg": 60, "metal_kg": 15, "salvage_kg": 5, "hours": 4},
-    "smelter": {"items": {"clay": 2}, "note": "There's iron in that rock. With a smelter I could get it out.", "source": "discovered", "after": "discovery:hematite", "after_any": ["discovery:hematite", "discovery:meteorite", "discovery:iron_dust"], "feedstock_kg": 150, "salvage_kg": 20, "hours": 8}
+    "smelter": {"source": "found", "_6dec": "Retired in the resources pass: rock you bring into a base is iron at once."}
   }
 }

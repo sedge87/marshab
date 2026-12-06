@@ -629,6 +629,7 @@ func marsquake() -> void:
 	# The opening stays quiet: the ground shakes, but no facts till the module's down.
 	if world.has_method("opening_part") and int(world.opening_part()) < 4: return
 	if is_inside_tree(): get_tree().call_group("hull_events", "hull_event", "quake")   # power + hull: a knock, maybe a crack
+	if is_inside_tree(): get_tree().call_group("item_field", "weather_uncovers", "quake")   # 6 Dec: shifted ground turns up finds
 	MHAudio.voice("seismic_activity")
 	var weather = world.get("weather")
 	if weather != null and weather.has_method("toast"):
