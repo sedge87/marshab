@@ -84,7 +84,7 @@ func advance(hours: float, start_hour: float) -> void:
 	if not running() or hours <= 0.0: return
 	core.people = 1.0 if player_inside() and breathable() else 0.0
 	var suit: Node = world.get("suit")
-	core.sipping_suit = suit != null and suit.active() and str(suit.where) == "outside" and not player_inside()
+	core.sipping_suit = suit != null and not player_inside() and ((suit.active() and str(suit.where) == "outside") or (str(suit.where) == "habitat" and preload("res://scripts/base_water.gd").on()))
 	core.advance(hours, start_hour)
 
 ## A cartridge plugged into an older game's port: a start-up part (power +

@@ -28,7 +28,7 @@ const MANIFEST_PATH := "res://data/precursor_manifest.json"
 const PLANS_PATH := "res://data/plans.json"
 ## Site parts that need stock, by zone kind.
 const ZONE_STOCK := {"airlock": "airlock", "solar": "solar_array", "reactor": "surface_reactor", "ice_extractor": "ice_drill", "regolith_intake": "regolith_intake", "atmosphere_processor": "atmosphere_processor"}
-const ZONE_STOCK_LABELS := {"airlock": "Airlock", "solar_array": "Solar Array", "surface_reactor": "Compact Reactor", "ice_drill": "Ice Extractor", "regolith_intake": "Regolith Intake", "atmosphere_processor": "Atmosphere Processor"}
+const ZONE_STOCK_LABELS := {"airlock": "Airlock", "solar_array": "Solar Array", "surface_reactor": "Compact Reactor", "ice_drill": "Rodwell", "regolith_intake": "Regolith Intake", "atmosphere_processor": "Atmosphere Processor"}
 const STEPS := ["ice", "water", "oxygen", "food"]
 ## The fabricator's one standing job: spares kits for servicing and repairs
 ## (habitat_wear.gd). Always known; each job makes KITS_PER_JOB.
@@ -828,7 +828,12 @@ static func _check_steps(builder: Object, sim: Object, last: Dictionary, hours: 
 	var intakes := int(sim.inventory().get("intakes", 0))
 	if intakes > 0 and not steps.has("feedstock") and float(last.get("generation_kw", 0.0)) > 0.0:
 		steps["feedstock"] = now
-		out.append({"id": "step", "title": "Regolith is coming in", "text": "The intake sifts Mars dirt into %d kg of regolith a sol: it builds rooms, corridors and airlocks. Build more and it multiplies. While the crate refills, go exploring: on your slate's Map, radar shows where ice might be, and GAR-Y can survey it for you." % roundi(sim.feedstock_rate(sim.inventory())), "tone": "valid"})
+		out.append({"id": "step", "title": "Regolith is coming in", "text": ("The intake sifts Mars dirt into %d kg of regolith a sol: it builds rooms, corridors and airlocks. Build more and it multiplies. While it fills, go exploring." if preload("res://scripts/base_water.gd").on() else "The intake sifts Mars dirt into %d kg of regolith a sol: it builds rooms, corridors and airlocks. Build more and it multiplies. While the crate refills, go exploring: on your slate's Map, radar shows where ice might be, and GAR-Y can survey it for you.") % roundi(sim.feedstock_rate(sim.inventory())), "tone": "valid"})
+	# 2. Water, the water loop (6 Dec, docs/water-loop.md): a base tank with
+	# water in it and a processor sending used water round again.
+	if preload("res://scripts/base_water.gd").on() and not steps.has("water") and placed_count("water_reclaimer", builder) > 0 and float(sim.get("water_l")) >= 30.0:
+		steps["water"] = now
+		out.append({"id": "step", "title": "Water in hand", "text": "Clean water in the base tank, and a processor sending what you use round again. Next: split some into oxygen.", "tone": "valid"})
 	# 2. Water: the extractor's meltwater is tested once it has run a while.
 	if steps.has("ice") and not known.has("water_reclaimer") and _count(builder, "ice_extractor") > 0 and float(last.get("raw_in", 0.0)) > 0.0:
 		water_hours += hours
@@ -912,6 +917,8 @@ static func ice_found(now: float) -> Array:
 	if steps.has("ice"): return []
 	steps["ice"] = now
 	learn_after("ice")
+	if preload("res://scripts/base_water.gd").on():
+		return [{"id": "step", "title": "Water ice confirmed", "text": "A good core, and it's on your map. Chip ice to carry home, or put a Rodwell on it: the robots ran one at the Ice Mine.", "tone": "valid"}]
 	return [{"id": "step", "title": "Water ice confirmed", "text": "A good core. Plan: Ice Extractor, and the first one is ready on the build bar. Place it within 7 m of a core that found ice.", "tone": "valid"}]
 	# (14 Nov: the "crew rover is on its way" notice went: no Earth resupply,
 	# and the rovers are found in wrecks, docs/bases-and-vehicles.md.)

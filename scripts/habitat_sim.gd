@@ -6,6 +6,7 @@ extends RefCounted
 ## play and fast-forward tests behave the same. Numbers come from
 ## data/resources.json (docs/MarsHabitat_Balance.xlsx); docs/resource-model.md
 ## explains the rules.
+const RODWELL := preload("res://scripts/rodwell.gd")
 const WEATHER_WEAR := preload("res://scripts/weather_wear.gd")
 const WALL_UPGRADES := preload("res://scripts/wall_upgrades.gd")
 const TRENCHES := preload("res://scripts/trenches.gd")
@@ -360,7 +361,8 @@ func inventory() -> Dictionary:
 			"reactor":
 				if builder._power_source_connected(zone) and builder._zone_running(zone): reactors += 1
 			"ice_extractor":
-				if builder._zone_running(zone): drills.append(builder._ice_richness_at_point(builder.site_point(zone)) * (2.0 if bool((zone.get("state", {}) as Dictionary).get("mk2", false)) else 1.0))   # Mk II: twice the ice
+				# 6 Dec: in the water loop it's the Rodwell (scripts/rodwell.gd), pumped in tick.
+				if builder._zone_running(zone) and not RODWELL.on(): drills.append(builder._ice_richness_at_point(builder.site_point(zone)) * (2.0 if bool((zone.get("state", {}) as Dictionary).get("mk2", false)) else 1.0))   # Mk II: twice the ice
 			"regolith_intake":
 				if builder._zone_running(zone): intakes += 1
 			"atmosphere_processor":
@@ -655,6 +657,7 @@ func step(dt: float, hour: float) -> void:
 	if powered.tiers[TIER_OTHER]:
 		for richness in inv.drills: drill_water += MHResources.setting("ice_drill_l", 120.0) * float(richness) * per_sol
 	_keep("raw_l", drill_water, caps.raw_l, per_sol)
+	RODWELL.tick(builder, self, per_sol * 24.0)
 	var from_raw := minf(reclaim_capacity, float(stores.raw_l))
 	var from_grey := minf(reclaim_capacity - from_raw, float(stores.grey_l))
 	var from_urine := minf(urine_capacity, float(stores.urine_l))

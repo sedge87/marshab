@@ -720,6 +720,7 @@ func _base_page() -> Control:
 		left.add_child(_heading(_base_title(), "Power, heat and air, and how long each lasts as things are set. With no power it gets cold first, then the air goes stale."))
 		for entry in READINGS: left.add_child(_gauge(str(entry[1]), str(entry[2]), _cabin_rows(module)[entry[0]]))
 		left.add_child(_power_flow(module))
+		left.add_child(_water_line())
 		if cabin != null and cabin.running():
 			left.add_child(_heading("Lander", "Your lifepod: it looks after itself."))
 			for entry in READINGS: left.add_child(_gauge(str(entry[1]), str(entry[2]), _cabin_rows(cabin)[entry[0]]))
@@ -926,6 +927,19 @@ func _base_switcher() -> Control:
 const READINGS := [["battery", "Power", "zap"], ["warmth", "Heat", "thermometer"], ["air", "Air", "wind"]]
 
 ## 6 Dec: what's making and using the base's power right now, in kW.
+## 6 Dec (docs/water-loop.md): the base tank, and whether anything gets it back.
+func _water_line() -> Control:
+	var bw := preload("res://scripts/base_water.gd")
+	var col := MHStyle.vbox(4)
+	if not bw.on(): return col
+	col.add_child(MHStyle.mono("WATER", 12, MHStyle.TEXT_MUTED, 600))
+	col.add_child(MHStyle.body(bw.line(world), 14, MHStyle.TEXT_SECONDARY))
+	var builder: Node = world.get("builder")
+	var recycling := builder != null and (builder.get("placed_interior") as Array).any(func(i): return str(i.get("id", "")) == "water_reclaimer")
+	col.add_child(MHStyle.body("A Water Processor gets most of what you drink back." if recycling else "No Water Processor: what you drink is lost. Print one.", 13, MHStyle.TEXT_MUTED if recycling else MHStyle.WARN))
+	if not bw.has_dispenser(world): col.add_child(MHStyle.body("Print a Water Dispenser to drink and fill your bag here.", 13, MHStyle.WARN))
+	return col
+
 func _power_flow(life: Node) -> Control:
 	var p := preload("res://scripts/base_power.gd").now(life)
 	var col := MHStyle.vbox(4)

@@ -1004,6 +1004,7 @@ func _unpack_kit() -> void:
 	if not MHChapterOne.unpacked.has("kit_drop"):
 		MHChapterOne.unpacked["kit_drop"] = true
 		MHChapterOne.feedstock_kg += KIT_FEEDSTOCK_KG
+		preload("res://scripts/base_water.gd").starter(world)   # Walker 1's jerrycan
 		var pod: Node = world.get("lifepod")
 		if pod != null: pod.rations += KIT_RATIONS
 	for spec in CRATES:

@@ -110,9 +110,19 @@ func _init(room := "cabin") -> void:
 	battery_kwh = battery_cap
 	water_cap = maxf(n("cabin_water_l", 7.5), 12.0)
 	water_l = n("cabin_water_l", 7.5)
+	if water_loop(): water_l = water_cap   # 6 Dec: it starts full and doesn't refill itself
 	air_kg = m("cabin_air_m3", 15.0) * AIR_DENSITY
 	o2_kg = air_kg * .209 / O2_VOL
 	co2_kg = air_kg * .0004 / CO2_VOL
+
+## 6 Dec playtest (docs/water-loop.md): under the new rules, with needs on,
+## the lander's tank no longer refills itself; you top it up with melted ice.
+static func water_loop() -> bool:
+	return MHChapterOne.new_rules() and MHGame.needs_food_water()
+
+## The lander's old recycler that gave back all you drank (not in the water loop).
+func water_recycled() -> bool:
+	return self_sufficient and not water_loop()
 
 static func n(key: String, fallback: float) -> float:
 	return MHResources.revamp(key, fallback)
@@ -183,11 +193,11 @@ func advance(hours: float, start_hour: float) -> void:
 ## One sub-step: `outside` °C, `sun` 0–1 of noon sunlight.
 func step(dt: float, outside: float, sun: float) -> void:
 	# You drink wherever you are: from the tank, or out on the suit from its bag.
-	if drinks and not sipping_suit and not self_sufficient:
+	if drinks and not sipping_suit and not water_recycled():
 		water_l = maxf(0.0, water_l - n("water_per_sol_l", 3.0) * (1.0 - recovers) / 24.0 * dt)
 		dry_hours = dry_hours + dt if water_l <= 0.0 else 0.0
 	# The lander's recycler gives back what you drink, and tops up what the suit's bag took.
-	if self_sufficient: water_l = minf(water_cap, water_l + n("water_per_sol_l", 3.0) * 1.5 / 24.0 * dt)
+	if water_recycled(): water_l = minf(water_cap, water_l + n("water_per_sol_l", 3.0) * 1.5 / 24.0 * dt)
 	var on := powered()
 	var draw := 0.0
 	var life := on and heater_mode != "off"

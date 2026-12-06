@@ -14,6 +14,7 @@ const SURVEY_MAP := preload("res://scripts/survey_map.gd")
 const INFO_SCREEN := preload("res://scripts/info_screen.gd")
 const HABITAT_CHAINS := preload("res://scripts/habitat_chains.gd")
 const HABITAT_WEAR := preload("res://scripts/habitat_wear.gd")
+const BASE_WATER := preload("res://scripts/base_water.gd")
 
 @export var equipment_id := ""
 var _maps: Dictionary = {}  # action index -> survey map Control
@@ -80,6 +81,10 @@ func _level(action: Dictionary) -> int:
 	return clampi(int(_state.get(str(action.get("state", "")), int(action.get("default", 0)))), 0, (action.get("levels", ["Off", "On"]) as Array).size() - 1)
 
 func _action_label(action: Dictionary) -> String:
+	if equipment_id == BASE_WATER.DISPENSER and str(action.get("key", "primary")) == "primary" and BASE_WATER.on():
+		var s: Node = _world().get("suit") if _world() != null else null
+		var full := s != null and float(s.drink_l) >= float(s.DRINK_L) - .01
+		return "%s · %s" % ["Fill a water pouch" if full else "Drink and fill your bag", BASE_WATER.line(_world())]
 	var wear := _wear()
 	if wear != null and (str(action.get("type", "")) == "service" or bool(action.get("service", false))):
 		var w: float = wear.level(_placement_id())
@@ -121,6 +126,45 @@ func _action_label(action: Dictionary) -> String:
 	return str(action.get("label_on" if _on(action) else "label_off", "Use"))
 
 func interact(actor: Node = null) -> bool: return _run("primary", actor)
+
+# ---------- the water dispenser (6 Dec, scripts/base_water.gd) ----------
+
+func _world() -> Node:
+	return get_tree().get_first_node_in_group("habitat_world")
+
+func _dispense() -> void:
+	var world := _world()
+	var suit: Node = world.get("suit") if world != null else null
+	if suit == null: return
+	var hauled := BASE_WATER.unload_rover(world, global_position)
+	if hauled > 0.0: MHNotices.post("valid", "HabRover unloaded", "%.0f L from the rover's tank into the base tank." % hauled, "log")
+	if float(suit.drink_l) >= float(suit.DRINK_L) - .01 and BASE_WATER.tank(world) >= 1.0:
+		MHNotices.post("info", "Water", preload("res://scripts/carry_food.gd").fill_pouch(world, "base"), "log")
+		return
+	var got := BASE_WATER.fill_bag(world, suit)
+	if BASE_WATER.tank(world) <= 0.0 and got <= 0.0:
+		MHNotices.post("warn", "The base tank's dry", "Bring ice: carry a block in and E on this dispenser's hopper melts it.", "log")
+		return
+	BASE_WATER.dry_hours = 0.0
+	MHAudio.sfx("suit_fill", -6.0)
+	MHNotices.post("valid", "Water", ("Bag topped up: %.1f L. " % got if got > .01 else "You drink. ") + BASE_WATER.line(world) + ".", "log")
+
+## Carried ice: the hopper melts it into the base tank (scripts/carried_find.gd).
+func takes(find: Node) -> String:
+	if equipment_id != BASE_WATER.DISPENSER or not BASE_WATER.on() or str(find.get("kind")) != "ice": return ""
+	return "Melt the ice into the base tank"
+
+func take(find: Node) -> bool:
+	if takes(find).is_empty(): return false
+	var world := _world()
+	var got := BASE_WATER.melt(world, float(find.get("kg")))
+	if got <= 0.0:
+		MHNotices.post("info", "The base tank's full", BASE_WATER.line(world) + ".", "log")
+		return false
+	find.call("used_up")
+	MHAudio.sfx("suit_fill", -6.0)
+	MHNotices.post("valid", "Ice melted", "%.1f L into the base tank. %s." % [got, BASE_WATER.line(world)], "log")
+	return true
 func interact_secondary(actor: Node = null) -> bool: return _run("secondary", actor)
 func interact_tertiary(actor: Node = null) -> bool: return _run("tertiary", actor)
 func interact_sleep(actor: Node = null) -> bool: return _run("sleep", actor)
@@ -137,6 +181,7 @@ func interact_info(_actor: Node = null) -> bool:
 	return true
 
 func _run(key: String, _actor: Node) -> bool:
+	if equipment_id == BASE_WATER.DISPENSER and key == "primary" and BASE_WATER.on(): _dispense()
 	for index in range(_actions.size()):
 		var action: Dictionary = _actions[index]
 		if str(action.get("key", "primary")) != key: continue

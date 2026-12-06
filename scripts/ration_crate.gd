@@ -22,7 +22,14 @@ func interaction_prompt() -> Dictionary:
 	if packs <= 0: return {"label": "Ration crate · empty"}
 	var out := {"label": "Ration crate · %d pack%s" % [packs, "" if packs == 1 else "s"]}
 	if MHGame.needs_food_water(): out["primary"] = "Eat a ration"
+	if preload("res://scripts/carry_food.gd").on(): out["secondary"] = "Pack one to take"
 	return out
+
+func interact_secondary(_actor: Node = null) -> bool:
+	var carry := preload("res://scripts/carry_food.gd")
+	if not carry.on(): return false
+	MHNotices.post("info", "Ration crate", carry.pack_ration(lifepod.world), "log")
+	return true
 
 func interact(_actor: Node = null) -> bool:
 	return lifepod.eat_ration()

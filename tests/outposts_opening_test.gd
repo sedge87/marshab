@@ -135,7 +135,7 @@ func _initialize() -> void:
 	_check(op.library and not MHChapterOne.known.has("science_workbench"), "the library downloaded (the Lab bench is a scan out there now)")
 	var finds := get_nodes_in_group("scannable").filter(func(n): return str(n.get_meta("scan_id", "")).begins_with("kit_"))
 	# 6 Dec: five plans' machines, the equipment bench, the survey console, and seven Mk IIs.
-	_check(finds.size() == 14, "the robots' fourteen machines stand out there to scan (%d)" % finds.size())
+	_check(finds.size() == 15, "the robots' fifteen machines (the Rodwell joined 6 Dec) stand out there to scan (%d)" % finds.size())
 	# 3 Dec: you choose while it walks in: the pad's Home sites page, or a post.
 	_check(str(w.state) == "walking" and op.can_call("A"), "the sites can be chosen while it walks in")
 	op.open_sites()

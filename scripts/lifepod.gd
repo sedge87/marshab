@@ -19,6 +19,7 @@ extends Node3D
 ## Once you've done most of these (water, print, sample, tow), the walker
 ## moves in the night: the hook into 3c.
 
+const CARRY_FOOD := preload("res://scripts/carry_food.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const MHResources := preload("res://scripts/mh_resources.gd")
 const SITE := preload("res://scripts/thread_site.gd")
@@ -278,10 +279,14 @@ func interaction_prompt() -> Dictionary:
 	var c := core()
 	if c == null: return {"label": "Cabin water"}
 	var sols: float = c.water_sols()
-	return {"label": "Cabin water · %.1f L · %s" % [float(c.water_l), "dry" if float(c.water_l) <= 0.0 else ("about %.1f sols" % sols)]}
+	var out := {"label": "Cabin water · %.1f L · %s" % [float(c.water_l), "dry" if float(c.water_l) <= 0.0 else ("about %.1f sols" % sols)]}
+	if CARRY_FOOD.on(): out["primary"] = "Fill a water pouch"
+	return out
 
 func interact(_actor: Node = null) -> bool:
-	return false
+	if not CARRY_FOOD.on(): return false
+	MHNotices.post("info", "Cabin water", CARRY_FOOD.fill_pouch(world, "cabin"), "log")
+	return true
 
 # ---------- finding, chipping, carrying ----------
 
@@ -305,9 +310,9 @@ func _process(delta: float) -> void:
 	var hour := MHGame.sol_hour
 	if notes != null and c != null:
 		var sol := int(notes.call("_sol"))
-		if not notes.is_settled("water") and not bool(c.self_sufficient):
+		if not notes.is_settled("water") and not bool(c.water_recycled()):
 			if float(c.water_l) <= 0.0: notes.think("water", "empty")
-			elif (sol >= 2 and hour > 5.0 and hour < 12.0) or float(c.water_sols()) < 1.0:
+			elif float(c.water_l) < float(c.water_cap) * .5 or float(c.water_sols()) < 1.0:
 				notes.think("water", "low", {"where": _ice_hint()})
 	# The walker moves in the small hours once you've done enough.
 	# (The guided chapters, version 2: Rao's pass finds its tracks by day instead, A6.)

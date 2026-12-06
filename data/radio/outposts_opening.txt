@@ -56,6 +56,11 @@ Castellanos: I'm picking up a locator on your band. Weak, out on the plain somew
 Castellanos: Hold C and bring up your slate's Signal lens. Turn slowly till the hump peaks, then walk that way. [ID:oo_lost_drone_02]
 => END
 
+~ oo_water_low
+Castellanos: Your cabin tank's down by half, and nothing's putting it back. The lander only recycles so much. [ID:oo_water_low_01]
+Castellanos: There's an ice scarp out past a kilometre from you, in the low ground. Chip a block off, carry it home, and the melter by the hatch turns it into water. [ID:oo_water_low_02]
+=> END
+
 ~ oo_air_short
 Castellanos: Your suit's air is draining faster than I'd like. It's the starter tank: it doesn't hold much. [ID:oo_air_short_01]
 Castellanos: Short trips for now. Bring back a lump of that iron-rich rock and some copper, and your suit printer can make a spare air bottle. [ID:oo_air_short_02]

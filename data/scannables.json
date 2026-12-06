@@ -1,6 +1,7 @@
 {
   "_about": "Phase 3 (docs/silent-outposts.md §16): objects the slate's Scan lens can turn into print files (scripts/slate_lens.gd). Walk round one with the lens up until its little model closes; plans.json entries with after 'scan:<id>' then arrive. Simple structural parts only: the electronics inside are named as parts to salvage. Nodes join the 'scannable' group with meta scan_id and scan_name.",
   "objects": {
+    "kit_rodwell": {"name": "The robots' Rodwell", "plan": "ice_drill", "where": "the well head at the Ice Mine", "parts": ["its heater controller board"]},
     "yard_lamp": {"name": "Yard lamp post", "plan": "high_light_post", "parts": ["a lamp head and its driver board"]},
     "kit_greenhouse_planter": {"name": "The robots' planter", "plan": "greenhouse_planter", "where": "the one by the robots' Greenhouse dome", "parts": ["its grow lamp board"]},
     "kit_science_workbench": {"name": "The mast's instrument bench", "plan": "science_workbench", "where": "the bench at the north scarp weather mast", "parts": ["its analyser head"]},

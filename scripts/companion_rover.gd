@@ -1322,6 +1322,8 @@ func end_rescue() -> void:
 func available_orders() -> Array:
 	if _self_indoors(): return ["come", "stay", "home", "fetch", "patrol"]
 	var out := ["investigate", "come", "stay", "home", "survey", "find_ice", "core"]
+	# 6 Dec (docs/water-loop.md): you find ice yourself, with the counter and the corer.
+	if preload("res://scripts/base_water.gd").on(): out = ["investigate", "come", "stay", "home"]
 	# 6 Dec (docs/unlock-map.md): the rock survey once you've broken into your first outcrop.
 	var outcrops := get_tree().get_first_node_in_group("outcrops")
 	if outcrops != null and (not MHChapterOne.on() or not (outcrops.get("state") as Dictionary).is_empty()): out.insert(1, "rock_survey")

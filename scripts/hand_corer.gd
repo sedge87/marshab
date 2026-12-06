@@ -13,6 +13,15 @@ const MHPalette := preload("res://scripts/mh_palette.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const ICE_KNOWLEDGE := preload("res://scripts/ice_knowledge.gd")
 const FIELD_KIT := preload("res://scripts/field_kit.gd")
+const BASE_WATER := preload("res://scripts/base_water.gd")
+## 6 Dec (docs/water-loop.md): a Rodwell on good ice pumps this much a sol, times purity.
+const RODWELL_L := 40.0
+
+## GAR-Y's survey still opens ground to the corer, except in the water loop,
+## where only the neutron counter (or the bench line) does.
+func _surveyed(at: Vector3) -> bool:
+	if BASE_WATER.on(): return false
+	return ICE_KNOWLEDGE.surveyed(ICE_KNOWLEDGE.samples(get_tree()), Vector2(at.x, at.z))
 const KEEP_CLEAR_M := 8.0   # from the habitat and landers, so a tap of E still works the doors
 
 const MODEL := "res://assets/equipment/mars_chapter_one_v1/models/hand_corer.glb"
@@ -92,7 +101,7 @@ func _target() -> Vector3:
 	for node in [world.lander] + (world.cargo_landers as Array):
 		if node != null and Vector2(node.global_position.x - at.x, node.global_position.z - at.z).length() < KEEP_CLEAR_M: return Vector3.INF
 	if not world.builder.zones.is_empty() and world.builder.call("_zone_at_point", Vector2(at.x, at.z)).size() > 0: return Vector3.INF
-	if not ICE_KNOWLEDGE.surveyed(ICE_KNOWLEDGE.samples(get_tree()), Vector2(at.x, at.z)) and not _bench_ok(at) and not _counter_ok(at): return Vector3.INF
+	if not _surveyed(at) and not _bench_ok(at) and not _counter_ok(at): return Vector3.INF
 	return at
 
 ## Phase 3: a dip on the corer's neutron counter is reason enough to core.
@@ -115,9 +124,10 @@ func why_not() -> String:
 	if bool(player.get_meta("driving", false)) or bool(player.get_meta("riding", false)) or player._any_build_mode_active(): return ""
 	if world.builder.is_inside(player.global_position) or world.lander.cabin_contains(player.global_position): return ""
 	var at := player.global_position - player.global_transform.basis.z * 1.2
-	if ICE_KNOWLEDGE.surveyed(ICE_KNOWLEDGE.samples(get_tree()), Vector2(at.x, at.z)) or _counter_ok(at): return ""
+	if _surveyed(at) or _counter_ok(at): return ""
 	var counter: Node = world.get("corer_counter")
 	if counter != null and bool(counter.fitted): return "No reason to core here · walk with the corer out until its count dips"
+	if BASE_WATER.on(): return "Nothing says there's ice here · a neutron counter on the corer would"
 	var stakes := get_tree().get_first_node_in_group("survey_stakes")
 	var nearest: Dictionary = stakes.call("nearest", Vector2(at.x, at.z)) if stakes != null else {}
 	if nearest.is_empty(): return "Not surveyed · hold G: Survey zone, or G on the map (Tab)"
@@ -328,11 +338,18 @@ func _take_core(core: Dictionary) -> void:
 		text = "The regolith shoe stopped on ice about %.1f m down. Fit the ice shoe and core it again for a proper read." % float(core.depth_m)
 	elif bool(core.dry):
 		title = "Core: dry"
-		text = "Dust and gravel all the way down: no ice in this one. Try where GAR-Y's readings are stronger."
+		text = "Dust and gravel all the way down: no ice in this one. Try where the counter dips deeper." if BASE_WATER.on() else "Dust and gravel all the way down: no ice in this one. Try where GAR-Y's readings are stronger."
 	else:
 		title = "Core: ice at %.1f m, %d%% pure" % [float(core.depth_m), roundi(float(core.purity) * 100.0)]
-		text = "Rich enough to extract: about %d L of water a sol." % roundi(MHResources.setting("ice_drill_l", 120.0) * float(core.purity)) if bool(core.good) else "Some ice, but too thin and dirty to be worth an extractor."
+		if BASE_WATER.on():
+			text = ("Good ice, and it's on your map. A Rodwell here would pump about %d L a sol." % roundi(RODWELL_L * float(core.purity))) if bool(core.good) else "Some ice, but too thin and dirty to pump."
+		else:
+			text = "Rich enough to extract: about %d L of water a sol." % roundi(MHResources.setting("ice_drill_l", 120.0) * float(core.purity)) if bool(core.good) else "Some ice, but too thin and dirty to be worth an extractor."
 	world.builder._flash_notice("valid" if bool(core.good) else ("warn" if bool(core.dry) or bool(core.get("partial", false)) else "info"), title, text)
+	if bool(core.good) and not bool(core.get("partial", false)) and not bool(core.get("above_ice", false)):
+		# 6 Dec: confirmed ice goes on your map: where a Rodwell can go.
+		var known: Node = world.get("known")
+		if known != null: known.learn("ice_%d_%d" % [roundi(float(core.x)), roundi(float(core.z))], "find", Vector2(float(core.x), float(core.z)) + (known.get("origin") as Vector2), "Ice · %d%% pure" % roundi(float(core.purity) * 100.0))
 	if bool(core.good):
 		var now := float(world.builder.simulation().hours_run)
 		world.call("show_chapter_messages", MHChapterOne.ice_found(now))

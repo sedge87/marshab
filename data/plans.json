@@ -6,8 +6,9 @@
   "plans": {
     "printed_guitar": {"source": "brought", "metal_kg": 4, "salvage_kg": 6, "hours": 6, "_comment": "24 Nov chunk 3: too big for the drawer (0.94 m), so printed in panels and a neck and put together where it's placed; strings and tuners from salvage."},
     "site_plan_terminal": {"source": "brought", "metal_kg": 4, "salvage_kg": 2, "hours": 2, "_comment": "23 Nov: every core's kit has one; print more so a big base is never far from one."},
-    "ice_drill": {"items": {"magnetite": 1}, "source": "discovered", "after": "ice", "feedstock_kg": 200, "hours": 12, "cargo_kg": 450, "metal_kg": 40, "salvage_kg": 10},
-    "water_reclaimer": {"items": {"silica": 2}, "source": "discovered", "after": "water", "feedstock_kg": 150, "hours": 10, "metal_kg": 15, "salvage_kg": 10},
+    "ice_drill": {"items": {"magnetite": 1}, "source": "discovered", "after": "scan:kit_rodwell", "_6dec": "The Rodwell (docs/water-loop.md): scanned at the Ice Mine.", "feedstock_kg": 200, "hours": 12, "cargo_kg": 450, "metal_kg": 40, "salvage_kg": 10},
+    "water_reclaimer": {"items": {"silica": 2}, "source": "brought", "feedstock_kg": 150, "hours": 10, "metal_kg": 15, "salvage_kg": 10, "_6dec": "Known from the start: recycling is the water loop's backbone (docs/water-loop.md)."},
+    "potable_water_dispenser": {"source": "brought", "metal_kg": 4, "salvage_kg": 2, "hours": 1, "_6dec": "Printed, cheap: drink and fill the suit's bag at a base; its hopper melts carried ice into the base tank."},
     "oxygen_generator": {"items": {"clay": 2, "copper": 2}, "source": "discovered", "after": "oxygen", "feedstock_kg": 150, "hours": 10, "metal_kg": 20, "salvage_kg": 20},
     "grow_tray": {"items": {"gypsum": 1}, "source": "discovered", "after": "food", "feedstock_kg": 60, "hours": 4, "metal_kg": 5},
     "greenhouse_planter": {"items": {"gypsum": 1}, "source": "scanned", "after": "scan:kit_greenhouse_planter", "feedstock_kg": 50, "hours": 4, "metal_kg": 5},

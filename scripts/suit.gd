@@ -28,6 +28,7 @@ extends Node
 ## dose: the full surface rate outside (almost none in a cave), a little less
 ## in the rover's cab or the lander, and the crew's indoor rate in the habitat.
 
+const BASE_WATER := preload("res://scripts/base_water.gd")
 const WRIST_PAD := preload("res://scripts/wrist_pad.gd")
 const RESCUE := preload("res://scripts/gar_y_rescue.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
@@ -220,6 +221,11 @@ func _process(delta: float) -> void:
 	if where == "outside":
 		if not passed_out: step(hours)
 		sip(hours)
+	elif where == "habitat" and BASE_WATER.on():
+		# 6 Dec (docs/water-loop.md): in a base you drink from its tank, and a
+		# dispenser keeps the bag topped up.
+		BASE_WATER.drink(world, hours)
+		if _check == .25 and drink_l < DRINK_L - .01 and BASE_WATER.has_dispenser(world): BASE_WATER.fill_bag(world, self)
 		if o2 < .75 and wrist_hint_uses == 0 and not _said.has("wrist_reminder"):
 			_said["wrist_reminder"] = true
 			MHAudio.sfx("suit_beep", -6.0)
@@ -352,6 +358,7 @@ func sip(hours: float) -> void:
 
 ## Out here long enough with the bag dry to hurt (scripts/body.gd).
 func thirsty() -> bool:
+	if where == "habitat" and BASE_WATER.thirsty(): return true
 	return where == "outside" and MHGame.needs_food_water() and dry_hours >= MHResources.revamp("thirst_after_h", 12.0)
 
 ## At the lander: the drink bag fills from the cabin's tank and a fresh food

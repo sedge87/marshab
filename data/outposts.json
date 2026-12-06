@@ -34,7 +34,7 @@
     {"scan": "kit_rover_charger", "model": "rover_charger", "at": [-1058, 1291], "yaw": 110},
     {"scan": "kit_equipment_bench", "model": "equipment_bench", "at": [-2041, 612], "yaw": 250},
     {"scan": "kit_survey_console", "model": "survey_console", "at": [312, 1488], "yaw": 160},
-    {"scan": "kit_mk2_ice_extractor", "model": "ice_drill", "at": [-1438, -1226], "yaw": 30},
+    {"scan": "kit_mk2_ice_extractor", "model": "ice_drill", "at": [-1438, -1226], "yaw": 30}, {"scan": "kit_rodwell", "model": "ice_drill", "at": [-1462, -1250], "yaw": 210},
     {"scan": "kit_mk2_water_reclaimer", "model": "water_reclaimer", "at": [-1186, -2281], "yaw": 80},
     {"scan": "kit_mk2_grow_tray", "model": "grow_tray", "at": [-1214, -2306], "yaw": 260},
     {"scan": "kit_mk2_oxygen_generator", "model": "oxygen_generator", "at": [2908, 238], "yaw": 190},

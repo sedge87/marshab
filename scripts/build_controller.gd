@@ -1,5 +1,6 @@
 class_name BuildController
 extends Node
+const RODWELL := preload("res://scripts/rodwell.gd")
 const MHPalette := preload("res://scripts/mh_palette.gd")
 const HOW_IT_WORKS := preload("res://scripts/how_it_works.gd")
 const ROOM_BUILD_MOMENT := preload("res://scripts/room_build_moment.gd")
@@ -136,7 +137,7 @@ const ZONE_TYPES := {
 	"vehicle_bay":{"label":"Garage","colour":Color(.88,.62,.12),"cost":CELL_COST},
 	"solar":{"label":"Solar Array","colour":Color(.18,.64,.94),"cost":CELL_COST},
 	"reactor":{"label":"Compact Reactor","colour":Color(.88,.30,.16),"cost":1200},
-	"ice_extractor":{"label":"Ice Extractor","colour":Color(.20,.82,.92),"cost":450},
+	"ice_extractor":{"label":"Rodwell","colour":Color(.20,.82,.92),"cost":450},   # 6 Dec: the Rodwell (scripts/rodwell.gd)
 	"regolith_intake":{"label":"Regolith Intake","colour":Color(.78,.48,.28),"cost":900},
 	"atmosphere_processor":{"label":"Atmosphere Processor","colour":Color(.62,.80,.92),"cost":600},
 	# A4: the crew's landing pad and beacon. Where it goes is the main base.
@@ -152,7 +153,7 @@ const ZONE_TYPES := {
 
 # Catalogue metadata for the build HUD. Gameplay values stay in ZONE_TYPES.
 const ZONE_INFO := {
-	"general":{"cat":"rooms","icon":"box","rule":"Click to set it down · R turns it","desc":"The walker's core: the airlock and suit rack, life support (ice melter, water, oxygen), the power hub and a poor bunk. The only rigid module; every other room is a liner."},
+	"general":{"cat":"rooms","icon":"box","rule":"Click to set it down · R turns it","desc":"The walker's core: the airlock and suit rack, life support (a water tank, oxygen), the power hub and a poor bunk. The only rigid module; every other room is a liner."},
 	"living":{"cat":"rooms","icon":"bed-double","rule":"Drag an area","desc":"Bunks, lockers and the things you've found. Key piece: a bunk. A night here is a full night's sleep: you're rested for longer than after the core's bunk."},
 	"science":{"cat":"rooms","icon":"flask-conical","rule":"Drag an area","desc":"Put a find through the stations and it tells you what it is and where to go next. Key piece: the Science Workbench (the analyser): scan the robots' bench at the north scarp weather mast."},
 	"storage":{"cat":"rooms","icon":"package","rule":"Drag an area","desc":"Racks for spares, tools and supplies, and the recycling hoppers that turn rubbish into regolith-grade fill. Key piece: a cargo rack."},
@@ -175,7 +176,7 @@ const ZONE_INFO := {
 	"vehicle_bay":{"cat":"structure","icon":"truck","rule":"2–4 cells · R rotates","desc":"The Garage: charge, repair and fit add-ons to the rover and the drone. Key piece: the GAR-Y Dock (charger and trike bench): scan the haulers' dock by hauler H-4, east of the pad. Its wide door must face outside."},
 	"solar":{"cat":"power","icon":"sun","rule":"One cell, or a roof · R turns","desc":"Cabled to the grid wherever it stands. Facing north gives full output."},
 	"reactor":{"cat":"power","icon":"atom","rule":"One cell · R turns","desc":"A compact fission reactor, cabled to the grid. High output, day and night, but a high cargo cost."},
-	"ice_extractor":{"cat":"power","icon":"drill","rule":"One cell on ice · R turns","desc":"Drills into buried ice. Choose it to survey blue ice-rich ground."},
+	"ice_extractor":{"cat":"power","icon":"drill","rule":"On ice you've cored · R turns","desc":"Melts a pool down in buried ice and pumps it up. Near the base a heated hose runs it into the base tank; further out it fills its own tank for the HabRover."},
 	"regolith_intake":{"cat":"power","icon":"mountain-snow","rule":"Anywhere · R turns","desc":"Digs Martian soil: it fills the regolith store while it runs (about 150 kg a sol). Regolith builds the site plan: rooms, corridors, airlocks and the pad."},
 	"atmosphere_processor":{"cat":"power","icon":"wind","rule":"Anywhere · R turns","desc":"Splits oxygen out of the Mars air, like NASA's MOXIE scaled up. No water needed, but 2.5 kW."},
 	"landing_pad":{"cat":"structure","icon":"rocket","rule":"18 m square · one only","desc":"A printed pad for the crew's lander, with edge lights and a beacon mast. The base you build it at becomes the main base, where the crew will land. Once it's down it stays, and that base can't be refolded."}
@@ -733,7 +734,7 @@ func _process(delta: float) -> void:
 				return
 	if kind in FREE_SITE_KINDS:
 		_draw_preview([],false)
-		if kind == "ice_extractor" and preview.get_child_count() == 0: _add_ice_heatmap()
+		if kind == "ice_extractor" and preview.get_child_count() == 0 and not RODWELL.on(): _add_ice_heatmap()
 		_update_hologram_ui([], _free_site_preview())
 		return
 	if kind in SITE_UPGRADES:
@@ -2774,6 +2775,7 @@ func _power_source_in_field(source: Dictionary) -> bool:
 ## core has shown ice (within a stake's coring reach of it), so the drill goes
 ## where you found the ice, not anywhere ice happens to be.
 func _extractor_ice_reason(at: Vector2) -> String:
+	if RODWELL.on(): return RODWELL.reason(at)
 	if _ice_richness_at_point(at) < .12: return "No recoverable subsurface ice here"
 	if MHChapterOne.on() and not MHChapterOne.cores.any(func(c): return not bool(c.get("dry", false)) and Vector2(float(c.x), float(c.z)).distance_to(at) <= ICE_KNOWLEDGE.CORE_REACH):
 		return "Drill where a core found ice: within %d m of it" % roundi(ICE_KNOWLEDGE.CORE_REACH)
@@ -2808,7 +2810,7 @@ func _draw_preview(cells: Array,valid: bool) -> void:
 	for child in preview.get_children(): child.queue_free()
 	if cells.is_empty(): return
 	_ensure_preview_materials()
-	if kind=="ice_extractor": _add_ice_heatmap()
+	if kind=="ice_extractor" and not RODWELL.on(): _add_ice_heatmap()
 	var fill:=_preview_valid_material if valid else _preview_invalid_material
 	var edge:=_line_valid_material if valid else _line_invalid_material
 	var base_y:=_plan_plane_y()
@@ -4626,8 +4628,13 @@ func _free_site_preview() -> String:
 	match kind:
 		"solar": _free_ghost_label.text = "%sSOLAR %d%% AT NOON" % ["ON THE ROOF · " if target.roof else "", roundi(_solar_efficiency(Vector2(sin(free_yaw), -cos(free_yaw)), Vector2(0, 1)) * 100.0)]
 		"ice_extractor":
-			var ice := _ice_richness_at_point(at)
-			_free_ghost_label.text = "NO DRILLABLE ICE" if ice < .12 else "%d%% ICE · ≈ %d L a sol" % [roundi(ice * 100.0), _ice_yield_at_point(at)]
+			if RODWELL.on():
+				var pure := RODWELL.purity_at(at)
+				var near := not is_inf(RODWELL.hose_end(self, {"at": at, "cells": [Vector2i(roundi(at.x / CELL), roundi(at.y / CELL))]}).x)
+				_free_ghost_label.text = "NO CORED ICE HERE" if pure <= 0.0 else "%d%% PURE · ≈ %d L A SOL · %s" % [roundi(pure * 100.0), roundi(RODWELL.LITRES * pure), "HOSE TO THE BASE" if near else "ITS OWN TANK"]
+			else:
+				var ice := _ice_richness_at_point(at)
+				_free_ghost_label.text = "NO DRILLABLE ICE" if ice < .12 else "%d%% ICE · ≈ %d L a sol" % [roundi(ice * 100.0), _ice_yield_at_point(at)]
 		_: _free_ghost_label.text = "R TURNS"
 	return reason
 
@@ -5296,6 +5303,29 @@ func _build_reactor(zone: Dictionary) -> void:
 func _build_ice_extractor(zone: Dictionary) -> void:
 	_add_site_machine(zone, "ice_drill", _site_ground(zone), Vector3(2.2, 2.6, 1.5))
 	_add_site_plan_tile(zone)
+	if RODWELL.on(): _build_hose(zone)
+
+## The Rodwell's heated hose to the base, along the ground (6 Dec).
+func _build_hose(zone: Dictionary) -> void:
+	var end := RODWELL.hose_end(self, zone)
+	if is_inf(end.x): return
+	var from2: Vector2 = site_point(zone)
+	var from := Vector3(from2.x, 0, from2.y)
+	var mesh := ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(.12, .12, .13)
+	mat.roughness = .8
+	mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, mat)
+	var steps := maxi(2, ceili(from.distance_to(end) / 2.0))
+	for i in steps + 1:
+		var p := from.lerp(end, float(i) / float(steps))
+		mesh.surface_add_vertex(Vector3(p.x, _terrain_height(p) + .06, p.z))
+	mesh.surface_end()
+	var line := MeshInstance3D.new()
+	line.name = "Hose"
+	line.mesh = mesh
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(line)
 
 func _build_regolith_intake(zone: Dictionary) -> void:
 	_add_site_machine(zone, "regolith_intake", _site_ground(zone), Vector3(1.61, .62, 2.57))   # the chunk 3 intake, unfolded
@@ -5376,7 +5406,12 @@ func _add_site_machine(zone: Dictionary, model_id: String, position: Vector3, si
 		if model.has_method("interaction_prompt"): body.set_meta("interaction_target", model)
 	# 6 Dec: an ice extractor with nothing to say for itself still names itself,
 	# so a Mk II upgrade (scripts/machine_tiers.gd) can be offered on it.
-	if str(zone.kind) == "ice_extractor" and not body.has_meta("interaction_target"):
+	if str(zone.kind) == "ice_extractor" and RODWELL.on():
+		body.set_script(preload("res://scripts/rodwell_body.gd"))
+		body.set("builder", self)
+		body.set("zone", zone)
+		body.set_meta("interaction_target", body)
+	elif str(zone.kind) == "ice_extractor" and not body.has_meta("interaction_target"):
 		body.set_script(preload("res://scripts/site_machine_body.gd"))
 		body.set("label_text", "Ice extractor" + (" Mk II" if bool((zone.get("state", {}) as Dictionary).get("mk2", false)) else ""))
 
@@ -5843,9 +5878,12 @@ func _terrain_height(point: Vector3) -> float:
 func _build_foundation_supports() -> void:
 	# Purposeful pylons only at exposed outer corners, rather than a post under
 	# every cell. They appear only where the raised platform needs them.
+	# 6 Dec playtest: only rooms and corridors stand on a raised floor. Machines
+	# (solar, the regolith intake...) sit on the ground, and their cells once got
+	# a pier at each corner, built up to the hab's floor height.
 	var points:Dictionary={}
 	for zone in zones:
-		if zone.has("outline"): continue
+		if zone.has("outline") or not BASES.is_room(zone): continue
 		for cell in zone.cells:
 			for x_sign in [-1,1]:
 				for z_sign in [-1,1]: points[Vector2i(cell.x*2+x_sign,cell.y*2+z_sign)]=true
@@ -5856,14 +5894,14 @@ func _build_foundation_supports() -> void:
 		var around=[Vector2i(low_x,low_z),Vector2i(low_x,high_z),Vector2i(high_x,low_z),Vector2i(high_x,high_z)]
 		var count:=0
 		for cell in around:
-			if _occupied(cell): count+=1
+			if BASES.is_room(_zone_at(cell)): count+=1
 		if count==1 or count==3:
 			var position:=Vector3(point.x*CELL*.5,0,point.y*CELL*.5)
 			var ground:=_terrain_height(position)
 			habitat_base_y = -INF
 			for cell in around:
 				var over := _zone_at(cell)
-				if not over.is_empty() and not over.has("rise"): habitat_base_y = maxf(habitat_base_y, BASES.zone_y(self, over))
+				if BASES.is_room(over) and not over.has("rise"): habitat_base_y = maxf(habitat_base_y, BASES.zone_y(self, over))
 			if is_inf(habitat_base_y): continue
 			if habitat_base_y-ground>.42: _add_support(position,ground)
 
