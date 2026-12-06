@@ -439,8 +439,26 @@ static func plans_data() -> Dictionary:
 static func plan(id: String) -> Dictionary:
 	return (plans_data().get("plans", {}) as Dictionary).get(id, {})
 
+## 6 Dec Print Shop audit: a plan with no entry is found, not brought (the
+## old default put ~90 plans on sol 1). The sol-1 basics say "brought".
 static func plan_source(id: String) -> String:
-	return str(plan(id).get("source", "brought"))
+	if id == SPARES_KIT or id == LINE_KIT: return "brought"
+	return str(plan(id).get("source", "found"))
+
+## What the Print Shop says about a plan (data/print_shop.json): kind
+## (machine, decor, later, fixture), does, why. {} if it isn't listed.
+const SHOP_INFO_PATH := "res://data/print_shop.json"
+static var _shop_info: Dictionary = {}
+static func shop_info(id: String) -> Dictionary:
+	if _shop_info.is_empty() and FileAccess.file_exists(SHOP_INFO_PATH):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(SHOP_INFO_PATH))
+		if parsed is Dictionary: _shop_info = parsed
+	return (_shop_info.get("items", {}) as Dictionary).get(id, {})
+
+## Whether the Print Shop lists this plan at all: "later" plans wait for
+## their job (audit §4), fixtures come with something else.
+static func shop_lists(id: String) -> bool:
+	return not (str(shop_info(id).get("kind", "")) in ["later", "fixture"])
 
 static func plan_known(id: String) -> bool:
 	if HAND.has(id): return known.has(id)   # the story hands these over
@@ -530,6 +548,8 @@ static func fabricable() -> Array:
 	for id in EquipmentCatalog.entries():
 		var entry: Dictionary = EquipmentCatalog.get_entry(str(id))
 		if bool(entry.get("retired", false)) or not needs_stock(str(id)) or not plan_known(str(id)): continue
+		# Already listed as zone stock above (the Ice Extractor and Regolith Intake showed twice).
+		if ZONE_STOCK_LABELS.has(str(id)) or not shop_lists(str(id)): continue
 		# Freedom: nobody needs food, so its plans (grow trays and the rest) aren't offered.
 		if not MHGame.needs_food_water() and str(plan(str(id)).get("after", "")) == "food": continue
 		out.append(str(id))

@@ -35,6 +35,8 @@ func _initialize() -> void:
 		var p: Dictionary = plans[id]
 		var events: Array = [str(p.get("after", ""))] + (p.get("after_any", []) as Array).map(func(e): return str(e))
 		var ok := MHChapterOne.plan_source(id) == "brought" or MHFragments.plans().has(id) or drives.has(id)
+		# 6 Dec audit: retired plans aren't offered, and decor waits for the found sets.
+		if bool(EquipmentCatalog.get_entry(str(id)).get("retired", false)) or str(MHChapterOne.shop_info(str(id)).get("kind", "")) == "decor": ok = true
 		for e in events:
 			if EVENTS.has(e) or PREFIXES.any(func(x): return str(e).begins_with(x)): ok = true
 		if not ok:

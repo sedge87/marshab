@@ -22,11 +22,12 @@ const ITEM_TABS := {
 	"ice_drill": "Water", "water_reclaimer": "Water", "urine_processor": "Water",
 	"oxygen_generator": "Air", "sabatier_reactor": "Air", "methane_tank": "Air", "atmosphere_processor": "Air",
 	"solar_array": "Power", "surface_reactor": "Power",
-	"airlock": "Outside", "regolith_intake": "Outside", "regolith_printer": "Outside", "regolith_shield_block": "Outside", "water_wall_panel": "Outside", "eva_tool_station": "Outside",
-	"fire_safety_station": "Safety", "emergency_supply_lockbox": "Safety", "first_aid_kit": "Safety", "first_aid_kit_wall": "Safety", "storm_shelter_locker": "Safety", "hull_patch_kit": "Safety",
-	"crew_chair": "Crew", "wall_cabin_heater": "Crew", "portable_utility_heater": "Crew",
-	"spares_kit": "Upkeep", "spare_parts_rack": "Upkeep", "suit_locker": "Upkeep", "stores_locker": "Upkeep", "supply_crate_small": "Upkeep", "supply_crate_medium": "Upkeep", "supply_crate_large": "Upkeep", "open_shelving": "Upkeep", "toolbox": "Upkeep",
-	"sample_jars": "Work", "plant_pot": "Decor", "retro_mars_poster": "Decor",
+	"airlock": "Outside", "regolith_intake": "Outside", "docking_port": "Outside", "eva_station": "Outside", "base_radio": "Outside",
+	"storm_shelter_locker": "Safety", "hull_patch_kit": "Safety",
+	"crew_bunk": "Crew", "locker": "Crew", "potable_water_dispenser": "Water", "galley_kitchenette": "Food", "regolith_washer": "Food",
+	"spares_kit": "Upkeep", "suit_locker": "Upkeep", "stores_locker": "Upkeep", "salvage_tub": "Upkeep", "site_plan_terminal": "Upkeep", "fabricator": "Upkeep",
+	"tool_bench": "Upkeep", "equipment_bench": "Upkeep", "smelter": "Upkeep",
+	"sample_storage_cabinet": "Work", "sample_display_case": "Work", "survey_console": "Work", "rover_charger": "Outside",
 }
 const GROUP_TABS := {
 	"hydroponics": "Food", "galley": "Food", "life_support": "Air", "power": "Power",
@@ -38,13 +39,16 @@ const GROUP_TABS := {
 const CARD_SIZE := Vector2(212, 154)
 ## 6 Dec playtest (mock-up B): a rail of a few categories, a grid of tiles,
 ## the picked one on the right. The old purpose tabs fold into these.
-const RAIL := ["Life support", "Power", "Food", "Living", "Lab", "Outside", "Parts & upkeep"]
-const RAIL_ICONS := {"Life support": "wind", "Power": "zap", "Food": "sprout", "Living": "bed-double", "Lab": "flask-conical", "Outside": "mountain-snow", "Parts & upkeep": "wrench"}
-const RAIL_OF := {"Water": "Life support", "Air": "Life support", "Safety": "Life support", "Power": "Power", "Food": "Food", "Crew": "Living", "Decor": "Living", "Work": "Lab", "Outside": "Outside", "Upkeep": "Parts & upkeep"}
-const TILE := Vector2(132, 124)
+const RAIL := ["Life support", "Power", "Food", "Living", "Lab", "Outside", "Parts & upkeep", "Decor"]
+const RAIL_ICONS := {"Life support": "wind", "Power": "zap", "Food": "sprout", "Living": "bed-double", "Lab": "flask-conical", "Outside": "mountain-snow", "Parts & upkeep": "wrench", "Decor": "sparkles"}
+const RAIL_OF := {"Water": "Life support", "Air": "Life support", "Safety": "Life support", "Power": "Power", "Food": "Food", "Crew": "Living", "Decor": "Decor", "Work": "Lab", "Outside": "Outside", "Upkeep": "Parts & upkeep"}
+const TILE := Vector2(132, 150)
 
 var world: Node
 var _selected := ""
+## The tile under the mouse: the detail shows it while you hover, like
+## Subnautica's tooltips; leave and it goes back to the picked one.
+var _hover := ""
 var _tab := ""
 var _rail: VBoxContainer
 var _grid_box: VBoxContainer
@@ -193,6 +197,8 @@ func _update_status() -> void:
 
 static func tab_of(id: String) -> String:
 	if ITEM_TABS.has(id): return str(ITEM_TABS[id])
+	# Audit (6 Dec): decoration sits together under Living, never among machines.
+	if str(MHChapterOne.shop_info(id).get("kind", "")) == "decor": return "Decor"
 	return str(GROUP_TABS.get(str(EquipmentCatalog.get_entry(id).get("group", "")), "Work"))
 
 ## The plans to print next: ones the chapter's steps just unlocked and not
@@ -291,10 +297,14 @@ func _tile(id: String, needed: bool) -> Control:
 	tile.add_theme_stylebox_override("normal", MHStyle.box(MHStyle.tint(MHStyle.accent, .18) if picked else MHStyle.SURFACE_CONTROL, border, 8, 2 if picked else 1, Vector4(8, 10, 8, 8)))
 	tile.add_theme_stylebox_override("hover", MHStyle.box(MHStyle.SURFACE_CONTROL_HOVER, MHStyle.accent if picked else MHStyle.BORDER_STRONG, 8, 2 if picked else 1, Vector4(8, 10, 8, 8)))
 	tile.add_theme_stylebox_override("pressed", tile.get_theme_stylebox("hover"))
-	tile.pressed.connect(func() -> void: _selected = id; _render())
-	var col := MHStyle.vbox(6)
+	tile.pressed.connect(func() -> void: _selected = id; _hover = ""; _render())
+	tile.mouse_entered.connect(func() -> void:
+		if _hover != id: _hover = id; _render_detail())
+	tile.mouse_exited.connect(func() -> void:
+		if _hover == id: _hover = ""; _render_detail())
+	var col := MHStyle.vbox(5)
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 8; col.offset_top = 12; col.offset_right = -8; col.offset_bottom = -8
+	col.offset_left = 6; col.offset_top = 10; col.offset_right = -6; col.offset_bottom = -8
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var icon := MHStyle.icon(_icon(id), 40, MHStyle.accent if picked or needed else MHStyle.STRUCTURAL_WHITE)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -304,11 +314,58 @@ func _tile(id: String, needed: bool) -> Control:
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.max_lines_visible = 2
 	col.add_child(name_label)
+	# What it costs, on the tile itself: red where you're short.
+	var strip := MHStyle.hbox(8)
+	strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	for part in _cost_parts(id):
+		var bit := MHStyle.hbox(3)
+		var colour: Color = MHStyle.WARN if bool(part.short) else MHStyle.TEXT_SECONDARY
+		bit.add_child(MHStyle.icon(str(part.icon), 12, colour))
+		bit.add_child(MHStyle.mono(str(part.amount), 12, colour, 600))
+		strip.add_child(bit)
+	col.add_child(strip)
 	for child in col.get_children(): _ignore_mouse(child)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(col)
 	if not ready and not picked: tile.modulate = Color(1, 1, 1, .45)
 	return tile
+
+## What a plan costs, one part per material or find:
+## {icon, name, amount ("40"), unit ("kg"), have, short}.
+func _cost_parts(id: String) -> Array:
+	var cost := MHChapterOne.plan_cost(id)
+	var out: Array = []
+	if float(cost.get("feedstock_kg", 0.0)) > 0.0:
+		out.append({"icon": "layers", "name": "Regolith", "amount": str(roundi(float(cost.feedstock_kg))), "unit": "kg", "have": floori(MHChapterOne.feedstock_kg), "short": MHChapterOne.feedstock_kg < float(cost.feedstock_kg)})
+	if float(cost.get("metal_kg", 0.0)) > 0.0:
+		out.append({"icon": "hammer", "name": "Iron", "amount": str(roundi(float(cost.metal_kg))), "unit": "kg", "have": floori(MHMaterials.metal_kg), "short": MHMaterials.metal_kg < float(cost.metal_kg) - .001})
+	if float(cost.get("salvage_kg", 0.0)) > 0.0:
+		out.append({"icon": "package", "name": "Salvage", "amount": str(roundi(float(cost.salvage_kg))), "unit": "kg", "have": floori(MHMaterials.salvage_kg), "short": MHMaterials.salvage_kg < float(cost.salvage_kg) - .001})
+	var finds: Dictionary = cost.get("items", {})
+	if not finds.is_empty():
+		var at := MHChapterOne.printer_at(_builder(), printer)
+		for k in finds:
+			var have := MHFinds.have(str(k), _builder(), at)
+			out.append({"icon": "gem", "name": MHFinds.label(str(k)).capitalize(), "amount": str(int(finds[k])), "unit": "", "have": have, "short": have < int(finds[k])})
+	return out
+
+## One Subnautica-style cost chip: the icon, how many, and what you have.
+func _cost_chip(part: Dictionary) -> Control:
+	var short := bool(part.short)
+	var colour: Color = MHStyle.WARN if short else MHStyle.TEXT_PRIMARY
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", MHStyle.box(MHStyle.tint(MHStyle.WARN, .10) if short else MHStyle.SURFACE_CONTROL, MHStyle.WARN if short else MHStyle.BORDER_SUBTLE, 8, 1, Vector4(12, 10, 12, 10)))
+	panel.custom_minimum_size = Vector2(112, 0)
+	var col := MHStyle.vbox(3)
+	var icon := MHStyle.icon(str(part.icon), 26, MHStyle.WARN if short else MHStyle.accent)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(icon)
+	for line in [[str(part.name), 13, MHStyle.TEXT_SECONDARY, 600], ["%s %s" % [part.amount, part.unit] if not str(part.unit).is_empty() else "× %s" % part.amount, 17, colour, 700], ["you have %s" % part.have, 12, colour if short else MHStyle.TEXT_MUTED, 500]]:
+		var label := MHStyle.mono(str(line[0]), int(line[1]), line[2], int(line[3]))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(label)
+	panel.add_child(col)
+	return panel
 
 func _card(id: String, needed: bool) -> Control:
 	var picked := id == _selected
@@ -367,50 +424,54 @@ func _ignore_mouse(control: Node) -> void:
 
 func _render_detail() -> void:
 	for child in _detail.get_children(): child.queue_free()
-	if _selected.is_empty():
+	# The hovered tile, else the picked one (Subnautica's hover tooltip).
+	var id := _hover if not _hover.is_empty() else _selected
+	if id.is_empty():
 		_detail.add_child(MHStyle.body("No plans yet.", 16))
 		return
-	var entry := EquipmentCatalog.get_entry(_selected)
-	if _selected == MHChapterOne.SPARES_KIT:
+	var entry := EquipmentCatalog.get_entry(id)
+	var info := MHChapterOne.shop_info(id)
+	var does := str(info.get("does", ""))
+	var why := str(info.get("why", ""))
+	if id == MHChapterOne.SPARES_KIT:
 		var builder := _builder()
 		var have := int(builder.simulation().life.spares) if builder != null else 0
-		entry = {"description": "Filter beds, brine bags, seals and fittings, printed from iron and a little salvage. One kit services a worn machine or repairs a broken one. You have %d." % have}
-	var hand := MHChapterOne.HAND.has(_selected)
-	if hand: entry = {"description": str(MHChapterOne.HAND[_selected].says)}
-	var cost := MHChapterOne.plan_cost(_selected)
-	_detail.add_child(MHStyle.eyebrow("PLAN · TAMSIN'S" if hand else {"brought": "PLAN · BROUGHT FROM EARTH", "found": "PLAN · FOUND OUT THERE", "discovered": "PLAN · FROM A DISCOVERY", "scanned": "PLAN · SCANNED BY HAND"}.get(MHChapterOne.plan_source(_selected), "PLAN") + "  ·  " + rail_of(_selected).to_upper()))
+		why += " You have %d." % have
+	var hand := MHChapterOne.HAND.has(id)
+	if hand and does.is_empty(): does = str(MHChapterOne.HAND[id].says)
+	if does.is_empty(): does = str(entry.get("description", ""))
+	var cost := MHChapterOne.plan_cost(id)
+	_detail.add_child(MHStyle.eyebrow("PLAN · TAMSIN'S" if hand else {"brought": "PLAN · BROUGHT FROM EARTH", "found": "PLAN · FOUND OUT THERE", "discovered": "PLAN · FROM A DISCOVERY", "scanned": "PLAN · SCANNED BY HAND"}.get(MHChapterOne.plan_source(id), "PLAN") + "  ·  " + rail_of(id).to_upper()))
 	var head := MHStyle.hbox(14)
-	head.add_child(MHStyle.icon_tile(_icon(_selected), 52, 30, MHStyle.accent, MHStyle.TEXT_ON_ACCENT, MHStyle.RADIUS_MD))
-	var name_label := MHStyle.title(_label(_selected), 26)
+	head.add_child(MHStyle.icon_tile(_icon(id), 52, 30, MHStyle.accent, MHStyle.TEXT_ON_ACCENT, MHStyle.RADIUS_MD))
+	var name_label := MHStyle.title(_label(id), 26)
 	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(name_label)
 	_detail.add_child(head)
-	var about := MHStyle.body(str(entry.get("description", "")), 16)
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail.add_child(about)
-	var rows := MHStyle.vbox(6)
-	var list: Array = []
-	if float(cost.get("feedstock_kg", 0.0)) > 0.0: list.append(["layers", "Regolith", MHStyle.kg(roundi(float(cost.feedstock_kg))), MHChapterOne.feedstock_kg >= float(cost.feedstock_kg)])
-	# A5: metal (the Workshop's smelter) and salvage (debris, pallets, wrecks).
-	if float(cost.get("metal_kg", 0.0)) > 0.0: list.append(["hammer", "Iron", "%s (you have %s)" % [MHStyle.kg(roundi(float(cost.metal_kg))), MHStyle.kg(floori(MHMaterials.metal_kg))], MHMaterials.metal_kg >= float(cost.metal_kg)])
-	if float(cost.get("salvage_kg", 0.0)) > 0.0: list.append(["package", "Salvage", "%s (you have %s)" % [MHStyle.kg(roundi(float(cost.salvage_kg))), MHStyle.kg(floori(MHMaterials.salvage_kg))], MHMaterials.salvage_kg >= float(cost.salvage_kg)])
-	# Loop slice 5: named finds, from your pack and the lockers by this Print Shop.
-	var finds: Dictionary = cost.get("items", {})
-	if not finds.is_empty():
-		var at := MHChapterOne.printer_at(_builder(), printer)
-		var haves: Array = []
-		for k in finds: haves.append(str(MHFinds.have(str(k), _builder(), at)))
-		list.append(["box", "Finds", "%s (you have %s)" % [MHFinds.line(finds), " · ".join(haves)], MHFinds.short_of(finds, _builder(), at).is_empty()])
-	list.append_array([["clock", "Time", duration(float(cost.hours)) + " (game time)", true], ["zap", "Power", "1.5 kW from the base battery while it prints", true]])
-	for row in list:
-		var line := MHStyle.hbox(10)
-		line.add_child(MHStyle.icon(str(row[0]), 16, MHStyle.TEXT_SECONDARY if bool(row[3]) else MHStyle.WARN))
-		var what := MHStyle.mono(str(row[1]), 13, MHStyle.TEXT_MUTED)
-		what.custom_minimum_size.x = 120
-		line.add_child(what)
-		line.add_child(MHStyle.mono(str(row[2]), 14, MHStyle.TEXT_PRIMARY if bool(row[3]) else MHStyle.WARN, 600))
-		rows.add_child(line)
-	_detail.add_child(rows)
+	# What it does, then why you'd want one: the two things to know first.
+	var does_box := MHStyle.vbox(4)
+	does_box.add_child(MHStyle.eyebrow("WHAT IT DOES", MHStyle.accent, 12))
+	var does_label := MHStyle.label(does, 17, MHStyle.TEXT_PRIMARY, 600)
+	does_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	does_box.add_child(does_label)
+	_detail.add_child(does_box)
+	if not why.strip_edges().is_empty():
+		var why_box := MHStyle.vbox(4)
+		why_box.add_child(MHStyle.eyebrow("WHY BUILD ONE", MHStyle.TEXT_MUTED, 12))
+		var why_label := MHStyle.body(why.strip_edges(), 15)
+		why_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		why_box.add_child(why_label)
+		_detail.add_child(why_box)
+	if str(info.get("kind", "")) == "decor":
+		_detail.add_child(MHStyle.mono("Decoration: it doesn't change power, air or water.", 13, MHStyle.TEXT_MUTED))
+	# The cost, as chips: red where you're short.
+	_detail.add_child(MHStyle.eyebrow("COSTS", MHStyle.TEXT_MUTED, 12))
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 8)
+	chips.add_theme_constant_override("v_separation", 8)
+	for part in _cost_parts(id): chips.add_child(_cost_chip(part))
+	_detail.add_child(chips)
+	_detail.add_child(MHStyle.mono("%s to print (game time)  ·  1.5 kW from the base battery while it prints" % duration(float(cost.hours)), 13, MHStyle.TEXT_SECONDARY))
 	# Chunk 3, scene 16: where each short material comes from (Tamsin's lesson).
 	var sources := _sources(cost)
 	var finds_where := MHChapterOne.finds_short(cost, _builder(), printer)
@@ -419,20 +480,20 @@ func _render_detail() -> void:
 		var where := MHStyle.body(sources, 14, MHStyle.WARN)
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_detail.add_child(where)
-	var on_bar := "On the build wheel (B): each extra one takes this iron and salvage as you place it" if MHChapterOne.made.has(_selected) else "Not printed yet: the first job puts it on the build wheel for good"
-	if _selected == MHChapterOne.SPARES_KIT: on_bar = "Print them as you need them: worn machines lose output, then break"
-	if _selected == MHChapterOne.LINE_KIT: on_bar = "A 40 m rope and two anchors, straight into your kit. One anchor holds you; two make a route rescue-rated. A rigged rope stays for good"
+	var on_bar := "On the build wheel (B): each extra one takes this iron and salvage as you place it" if MHChapterOne.made.has(id) else "Not printed yet: the first job puts it on the build wheel for good"
+	if id == MHChapterOne.SPARES_KIT: on_bar = "Print them as you need them: worn machines lose output, then break"
+	if id == MHChapterOne.LINE_KIT: on_bar = "One anchor holds you; two make a route rescue-rated"
 	if hand: on_bar = "Hand-sized: it comes out in the output drawer, and E at the Print Shop takes it"
 	var bar_note := MHStyle.body(on_bar, 14, MHStyle.TEXT_MUTED)
 	bar_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(bar_note)
-	var reason := MHChapterOne.job_reason(_selected, _builder(), printer)
+	var reason := MHChapterOne.job_reason(id, _builder(), printer)
 	var busy := not (_work().current as Dictionary).is_empty()
-	var verb := "Add to the queue" if busy else ("Print %d" % MHChapterOne.KITS_PER_JOB if _selected == MHChapterOne.SPARES_KIT else ("Print a line kit" if _selected == MHChapterOne.LINE_KIT else ("Print it" if hand else "Print the first one")))
+	var verb := "Add to the queue" if busy else ("Print %d" % MHChapterOne.KITS_PER_JOB if id == MHChapterOne.SPARES_KIT else ("Print a line kit" if id == MHChapterOne.LINE_KIT else ("Print it" if hand else "Print the first one")))
 	var start := MHStyle.button(verb if reason.is_empty() else reason, "primary" if reason.is_empty() else "secondary", "plus" if busy else "play", 48)
 	start.disabled = not reason.is_empty()
 	start.pressed.connect(func() -> void:
-		if MHChapterOne.start_job(_selected, _builder(), printer).is_empty():
+		if MHChapterOne.start_job(id, _builder(), printer).is_empty():
 			MHAudio.sfx("ui_click")
 			_render())
 	_detail.add_child(start)
@@ -449,8 +510,7 @@ static func _sources(cost: Dictionary) -> String:
 		bits.append("Iron: the dark, iron-rich rock. Break some off with the hammer (2) and bring it in; the Print Shop's hopper takes it." if MHMaterials.told.has("hematite") else "Iron: smelted from iron-rich rock.")
 	if MHMaterials.salvage_kg < float(cost.get("salvage_kg", 0.0)) - .001:
 		bits.append("Salvage: strip the pallets you've emptied for parts (hold E on one), or storm debris.")
-	return "
-".join(bits)
+	return "\n".join(bits)
 
 ## This printer's queue: each waiting plan with a button to take it off
 ## (nothing is paid until it starts).

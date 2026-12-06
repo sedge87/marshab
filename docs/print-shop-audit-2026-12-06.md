@@ -206,6 +206,19 @@ Both effects hook into **rest**, which already exists and is felt. There's no ha
 6. The JOB items, one by one, each a small piece. Phase rundowns before each.
 7. Later, on its own: thin the old sim down to stores and clock.
 
+## 6a. Built (6 Dec, steps 1–3 and the menu)
+
+- **The defaults.** `plan_source()` now defaults to "found". `plans.json` lists the sol-1 basics as brought: Survival opens with **20 plans** (it was ~93).
+- **Fixes.** The double tiles are gone. 21 items are retired (§4 RETIRE and MERGE rows); the Medical Supply Cabinet stays "later" because a fragment teaches it.
+- **`data/print_shop.json`.** Each plan's kind (machine, decor, later, fixture) and its "does" and "why" lines. "Later" plans (the JOB rows) and fixtures aren't listed until their jobs are built.
+- **Rails.** Lab holds lab machines only, and decor has its own Decor rail. The site plan terminal, radio and EVA station moved.
+- **The menu, Subnautica-style:**
+  - each tile shows its cost (red where you're short);
+  - hovering a tile shows it in the panel;
+  - the panel leads with **What it does** and **Why build one**, then cost chips (icon, amount, what you have);
+  - decor says plainly that it doesn't change power, air or water.
+- **Not yet built:** found decor sets (decor is invisible in Survival until then), the comfort and pastime hooks, and the JOB items.
+
 ## 7. Still open
 
 - **Does harm stay in Survival?** It's on in the rules. If it stays, the med kit, cot and cabinet get jobs. If not, they're all med-bay decor.

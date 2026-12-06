@@ -326,7 +326,9 @@
       "system_links": [
         "Crew health",
         "Morale"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec: one treadmill"
     },
     {
       "id": "science_workbench",
@@ -510,7 +512,9 @@
         "Food",
         "Water",
         "Power"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec: grow trays do this"
     },
     {
       "id": "nutrient_mixer",
@@ -542,7 +546,9 @@
       "system_links": [
         "Food",
         "Water"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec"
     },
     {
       "id": "harvest_cart",
@@ -720,7 +726,9 @@
       "system_links": [
         "Air",
         "Airlock"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec: folded into the Air Reserve Rack"
     },
     {
       "id": "thermal_control_unit",
@@ -999,7 +1007,9 @@
         "Airlock",
         "Research",
         "Crew safety"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec: the EVA Station does this"
     },
     {
       "id": "suit_rack",
@@ -1235,7 +1245,9 @@
         1.07,
         0.261
       ],
-      "pack": "mars_house_refresh_v1"
+      "pack": "mars_house_refresh_v1",
+      "retired": true,
+      "retired_note": "Retired 6 Dec: the EVA Station does this"
     },
     {
       "id": "dust_grate",
@@ -1454,7 +1466,9 @@
       "system_links": [
         "Food",
         "Cargo"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec"
     },
     {
       "id": "potable_water_dispenser",
@@ -1660,7 +1674,9 @@
       "system_links": [
         "Water",
         "Power"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec"
     },
     {
       "id": "communications_station",
@@ -1695,7 +1711,9 @@
       "system_links": [
         "Communications",
         "Power"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec: the Base Radio does this"
     },
     {
       "id": "integrated_mess_booth",
@@ -1822,7 +1840,9 @@
         0,
         -0.197,
         -0.158
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec: one first aid kit"
     },
     {
       "id": "portable_interior_work_light",
@@ -1863,7 +1883,9 @@
       "system_note": "A battery light for repairs in corners the ceiling lights don't reach. It runs on its own battery, so it still works during a power cut.",
       "system_links": [
         "Maintenance"
-      ]
+      ],
+      "retired": true,
+      "retired_note": "Retired 6 Dec: the Task Light does this"
     },
     {
       "id": "supply_crate_small",
@@ -2158,7 +2180,9 @@
         0.479,
         0.238
       ],
-      "pack": "mars_indoor_heaters_martian_hailmary_v1"
+      "pack": "mars_indoor_heaters_martian_hailmary_v1",
+      "retired": true,
+      "retired_note": "Retired 6 Dec: the core heats the base"
     },
     {
       "id": "portable_utility_heater",
@@ -2982,7 +3006,9 @@
         1.28,
         0.67
       ],
-      "pack": "mars_habitat_furnishings_v1"
+      "pack": "mars_habitat_furnishings_v1",
+      "retired": true,
+      "retired_note": "Retired 6 Dec"
     },
     {
       "id": "compost_hopper",
@@ -3015,7 +3041,9 @@
         1.28,
         0.67
       ],
-      "pack": "mars_habitat_furnishings_v1"
+      "pack": "mars_habitat_furnishings_v1",
+      "retired": true,
+      "retired_note": "Retired 6 Dec"
     },
     {
       "id": "iv_drip_stand",
@@ -3230,7 +3258,9 @@
         0.755,
         0.638
       ],
-      "pack": "mars_crew_comforts_v1"
+      "pack": "mars_crew_comforts_v1",
+      "retired": true,
+      "retired_note": "Retired 6 Dec: one work desk"
     },
     {
       "id": "crew_chair",
@@ -3521,7 +3551,9 @@
         2.71,
         1.584
       ],
-      "pack": "mars_fabrication_v1"
+      "pack": "mars_fabrication_v1",
+      "retired": true,
+      "retired_note": "Retired 6 Dec: the Print Shop and the intake cover it"
     },
     {
       "id": "fabricator",
@@ -5396,7 +5428,9 @@
         1.22,
         0.6
       ],
-      "pack": "mars_hq_v1"
+      "pack": "mars_hq_v1",
+      "retired": true,
+      "retired_note": "Retired 6 Dec: one treadmill"
     },
     {
       "id": "general_module_rack",
@@ -5468,7 +5502,9 @@
         "Water",
         "Fuel"
       ],
-      "stand_in_model": true
+      "stand_in_model": true,
+      "retired": true,
+      "retired_note": "Retired 6 Dec: no methane chain now"
     },
     {
       "id": "methane_tank",
@@ -5506,7 +5542,9 @@
         "Fuel",
         "Air"
       ],
-      "stand_in_model": true
+      "stand_in_model": true,
+      "retired": true,
+      "retired_note": "Retired 6 Dec: no methane chain now"
     },
     {
       "id": "atmosphere_processor",
@@ -5571,7 +5609,9 @@
       "system_links": [
         "Water"
       ],
-      "stand_in_model": true
+      "stand_in_model": true,
+      "retired": true,
+      "retired_note": "Retired 6 Dec: the Water Processor does this"
     },
     {
       "id": "rock_saw",
