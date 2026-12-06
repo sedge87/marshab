@@ -355,7 +355,11 @@ static func unpack_print_shop() -> bool:
 ## Chunk 3 (24 Nov, docs/assets-chunk3-review.md): the EVA station, the base
 ## radio and the salvage tub come in the same kit box. Extra stock, not KIT
 ## pieces, so a save past the kit isn't told it has pieces left to place.
-const CHUNK_THREE_KIT := ["eva_station", "base_radio", "salvage_tub"]
+## 6 Dec playtest ("no free objects"): only the EVA station now, a survival
+## basic (suit air and power). The base radio and salvage tub are printed.
+## The regolith intake stays in the Print Shop's box: it's the base's one
+## steady regolith supply, and printing it takes 250 kg of regolith.
+const CHUNK_THREE_KIT := ["eva_station"]
 static func unpack_chunk_three() -> bool:
 	if MHChapterOne.unpacked.has("eva_station"): return false
 	MHChapterOne.unpacked["eva_station"] = true

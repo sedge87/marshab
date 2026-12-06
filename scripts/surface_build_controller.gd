@@ -172,7 +172,9 @@ func _wheel_groups() -> Array:
 		var items: Array = []
 		for id in _ids_in(str(tab.id)):
 			var entry := builder.surface_entry(str(id))
-			items.append({"id": str(id), "label": str(entry.get("label", id)), "icon": str(entry.get("icon", "package")), "ok": true, "picked": str(id) == selected_id and not _remove_mode})
+			var cost := builder.surface_cost(str(id))
+			var why := MHMaterials.short_of(cost)
+			items.append({"id": str(id), "label": str(entry.get("label", id)), "icon": str(entry.get("icon", "package")), "line": MHMaterials.cost_line(cost), "ok": why.is_empty(), "why": why, "picked": str(id) == selected_id and not _remove_mode})
 		out.append({"id": str(tab.id), "label": str(tab.label), "icon": str(tab.icon), "items": items})
 	return out
 

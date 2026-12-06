@@ -6339,9 +6339,26 @@ func _solar_efficiency(direction: Variant, sun_heading := Vector2.INF) -> float:
 func surface_entry(id: String) -> Dictionary:
 	return SURFACE_EQUIPMENT.get(id, {}) as Dictionary
 
+## 6 Dec playtest: "Even in subnautica, decorative stuff takes resources."
+## Each outdoor prop takes iron and salvage as you place it (under the
+## material rules), and gives them back when you take it back.
+const SURFACE_COST := {
+	"cargo_crate_small": {"metal_kg": 2.0}, "cargo_crate_large": {"metal_kg": 4.0},
+	"equipment_pallet": {"metal_kg": 6.0}, "exterior_workbench": {"metal_kg": 8.0, "salvage_kg": 2.0},
+	"high_light_post": {"metal_kg": 5.0, "salvage_kg": 2.0}, "portable_work_light": {"metal_kg": 3.0, "salvage_kg": 2.0},
+	"solar_floodlight": {"metal_kg": 4.0, "salvage_kg": 3.0}, "path_beacon": {"metal_kg": 1.0, "salvage_kg": 1.0},
+	"comms_antenna": {"metal_kg": 10.0, "salvage_kg": 6.0}, "camera_mast": {"metal_kg": 8.0, "salvage_kg": 5.0},
+	"safety_barrier": {"metal_kg": 3.0}, "hazard_bollard": {"metal_kg": 1.0},
+}
+func surface_cost(id: String) -> Dictionary:
+	if not MHMaterials.on(): return {}
+	return SURFACE_COST.get(id, {"metal_kg": 2.0})
+
 func surface_invalid_reason(id: String, position: Vector3) -> String:
 	var entry := surface_entry(id)
 	if entry.is_empty(): return "Unknown surface equipment"
+	var short := MHMaterials.short_of(surface_cost(id))
+	if not short.is_empty(): return short
 	if is_inside(position): return "Keep surface equipment outside the habitat"
 	if id == "camera_mast" and placed_surface.filter(func(s): return str(s.get("id", "")) == "camera_mast").size() >= 4: return "Up to 4 camera masts per base"
 	if lander != null and lander.keeps_clear(Vector2(position.x, position.z), float(entry.get("radius", .6))): return "Too close to the lander"
@@ -6409,6 +6426,7 @@ func place_surface_equipment(id: String, position: Vector3, rotation_y: float, v
 		return false
 	var placement_id := "surface_%d" % Time.get_ticks_usec()
 	placed_surface.append({"placement_id": placement_id, "id": id, "position": position, "rotation_y": rotation_y})
+	MHMaterials.pay(surface_cost(id))
 	visual.name = "Surface_%s" % placement_id
 	visual.set_meta("surface_placement_id", placement_id)
 	visual.set_meta("surface_equipment_id", id)
@@ -6430,6 +6448,7 @@ func remove_surface_equipment(placement_id: String) -> bool:
 			if top > 0.0 and other != item and absf(at.y + top - other_at.y) < .05 and Vector2(other_at.x - at.x, other_at.z - at.z).length() <= reach:
 				remove_surface_equipment(str(other.get("placement_id", "")))
 		placed_surface.remove_at(placed_surface.find(item))
+		MHMaterials.pay(surface_cost(str(item.get("id", ""))), -1.0)   # back to the stores
 		for child in surface_furnishing.get_children():
 			if str(child.get_meta("surface_placement_id", "")) == placement_id:
 				child.queue_free()
