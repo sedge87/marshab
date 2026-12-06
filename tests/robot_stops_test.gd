@@ -62,10 +62,10 @@ func _run() -> void:
 	_check(not bool(stops.nodes.s04.get_meta("signal_off")), "reading s02 lights s04")
 	stops.read_log("s04")
 	_check(stops.pinging("s06") and stops.pinging("s12"), "s04 names two")
-	# Drives: s02 holds the ice pick cartridge.
+	# Drives: s02 holds the demodulator's bench file (the suit printer's cartridges were cut 6 Dec).
 	_check(str(stops.prompt("s02").get("primary")) == "Pull its data drive", "a drive to pull (%s)" % str(stops.prompt("s02")))
 	stops.use("s02")
-	_check((world.lifepod as FakePod).got == ["pick"], "the pick cartridge (%s)" % str((world.lifepod as FakePod).got))
+	_check((world.lifepod as FakePod).got.is_empty(), "no suit-printer cartridge any more (%s)" % str((world.lifepod as FakePod).got))
 	# Strip: once.
 	_check(not stops.strip("s01"), "can't strip before its log's read")
 	stops.read_log("s01")

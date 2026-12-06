@@ -18,7 +18,7 @@ const SIGNAL_NAMES := {"hauler": "A hauler's locator", "drone": "A drone pad's b
 const SIGNAL_DBM := -38.0
 const SIGNAL_RANGE_M := 2200.0
 ## Cartridges for the lander's suit printer (scripts/lifepod.gd FOUND_PLANS).
-const CARTRIDGES := ["pick", "bladder", "battery"]
+const CARTRIDGES: Array = []   # 6 Dec: the suit printer's found cartridges were cut
 
 var opening: Node
 var list: Array = []          # data/outposts.json stops.list

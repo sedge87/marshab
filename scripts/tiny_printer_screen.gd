@@ -32,7 +32,7 @@ func _fill(into: VBoxContainer) -> void:
 		into.add_child(bar)
 	var rows: Array = pod.printer_rows()
 	if rows.is_empty():
-		into.add_child(MHStyle.body("Nothing left to print. Plan cartridges you find in the field add more.", 16, MHStyle.TEXT_MUTED))
+		into.add_child(MHStyle.body("Nothing to print yet. Pick up materials outside: what they can make shows up here.", 16, MHStyle.TEXT_MUTED))
 		return
 	var busy := str(pod.printing) != ""
 	for r in rows:

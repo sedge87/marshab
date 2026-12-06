@@ -94,9 +94,9 @@ static var pending_save_state: Dictionary = {}
 const MHResources := preload("res://scripts/mh_resources.gd")
 const GAME_MODES := {"survival": "Survival", "freedom": "Freedom", "creative": "Creative", "custom": "Custom"}
 const GAME_MODE_NOTES := {
-	"survival": "Air, water, food, cold and your suit's oxygen all matter. Plans are earned as you go.",
-	"freedom": "Survival without food or water. Every plan known, bigger stores, landing on target.",
-	"creative": "Nothing to survive and unlimited cargo: build anything. The story still runs.",
+	"survival": "Your suit's air and power, home's life support, and food and water you feel. Machines are found out on the plain.",
+	"freedom": "Air and power still matter, but no food, water or tiredness. Every machine is known.",
+	"creative": "Nothing to survive, and building costs nothing. The outposts and the story still run.",
 	"custom": "Start from a mode and change any rule.",
 }
 const MODE_ICONS := {"survival": "heart-pulse", "freedom": "wind", "creative": "sparkles", "custom": "settings"}
@@ -109,12 +109,12 @@ const MODE_RULES := {
 }
 ## For Custom's rows: the label, a note, and the choices ([value, label]; switches are bools).
 const RULE_INFO := {
-	"simulation": ["Life support", "Power, heat, air and water run. Off: nothing to survive.", []],
-	"food_water": ["Food and water", "Off: nobody needs to eat or drink; the food plans aren't needed.", []],
+	"simulation": ["Life support", "Home's power, air and water have to be kept running. Off: nothing to survive.", []],
+	"food_water": ["Food and water", "You feel hunger and thirst, never as a bar. Off: you never need to eat or drink.", []],
 	"tiredness": ["Tiredness", "Long days catch up with you; a good sleep leaves you well rested. Never locks you out.", []],
-	"suit_o2": ["Suit oxygen", "Your suit's air runs down outside.", []],
-	"harm": ["Shortages hurt", "Off: warnings only, nobody is hurt.", []],
-	"plans": ["Plans", "Earn the Print Shop's plans, or know them all.", [["earned", "Earned"], ["all", "All known"]]],
+	"suit_o2": ["Suit air", "Your suit's air runs down outside; refill at home or the lander.", []],
+	"harm": ["Running out hurts", "Off: warnings only, running out never hurts you.", []],
+	"plans": ["Machines", "Find each room's machine by scanning one at an outpost, or know them all.", [["earned", "Found"], ["all", "All known"]]],
 	"stores": ["Starting stores", "How long the landed food, water and oxygen last.", [["90", "90 sols"], ["150", "150 sols"]]],
 	"cargo": ["Cargo", "The precursor crates, or unlimited building.", [["crates", "Crates"], ["unlimited", "Unlimited"]]],
 	"landing": ["Landing", "Where in the landing ellipse you touch down.", [["ellipse", "In the ellipse"], ["target", "On target"]]],
@@ -196,7 +196,9 @@ const SURPRISE_LEVELS := ["off", "rare", "usual", "often"]
 const SURPRISE_LABELS := {"off": "Off", "rare": "Rare", "usual": "Usual", "often": "Often"}
 const SURPRISE_SCALE := {"off": 0.0, "rare": 0.5, "usual": 1.0, "often": 2.0}
 ## The body options. Fatigue stays out of the menus until it's built (step 10).
-const CHALLENGE_SWITCHES := ["radiation", "injuries"]
+## Injuries left the menus on 6 Dec: they only touched a crew living in the base,
+## and the crew wait in orbit. Old saves keep the flag.
+const CHALLENGE_SWITCHES := ["radiation"]
 const CHALLENGE_LABELS := {"fatigue": "Fatigue", "radiation": "Radiation", "injuries": "Injuries", "surprises": "Surprises", "wear": "Wear"}
 ## The Wear pace slider (habitat_wear.gd): how fast machines need servicing, x the usual.
 const WEAR_MIN := .5
@@ -204,10 +206,10 @@ const WEAR_MAX := 2.0
 const WEAR_STEP := .25
 const CHALLENGE_NOTES := {
 	"fatigue": "Long days slow you down. Sleep clears it. Never locks you out.",
-	"radiation": "Solar storms add up to a dose for the crew. Shelter and shielding keep it down.",
+	"radiation": "Solar storms count against you outside. Get under cover until one passes.",
 	"injuries": "Hazards can hurt the crew, and the medical bay treats them.",
-	"surprises": "How often something unexpected goes wrong: solar storms, breaches, breakdowns. Always with time to respond. Dust storms come whatever you choose.",
-	"wear": "How fast filters clog and machines wear, so how often each needs servicing with a spares kit. Usual is every few sols.",
+	"surprises": "How often something goes wrong at home: solar storms, hull leaks, breakdowns. Always with time to respond. Dust storms come whatever you choose.",
+	"wear": "How fast filters clog and machines wear, so how often you service them with a spares kit. Usual is every few sols.",
 }
 
 ## "Usual (every few sols)", "×1.5 (faster)", for the slider and save cards.

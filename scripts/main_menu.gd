@@ -957,12 +957,16 @@ func _rules_screen() -> void:
 	_scrim("right", .5, .92, .34)
 	_stepper("Rules")
 	_place(MHStyle.display("How you'll play", 64), Vector2(120, 120))
+	# The cards, then the crew note and Custom's rows under them (one column, so
+	# a taller card pushes the rest down rather than overlapping).
+	var column := MHStyle.vbox(24)
+	_place(column, Vector2(120, 236), 1180)
 	var cards := MHStyle.hbox(20)
-	_place(cards, Vector2(120, 236), 1180)
+	column.add_child(cards)
 	for mode in ["survival", "freedom", "creative", "custom"]:
 		cards.add_child(_mode_card(mode))
 	var below := MHStyle.hbox(40)
-	_place(below, Vector2(120, 512), 1180)
+	column.add_child(below)
 	var left := MHStyle.vbox(24)
 	left.custom_minimum_size.x = 560
 	below.add_child(left)
@@ -970,44 +974,54 @@ func _rules_screen() -> void:
 	if _crates_mode():
 		var crew_box := MHStyle.vbox(8)
 		crew_box.add_child(MHStyle.eyebrow("Crew"))
-		var crew_note := MHStyle.body("You land first and alone, to commission the base. The other %d wait in the orbiter until it's safe to bring them down." % MHCrewPlan.IN_ORBIT, 14, MHStyle.TEXT_MUTED)
+		var crew_note := MHStyle.body("You go down alone, the first person on Mars. The other %d wait in orbit until there's a home for them." % MHCrewPlan.IN_ORBIT, 14, MHStyle.TEXT_MUTED)
 		crew_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		crew_box.add_child(crew_note)
 		left.add_child(crew_box)
 	if left.get_child_count() == 0:
-		var nothing := MHStyle.body("Nothing to survive, so no crew plan. Mission Control, samples and the Discoveries still run.", 16, MHStyle.TEXT_MUTED)
+		var nothing := MHStyle.body("Nothing to survive. The outposts, Castle, samples and the Discoveries still run.", 16, MHStyle.TEXT_MUTED)
 		nothing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		left.add_child(nothing)
-	# The rules themselves: read-only, or every row for Custom.
+	# The rules themselves: only for Custom, on a solid panel (6 Dec: the other
+	# modes' cards already say what's on).
+	if MHGame.game_mode == "custom":
+		_custom_rules(below)
+	_rules_side()
+
+## Custom's rule rows, on a solid panel beside the crew note.
+func _custom_rules(below: Control) -> void:
+	var panel := MHStyle.hud_panel(20, false, true)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	below.add_child(panel)
 	var right := MHStyle.vbox(12)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	below.add_child(right)
+	panel.add_child(right)
 	var rules_head := MHStyle.hbox(12)
 	rules_head.add_child(MHStyle.eyebrow("Rules"))
-	rules_head.add_child(MHStyle.mono("Change any rule" if MHGame.game_mode == "custom" else "Pick Custom to change these", 13, MHStyle.TEXT_MUTED))
+	rules_head.add_child(MHStyle.mono("Change any rule", 13, MHStyle.TEXT_MUTED))
 	right.add_child(rules_head)
-	if MHGame.game_mode == "custom":
-		var start_row := MHStyle.hbox(12)
-		var start_label := MHStyle.body("Start from", 14, MHStyle.TEXT_MUTED)
-		start_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		start_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-		start_row.add_child(start_label)
-		var presets := {"survival": "Survival", "freedom": "Freedom", "creative": "Creative"}
-		var start := MHWidgets.Segmented.new().setup(presets.values(), "", 34)
-		start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		start.changed.connect(func(label: String) -> void:
-			MHGame.rules = MHGame.preset(str(presets.find_key(label)))
-			show_screen("rules"))
-		start_row.add_child(start)
-		right.add_child(start_row)
+	var start_row := MHStyle.hbox(12)
+	var start_label := MHStyle.body("Start from", 14, MHStyle.TEXT_MUTED)
+	start_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	start_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	start_row.add_child(start_label)
+	var presets := {"survival": "Survival", "freedom": "Freedom", "creative": "Creative"}
+	var start := MHWidgets.Segmented.new().setup(presets.values(), "", 34)
+	start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	start.changed.connect(func(label: String) -> void:
+		MHGame.rules = MHGame.preset(str(presets.find_key(label)))
+		show_screen("rules"))
+	start_row.add_child(start)
+	right.add_child(start_row)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = 300 if MHGame.game_mode == "custom" else 350
+	scroll.custom_minimum_size.y = 280
 	var rows := CHALLENGE_UI.build_rules(false, func() -> void: show_screen("rules"))
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(rows)
 	right.add_child(scroll)
-	# The side column: the tutorial and the challenge.
+
+## The side column (the tutorial and the challenge) and the bottom bar.
+func _rules_side() -> void:
 	var side := MHStyle.vbox(20)
 	side.anchor_left = 1
 	side.anchor_right = 1
@@ -1051,7 +1065,12 @@ func _mode_card(mode: String) -> Control:
 	var on := MHGame.game_mode == mode
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(280, 240)
-	card.add_theme_stylebox_override("panel", MHStyle.selected_box(18) if on else MHStyle.control_box(18))
+	var box: StyleBox = (MHStyle.selected_box(18) if on else MHStyle.control_box(18)).duplicate()
+	if box is StyleBoxFlat:   # solid, so the lander behind never shows through the words
+		var flat := box as StyleBoxFlat
+		flat.bg_color = Color(.07, .075, .08, .94).lerp(flat.bg_color, .35 if on else 0.0)
+		flat.bg_color.a = .94
+	card.add_theme_stylebox_override("panel", box)
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not on:

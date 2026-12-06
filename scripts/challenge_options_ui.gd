@@ -140,8 +140,10 @@ static func _row(option: String, running: bool, changed: Callable) -> Control:
 # ---------- the rules (docs/game-modes.md) ----------
 
 ## Rules that can change in a running Custom game; the rest are set at the start.
-const IN_GAME_RULES := ["food_water", "tiredness", "suit_o2", "harm", "plans", "lab"]
-const RULE_GROUPS := [["Needs", ["simulation", "food_water", "tiredness", "suit_o2", "harm"]], ["Start", ["plans", "stores", "cargo", "landing", "lab"]]]
+## Stores, cargo, landing and lab speed left the menus on 6 Dec (the crates,
+## the landing ellipse and timed lab reads are gone); saves still carry them.
+const IN_GAME_RULES := ["food_water", "tiredness", "suit_o2", "harm", "plans"]
+const RULE_GROUPS := [["Needs", ["simulation", "food_water", "tiredness", "suit_o2", "harm"]], ["Finds", ["plans"]]]
 
 ## The rules as rows, in groups. Editable for Custom: every rule on the
 ## Rules step (running false), the in-game ones from the pause menu; read-only
@@ -202,9 +204,11 @@ static func _rule_row(key: String, editable: bool, changed: Callable) -> Control
 ## A mode's few ✓/✗ lines for its card: [icon, text, on].
 static func mode_ticks(rules: Dictionary) -> Array:
 	var sim := bool(rules.simulation)
+	var food := sim and bool(rules.food_water)
+	var free := str(rules.get("cargo", "crates")) == "unlimited"
 	return [
-		[sim, "Life support to run" if sim else "Nothing to survive"],
-		[sim and bool(rules.food_water), "Food and water" if sim and bool(rules.food_water) else "No food or water needed"],
-		[str(rules.plans) == "earned", "Plans earned as you go" if str(rules.plans) == "earned" else "Every plan known"],
-		[str(rules.cargo) == "crates", "Precursor crates" if str(rules.cargo) == "crates" else "Unlimited cargo"],
+		[sim, "Suit air and power" if sim else "Nothing to survive"],
+		[food, "Food, water and rest" if food else "No food, water or rest"],
+		[str(rules.plans) == "earned", "Machines found at outposts" if str(rules.plans) == "earned" else "Every machine known"],
+		[not free, "Build from what you gather" if not free else "Building costs nothing"],
 	]
