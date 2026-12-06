@@ -671,7 +671,7 @@ func _draw_known() -> void:
 	var font := ThemeDB.fallback_font
 	for entry in known.known("you"):
 		var kind := str(entry.kind)
-		if not kind in ["pin", "find", "marker", "left", "observation", "rope", "trace"]: continue   # vehicles: drawn live below (_draw_markers)
+		if not kind in ["pin", "find", "marker", "left", "observation", "rope", "trace", "relay"]: continue   # vehicles: drawn live below (_draw_markers)
 		var at := _region_to_map(entry.at as Vector2)
 		if at.x < -30 or at.y < -30 or at.x > SIZE + 30 or at.y > SIZE + 30: continue
 		if kind == "left":
@@ -690,6 +690,15 @@ func _draw_known() -> void:
 			for i in line.size() - 1: _markers.draw_dashed_line(line[i], line[i + 1], Color("#8CC3CB"), 2.0, 4.0)
 			_markers.draw_arc(at, 5.0, 0, TAU, 16, Color("#8CC3CB"), 1.6, true)
 			_markers.draw_string(font, at + Vector2(8, 4), str(entry.name), HORIZONTAL_ALIGNMENT_LEFT, -1, _tx(11), Color("#8CC3CB"))
+			continue
+		if kind == "relay":
+			# Your relay stakes underground (6 Dec): small green dots, joined
+			# to the next within reach so the chain reads as your way out.
+			for other in known.known("you", "relay"):
+				var d := ((other.at as Vector2) - (entry.at as Vector2)).length()
+				if d > .1 and d <= 30.0: _markers.draw_dashed_line(at, _region_to_map(other.at as Vector2), Color(.35, .95, .5, .8), 1.4, 3.0)
+			_markers.draw_circle(at, 3.5, Color(0, 0, 0, .8))
+			_markers.draw_circle(at, 2.5, Color(.35, .95, .5))
 			continue
 		if kind == "rope":
 			# Your rope routes (pit-prototype §4): a short hanging line in your

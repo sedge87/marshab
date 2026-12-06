@@ -663,6 +663,9 @@ func _scan_finish(id: String) -> void:
 	if id == "kit_rover_charger":   # 6 Dec: the Garage's dock, scanned by hauler s01
 		var garage: Node = world.get("outposts") if world != null else null
 		if garage != null and garage.has_method("garage_found"): garage.garage_found()
+	if str(spec.get("bench_kit", "")) != "":   # 6 Dec: field kit for the equipment bench (line kits)
+		var kit_bench: Node = world.get("equipment_bench") if world != null else null
+		if kit_bench != null: kit_bench.learn_kit(str(spec.bench_kit))
 	if str(spec.get("mk2", "")) != "":   # 6 Dec: a robot's Mk II machine (scripts/machine_tiers.gd)
 		var tiers: Node = world.get("machine_tiers") if world != null else null
 		if tiers != null: tiers.learn(str(spec.mk2))

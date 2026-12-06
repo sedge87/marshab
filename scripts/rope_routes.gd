@@ -19,6 +19,8 @@ const PIT_WALLS := preload("res://scripts/pit_walls.gd")   # the ground with the
 const MHPalette := preload("res://scripts/mh_palette.gd")
 const FIELD_KIT := preload("res://scripts/field_kit.gd")
 const ROPE_SIM := preload("res://scripts/rope_sim.gd")   # the rope as a real rope (§13)
+const MHItems := preload("res://scripts/items.gd")
+const MHPack := preload("res://scripts/pack.gd")
 const ROPE_M := 40.0
 const EDGE_REACH := 1.5       # an anchor goes within this of the edge
 const REACH := 3.0            # how far you can strike with the hammer
@@ -71,6 +73,10 @@ var _body := Vector3.ZERO     # you, hanging: where and how fast
 var _vel := Vector3.ZERO
 var _jump_was := false
 var hanging := false          # on a wall, swinging free of the guided line
+## 6 Dec: the line launcher (made at the equipment bench) fires an anchor up
+## a face, so you can rope from below. Saved.
+var launcher := false
+const LAUNCH_M := 35.0
 
 func setup(target_world: Node, saved: Dictionary) -> void:
 	world = target_world
@@ -80,13 +86,14 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	anchors = int(saved.get("anchors", 0))
 	rung = (saved.get("rung", {}) as Dictionary).duplicate()
 	clipped_before = bool(saved.get("clipped_before", false))
+	launcher = bool(saved.get("launcher", false))
 	for r in saved.get("routes", []):
 		routes.append({"id": str(r.id), "top": _v(r.top), "edge": _v(r.edge), "bottom": _v(r.bottom), "anchors": int(r.anchors), "gary": bool(r.get("gary", true))})
 
 func export_state() -> Dictionary:
 	var list: Array = []
 	for r in routes: list.append({"id": r.id, "top": _a(r.top), "edge": _a(r.edge), "bottom": _a(r.bottom), "anchors": r.anchors, "gary": r.gary})
-	return {"routes": list, "ropes": ropes, "anchors": anchors, "rung": rung, "clipped_before": clipped_before}
+	return {"routes": list, "ropes": ropes, "anchors": anchors, "rung": rung, "clipped_before": clipped_before, "launcher": launcher}
 
 static func _v(a) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
@@ -102,8 +109,21 @@ func add_line_kit(count := 1) -> void:
 	ropes += count
 	anchors += 2 * count
 
+## 6 Dec: line kits are made at the equipment bench and ride in the pack
+## (item "line_kit"); one is unpacked onto your belt when you need it.
+func unpack_kit() -> bool:
+	if not MHItems.carried.has("line_kit"): return false
+	MHItems.carried.erase("line_kit")
+	MHPack.sync()
+	add_line_kit()
+	return true
+
+func packed_kits() -> int:
+	return MHItems.count("line_kit")
+
 func kit_text() -> String:
-	if ropes == 0 and anchors == 0: return "No line kit."
+	if ropes == 0 and anchors == 0 and packed_kits() == 0: return "No line kit."
+	if ropes == 0 and anchors == 0: return "%d line kit%s in the pack." % [packed_kits(), "" if packed_kits() == 1 else "s"]
 	return "Line kit: %d rope%s (40 m), %d anchor%s." % [ropes, "" if ropes == 1 else "s", anchors, "" if anchors == 1 else "s"]
 
 func route(id: String) -> Dictionary:
@@ -118,6 +138,63 @@ func rescue_rated(r: Dictionary) -> bool:
 
 func _pit() -> Node:
 	return get_tree().get_first_node_in_group("pit_site")
+
+# ---------- 6 Dec: ropes anywhere there's rock ----------
+# They began at the Collapse pit; now any edge: the deep's drops, the tube's
+# skylights, the scarps, mesas and ice walls.
+
+var _in_cave := {}            # the cave the rope being worked out is in ({}: open ground)
+var _at_pit := false          # the last _inward was the pit's or a skylight's (sheer, built faces)
+## Out on the land the heightmap rounds every rim off, so the edge is
+## further from where you can stand than at the pit's built faces.
+const LAND_REACH := 4.0
+
+## The ground with the pit's faces in, or the floor of the cave in hand.
+func _g(x: float, z: float) -> float:
+	if not _in_cave.is_empty():
+		var y := MHCaves.floor_in(_in_cave, x, z)
+		if not is_nan(y): return y
+	return PIT_WALLS.ground(x, z)
+
+func _cave_of(r: Dictionary) -> Dictionary:
+	var c := MHCaves.cave_at((r.top as Vector3) + Vector3.UP * .5)
+	return c if not c.is_empty() else MHCaves.cave_at((r.bottom as Vector3) + Vector3.UP * .5)
+
+## What the hammer finds: "solid" (it rings), "loose" (it thuds) or "" (no rock).
+func rock_here(at: Vector3) -> String:
+	var pit := _pit()
+	if pit != null:
+		var k := str(pit.rock_at(Vector2(at.x, at.z), at.y))
+		if not k.is_empty(): return k
+	if not MHCaves.cave_at(at + Vector3.UP * .3).is_empty(): return "solid"   # a tube's basalt walls
+	var zone := MHSiteTerrain.region_zone()
+	if zone.is_empty() or not zone.has("centre"): return ""
+	match str(MHSiteTerrain.RegionTerrain.geology(at.x + float(zone.centre[0]), at.z + float(zone.centre[1]))):
+		"": return ""
+		"dune_sand", "yardang_ash", "river_gravel_ridge": return "loose"
+	return "solid"   # bedrock, caprock, layered rock and ice (ice screws hold)
+
+## Downhill from a point: towards a hole's middle at the pit or a skylight,
+## else the way the ground falls away most within 3 m.
+func _inward(here: Vector2, h: float) -> Vector2:
+	_at_pit = false
+	var pit := _pit()
+	if pit != null and _in_cave.is_empty() and not is_inf((pit.centre as Vector2).x):
+		var hole: Dictionary = pit.hole_at(here)
+		if not is_inf((hole.centre as Vector2).x) and float(hole.e) < 2.2:
+			_at_pit = true
+			return ((hole.centre as Vector2) - here).normalized()
+	var best := Vector2.ZERO
+	var most := 0.0
+	for k in 24:
+		var a := k * TAU / 24.0
+		var dir := Vector2(cos(a), sin(a))
+		var q := here + dir * 3.0
+		var drop := h - _g(q.x, q.y)
+		if drop > most:
+			most = drop
+			best = dir
+	return best
 
 func _player() -> Node3D:
 	return world.get("player") as Node3D if world != null else null
@@ -137,8 +214,7 @@ func _aim() -> Vector3:
 	query.exclude = [player.get_rid()]
 	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty(): return Vector3.INF
-	var pit := _pit()
-	if pit == null or str(pit.rock_at(Vector2(hit.position.x, hit.position.z), hit.position.y)).is_empty(): return Vector3.INF
+	if rock_here(hit.position).is_empty(): return Vector3.INF
 	return hit.position
 
 ## The line kit in your hand (key 6) or the hammer: either tests the rock and sets anchors.
@@ -161,47 +237,50 @@ func plan(at: Vector3) -> Dictionary:
 			out.ok = int(r.anchors) < 2
 			out.why = "" if out.ok else "This route already has two anchors"
 			return out
-	var pit := _pit()
-	if pit == null: return out
+	_in_cave = MHCaves.cave_at(at + Vector3.UP * .3)
 	var here := Vector2(at.x, at.z)
-	var inward: Vector2 = ((pit.hole_at(here).centre as Vector2) - here).normalized()
-	var h := PIT_WALLS.ground(here.x, here.y)
+	var h := _g(here.x, here.y)
+	var inward := _inward(here, h)
+	if inward == Vector2.ZERO:
+		out.why = "No edge near enough"
+		return out
 	var back := here - inward * .6
-	if h - PIT_WALLS.ground(back.x, back.y) < -.45:
+	if h - _g(back.x, back.y) < -.45:
 		out.why = "Too steep to stand and rig here"
 		return out
+	var reach := EDGE_REACH if _at_pit else LAND_REACH
 	var edge := -1.0
 	var s := 0.0
-	while s < 4.0:
+	while s < reach + 2.5:
 		s += .25
 		var q := here + inward * s
-		var drop := h - PIT_WALLS.ground(q.x, q.y)
+		var drop := h - _g(q.x, q.y)
 		if drop > .4 * s + .25:
 			edge = maxf(0.0, s - .25)
 			break
 	if edge < 0.0:
 		out.why = "No edge near enough"
 		return out
-	if edge > EDGE_REACH:
-		out.why = "Too far back from the edge (an anchor goes within %.1f m)" % EDGE_REACH
+	if edge > reach:
+		out.why = "Too far back from the edge (an anchor goes within %.1f m)" % reach
 		return out
 	var lip := here + inward * edge
-	var lip_y := PIT_WALLS.ground(lip.x, lip.y)
+	var lip_y := _g(lip.x, lip.y)
 	# Down the wall to the first place you could stand.
 	var foot := lip
 	var last := lip_y
 	s = 0.0
 	var found := false
-	while s < 10.0:
+	while s < 24.0:   # the deep's drops run about 16 m out
 		s += .5
 		var q := lip + inward * s
-		var y := PIT_WALLS.ground(q.x, q.y)
+		var y := _g(q.x, q.y)
 		if s > 1.0 and absf(y - last) < .25:
 			foot = q
 			found = true
 			break
 		last = y
-	var foot_y := PIT_WALLS.ground(foot.x, foot.y)
+	var foot_y := _g(foot.x, foot.y)
 	var drop_m := lip_y - foot_y
 	if not found or drop_m < 2.0:
 		out.why = "No drop to rope down here"
@@ -215,13 +294,92 @@ func plan(at: Vector3) -> Dictionary:
 	out.drop = drop_m
 	return out
 
+# ---------- the line launcher (6 Dec) ----------
+
+## Rock above you within the launcher's reach, line kit in hand: a point or INF.
+func _aim_up() -> Vector3:
+	if not launcher or not _holding_line(): return Vector3.INF
+	var player := _player()
+	if player == null or bool(player.get_meta("driving", false)) or world.builder.is_inside(player.global_position): return Vector3.INF
+	var camera := player.get_node_or_null("Head/Camera3D") as Camera3D
+	if camera == null: return Vector3.INF
+	var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * LAUNCH_M)
+	query.exclude = [player.get_rid()]
+	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or (hit.position as Vector3).y < player.global_position.y + 2.5: return Vector3.INF
+	return hit.position
+
+## Where a launched anchor would bite: the top of the face you hit, a little
+## back from its lip, and the rope from there: plan()'s {ok, why, edge, bottom, drop, anchor}.
+func launch_plan(hit: Vector3, from: Vector3) -> Dictionary:
+	_in_cave = MHCaves.cave_at(hit + Vector3.UP * .3)
+	var d := Vector2(hit.x - from.x, hit.z - from.z).normalized()
+	var p := Vector2(hit.x, hit.z)
+	var last := _g(p.x, p.y)
+	var s := 0.0
+	var top := Vector2.INF
+	while s < 20.0:
+		s += .5
+		var q := p + d * s
+		var y := _g(q.x, q.y)
+		if y - last < .2 and y > from.y + 2.0:
+			var on := q + d * 1.0
+			if absf(_g(on.x, on.y) - y) < .4:
+				top = q
+				break
+		last = y
+	if is_inf(top.x): return {"ok": false, "why": "Can't find the top of that face from here"}
+	var at := Vector3(top.x + d.x * .6, 0, top.y + d.y * .6)
+	at.y = _g(at.x, at.z)
+	if rock_here(at) != "solid": return {"ok": false, "why": "The top's loose ground: a dart won't bite there"}
+	var out := plan(at)
+	out["anchor"] = at
+	if not out.has("edge"): return out
+	# Fired from below, the rope falls to you: its foot is where you stand
+	# (plan's foot is the first ledge down, which may be above you).
+	_in_cave = MHCaves.cave_at(from + Vector3.UP * .3)
+	var foot := Vector3(from.x, _g(from.x, from.z), from.z)
+	var edge: Vector3 = out.edge
+	var drop := edge.y - foot.y
+	if drop < 2.0: return {"ok": false, "why": "No climb there"}
+	if edge.distance_to(foot) + Vector2(at.x - edge.x, at.z - edge.z).length() + 1.0 > ROPE_M: return {"ok": false, "why": "Too high: the rope's 40 m"}
+	out.ok = true
+	out.why = ""
+	out.bottom = foot
+	out.drop = drop
+	return out
+
+func _launch(hit: Vector3) -> void:
+	var player := _player()
+	var p := launch_plan(hit, player.global_position)
+	if not p.ok:
+		_refuse(str(p.why))
+		return
+	if ropes < 1 or anchors < 1: unpack_kit()
+	if ropes < 1 or anchors < 1:
+		_refuse("The launcher takes a line kit a shot: none left.")
+		return
+	MHAudio.sfx_at("place", player, 2.0, .6)
+	ropes -= 1
+	anchors -= 1
+	var r := {"id": "rope_%d" % (routes.size() + 1), "top": p.anchor, "edge": p.edge, "bottom": p.bottom, "anchors": 1, "gary": true}
+	routes.append(r)
+	_show(r)
+	_mark(r)
+	_note("Dart's in up top", "The anchor bit %.0f m up and the rope's dropped to you. Clip on at its foot (E) and hold W to climb." % float(p.drop))
+	get_tree().call_group("rope_listeners", "route_added", r)
+
 # ---------- E: tap to test, hold to set ----------
 
 func prompt_text() -> String:
 	if not _on.is_empty(): return "W: the way you're looking (up or down the rope) · S: back"
 	if _busy: return ""
 	var at := _aim()
-	if at == Vector3.INF: return ""
+	if at == Vector3.INF:
+		var up := _aim_up()
+		if up == Vector3.INF: return ""
+		var lp := launch_plan(up, _player().global_position)
+		return ("Launcher · hold to fire (%.0f m up)" % float(lp.drop)) if lp.ok else "Launcher · " + str(lp.why)
 	var heard := str(rung.get(_cell(at), ""))
 	# The hammer only tests; the line kit (key 6) sets anchors (28 Nov playtest).
 	if not _holding_line():
@@ -244,6 +402,15 @@ func _process(delta: float) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused
 	var down := captured and MHInput.held("tool") and not _busy
 	var at := _aim() if down or _was_down else Vector3.INF
+	if down and at == Vector3.INF and launcher:
+		var up := _aim_up()
+		if up != Vector3.INF:
+			_down += delta
+			if _down >= SET_SECONDS:
+				_down = -INF
+				_launch(up)
+			_was_down = down
+			return
 	if down and at != Vector3.INF:
 		_down += delta
 		if not _holding_line(): _down = minf(_down, TAP * .5)   # the hammer: a tap, never an anchor
@@ -259,7 +426,7 @@ func _process(delta: float) -> void:
 
 ## The hammer on the rock: rings or thuds, with dust and a jolt.
 func _strike(at: Vector3) -> void:
-	var kind: String = _pit().rock_at(Vector2(at.x, at.z), at.y)
+	var kind := rock_here(at)
 	if kind == "dust" or kind.is_empty(): kind = "loose"
 	rung[_cell(at)] = kind
 	var player := _player()
@@ -295,7 +462,7 @@ func _set_anchor(at: Vector3) -> void:
 	if not p.ok:
 		_refuse(str(p.why))
 		return
-	if heard.is_empty(): heard = _pit().rock_at(Vector2(at.x, at.z), at.y)
+	if heard.is_empty(): heard = rock_here(at)
 	if heard != "solid":
 		rung[_cell(at)] = "loose"
 		MHAudio.sfx_at("land", _player(), -6.0, .7)
@@ -303,8 +470,9 @@ func _set_anchor(at: Vector3) -> void:
 		_refuse("The bolt won't bite: the rock crumbles round it. Find rock that rings.")
 		return
 	var near: Dictionary = p.near
+	if (near.is_empty() and (ropes < 1 or anchors < 1)) or (not near.is_empty() and anchors < 1): unpack_kit()
 	if near.is_empty() and (ropes < 1 or anchors < 1):
-		_refuse("You need a line kit: a rope and anchors. The Print Shop makes them.")
+		_refuse("You need a line kit: a rope and two anchors. The equipment bench makes them from basalt and iron-rich rock.")
 		return
 	if not near.is_empty() and anchors < 1:
 		_refuse("No anchors left in your line kit.")
@@ -396,6 +564,7 @@ func _preview(at: Vector3) -> void:
 func path_of(r: Dictionary) -> PackedVector3Array:
 	var key := str(r.get("id", ""))
 	if _paths.has(key): return (_paths[key] as PackedVector3Array).duplicate()
+	_in_cave = _cave_of(r)
 	var top: Vector3 = r.top
 	var bottom: Vector3 = r.bottom
 	var a := Vector2(top.x, top.z)
@@ -407,8 +576,8 @@ func path_of(r: Dictionary) -> PackedVector3Array:
 	var s := DRAPE_STEP
 	while s < run:
 		var q := a + dir * s
-		var ground := PIT_WALLS.ground(q.x, q.y)
-		var steep := absf(PIT_WALLS.ground(q.x + dir.x * .5, q.y + dir.y * .5) - ground) > .6
+		var ground := _g(q.x, q.y)
+		var steep := absf(_g(q.x + dir.x * .5, q.y + dir.y * .5) - ground) > .6
 		profile.append(Vector2(s, ground + (FACE if steep else LIE)))   # off the rock face on a wall (scripts/pit_walls.gd)
 		s += DRAPE_STEP
 	profile.append(Vector2(run, bottom.y + LIE))
@@ -431,13 +600,13 @@ func path_of(r: Dictionary) -> PackedVector3Array:
 ## Where a body on the rope is: off the face along the ground's normal, and
 ## clear of the ground under its whole width.
 func off_face(p: Vector3, out: float, above: float, width := .4) -> Vector3:
-	var dx := PIT_WALLS.ground(p.x + 1.0, p.z) - PIT_WALLS.ground(p.x - 1.0, p.z)
-	var dz := PIT_WALLS.ground(p.x, p.z + 1.0) - PIT_WALLS.ground(p.x, p.z - 1.0)
+	var dx := _g(p.x + 1.0, p.z) - _g(p.x - 1.0, p.z)
+	var dz := _g(p.x, p.z + 1.0) - _g(p.x, p.z - 1.0)
 	var normal := Vector3(-dx * .5, 1.0, -dz * .5).normalized()
 	var at := p + normal * out + Vector3.UP * above
-	var ground := PIT_WALLS.ground(at.x, at.z)
+	var ground := _g(at.x, at.z)
 	for side in [Vector2(width, 0), Vector2(-width, 0), Vector2(0, width), Vector2(0, -width)]:
-		ground = maxf(ground, PIT_WALLS.ground(at.x + side.x, at.z + side.y))
+		ground = maxf(ground, _g(at.x + side.x, at.z + side.y))
 	at.y = maxf(at.y, ground + above)
 	return at
 
@@ -537,6 +706,7 @@ func clip_on(id: String, top: bool) -> bool:
 	if not can_clip(id): return false
 	var r := route(id)
 	var player := _player()
+	_in_cave = _cave_of(r)
 	# Facing the wall, and your head turns only as far as a person's would
 	# (player.gd look_by, meta "strap_*" like the landing seat).
 	var inward := Vector3((r.bottom as Vector3).x - (r.top as Vector3).x, 0, (r.bottom as Vector3).z - (r.top as Vector3).z).normalized()
@@ -657,9 +827,9 @@ func _swing(delta: float, player: Node3D, pivot: Vector3, reach: float) -> void:
 
 ## Where your middle has to be above the ground here, your width taken in.
 func _clearance(p: Vector3) -> float:
-	var ground := PIT_WALLS.ground(p.x, p.z)
+	var ground := _g(p.x, p.z)
 	for side in [Vector2(.4, 0), Vector2(-.4, 0), Vector2(0, .4), Vector2(0, -.4)]:
-		ground = maxf(ground, PIT_WALLS.ground(p.x + side.x, p.z + side.y))
+		ground = maxf(ground, _g(p.x + side.x, p.z + side.y))
 	return ground + BODY_ABOVE
 
 ## The stretch of the taut line `s` metres down is on: its first point's index.
@@ -697,7 +867,7 @@ func _step_off(top: bool) -> void:
 	if sim != null: sim.clear_load()
 	var inward := Vector3((r.bottom as Vector3).x - (r.top as Vector3).x, 0, (r.bottom as Vector3).z - (r.top as Vector3).z).normalized()
 	var spot: Vector3 = (r.top as Vector3) - inward * .9 if top else (r.bottom as Vector3) + inward * .9
-	spot.y = PIT_WALLS.ground(spot.x, spot.z)
+	spot.y = _g(spot.x, spot.z)
 	player.global_position = spot + Vector3.UP * 1.0
 	if player is CharacterBody3D: (player as CharacterBody3D).velocity = Vector3.ZERO
 	player.set_meta("on_rope", false)

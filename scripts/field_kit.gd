@@ -67,7 +67,7 @@ func has(id: String) -> bool:
 		"logger": return MHChapterOne.parts.has("wind_logger")
 		"line":
 			var ropes: Node = get_tree().get_first_node_in_group("rope_routes") if is_inside_tree() else null
-			return ropes != null and (int(ropes.ropes) > 0 or int(ropes.anchors) > 0)
+			return ropes != null and (int(ropes.ropes) > 0 or int(ropes.anchors) > 0 or preload("res://scripts/items.gd").carried.has("line_kit"))
 	return false
 
 func label(id: String) -> String:

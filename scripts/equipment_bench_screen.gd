@@ -14,7 +14,7 @@ func _title() -> String: return "Suit upgrades"
 func _signature() -> String:
 	var bench := _bench()
 	if bench == null: return ""
-	return "%s|%s|%s|%d" % [MHPack.line(), str(bench.rows().map(func(r): return str(r.state))), str(bench.part_rows().map(func(r): return str(r.state) + str(r.have))), ceili(float(bench.left))]
+	return "%s|%s|%s|%d" % [MHPack.line(), str(bench.rows().map(func(r): return str(r.state))), str(bench.part_rows().map(func(r): return str(r.state) + str(r.have))) + str(bench.kit_rows().map(func(r): return str(r.state) + str(r.have))), ceili(float(bench.left))]
 
 func _fill(into: VBoxContainer) -> void:
 	var bench := _bench()
@@ -41,6 +41,17 @@ func _fill(into: VBoxContainer) -> void:
 			"short": into.add_child(row(icon, str(r.name), "%s. %s" % [str(r.needs), str(r.short)], "", MHStyle.TEXT_MUTED, "Make", Callable(), false, false))
 			"busy": into.add_child(row(icon, str(r.name), str(r.needs), "", MHStyle.TEXT_MUTED, "Make", Callable(), false, false))
 			_: into.add_child(row(icon, str(r.name), said, "", MHStyle.TEXT_MUTED, "Make", func() -> void: bench.start(id), true))
+	var kit: Array = bench.kit_rows()
+	if not kit.is_empty():
+		into.add_child(MHStyle.mono("FIELD KIT", 14, MHStyle.TEXT_SECONDARY, 600))
+	for r in kit:
+		var id := str(r.id)
+		var count := "%d IN PACK" % int(r.have)
+		match str(r.state):
+			"making": into.add_child(row("package", str(r.name), str(r.needs), "MAKING", MHStyle.accent))
+			"short": into.add_child(row("package", str(r.name), "%s. %s" % [str(r.needs), str(r.short)], count, MHStyle.TEXT_MUTED, "Make", Callable(), false, false))
+			"busy": into.add_child(row("package", str(r.name), str(r.needs), count, MHStyle.TEXT_MUTED, "Make", Callable(), false, false))
+			_: into.add_child(row("package", str(r.name), "%s. %s" % [str(r.needs), str(r.what)], count, MHStyle.TEXT_MUTED, "Make", func() -> void: bench.start(id), true))
 	var parts: Array = bench.part_rows()
 	if not parts.is_empty():
 		into.add_child(MHStyle.mono("HABROVER PARTS", 14, MHStyle.TEXT_SECONDARY, 600))

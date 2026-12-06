@@ -196,6 +196,13 @@ func drop_hovered() -> void:
 		_said = "Plant it outside."
 		MHAudio.sfx("invalid", -10.0)
 		return
+	if dropped_kind == "relay_stake" and world != null and world.get("item_field") != null:
+		MHPack.drop(key)
+		world.item_field.plant_relay()
+		_held = ""
+		_card = ""
+		_said = "Relay stake planted"
+		return
 	var message := MHPack.drop(key)
 	if dropped_kind != "beacon" and message.has("thing") and world != null and world.get("item_field") != null:
 		world.item_field.leave(message.thing)   # step 3: it lies on the ground

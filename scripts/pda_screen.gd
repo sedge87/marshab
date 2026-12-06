@@ -346,7 +346,10 @@ func _update_status() -> void:
 ## In a cave the slate has no link (docs/terrain-overhaul.md: no link underground).
 func _linked() -> bool:
 	if world == null or world.player == null: return true
-	return MHCaves.cave_at(world.player.global_position).is_empty()
+	if MHCaves.cave_at(world.player.global_position).is_empty(): return true
+	# 6 Dec: a chain of relay stakes back to open ground (scripts/item_field.gd).
+	var field: Node = world.get("item_field")
+	return field != null and bool(field.cave_linked(world.player.global_position))
 
 # ---------- apps ----------
 

@@ -168,6 +168,10 @@ const ADDONS := {
 		"says": "A wider, deeper cargo rack: 8 by 5 instead of 6 by 4."},
 	"range_pack": {"slot": "battery", "label": "Range pack", "kinds": ["trike", "buggy"], "cost": {"metal_kg": 15.0, "salvage_kg": 10.0}, "items": {"copper": 2, "magnetite": 1},
 		"says": "A second battery module under the seat: 40% further on a charge."},
+	# 6 Dec: the buggy and trike bog on dune sand now; these float them. The
+	# file's on hauler H-1's drive (stop s07).
+	"sand_tyres": {"slot": "wheels", "label": "Sand tyres", "kinds": ["trike", "buggy"], "cost": {"metal_kg": 10.0, "salvage_kg": 6.0}, "items": {"basalt": 3, "magnetite": 1},
+		"says": "Wide, soft basalt-fibre mesh tyres: no bogging on dune sand, much less on ripples. The dune sea, by wheel."},
 	"solar_wing": {"slot": "roof", "label": "Solar wing", "kinds": ["trike", "buggy"], "cost": {"metal_kg": 8.0, "salvage_kg": 8.0}, "items": {"silica": 2, "copper": 1},
 		"says": "A fold-out panel over the seat: three times the solar charge by day, and a faster crawl home when both batteries are flat."},
 }
@@ -1873,20 +1877,22 @@ func _physics_process(delta: float) -> void:
 		_aim_cab()
 		_update_hud()
 
-## The ground under the wheels: bogging and wheel wear (the rover only).
+## The ground under the wheels: bogging (6 Dec: the buggy and trike too,
+## until they've sand tyres) and wheel wear (the rover only).
 func _terrain_effects(delta: float, moved: float) -> void:
-	if kind != "rover" or not MHSiteTerrain.shape() == "region": return
+	if not kind in ["rover", "buggy", "trike"] or not MHSiteTerrain.shape() == "region": return
 	_ground = GROUND.kind_at(global_position.x, global_position.z)
 	if not MHGame.simulation_on(): return
-	# Wear: sharp ground cuts the tread, gentler the slower you go.
 	var pace := clampf(absf(speed) / _max_speed, 0.0, 1.0)
-	var was := wheels
-	wheels = maxf(0.0, wheels - moved * (WEAR_ANY + (WEAR_SHARP * (.25 + .75 * pace * pace) if GROUND.sharp(_ground) else 0.0)))
-	if was >= 40.0 and wheels < 40.0: _warn("wheels40", "Wheels worn", "Sharp rock has cut the tread: it's slower now. Patch a wheel with a spares kit (G beside it), or refit at the Garage's wheel bench.")
-	if was >= 15.0 and wheels < 15.0: _warn("wheels15", "A wheel is torn", "It's limping now. Fix it before you go much further.")
+	if kind == "rover":
+		# Wear: sharp ground cuts the tread, gentler the slower you go.
+		var was := wheels
+		wheels = maxf(0.0, wheels - moved * (WEAR_ANY + (WEAR_SHARP * (.25 + .75 * pace * pace) if GROUND.sharp(_ground) else 0.0)))
+		if was >= 40.0 and wheels < 40.0: _warn("wheels40", "Wheels worn", "Sharp rock has cut the tread: it's slower now. Patch a wheel with a spares kit (G beside it), or refit at the Garage's wheel bench.")
+		if was >= 15.0 and wheels < 15.0: _warn("wheels15", "A wheel is torn", "It's limping now. Fix it before you go much further.")
 	# Bogging: loose ground builds the slip while you push on.
 	var rate: float = float(SLIP_RATE.get(_ground, 0.0)) if GROUND.loose(_ground) else 0.0
-	if has_addon("dune_wheels"): rate = 0.0 if _ground == "sand" else rate * .3
+	if has_addon("dune_wheels") or has_addon("sand_tyres"): rate = 0.0 if _ground == "sand" else rate * .3
 	if rate > 0.0 and absf(speed) > SLIP_FROM:
 		slip = minf(1.0, slip + rate * pace * delta)
 		if slip > .5: _warn("slip", "Wheels slipping", "The ground's soft: ease off or turn for firmer ground before it bogs.")

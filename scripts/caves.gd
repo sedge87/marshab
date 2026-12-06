@@ -151,6 +151,12 @@ static func floor_at(position: Vector3) -> float:
 	if cave.is_empty(): return NAN
 	return _floor(cave, Vector2(position.x, position.z), _locate(cave, Vector2(position.x, position.z)))
 
+## A cave's floor at a point, without the height test of cave_at (a rope
+## looking over a 30 m drop in the deep: the floor below is the same cave).
+static func floor_in(cave: Dictionary, x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	return _floor(cave, p, _locate(cave, p))
+
 ## The ground under a position: a cave's floor inside one, else the land.
 static func ground_y(position: Vector3) -> float:
 	var y := floor_at(position)

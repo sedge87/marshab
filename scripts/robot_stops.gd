@@ -59,9 +59,23 @@ func label(id: String) -> String:
 # ---------- what's on each ----------
 
 func drive_of(id: String) -> String:
+	var all := drives_of(id)
+	return "" if all.is_empty() else str(all[0])
+
+## Every file on its drive (6 Dec: a stop can carry more than one).
+func drives_of(id: String) -> Array:
+	var out: Array = []
 	for h in spec(id).get("holds", []):
-		if str(h).begins_with("drive:"): return str(h).substr(6)
-	return ""
+		if str(h).begins_with("drive:"): out.append(str(h).substr(6))
+	return out
+
+## Kit lying by it for the slate's lens (6 Dec): "scan:line_kit" is the
+## surveyors' rigged line kit at s03 (scannables.json kit_line_kit).
+func scans_of(id: String) -> Array:
+	var out: Array = []
+	for h in spec(id).get("holds", []):
+		if str(h).begins_with("scan:"): out.append(str(h).substr(5))
+	return out
 
 func fragments_of(id: String) -> Array:
 	var out: Array = []
@@ -138,7 +152,7 @@ func pull_drive(id: String) -> bool:
 	_sync(id)
 	_say("oo_first_drive")
 	MHAudio.sfx("remove", -4.0)
-	_learn_drive(what)
+	for file in drives_of(id): _learn_drive(str(file))
 	return true
 
 ## What a data drive teaches: a bench file, a suit-printer cartridge, or a plan.
@@ -287,6 +301,7 @@ func _build(s: Dictionary) -> void:
 		body.set_meta("signal_range", SIGNAL_RANGE_M)
 	nodes[id] = body
 	if not hatch_of(id).is_empty(): _build_hatch(id, body)
+	for kit in scans_of(id): _build_scan_kit(id, str(kit), body)
 	var frags := fragments_of(id)
 	for i in frags.size():
 		var piece := StaticBody3D.new()
@@ -302,6 +317,25 @@ func _build(s: Dictionary) -> void:
 		piece.set_meta("scan_id", MHFragments.scan_id(str(frags[i]), id))
 		piece.set_meta("scan_name", "A broken piece of something")
 	_sync(id)
+
+## Kit to scan by a stop: a coil of orange rope on a stake with two anchors
+## (stand-in until a model's briefed).
+func _build_scan_kit(id: String, kit: String, unit: Node3D) -> void:
+	var world: Node = opening.get("world")
+	var piece := StaticBody3D.new()
+	piece.name = "ScanKit_%s_%s" % [id, kit]
+	world.add_child(piece)
+	var a := unit.rotation.y + PI * .5
+	var p := unit.global_position + Vector3(cos(a), 0, sin(a)) * 2.6
+	piece.global_position = Vector3(p.x, MHSiteTerrain.height(p.x, p.z), p.z)
+	MHStandIn.box(piece, Vector3(.05, 1.1, .05), Vector3(0, .55, 0), "frame")
+	MHStandIn.cylinder(piece, .2, .14, Vector3(0, .75, .08), "orange", Vector3(PI * .5, 0, 0))
+	MHStandIn.box(piece, Vector3(.06, .12, .06), Vector3(.12, .5, .1), "metal")
+	MHStandIn.box(piece, Vector3(.06, .12, .06), Vector3(-.12, .5, .1), "metal")
+	MHStandIn.collider(piece, Vector3(.5, 1.1, .4), Vector3(0, .55, 0))
+	piece.add_to_group("scannable")
+	piece.set_meta("scan_id", "kit_" + kit)
+	piece.set_meta("scan_name", "The surveyors' line kit" if kit == "line_kit" else "Robot kit")
 
 ## The hatch: a stand-in service cabinet 3 m off the unit's side, until a model's made.
 func _build_hatch(id: String, unit: Node3D) -> void:

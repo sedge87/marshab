@@ -27,6 +27,9 @@ const KINDS := {
 	"gear:jump_pack_big": {"label": "Big jump pack", "shape": Vector2i(1, 1), "slot": "belt", "what": "Eight charges on your belt instead of five: enough to wake a hatch, light a beacon and still limp a flat buggy home. Goes on as soon as it's made."},
 	"gear:pack_frame_6x6": {"label": "6 × 6 pack frame", "shape": Vector2i(1, 1), "slot": "pack", "what": "A taller frame for your suit pack: two more rows. Your pack grows the moment it's made."},
 	"gear:pack_frame_8x6": {"label": "8 × 6 pack frame", "shape": Vector2i(1, 1), "slot": "pack", "what": "The robots' wide frame: two more columns on the 6 × 6. Your pack grows the moment it's made."},
+	"gear:line_launcher": {"label": "Line launcher", "shape": Vector2i(1, 1), "slot": "belt", "what": "A gas launcher clipped to your line kit: it fires an anchor dart up to 35 m onto rock above you, and a rope drops to you. One line kit a shot. Mesa tops, scarps, ice walls, and the way back up out of the deep."},
+	"line_kit": {"label": "Line kit", "shape": Vector2i(1, 3), "what": "A 40 m basalt-fibre rope and two anchors. Hold the line kit (6), test the rock with a tap, hold to set an anchor at an edge, and the rope drops to the next place you can stand. A rigged rope stays for good."},
+	"relay_stake": {"label": "Relay stake", "shape": Vector2i(1, 1), "what": "A stake with a little radio relay. Underground your slate has no link; each stake carries it about 30 m. Plant a chain from the cave's mouth (Q in the pack) and the map works down there. E pulls one up."},
 	"gear:cape": {"label": "Storm cape", "shape": Vector2i(2, 2), "slot": "layer", "what": "Basalt cloth lined with gypsum board: it does the heater pack's job at night, and keeps the cold off you."},
 	# Slice 8 (6 Dec): made at the Workshop's equipment bench (scripts/equipment_bench.gd).
 	# One lamp head at a time in the lamp slot (the helmet's own lamp when it's empty).

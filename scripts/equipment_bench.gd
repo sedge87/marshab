@@ -37,22 +37,33 @@ const UPGRADES := {
 	"jump_pack_big": {"recipe": {"copper": 3, "salt": 2, "silica": 1}, "found": true, "_why": "salt cells and copper bus bars, like the HabRover's battery"},
 	"pack_frame_6x6": {"recipe": {"basalt": 2, "ore": 1}, "_why": "basalt-fibre webbing on an iron frame"},
 	"pack_frame_8x6": {"recipe": {"basalt": 3, "ore": 2, "copper": 1}, "found": true},
+	# 6 Dec, gear that opens places: the line launcher fires an anchor up a
+	# face (scripts/rope_routes.gd launch). Its file is in s11's hatch.
+	"line_launcher": {"recipe": {"copper": 2, "magnetite": 1, "ore": 1}, "found": true},
+}
+## Field kit made as often as you like, into the pack: line kits (learned by
+## scanning the surveyors' kit at s03) and relay stakes (a drive at the stop
+## by the lava tube's mouth).
+const KIT := {
+	"line_kit": {"basalt": 3, "ore": 1},
+	"relay_stake": {"copper": 1, "silica": 1},
 }
 ## Done the moment they're made: the jump pack's charges, the pack's grid.
-const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6)}
+const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6), "line_launcher": true}
 ## 6 Dec: the HabRover's parts, once you've scanned its wreck (scripts/crew_rover.gd ROVER_PARTS).
 const PARTS := {
 	"rover_hub": {"ore": 2, "basalt": 1},
 	"rover_battery": {"copper": 3, "salt": 2},
 	"rover_seal": {"clay": 1, "basalt": 1},
 }
-const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big"]
+const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big", "line_launcher"]
 const TELL_EVERY := 3.0
 
 var world: Node
 var learned := {}          # found upgrades whose drive you've pulled (saved)
 var told := {}             # upgrades already announced as new (saved)
 var parts_known := false  # the HabRover's wreck scanned (saved)
+var kits := {}             # KIT ids you know (saved)
 var making := ""           # the id on the bench now
 var left := 0.0            # s still to go
 var _tell := 0.0
@@ -67,6 +78,7 @@ func _ready() -> void:
 
 static func recipe(id: String) -> Dictionary:
 	if PARTS.has(id): return PARTS[id]
+	if KIT.has(id): return KIT[id]
 	var own: Dictionary = UPGRADES.get(id, {}).get("recipe", {})
 	return own if not own.is_empty() else (LIFEPOD.RECIPES.get(id, {}) as Dictionary)
 
@@ -75,7 +87,7 @@ static func label(id: String) -> String:
 
 ## What it is in the pack: "gear:<id>" for suit gear, the part's own kind.
 static func item_kind(id: String) -> String:
-	return id if PARTS.has(id) else "gear:" + id
+	return id if PARTS.has(id) or KIT.has(id) else "gear:" + id
 
 func _bench(target: Node) -> Node3D:
 	var node := target
@@ -121,6 +133,7 @@ func known(id: String) -> bool:
 func have(id: String) -> bool:
 	if SELF.has(id):
 		if id == "jump_pack_big": return MHRepairKit.jump_capacity >= int(SELF[id])
+		if id == "line_launcher": return _ropes() != null and bool(_ropes().launcher)
 		var frame: Vector2i = SELF[id]
 		return MHPack.size.x >= frame.x and MHPack.size.y >= frame.y
 	var suit: Node = world.get("suit") if world != null else null
@@ -182,6 +195,8 @@ func learn_parts() -> void:
 func start(id: String) -> bool:
 	if PARTS.has(id):
 		if making != "" or not parts_known: return false
+	elif KIT.has(id):
+		if making != "" or not kit_known(id): return false
 	elif making != "" or not known(id) or have(id): return false
 	var needs := recipe(id)
 	if not MHItems.short_of(needs).is_empty(): return false
@@ -215,11 +230,21 @@ func finish() -> void:
 	if PARTS.has(id):
 		MHNotices.post("valid", "Made: %s" % label(id).to_lower(), "In your pack, for the HabRover. The trike's rack carries what your pack can't.", "log")
 		return
+	if KIT.has(id):
+		MHNotices.post("valid", "Made: %s" % label(id).to_lower(), "In your pack. %s" % str(MHItems.KINDS.get(id, {}).get("what", "")), "log")
+		return
 	MHNotices.post("valid", "Made: %s" % label(id).to_lower(), "In your pack. Open it (I) and drag it onto its %s slot to wear it." % str(MHItems.SLOT_LABELS.get(MHItems.slot_of(id), "Worn")).to_lower(), "log")
 
 ## The big jump pack onto your belt, or a bigger frame into your pack: no
 ## slot to put it in, it's just bigger now.
+func _ropes() -> Node:
+	return get_tree().get_first_node_in_group("rope_routes") if is_inside_tree() else null
+
 func _fit_self(id: String) -> void:
+	if id == "line_launcher":
+		if _ropes() != null: _ropes().launcher = true
+		MHNotices.post("valid", "Made: the line launcher", "Clipped to your line kit. With the line kit in hand (6), aim up at rock above you and hold to fire an anchor up to %d m: a rope drops to you, and you climb. It takes one line kit a shot." % 35, "log")
+		return
 	if id == "jump_pack_big":
 		MHRepairKit.upgrade_pack(int(SELF[id]))
 		MHNotices.post("valid", "Made: the big jump pack", "It's on your belt: %d charges, full. It refills at the lander or in a base, like the old one." % MHRepairKit.jump_capacity, "log")
@@ -229,8 +254,36 @@ func _fit_self(id: String) -> void:
 	MHPack.sync()
 	MHNotices.post("valid", "Made: a %d × %d pack frame" % [frame.x, frame.y], "Your pack's bigger now: %d × %d. %s" % [MHPack.size.x, MHPack.size.y, MHPack.line()], "log")
 
+func kit_known(id: String) -> bool:
+	return _open_rules() or kits.has(id)
+
+## A field kit's file: the surveyors' line kit scanned at s03, or a drive.
+func learn_kit(id: String) -> void:
+	if not KIT.has(id) or kits.has(id): return
+	kits[id] = true
+	var where := "Make them at the Workshop's equipment bench (%s each)." % MHItems.recipe_line(KIT[id]) if bench_known() else "They're made at an equipment bench: the robots must have had one out here. Scan it."
+	MHNotices.post("valid", "New file: %s" % label(id).to_lower(), where, "log")
+
+## The screen's field-kit rows: {id, name, what, needs, short, state, have}.
+func kit_rows() -> Array:
+	var out: Array = []
+	for id in KIT:
+		if not kit_known(str(id)): continue
+		var short := MHItems.short_of(KIT[id])
+		var state := "ready"
+		if making == id: state = "making"
+		elif making != "": state = "busy"
+		elif not short.is_empty(): state = "short"
+		var bits: Array = []
+		for k in short: bits.append("%d %s" % [int(short[k]), MHItems.label(str(k)).to_lower()])
+		out.append({"id": id, "name": label(id), "what": str(MHItems.KINDS.get(id, {}).get("what", "")), "needs": MHItems.recipe_line(KIT[id]), "short": ("Short: " + ", ".join(bits)) if not bits.is_empty() else "", "state": state, "have": MHItems.count(str(id))})
+	return out
+
 ## A data drive at a robot stop (scripts/robot_stops.gd pull_drive).
 func learn(id: String) -> void:
+	if KIT.has(id):
+		learn_kit(id)
+		return
 	if not UPGRADES.has(id) or learned.has(id): return
 	learned[id] = true
 	var where := "Make it at the Workshop's equipment bench." if bench_known() else "It's for an equipment bench. The robots must have had one out here somewhere: scan it."
@@ -250,7 +303,7 @@ func _announce() -> void:
 	MHNotices.post("valid", "New at the equipment bench", line.substr(0, 1).to_upper() + line.substr(1) + ".", "log")
 
 func export_state() -> Dictionary:
-	return {"learned": learned.keys(), "told": told.keys(), "making": making, "left": left, "parts_known": parts_known}
+	return {"learned": learned.keys(), "told": told.keys(), "making": making, "left": left, "parts_known": parts_known, "kits": kits.keys()}
 
 func load_state(state: Dictionary) -> void:
 	learned = {}
@@ -258,5 +311,7 @@ func load_state(state: Dictionary) -> void:
 	told = {}
 	for id in state.get("told", []): told[str(id)] = true
 	parts_known = bool(state.get("parts_known", false))
+	kits = {}
+	for id in state.get("kits", []): kits[str(id)] = true
 	making = str(state.get("making", ""))
 	left = float(state.get("left", 0.0))

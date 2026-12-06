@@ -2106,6 +2106,10 @@ func _update_link(delta: float) -> void:
 		var cave := MHCaves.cave_at(suit)
 		if not cave.is_empty() and (not linked or MHCaves.darkness(suit) > .3):
 			linked = str(MHCaves.cave_at(mast).get("id", "")) == str(cave.id) and mast.distance_to(suit) < CAVE_LINK_M
+		# Or a chain of your relay stakes back to open ground (item_field.gd), when he's outside.
+		if not linked and not cave.is_empty() and MHCaves.cave_at(mast).is_empty():
+			var field := get_tree().get_first_node_in_group("item_field")
+			if field != null and bool(field.cave_linked(suit)): linked = true
 		# Or through the relay on one of your rope anchors (rope_routes.gd).
 		var ropes := get_tree().get_first_node_in_group("rope_routes") if not linked else null
 		if ropes != null:

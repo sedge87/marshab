@@ -48,10 +48,10 @@ func _run() -> void:
 	var stops: Node = ROBOT_STOPS.new()
 	opening.add_child(stops)
 	stops.setup(opening, {})
-	_check(stops.list.size() == 12, "12 stops (%d)" % stops.list.size())
+	_check(stops.list.size() == 14, "14 stops (%d)" % stops.list.size())
 	var kinds := {}
 	for s in stops.list: kinds[str(s.kind)] = int(kinds.get(str(s.kind), 0)) + 1
-	_check(kinds.size() == 6 and kinds.values().all(func(v): return v == 2), "six kinds, two of each (%s)" % str(kinds))
+	_check(kinds.size() == 6 and kinds.values().all(func(v): return v >= 2), "six kinds, two or more of each (%s)" % str(kinds))
 	# Two ping from the start; the found-by-eye ones never do.
 	var pinging: Array = stops.list.filter(func(s): return stops.pinging(str(s.id))).map(func(s): return str(s.id))
 	_check(pinging == ["s01", "s02"], "s01 and s02 ping at the start (%s)" % str(pinging))

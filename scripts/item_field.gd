@@ -73,6 +73,12 @@ var _beacon_nodes: Array = []
 var dropped: Array = []
 var _dropped_nodes: Array = []
 const DROP_MODELS := {"basalt": "basalt_chip", "copper": "copper_scrap", "ore": "hematite_nodule", "silica": "silica_nodule", "gypsum": "gypsum_vein", "clay": "clay_lump", "magnetite": "magnetite_sand", "salt": "salt_crust"}
+## 6 Dec: relay stakes. Underground your slate has no link; each stake
+## carries it RELAY_M, and a chain back to open ground (or to a rope
+## anchor's relay, scripts/rope_routes.gd relays) brings the map back.
+var relays: Array = []          # [Vector3] (saved)
+var _relay_nodes: Array = []
+const RELAY_M := 30.0
 var outcrops: Node              # slice 7: rock outcrops you break (scripts/outcrops.gd)
 var _outcrops_state := {}
 
@@ -90,6 +96,7 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	var lit: Array = saved.get("beacon_lit", [])
 	for i in beacons.size(): beacon_lit.append(float(lit[i]) if i < lit.size() else 0.0)
 	for d in saved.get("dropped", []): dropped.append((d as Dictionary).duplicate(true))
+	for r in saved.get("relays", []): relays.append(Vector3(float(r[0]), float(r[1]), float(r[2])))
 	_outcrops_state = saved.get("outcrops", {})
 	return self
 
@@ -97,7 +104,7 @@ func _ready() -> void:
 	_place.call_deferred()
 
 func export_state() -> Dictionary:
-	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
+	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "beacon_lit": beacon_lit.duplicate(), "dropped": dropped.duplicate(true), "relays": relays.map(func(r: Vector3): return [r.x, r.y, r.z]), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
 
 func _home() -> Vector3:
 	var lander: Node3D = world.get("lander")
@@ -172,6 +179,7 @@ func _place() -> void:
 		_nodes[i] = _spawn(i)
 	for i in beacons.size(): _beacon_nodes.append(_spawn_beacon(beacons[i], i))
 	for d in dropped: _dropped_nodes.append(_spawn_dropped(d))
+	for i in relays.size(): _relay_nodes.append(_spawn_relay(relays[i]))
 	outcrops = OUTCROPS.new().setup(self, _outcrops_state)
 	add_child(outcrops)
 	outcrops.place(_home(), _origin(), _pale_patch())
@@ -329,6 +337,90 @@ func pick_dropped(body: Node) -> bool:
 	MHAudio.sfx("pick_up" if ResourceLoader.exists("res://assets/audio/sfx/pick_up.wav") else "place", -6.0)
 	world.call("show_chapter_messages", [{"id": "picked", "title": str(d.label), "text": MHPack.line(), "tone": "valid"}])
 	return true
+
+# ---------- relay stakes (6 Dec) ----------
+
+func plant_relay() -> void:
+	var player: Node3D = world.get("player")
+	if player == null: return
+	var ahead := -player.global_transform.basis.z
+	ahead.y = 0
+	var at := player.global_position + ahead.normalized() * .7
+	at.y = player.global_position.y
+	var cave_floor := MHCaves.floor_at(at + Vector3.UP * .5)
+	at.y = cave_floor if not is_nan(cave_floor) else _floor_at(at, player)
+	relays.append(at)
+	_relay_nodes.append(_spawn_relay(at))
+	_mark_relays()
+	MHAudio.sfx("suit_clamp", -6.0)
+	var linked := cave_linked(at + Vector3.UP)
+	world.call("show_chapter_messages", [{"id": "relay", "title": "Relay stake planted", "text": ("Linked: the map works here. Each stake carries it about %d m: plant the next before you lose it." % roundi(RELAY_M)) if linked else "No link yet: it needs a chain back to open ground, a stake every %d m or so (a rope anchor's relay counts)." % roundi(RELAY_M), "tone": "valid" if linked else "info"}])
+
+func pull_relay(body: Node) -> bool:
+	var i := _relay_nodes.find(body)
+	if i < 0: return false
+	if not MHPack.room_for("relay_stake"):
+		world.call("show_chapter_messages", [MHPack.full_message("the relay stake")])
+		return false
+	relays.remove_at(i)
+	_relay_nodes.remove_at(i)
+	body.queue_free()
+	MHItems.carried.append("relay_stake")
+	MHPack.sync()
+	_mark_relays()
+	MHAudio.sfx("suit_clamp", -8.0)
+	return true
+
+## Whether a position has the slate's link: anywhere outside a cave, or in
+## one on a chain of relays (each hop at most RELAY_M) that reaches open ground.
+func cave_linked(at: Vector3) -> bool:
+	if MHCaves.cave_at(at).is_empty(): return true
+	var points: Array = relays.duplicate()
+	var ropes := get_tree().get_first_node_in_group("rope_routes") if is_inside_tree() else null
+	if ropes != null: points.append_array(ropes.relays())
+	var seen := {}
+	var frontier: Array = []
+	for i in points.size():
+		if (points[i] as Vector3).distance_to(at) <= RELAY_M:
+			frontier.append(i)
+			seen[i] = true
+	while not frontier.is_empty():
+		var i: int = frontier.pop_back()
+		var p: Vector3 = points[i]
+		if MHCaves.cave_at(p + Vector3.UP * .5).is_empty() or MHCaves.darkness(p + Vector3.UP * .5) < .2: return true
+		for j in points.size():
+			if not seen.has(j) and (points[j] as Vector3).distance_to(p) <= RELAY_M:
+				seen[j] = true
+				frontier.append(j)
+	return false
+
+## Your relay chain on the slate's map (region_map.gd draws kind "relay").
+func _mark_relays() -> void:
+	var known: Node = world.get("known") if world != null else null
+	if known == null: return
+	for id in (known.things as Dictionary).keys():
+		if str(id).begins_with("relay:"): known.things.erase(id)
+	for i in relays.size():
+		known.learn("relay:%d" % i, "relay", Vector2(relays[i].x, relays[i].z) + (known.origin as Vector2), "", "you", "you")
+	if known.has_signal("changed"): known.emit_signal("changed")
+
+func _spawn_relay(at: Vector3) -> Node3D:
+	var body := Relay.new()
+	body.field = self
+	world.add_child(body)
+	body.global_position = at
+	MHStandIn.cylinder(body, .025, .9, Vector3(0, .45, 0), "frame")
+	MHStandIn.box(body, Vector3(.12, .1, .08), Vector3(0, .82, 0), "graphite")
+	MHStandIn.cylinder(body, .006, .35, Vector3(.03, 1.05, 0), "metal")
+	var lamp := MHStandIn.lamp(body, Vector3(0, .9, -.045), .02)
+	MHStandIn.set_lamp(lamp, "green")
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(.35, .95, .5)
+	glow.light_energy = .35
+	glow.omni_range = 2.5
+	glow.position = Vector3(0, .95, 0)
+	body.add_child(glow)
+	return body
 
 # ---------- beacon stakes ----------
 
@@ -520,6 +612,25 @@ class Pickup extends StaticBody3D:
 
 	func interact(_player: Node = null) -> bool:
 		return bool(field.pick_up(index))
+
+class Relay extends StaticBody3D:
+	var field: Node
+
+	func _ready() -> void:
+		set_meta("interaction_target", self)
+		var shape := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = .1
+		capsule.height = 1.0
+		shape.shape = capsule
+		shape.position = Vector3(0, .5, 0)
+		add_child(shape)
+
+	func interaction_prompt() -> Dictionary:
+		return {"label": "Relay stake" + (" · linked" if bool(field.cave_linked(global_position + Vector3.UP)) else " · no link"), "primary": "Pull it up"}
+
+	func interact(_player: Node = null) -> bool:
+		return bool(field.pull_relay(self))
 
 class Dropped extends StaticBody3D:
 	var field: Node

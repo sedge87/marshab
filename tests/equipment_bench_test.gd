@@ -89,7 +89,7 @@ func _run() -> void:
 		_check(ids.has("lamp_wide") and ids.has("lamp_red") and ids.has("visor_range"), "copper and silica held: wide, red, rangefinder (%s)" % str(ids))
 		_check(not ids.has("lamp_amber"), "no amber head before iron and gypsum")
 		_check(not ids.has("lamp_long") and not ids.has("visor_mineral"), "found ones wait for their drives")
-		_check(int(bench.still_out_there()) == 5, "five print files out there (three suit pieces, the 8 x 6 frame, the big jump pack)")
+		_check(int(bench.still_out_there()) == 6, "six print files out there (three suit pieces, the 8 x 6 frame, the big jump pack, the line launcher) (%d)" % int(bench.still_out_there()))
 		world.lifepod.held["ore"] = true
 		bench.learn("lamp_long")
 		ids = bench.rows().map(func(r): return str(r.id))

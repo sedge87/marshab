@@ -888,3 +888,66 @@ These finish the 2 Dec redesign, where the jump pack became a portable battery. 
 **Still to do:**
 - A hatch model. The hatch is a stand-in cabinet for now; brief it with the next set of models.
 - None of this has been hand-played.
+
+## Gear that opens places (6 Dec, built, uncommitted)
+
+This is Subnautica's depth-module idea: each piece makes somewhere you can see but can't reach yet reachable. The user picked all four pieces, line kits made at the bench, and a payoff on a mesa top.
+
+### Ropes anywhere there's rock
+The ropes (`scripts/rope_routes.gd`) used to work only at the Collapse pit and its skylight. Now they work on any rock edge: the deep's drops, the tube's skylights, scarps, mesas and ice walls.
+
+**The rock test** (`rock_here`):
+- At the pit, it still uses the pit's own zones.
+- In a cave, the tube walls ring.
+- Elsewhere it goes by the geology map. Dune sand, yardang ash and river gravel thud. Everything else rings, ice included (ice screws hold).
+
+**How a rope finds its way down:**
+- Downhill is the steepest drop within 3 m.
+- In a cave, the floor comes from `MHCaves.floor_in`, so a rope can look over a 30 m drop in the deep.
+- On open land an anchor goes within 4 m of the edge (1.5 m at the pit's built faces), because the heightmap rounds every rim.
+- The foot search runs out to 24 m.
+
+### Line kits
+- You learn them by scanning the surveyors' rigged kit at s03 (a stand-in coil on a stake). Scannable `kit_line_kit` (`bench_kit`) calls `equipment_bench.learn_kit`.
+- The bench makes them as often as you like: 3 basalt and 1 iron-rich rock each. A kit sits in the pack (1 × 3) and is unpacked onto your belt when you set an anchor.
+- Under the new rules the Print Shop no longer prints them. The pit prototype and the older rules keep the old way.
+
+### Line launcher
+**How you get it:**
+- Its file is in s11's 2-charge hatch.
+- It's made once at the bench from 2 copper, 1 magnetite and 1 iron-rich rock.
+
+**How it works:**
+- With the line kit in hand (6), aim at rock at least 2.5 m above you, within 35 m, and hold to fire. Each shot uses one line kit.
+- It finds the top of the face you hit and sets the anchor just back from the lip. The rope falls to where you stand.
+- Tested on the Small mesa: a 25 m climb.
+
+**The payoff:** s11's log names s14, a drone that came down on the Small mesa's top (no ramp, 34 m high). It holds the 8 × 6 pack frame's file, which moved from s09's hatch; s09's hatch now holds 2 magnetite.
+- I chose the Small mesa because the Far mesa has a walking ramp and the Relay Mast stands on top of it.
+
+### Relay stakes
+**How you get them:**
+- Their file is on SR-7's drive at s13, by the lava tube's mouth. s05's log names it.
+- Each stake is 1 copper and 1 silica at the bench, 1 × 1 in the pack.
+
+**Placing and picking up:** Q in the pack plants one; E on it pulls it up.
+
+**The link** (`item_field.cave_linked`):
+- In a cave you're linked if a chain of your stakes reaches open ground or a mouth or skylight, with each hop 30 m or less.
+- Your rope anchors' relays count as links in the chain.
+- When you're linked, the slate shows LINK and the map works, and GAR-Y hears you if he's outside.
+
+**On the map:** the chain is drawn as green dots joined by dashes.
+
+Tested in the real lava tube: a dark spot 120 m in has no link with the chain stopping short, and is linked with a stake every 25 m.
+
+### Sand tyres
+- The buggy and trike now bog on dune sand and slip on ripples, like the HabRover. Only the HabRover gets wheel wear.
+- Sand tyres stop that: 3 basalt and 1 magnetite (plus metal and salvage) at the Garage's vehicle bench. Their file is on hauler H-1's drive at s07.
+- A stop's drive can now carry more than one file, and pulling it learns them all.
+
+### Not done
+- None of this has been hand-played.
+- The rope coil, hatch and relay stake are stand-ins. Brief them with the next models.
+- The deep's drops haven't been checked rope by rope.
+- Climbing back out of the deep with the launcher is untested: in a cave, the ray may hit the ceiling.
