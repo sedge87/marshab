@@ -50,6 +50,22 @@ func lens_changed() -> void:
 	if _feed == null or lens_node == null: return
 	var camera: Node = lens_node.world.get("slate_camera")
 	_feed.texture = camera.viewfinder() if camera != null else null
+	# Thermal: the feed goes cold false colour, and what stands out is drawn over it.
+	_feed.material = _thermal_material() if str(lens_node.lens) == "thermal" else null
+
+var _th_mat: ShaderMaterial
+func _thermal_material() -> ShaderMaterial:
+	if _th_mat != null: return _th_mat
+	var shader := Shader.new()
+	shader.code = """shader_type canvas_item;
+void fragment() {
+	vec3 c = texture(TEXTURE, UV).rgb;
+	float l = dot(c, vec3(.3, .59, .11));
+	COLOR = vec4(mix(vec3(.02, .04, .12), vec3(.16, .34, .46), smoothstep(.05, .8, l)), 1.0);
+}"""
+	_th_mat = ShaderMaterial.new()
+	_th_mat.shader = shader
+	return _th_mat
 
 func _process(delta: float) -> void:
 	_rot += delta
@@ -104,6 +120,7 @@ func _paint(c: Control) -> void:
 		"spectrum": _spectrum(c)
 		"scan": _scan(c)
 		"signal": _signal(c)
+		"thermal": _thermal(c)
 
 func _lens_row(c: Control, which: String) -> void:
 	c.draw_rect(Rect2(0, 0, size.x, 64), Color(.016, .04, .027, .6))
@@ -321,6 +338,66 @@ func _signal(c: Control) -> void:
 	if lens_node.demod and lens_node.bands().size() > 1: hint += " · WHEEL TUNE: " + ("ALL" if str(lens_node.band) == "all" else str(lens_node.SHAPE_WORDS.get(str(lens_node.band), "")))
 	_text(c, Vector2(size.x - 32 - _width(hint, 22), 96), hint, 22, INK_DIM)
 
+## Warm amber, cold blue; faint when it's close to the ground round you.
+static func _th_colour(d: float, most := .6) -> Color:
+	var a := clampf((absf(d) - 3.0) / 20.0, 0.0, 1.0) * most
+	return Color(1.0, .62, .2, a) if d > 0.0 else Color(.35, .75, 1.0, a)
+
+func _thermal(c: Control) -> void:
+	var you: Vector3 = lens_node.world.player.global_position
+	# The ground ahead, soft patches.
+	for s in lens_node.th_samples:
+		var at: Vector3 = s.at
+		var p := _on_glass(at)
+		if p.x < -999.0: continue
+		var dist := maxf(4.0, Vector2(at.x - you.x, at.z - you.z).length())
+		c.draw_circle(p, clampf(900.0 / dist, 10.0, 70.0), _th_colour(float(s.d), .35))
+	# The heart's cracks: thin, faint, close up.
+	var seen: float = lens_node.th_crack_seen()
+	for q in lens_node.th_cracks:
+		var p := _on_glass(q + Vector3(0, .1, 0))
+		if p.x > -999.0: c.draw_circle(p, 5.0, Color(1.0, .62, .2, .45 * seen))
+	# Outcrops and the holes into the ground.
+	for f in lens_node.th_features:
+		var at: Vector3 = f.at
+		var p := _on_glass(at)
+		if p.x < -999.0: continue
+		var dist := maxf(4.0, Vector2(at.x - you.x, at.z - you.z).length())
+		var r := clampf(float(f.radius) * 700.0 / dist, 5.0, 120.0)
+		var colour := _th_colour(float(f.d), .95)
+		if colour.a <= .01: continue
+		c.draw_circle(p, r, colour)
+		if str(f.kind) != "outcrop": c.draw_arc(p, r + 6.0, 0, TAU, 32, Color(colour, colour.a * .6), 2.0)
+	var mid := size * .5
+	_crosshair(c, mid, INK)
+	# The strip: a scale from -110 to 0 °C, your ground and the aim on it.
+	var b := _strip(c, 190)
+	var lo := -110.0
+	var hi := 0.0
+	var bar := Rect2(b.position.x, b.position.y + 50, b.size.x, 26)
+	for k in 40:
+		var t := k / 39.0
+		c.draw_rect(Rect2(bar.position.x + bar.size.x * k / 40.0, bar.position.y, bar.size.x / 40.0 + 1.0, bar.size.y), Color(.08, .2, .55).lerp(Color(1.0, .62, .2), t))
+	var at_x := func(t: float) -> float: return bar.position.x + bar.size.x * clampf((t - lo) / (hi - lo), 0.0, 1.0)
+	c.draw_line(Vector2(at_x.call(float(lens_node.th_ref)), bar.position.y - 8), Vector2(at_x.call(float(lens_node.th_ref)), bar.end.y + 8), INK_DIM, 4.0)
+	var aim := float(lens_node.th_aim)
+	if not is_nan(aim): c.draw_line(Vector2(at_x.call(aim), bar.position.y - 12), Vector2(at_x.call(aim), bar.end.y + 12), FG, 4.0)
+	for t in [-100, -75, -50, -25, 0]:
+		_text(c, Vector2(at_x.call(float(t)) - 16, bar.end.y + 30), "%d" % t, 20, INK_DIM)
+	var words := ("AIM %d °C" % roundi(aim)) if not is_nan(aim) else "AIM · NOTHING IN REACH"
+	words += "   GROUND %d °C" % roundi(float(lens_node.th_ref))
+	_text(c, Vector2(b.position.x, b.position.y + 30), words, 26, INK)
+	var hour: float = lens_node.th_hour()
+	if lens_node.THERMAL.flat(hour):
+		var fw: String = lens_node.THERMAL.flat_words(hour)
+		_label_box(c, Vector2(size.x - 48 - _width(fw, 26), b.position.y - 32), fw, 26, WARN)
+	# The hole you're facing: above or below you.
+	var facing: Dictionary = lens_node.th_facing()
+	if not facing.is_empty():
+		var hw := ("WARM SPOT · " if float(facing.d) > 0.0 else "COOL SPOT · ") + str(facing.height_words)
+		_label_box(c, Vector2(48, b.position.y - 32), hw, 26, WARN if float(facing.d) > 0.0 else Color(.55, .85, 1.0))
+	_text(c, Vector2(size.x - 32 - _width("E MARK", 22), 96), "E MARK", 22, INK_DIM)
+
 ## A little picture of each shape: a flat carrier, a slow blip.
 func _shape_glyph(c: Control, r: Rect2, shape: String) -> void:
 	var pts := PackedVector2Array()
@@ -339,15 +416,17 @@ func _wheel(c: Control) -> void:
 	var r0 := 80.0
 	var r1 := 250.0
 	var hover := str(lens_node.wheel_hover())
-	var angles := {"photo": -PI / 2.0, "spectrum": 0.0, "scan": PI / 2.0, "signal": PI}
-	for id in lens_node.LENSES:
-		var a: float = angles[id]
+	var count: int = lens_node.LENSES.size()
+	var half := PI / count
+	for i in count:
+		var id: String = lens_node.LENSES[i]
+		var a: float = -PI / 2.0 + i * TAU / count
 		var is_dim: bool = lens_node.dim(id)
 		var on: bool = hover == str(id)
 		var lift := Vector2.from_angle(a) * (16.0 if on else 0.0)
 		var poly := PackedVector2Array()
-		var a0 := a - PI / 4.0 + .05
-		var a1 := a + PI / 4.0 - .05
+		var a0 := a - half + .05
+		var a1 := a + half - .05
 		for k in 13: poly.append(mid + lift + Vector2.from_angle(lerpf(a0, a1, k / 12.0)) * r1)
 		for k in 13: poly.append(mid + lift + Vector2.from_angle(lerpf(a1, a0, k / 12.0)) * r0)
 		c.draw_colored_polygon(poly, Color(.08, .24, .16, .78) if on else Color(.016, .047, .03, .6))

@@ -70,8 +70,8 @@ func _initialize() -> void:
 	_check(lens.wheel_hover() == "photo", "the wheel: up is Photo")
 	lens.wheel_pick = Vector2(100, 0)
 	_check(lens.wheel_hover() == "spectrum", "right is Spectrum")
-	lens.wheel_pick = Vector2(0, 100)
-	_check(lens.wheel_hover() == "scan", "down is Scan")
+	lens.wheel_pick = Vector2.from_angle(-PI / 2.0 + 2.0 * TAU / 5.0) * 100.0
+	_check(lens.wheel_hover() == "scan", "down and right is Scan (five slots, 6 Dec)")
 	lens.wheel_pick = Vector2(5, 5)
 	_check(lens.wheel_hover() == "", "a small nudge picks nothing")
 	lens.lower()
@@ -202,8 +202,16 @@ func _initialize() -> void:
 		_check(not lens.dim("signal"), "at the Depot there's something to hear")
 		var off: Vector3 = drone.global_position - from
 		var toward := wrapf(rad_to_deg(atan2(off.x, -off.z)), 0.0, 360.0)
+		# The antenna's pattern on the drone alone: the two start stops near the
+		# Depot (s01, s02) sit behind it and would fill in the back.
+		var quiet: Array = []
+		for n in world.get_tree().get_nodes_in_group("signal_source"):
+			if n != drone and not bool(n.get_meta("signal_off", false)):
+				n.set_meta("signal_off", true)
+				quiet.append(n)
 		var a: float = lens.strength(from, toward)
 		var b: float = lens.strength(from, toward + 180.0)
+		for n in quiet: n.set_meta("signal_off", false)
 		_check(a > b + 10.0 and a > lens.SIG_FLOOR + 8.0, "strongest facing it (%.0f dBm vs %.0f behind)" % [a, b])
 		var far := drone.global_position + Vector3(4000, 0, 4000)
 		world.player.global_position = far

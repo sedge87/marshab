@@ -32,8 +32,9 @@ const MHFragments := preload("res://scripts/fragments.gd")
 const MHItems := preload("res://scripts/items.gd")
 const SCANNABLES_PATH := "res://data/scannables.json"
 
-const LENSES := ["photo", "spectrum", "scan", "signal"]
-const NAMES := {"photo": "PHOTO", "spectrum": "SPECTRUM", "scan": "SCAN", "signal": "SIGNAL"}
+const LENSES := ["photo", "spectrum", "scan", "signal", "thermal"]
+const NAMES := {"photo": "PHOTO", "spectrum": "SPECTRUM", "scan": "SCAN", "signal": "SIGNAL", "thermal": "THERMAL"}
+const THERMAL := preload("res://scripts/thermal.gd")
 const HOLD_FOR_WHEEL := .22      # s: C held this long shows the wheel
 const WHEEL_PICK := 40.0         # mouse travel (px) before a lens lights
 const FEED_ZOOM := 1.3           # the glass is a little magnified
@@ -87,6 +88,7 @@ var scanned: Dictionary = {}     # scannable id -> sol
 var coverage: Dictionary = {}    # scannable id -> [s per face]
 var signal_mark := -1.0          # a compass bearing marked from the signal's peak, or -1
 var heard: Dictionary = {}       # signal source id -> true once stood on
+var thermal_mark := -1.0         # a compass bearing marked on the Thermal lens, or -1
 var demod := false               # the demodulator's fitted (equipment bench, file at s02)
 var band := "all"                # the shape the wheel's tuned to (with the demodulator)
 var shapes_known: Dictionary = {}   # shape -> true once you've stood on one
@@ -97,6 +99,7 @@ var unlocked: Dictionary = {"photo": true}
 const LENS_LINES := {
 	"signal": ["New lens: Signal", "Something's pinging. Hold C, pick Signal, and turn until it peaks."],
 	"scan": ["New lens: Scan", "Hold C, pick Scan, and walk round it to learn how it's made."],
+	"thermal": ["New lens: Thermal", "Hold C, pick Thermal. Warm reads amber, cold blue: rock holds the day's heat, dust loses it, and a hole into the ground hardly changes at all."],
 	"spectrum": ["New lens: Spectrum", "Hold C, pick Spectrum, and look at the ground to see what it's made of."],
 }
 
@@ -112,6 +115,7 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 	signal_mark = float(saved.get("signal_mark", -1.0))
 	heard = (saved.get("heard", {}) as Dictionary).duplicate(true)
 	demod = bool(saved.get("demod", false))
+	thermal_mark = float(saved.get("thermal_mark", -1.0))
 	band = str(saved.get("band", "all"))
 	shapes_known = (saved.get("shapes_known", {}) as Dictionary).duplicate()
 	subs_found = (saved.get("subs_found", {}) as Dictionary).duplicate()
@@ -125,7 +129,7 @@ func setup(target_world: Node, saved: Dictionary) -> Node:
 
 func export_state() -> Dictionary:
 	return {"lens": lens, "spec_reads": spec_reads.duplicate(true), "scanned": scanned.duplicate(true), "coverage": coverage.duplicate(true), "signal_mark": signal_mark, "heard": heard.duplicate(true), "unlocked": unlocked.duplicate(),
-		"demod": demod, "band": band, "shapes_known": shapes_known.duplicate(), "subs_found": subs_found.duplicate()}
+		"demod": demod, "band": band, "thermal_mark": thermal_mark, "shapes_known": shapes_known.duplicate(), "subs_found": subs_found.duplicate()}
 
 func _pda() -> Node:
 	return world.get("pda") if world != null else null
@@ -241,6 +245,7 @@ func _leave(which: String) -> void:
 func dim(which: String) -> bool:
 	if not has_lens(which): return true
 	if which == "signal": return _sources_in_range().is_empty()
+	if which == "thermal": return false
 	return false
 
 ## The page drawn on the slate's glass in lens mode.
@@ -314,8 +319,8 @@ func handle(event: InputEvent) -> bool:
 func wheel_hover() -> String:
 	if wheel_pick.length() < WHEEL_PICK: return ""
 	var angle := wheel_pick.angle()   # 0 right, PI/2 down
-	# Photo up, Spectrum right, Scan down, Signal left.
-	var index := posmod(roundi((angle + PI / 2.0) / (PI / 2.0)), 4)
+	# Photo up, then round clockwise (Spectrum, Scan, Signal, Thermal).
+	var index := posmod(roundi((angle + PI / 2.0) / (TAU / LENSES.size())), LENSES.size())
 	var which: String = LENSES[index]
 	return "" if dim(which) else which
 
@@ -366,6 +371,7 @@ func _process(delta: float) -> void:
 		"spectrum": _spec_tick(delta)
 		"scan": _scan_tick(delta)
 		"signal": _sig_tick(delta)
+		"thermal": _th_tick(delta)
 
 func _use(pressed: bool) -> void:
 	_e_held = pressed
@@ -377,6 +383,8 @@ func _use(pressed: bool) -> void:
 			if pressed: _scan_toggle()
 		"signal":
 			if pressed: _sig_mark()
+		"thermal":
+			if pressed: _th_mark()
 
 # ---------- what you're aimed at ----------
 
@@ -932,5 +940,104 @@ func _sig_mark() -> void:
 
 ## For the compass (scripts/explore_hud.gd): the heading you marked.
 func compass_markers(_you: Vector3) -> Array:
-	if signal_mark < 0.0: return []
-	return [{"bearing": signal_mark, "label": "SIG", "always": true, "distance": -1.0}]   # a heading, not a place: no distance
+	var out: Array = []
+	if signal_mark >= 0.0: out.append({"bearing": signal_mark, "label": "SIG", "always": true, "distance": -1.0})   # a heading, not a place: no distance
+	if thermal_mark >= 0.0: out.append({"bearing": thermal_mark, "label": "IR", "always": true, "distance": -1.0})
+	return out
+
+# ---------- Thermal (docs/thermal-lens.md) ----------
+
+const TH_REACH := 1500.0         # cave openings this far (in sight)
+const TH_EVERY := .25            # s between fresh looks
+const TH_DISTS := [8.0, 14.0, 22.0, 34.0, 50.0, 75.0, 110.0, 160.0]
+const TH_SPREAD := 36.0          # degrees either side of where you face
+const TH_STEP := 8.0
+
+var th_ref := 0.0                # the ground at your feet (°C)
+var th_aim := NAN                # what the aim mark reads (°C)
+var th_samples: Array = []       # the ground ahead [{at, d}] (d: °C off th_ref)
+var th_features: Array = []      # what stands out [{id, at, d, kind}]
+var th_cracks: Array = []        # the heart's cracks close by [Vector3]
+var _th_left := 0.0
+
+func th_hour() -> float:
+	return float(MHGame.sol_hour)
+
+## Seeing a hole from here: no ground in the way.
+func _th_in_sight(from: Vector3, at: Vector3) -> bool:
+	if world == null or world.get("player") == null or not world.player.is_inside_tree() or not world.player.has_method("get_rid"): return true
+	var to := at + Vector3(0, 1.5, 0)
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [world.player.get_rid()]
+	var hit: Dictionary = world.player.get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.is_empty() or (hit.position as Vector3).distance_to(from) > from.distance_to(to) * .97
+
+## A fresh look from `you` facing `heading` (compass degrees).
+func th_look(you: Vector3, heading: float, eye := Vector3.INF) -> void:
+	var hour := th_hour()
+	var in_cave := not MHCaves.cave_at(you).is_empty() and you.y < MHSiteTerrain.height(you.x, you.z) - 2.0
+	th_ref = THERMAL.cave_air(you) if in_cave else THERMAL.ground(you, hour)
+	th_samples.clear()
+	th_features.clear()
+	th_cracks.clear()
+	if in_cave: return
+	var a := -TH_SPREAD
+	while a <= TH_SPREAD + .01:
+		var dir := deg_to_rad(heading + a)
+		for d in TH_DISTS:
+			var p := Vector2(you.x + sin(dir) * d, you.z - cos(dir) * d)
+			var at := Vector3(p.x, MHSiteTerrain.height(p.x, p.y), p.y)
+			th_samples.append({"at": at, "d": THERMAL.ground(at, hour) - th_ref})
+		a += TH_STEP
+	if eye == Vector3.INF: eye = you + Vector3(0, 1.6, 0)
+	for o in THERMAL.cave_openings(you, TH_REACH):
+		if Vector2(o.at.x - you.x, o.at.z - you.z).length() > 60.0 and not _th_in_sight(eye, o.at): continue
+		th_features.append({"id": o.id, "at": o.at, "kind": o.kind, "radius": o.radius, "d": THERMAL.CAVE_T - th_ref})
+	for node in get_tree().get_nodes_in_group("outcrop"):
+		var n := node as Node3D
+		if n == null or Vector2(n.global_position.x - you.x, n.global_position.z - you.z).length() > 200.0: continue
+		th_features.append({"id": "outcrop:" + str(n.name), "at": n.global_position + Vector3(0, .6, 0), "kind": "outcrop", "radius": 1.5, "d": THERMAL.curve("rock", hour) - th_ref})
+	for line in THERMAL.cracks():
+		for q in (line as PackedVector3Array):
+			if Vector2(q.x - you.x, q.z - you.z).length() <= THERMAL.CRACK_SEEN_M: th_cracks.append(q)
+
+## How much the heart's cracks show: plain at night, all but lost by day.
+func th_crack_seen() -> float:
+	return lerpf(1.0, .15, clampf(MHGame.solar_irradiance(th_hour()) * 2.0, 0.0, 1.0))
+
+func _th_tick(delta: float) -> void:
+	_th_left -= delta
+	if _th_left > 0.0: return
+	_th_left = TH_EVERY
+	var eye := _eye()
+	th_look(world.player.global_position, compass_heading(), eye.global_position if eye != null else Vector3.INF)
+	var hit := _aim_hit(400.0)
+	if hit.is_empty(): th_aim = NAN
+	else:
+		var p: Vector3 = hit.position
+		var hour := th_hour()
+		var n := hit.collider as Node
+		if n != null and (n.is_in_group("outcrop") or (n.get_parent() != null and n.get_parent().is_in_group("outcrop"))): th_aim = THERMAL.curve("rock", hour)
+		elif not MHCaves.cave_at(p).is_empty() and p.y < MHSiteTerrain.height(p.x, p.z) - 1.0: th_aim = THERMAL.cave_air(p)
+		else: th_aim = THERMAL.ground(p, hour)
+
+## The opening you're facing (within 10°): {id, at, d, kind, height_words} or {}.
+func th_facing(you := Vector3.INF, heading := -1.0) -> Dictionary:
+	if you == Vector3.INF: you = world.player.global_position
+	if heading < 0.0: heading = compass_heading()
+	var best := {}
+	var best_miss := 10.0
+	for f in th_features:
+		if str(f.kind) == "outcrop": continue
+		var off: Vector3 = (f.at as Vector3) - you
+		var miss := absf(wrapf(rad_to_deg(atan2(off.x, -off.z)) - heading, -180.0, 180.0))
+		if miss < best_miss:
+			best_miss = miss
+			best = f.duplicate()
+			best["height_words"] = height_words(off.y)
+	return best
+
+func _th_mark() -> void:
+	thermal_mark = compass_heading()
+	MHAudio.sfx("place", -8.0)
+	MHNotices.post("info", "Heading marked", "%d°: on your compass as IR." % roundi(thermal_mark), "log")

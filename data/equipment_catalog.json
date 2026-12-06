@@ -3610,7 +3610,6 @@
       "valid_zones": [
         "general",
         "living",
-        "communications",
         "engineering",
         "science"
       ],

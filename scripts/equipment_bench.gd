@@ -43,6 +43,8 @@ const UPGRADES := {
 	# 6 Dec: the slate's demodulator (scripts/slate_lens.gd): the Signal lens
 	# reads each peak's shape, and the wheel tunes it to one. File at s02.
 	"slate_demod": {"recipe": {"copper": 2, "silica": 1}, "found": true},
+	# The slate's thermal core (docs/thermal-lens.md): the Thermal lens. File at s05.
+	"slate_thermal": {"recipe": {"copper": 2, "silica": 2, "magnetite": 1}, "found": true},
 }
 ## Field kit made as often as you like, into the pack: line kits (learned by
 ## scanning the surveyors' kit at s03) and relay stakes (a drive at the stop
@@ -52,14 +54,14 @@ const KIT := {
 	"relay_stake": {"copper": 1, "silica": 1},
 }
 ## Done the moment they're made: the jump pack's charges, the pack's grid.
-const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6), "line_launcher": true, "slate_demod": true}
+const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6), "line_launcher": true, "slate_demod": true, "slate_thermal": true}
 ## 6 Dec: the HabRover's parts, once you've scanned its wreck (scripts/crew_rover.gd ROVER_PARTS).
 const PARTS := {
 	"rover_hub": {"ore": 2, "basalt": 1},
 	"rover_battery": {"copper": 3, "salt": 2},
 	"rover_seal": {"clay": 1, "basalt": 1},
 }
-const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big", "line_launcher", "slate_demod"]
+const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big", "line_launcher", "slate_demod", "slate_thermal"]
 const TELL_EVERY := 3.0
 
 var world: Node
@@ -138,6 +140,7 @@ func have(id: String) -> bool:
 		if id == "jump_pack_big": return MHRepairKit.jump_capacity >= int(SELF[id])
 		if id == "line_launcher": return _ropes() != null and bool(_ropes().launcher)
 		if id == "slate_demod": return _lens() != null and bool(_lens().demod)
+		if id == "slate_thermal": return _lens() != null and (_lens().unlocked as Dictionary).has("thermal")
 		var frame: Vector2i = SELF[id]
 		return MHPack.size.x >= frame.x and MHPack.size.y >= frame.y
 	var suit: Node = world.get("suit") if world != null else null
@@ -248,6 +251,10 @@ func _lens() -> Node:
 	return world.get("slate_lens") if world != null else null
 
 func _fit_self(id: String) -> void:
+	if id == "slate_thermal":
+		if _lens() != null: _lens().unlock("thermal")
+		MHNotices.post("valid", "Made: the slate's thermal core", "A new lens on the wheel: Thermal. Warm reads amber, cold blue. Rock holds the day's heat after dark; dust loses it fast; a hole into the ground hardly changes all sol.", "log")
+		return
 	if id == "slate_demod":
 		if _lens() != null: _lens().demod = true
 		MHNotices.post("valid", "Made: the slate's demodulator", "The Signal lens now shows each peak's shape: a steady carrier or a slow blip. Stand on one of each and it learns what they are. The mouse wheel tunes it to one shape.", "log")
