@@ -117,6 +117,7 @@ var passed_out := false
 ## you black out. Topped up the moment you're back on air.
 const RESERVE_HOURS := .5        # game hours of reserve at a walk (about 30 real seconds by day)
 var reserve := 1.0
+var candles_lit := 0             # QA panel only: oxygen candles lit this session
 var reserve_cap := 1.0           # 6 Dec: a Mk II airlock tops up a bigger reserve (scripts/machine_tiers.gd) (saved)
 var _reserve_alarm := 0.0
 var leak := false                # the seals took a knock (saved)
@@ -494,6 +495,7 @@ const CANDLE_HOURS := 2.0
 func light_candle() -> bool:
 	if where != "outside" or passed_out: return false
 	o2 = minf(1.0, o2 + CANDLE_HOURS / o2_hours())
+	candles_lit += 1
 	MHAudio.sfx("place", -6.0)
 	MHNotices.post("valid", "Oxygen candle lit", "It hisses in its can on your hip: about two hours of air. Head for somewhere you can refill.", "log")
 	return true

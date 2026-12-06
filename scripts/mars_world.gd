@@ -433,6 +433,8 @@ func _ready() -> void:
 		add_child(slate_lens)
 		corer_counter = preload("res://scripts/corer_counter.gd").new().setup(self, _counter_state)
 		add_child(corer_counter)
+	if not MHGame.showcase:
+		add_child(preload("res://scripts/qa_panel.gd").new().setup(self))   # F6: the playtest QA panel
 	if str(_tutorial_state.get("mode", "off")) == "full" and not MHGame.showcase:
 		tutorial = TUTORIAL_SCRIPT.new()
 		tutorial.setup(self, _tutorial_state)

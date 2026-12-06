@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outpost One: Mars · playtest 6 Dec</title>
+<style>
+  :root { --bg:#0d1110; --card:#161c1a; --ink:#e9e3d6; --dim:#93a19b; --ok:#5fd394; --bad:#ff7a6b; --miss:#ffb34d; --line:#26302c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:#0d1110ee; backdrop-filter:blur(6px); padding:12px 16px 10px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .meta { color:var(--dim); font-size:13px; }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin-top:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--ok); width:0; transition:width .2s; }
+  .tools { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  button { font:inherit; font-size:14px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:7px 12px; }
+  main { padding:8px 12px 80px; max-width:720px; margin:0 auto; }
+  .intro { color:var(--dim); font-size:14px; margin:10px 4px 4px; }
+  .intro b { color:var(--ink); }
+  h2 { font-size:15px; letter-spacing:.06em; text-transform:uppercase; color:var(--miss); margin:22px 4px 8px; }
+  .item { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin:8px 0; }
+  .item.ok { border-color:#2f6b4b; } .item.bad { border-color:#7a3a33; } .item.miss { border-color:#7a5a2a; }
+  .item.hide { display:none; }
+  .label { font-weight:600; }
+  .how { color:var(--dim); font-size:14px; margin-top:3px; }
+  .qa { color:#7fb7a0; font-size:12.5px; margin-top:4px; font-family:ui-monospace, Consolas, monospace; }
+  .marks { display:flex; gap:6px; margin-top:9px; }
+  .marks button { flex:1; padding:8px 0; }
+  .marks button.on[data-v="ok"] { background:#1f4d36; border-color:var(--ok); }
+  .marks button.on[data-v="bad"] { background:#4d231f; border-color:var(--bad); }
+  .marks button.on[data-v="miss"] { background:#4d3a1a; border-color:var(--miss); }
+  textarea { width:100%; margin-top:8px; background:#0f1513; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; font-size:14px; min-height:38px; resize:vertical; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--ok); color:#06140d; padding:8px 14px; border-radius:20px; font-weight:600; opacity:0; transition:opacity .2s; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Playtest · 6 Dec</h1>
+  <div class="meta" id="count">0 marked</div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="tools">
+    <button id="open">Show: all</button>
+    <button id="copy">Copy my notes</button>
+    <button id="reset">Start again</button>
+  </div>
+</header>
+<main>
+  <p class="intro">Mark each one <b>OK</b>, <b>Wrong</b> or <b>Missing</b>, with a note if it's not OK. Your marks stay on this phone. In the game, <b>F6</b> opens the QA panel (F6 again for the full, scrollable list): the grey line under each item here says what it reads, so you can compare what the game thinks with what you saw. Its <b>Copy report</b> button puts the game's side on the PC clipboard.</p>
+  <div id="list"></div>
+</main>
+<div class="toast" id="toast">Copied</div>
+<script>
+const ITEMS = [
+ ["Signal lens", [
+  ["sig_unlocked","The Signal lens is on the wheel","Walk near a pinging robot stop; hold C and pick Signal.","Signal lens on the wheel"],
+  ["sig_facing","Facing a peak shows ABOVE / BELOW","Signal up, turn until a peak: the arrow and height words show. Try one on a mesa and one down a slope.","now: the height words"],
+  ["sig_three","Never more than 3 peaks","Somewhere with lots of stops in range: the trace never gets busy.","now: N heard"],
+  ["sig_demod","Demodulator from s02's drive","Pull s02's drive, make it at the equipment bench. Peaks now show STEADY or BLIP.","demod yes/no"],
+  ["sig_steady","Learn STEADY","Walk right up to a pinging stop: the shape gets a name.","shapes_known"],
+  ["sig_blip","Learn BLIP","Walk up to a drone pad, survey rover or the lost drone.","shapes_known"],
+  ["sig_sort","Learn a sort","Stand on two robot stops: peaks start saying A ROBOT STOP.","subs_found"],
+  ["sig_band","Tune a band","Demodulator + two shapes: scroll the mouse wheel in the Signal lens.","band"],
+  ["sig_feel","Does it help you pick what to do next?","Your call: too vague, about right, too much?",""]
+ ]],
+ ["Spectrum lens", [
+  ["spec_read","The fill ring","Hold E on a rock: the ring fills; let go and it drains in amber.","spec_reads"]
+ ]],
+ ["Thermal lens", [
+  ["th_file","Thermal core file at s05","Pull s05's data drive.","drives has s05"],
+  ["th_made","Thermal core made: fifth lens","Make it at the equipment bench; the wheel gets a 5th slot.","thermal unlocked"],
+  ["th_night","Thermal at night","Thermal up before 05:30 or after 18:30: dust cold, rock warmer.","clock"],
+  ["th_warm","A cave opening as a WARM SPOT","At night, look towards the lava tube's mouth or a skylight from high ground.","th_facing id"],
+  ["th_cool","A cave opening as a COOL SPOT","Same by day.","th_facing id"],
+  ["th_flat","The FLAT warning","Thermal up around 08:30 or 17:00: everything looks the same.","sol hour"],
+  ["th_crack","The Heart's warm cracks","Out past the east lava at night: thin warm lines close up.","points near"],
+  ["th_mark","Mark an IR heading","E in the Thermal lens: IR on the compass.","thermal_mark"],
+  ["th_look","Does the false colour read well?","Your call: legible, too noisy, too dark?",""]
+ ]],
+ ["Ropes and the launcher", [
+  ["rope_kit_file","Line kit learned at s03","Scan the surveyors' rigged line kit by s03.","bench kits has line_kit"],
+  ["rope_kit_made","Make a line kit","Equipment bench, Field kit.","line kits in pack"],
+  ["rope_away","Rope on any rock edge","A scarp, a mesa, the deep: not just the pit.","routes"],
+  ["rope_s11","Open s11's hatch (2 charges)","Jump pack on s11's service hatch.","hatches has s11"],
+  ["rope_launcher","Line launcher made","Bench, after s11's file.","launcher yes/no"],
+  ["rope_mesa","Up the Small mesa","Fire the launcher up its face; climb.","m from s14"],
+  ["rope_s14","Crashed drone s14's drive","E on it on the mesa top (8 x 6 frame file).","drives has s14"]
+ ]],
+ ["Relay stakes", [
+  ["relay_file","Relay stake file (s13)","Pull s13's drive by the tube mouth.","drives has s13"],
+  ["relay_planted","Plant a stake","In the pack, Q on a relay stake.","relays planted"],
+  ["relay_linked","LINK deep in a cave","Stakes every ~25 m down the tube.","darkness + link"]
+ ]],
+ ["Vehicles", [
+  ["veh_bog","Bog on dune sand","Drive the buggy or trike onto the dunes.","BOGGED"],
+  ["veh_tyre_file","Sand tyres file (s07)","Pull s07's drive.","drives has s07"],
+  ["veh_tyres","Sand tyres fitted","Garage vehicle bench, Add-ons. Back on the dunes: no bog.","+tyres"]
+ ]],
+ ["Jump pack and pack", [
+  ["jump_hatch","Wake a dead hatch","Any stop with a hatch: E with charges.","hatches open"],
+  ["jump_beacon","Light a beacon","Tertiary on a planted beacon.","beacons lit"],
+  ["jump_big","8-charge pack","s12's file, then the bench.","jump_capacity"],
+  ["pack_6","6 x 6 frame","Equipment bench.","pack size"],
+  ["pack_8","8 x 6 frame","s14's file, then the bench.","pack size"]
+ ]],
+ ["Far places", [
+  ["far_olivine","Olivine (green sand, east lava)","Chip a green patch, read it in the Lab.","found / lead"],
+  ["far_mn","Manganese oxide","Black fills under the north canyon walls, Lab + oven.","found / lead"],
+  ["far_sulfur","Pure sulfur in the deep","Yellow clusters on the tube floor by the Heart.","found / lead"],
+  ["far_salt","Perchlorate from ice","Core the ice fields, oven it in the Lab: two pinches.","perchlorate count"],
+  ["far_candle","Light an oxygen candle","Bench makes it; outside, pack open, E on it: +2 h air.","candles lit"]
+ ]],
+ ["Base (earlier today)", [
+  ["old_bench","Equipment bench known","Scan W-2's bench.","bench known"],
+  ["old_beacon","Name a beacon","Plant one and name it; it shows on the compass in its colour.","named"],
+  ["old_survey","Survey room sweep","Survey console.","last kind"],
+  ["old_mk2","Find a Mk II machine","Scan one at an outpost, upgrade in place.","known tiers"]
+ ]],
+ ["Anything else", [
+  ["free_bugs","Bugs or oddities","Anything that broke, looked wrong, or felt off.",""],
+  ["free_fun","Best and worst moment","What pulled you along, and where you got stuck.",""]
+ ]]
+];
+const KEY = "oo-playtest-2026-12-06";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { state = {}; }
+let openOnly = false;
+const list = document.getElementById("list");
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} tally(); };
+function tally() {
+  const all = ITEMS.flatMap(s => s[1]);
+  const n = all.filter(i => state[i[0]] && state[i[0]].v).length;
+  const bad = all.filter(i => state[i[0]] && (state[i[0]].v === "bad" || state[i[0]].v === "miss")).length;
+  document.getElementById("count").textContent = `${n} of ${all.length} marked · ${bad} wrong or missing`;
+  document.getElementById("fill").style.width = (100 * n / all.length) + "%";
+}
+function render() {
+  list.innerHTML = "";
+  for (const [section, items] of ITEMS) {
+    const h = document.createElement("h2"); h.textContent = section; list.appendChild(h);
+    for (const [id, label, how, qa] of items) {
+      const s = state[id] || {};
+      const div = document.createElement("div");
+      div.className = "item" + (s.v ? " " + s.v : "") + (openOnly && s.v === "ok" ? " hide" : "");
+      div.innerHTML = `<div class="label"></div><div class="how"></div>${qa ? '<div class="qa"></div>' : ""}
+        <div class="marks"><button data-v="ok">OK</button><button data-v="bad">Wrong</button><button data-v="miss">Missing</button></div>
+        <textarea placeholder="Note"></textarea>`;
+      div.querySelector(".label").textContent = label;
+      div.querySelector(".how").textContent = how;
+      if (qa) div.querySelector(".qa").textContent = "F6 reads: " + qa;
+      div.querySelectorAll(".marks button").forEach(b => {
+        if (b.dataset.v === s.v) b.classList.add("on");
+        b.onclick = () => {
+          state[id] = state[id] || {};
+          state[id].v = state[id].v === b.dataset.v ? "" : b.dataset.v;
+          save(); render();
+        };
+      });
+      const t = div.querySelector("textarea");
+      t.value = s.note || "";
+      t.oninput = () => { state[id] = state[id] || {}; state[id].note = t.value; save(); };
+      list.appendChild(div);
+    }
+  }
+  tally();
+}
+document.getElementById("open").onclick = (e) => { openOnly = !openOnly; e.target.textContent = openOnly ? "Show: not OK" : "Show: all"; render(); };
+let armed = false;
+document.getElementById("reset").onclick = (e) => {
+  if (!armed) { armed = true; e.target.textContent = "Tap again to clear all"; setTimeout(() => { armed = false; e.target.textContent = "Start again"; }, 3000); return; }
+  armed = false; e.target.textContent = "Start again"; state = {}; save(); render();
+};
+document.getElementById("copy").onclick = async () => {
+  const words = { ok: "OK", bad: "WRONG", miss: "MISSING" };
+  const lines = ["Playtest 6 Dec notes"];
+  for (const [section, items] of ITEMS) {
+    lines.push("", section);
+    for (const [id, label] of items) {
+      const s = state[id] || {};
+      if (!s.v && !s.note) { lines.push(`  [ ] ${label}`); continue; }
+      lines.push(`  [${words[s.v] || "-"}] ${label}${s.note ? " · " + s.note : ""}`);
+    }
+  }
+  const text = lines.join("\n");
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  const toast = document.getElementById("toast"); toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1200);
+};
+render();
+</script>
+</body>
+</html>
