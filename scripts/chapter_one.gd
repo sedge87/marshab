@@ -153,6 +153,7 @@ static func reset() -> void:
 	MHMaterials.reset() # A5: metal and salvage come with the Print Shop's stock crate
 	MHGreenhouse.reset()
 	MHRoomTypes.reset() # no core upgrades fitted yet
+	preload("res://scripts/machine_tiers.gd").reset()   # 6 Dec: no Mk II known
 	MHCrewPlan.reset()  # you're alone; Earth's crew plan comes when the chapter ends
 	MHJournal.reset()
 
@@ -163,7 +164,7 @@ static func export_state() -> Dictionary:
 		"has_corer": has_corer, "has_hammer": has_hammer, "cores": cores.duplicate(true), "steps": steps.duplicate(), "finished_at": finished_at,
 		"stores_landed": stores_landed, "reserve_used": reserve_used, "emergency_eta": emergency_eta, "said": said.duplicate(),
 		"water_hours": water_hours, "soil": soil, "soil_potted_at": soil_potted_at, "lander_spots": lander_spots.duplicate(true), "crew_plan": MHCrewPlan.export_state(), "rooms": MHRoomTypes.export_state(),
-		"materials": MHMaterials.export_state(), "greenhouse": MHGreenhouse.export_state()}
+		"tiers": preload("res://scripts/machine_tiers.gd").export_state(), "materials": MHMaterials.export_state(), "greenhouse": MHGreenhouse.export_state()}
 
 ## A loaded save. One from before step 4 has no "chapter_one" and plays as
 ## already supplied: every plan known, no crates, the old cargo budget.
@@ -171,6 +172,7 @@ static func load_state(state: Dictionary, has_section: bool) -> void:
 	reset()
 	MHCrewPlan.load_state(state.get("crew_plan", {}))   # older chapter saves: the bunk-based crew, no plan
 	MHRoomTypes.load_state(state.get("rooms", {}))
+	preload("res://scripts/machine_tiers.gd").load_state(state.get("tiers", {}))
 	if not has_section:
 		older_rules = true
 		return
@@ -543,7 +545,8 @@ static func fabricator_speed(builder: Object, printer := "") -> float:
 	for item in fabricators(builder):
 		if not printer.is_empty() and str(item.get("placement_id", "")) != printer: continue
 		var zone: Dictionary = builder.call("_zone_at_point", Vector2((item.position as Vector3).x, (item.position as Vector3).z)) if item.has("position") else {}
-		best = maxf(best, MHRoomTypes.WORKSHOP_PRINT if str(zone.get("kind", "")) == "engineering" else 1.0)
+		var mk2 := 2.0 if bool((item.get("state", {}) as Dictionary).get("mk2", false)) else 1.0   # 6 Dec: a Print Shop Mk II
+		best = maxf(best, (MHRoomTypes.WORKSHOP_PRINT if str(zone.get("kind", "")) == "engineering" else 1.0) * mk2)
 	return best
 
 ## The printer a call means: the one named, or the first placed.

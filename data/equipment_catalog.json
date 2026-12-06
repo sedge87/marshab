@@ -798,6 +798,104 @@
       "printable": true
     },
     {
+      "id": "equipment_bench",
+      "label": "Equipment Bench",
+      "group": "storage",
+      "status": "catalogue",
+      "icon": "wrench",
+      "height": 1.7,
+      "description": "A suit-gear bench: a small print bay, a vice and a test rig for lamp heads and visors. It makes the suit's upgrades from what's in your pack.",
+      "role": "Makes suit upgrades: lamp heads, visors, bottles, the scrubber and the cape",
+      "primary_action": "Make suit upgrades",
+      "asset_scene": "res://assets/equipment/mars_hq_v1/tool_bench.tscn",
+      "final_scene": "res://assets/models/loop/equipment_bench.glb",
+      "cargo_cost": 110,
+      "valid_zones": [
+        "engineering"
+      ],
+      "footprint": [
+        2,
+        1
+      ],
+      "placement": "floor",
+      "effects": {},
+      "size_m": [
+        1.5,
+        1.7,
+        0.9
+      ],
+      "pack": "mars_hq_v1",
+      "system_note": "Slice 8 (6 Dec): the Workshop's second machine, like Subnautica's modification station. The Print Shop makes things for the base; this makes things for you.",
+      "system_links": [
+        "Suit",
+        "Workshop"
+      ]
+    },
+    {
+      "id": "survey_console",
+      "label": "Survey Console",
+      "group": "communications",
+      "status": "catalogue",
+      "icon": "map-pin",
+      "height": 1.5,
+      "description": "A ground-survey console: pick a material and it sweeps the land for outcrops of it, then puts every one it finds on your slate's map.",
+      "role": "The Survey room's key machine",
+      "primary_action": "Survey for a material",
+      "asset_scene": "res://assets/equipment/mars_mission_operations_repack/communications_station.tscn",
+      "final_scene": "res://assets/models/loop/survey_console.glb",
+      "cargo_cost": 90,
+      "valid_zones": [
+        "survey"
+      ],
+      "footprint": [
+        2,
+        1
+      ],
+      "placement": "floor",
+      "effects": {},
+      "size_m": [
+        1.37,
+        2.065,
+        0.989
+      ],
+      "pack": "mars_mission_operations_repack",
+      "system_note": "6 Dec: Subnautica's scanner room, on Mars: a multispectral sweep from a sensor head on the roof, read at this console.",
+      "system_links": [
+        "Survey",
+        "Map"
+      ]
+    },
+    {
+      "id": "survey_mast",
+      "label": "Survey Mast",
+      "group": "exterior",
+      "status": "catalogue",
+      "icon": "monitor",
+      "description": "A tall sensor mast with a spectrometer head: the Survey console reaches 1.5 km instead of 500 m while one stands at its base.",
+      "valid_zones": [],
+      "placement": "floor",
+      "effects": {},
+      "cargo_cost": 60,
+      "footprint": [
+        1,
+        1
+      ],
+      "height": 6.2,
+      "system_note": "Mission control teams watch surface work through fixed and pan-tilt cameras. From up high, one camera can cover the whole base and its approaches.",
+      "system_links": [
+        "Communications",
+        "Exploration"
+      ],
+      "asset_scene": "res://assets/equipment/mars_observation_v1/camera_mast.tscn",
+      "size_m": [
+        1.712,
+        6.205,
+        1.515
+      ],
+      "pack": "mars_observation_v1",
+      "final_scene": "res://assets/models/loop/survey_mast.glb"
+    },
+    {
       "id": "tool_bench",
       "label": "Engineering Bench",
       "group": "storage",

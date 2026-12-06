@@ -155,6 +155,12 @@ var footprints: Node    # scripts/footprints.gd: boot prints and wheel tracks
 var _footprints_state := {}
 var _lens_state := {}
 var vehicle_bench: Node   # loop slice 4: the Garage's vehicle bench (scripts/vehicle_bench.gd)
+var equipment_bench: Node   # slice 8: the Workshop's equipment bench (scripts/equipment_bench.gd)
+var suit_visor: Node        # slice 8: the visors' readouts and the UV head's glow (scripts/suit_visor.gd)
+var _equip_state: Dictionary = {}
+var machine_tiers: Node     # 6 Dec: Mk II upgrades (scripts/machine_tiers.gd); its state saves with chapter one
+var survey: Node            # 6 Dec: the Survey room's console (scripts/survey_console.gd)
+var _survey_room_state: Dictionary = {}
 var _bench_state := {}
 var _counter_state := {}
 var opening_version := NO_OPENING
@@ -418,6 +424,16 @@ func _ready() -> void:
 		vehicle_bench = preload("res://scripts/vehicle_bench.gd").new().setup(self)
 		vehicle_bench.load_state(_bench_state)
 		add_child(vehicle_bench)
+		equipment_bench = preload("res://scripts/equipment_bench.gd").new().setup(self)
+		equipment_bench.load_state(_equip_state)
+		add_child(equipment_bench)
+		suit_visor = preload("res://scripts/suit_visor.gd").new().setup(self)
+		add_child(suit_visor)
+		machine_tiers = preload("res://scripts/machine_tiers.gd").new().setup(self)
+		add_child(machine_tiers)
+		survey = preload("res://scripts/survey_console.gd").new().setup(self)
+		survey.load_state(_survey_room_state)
+		add_child(survey)
 		journal_keeper = JOURNAL_KEEPER.new().setup(self)
 		add_child(journal_keeper)
 		slate_camera = SLATE_CAMERA.new().setup(self)
@@ -1332,6 +1348,19 @@ func open_tiny_printer() -> void:
 func open_vehicle_bench() -> void:
 	_open_live_view(load("res://scripts/vehicle_bench_screen.gd").new().setup(self))
 
+## 6 Dec: the Survey room's console (scripts/survey_screen.gd).
+func open_survey() -> void:
+	_open_live_view(load("res://scripts/survey_screen.gd").new().setup(self))
+
+## 6 Dec: name a beacon as you plant it, or E on it later (scripts/beacon_name_screen.gd).
+func open_beacon_namer(index: int) -> void:
+	if pda != null and bool(pda.is_open): pda.close()
+	_open_live_view(load("res://scripts/beacon_name_screen.gd").new().setup(self).for_beacon(index))
+
+## Slice 8: the Workshop's equipment bench (scripts/equipment_bench_screen.gd).
+func open_equipment_bench() -> void:
+	_open_live_view(load("res://scripts/equipment_bench_screen.gd").new().setup(self))
+
 func open_suit_rack() -> void:
 	_open_live_view(load("res://scripts/suit_rack_screen.gd").new().setup(self))
 
@@ -1598,6 +1627,8 @@ func current_state() -> Dictionary:
 		"footprints": footprints.export_state() if footprints != null else _footprints_state,
 		"lens": slate_lens.export_state() if slate_lens != null else _lens_state,
 		"vehicle_bench": vehicle_bench.export_state() if vehicle_bench != null else _bench_state,
+		"equipment_bench": equipment_bench.export_state() if equipment_bench != null else _equip_state,
+		"survey": survey.export_state() if survey != null else _survey_room_state,
 		"corer_counter": corer_counter.export_state() if corer_counter != null else _counter_state,
 		"survey_line": _survey.export_state() if _survey != null else _survey_state,
 		"module_life": module_life.export_state() if module_life != null else {},
@@ -1736,6 +1767,8 @@ func _restore_pending_habitat() -> void:
 	_footprints_state = state.get("footprints", {}) as Dictionary
 	_lens_state = state.get("lens", {}) as Dictionary
 	_bench_state = state.get("vehicle_bench", {}) as Dictionary
+	_equip_state = state.get("equipment_bench", {}) as Dictionary
+	_survey_room_state = state.get("survey", {}) as Dictionary
 	_counter_state = state.get("corer_counter", {}) as Dictionary
 	_survey_state = state.get("survey_line", {}) as Dictionary
 	_module_life_state = state.get("module_life", {}) as Dictionary

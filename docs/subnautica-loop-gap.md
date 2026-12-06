@@ -725,7 +725,7 @@ Playtest: the haematite lumps are small and hard to find; "break off chunks with
 
 **Tests:** new `tests/outcrops_test.gd`.
 
-## Slice 8 (written up, not built): the Workshop's equipment bench
+## Slice 8 (built 6 Dec): the Workshop's equipment bench
 
 From the 5 Dec playtest:
 - The Print Shop makes things for the base and building.
@@ -745,3 +745,112 @@ The user wants all of these, made at the Workshop:
 - **Moving off the lander printer:** the other later suit add-ons, such as the big bottle, scrubber and cape.
 
 This needs a full rundown before building: the bench model, the recipe list, which items move, and how upgrades fit the suit's slots.
+
+### Agreed (6 Dec)
+- **The bench is found:** scan Walker W-2's field bench at stop s04, about 780 m south-west of the pad (the opposite way from the GAR-Y dock).
+- **Upgrades come two ways (a mix):** most appear once you've held every material in them, like the suit printer; three are print files on data drives at robot stops.
+- **Swapping:** anywhere, from the pack's Worn strip.
+
+### As built (6 Dec, uncommitted)
+- **The bench:** `scripts/equipment_bench.gd` and `scripts/equipment_bench_screen.gd`. E on a placed bench in a Workshop. One job at a time, about 20 s, then the piece is in your pack. "New at the equipment bench: …" once per upgrade. Catalogue `equipment_bench` (Workshop only), plan `scanned` after `scan:kit_equipment_bench`. Stand-in model: the engineering bench, until `assets/models/loop/equipment_bench.glb` arrives (catalogue `final_scene`). Brief: docs/asset-brief-equipment-bench.md.
+- **What it makes:**
+
+  | Upgrade | Slot | How it's learned | Recipe |
+  |---|---|---|---|
+  | Wide lamp head | Lamp | Materials held | copper 1, silica 2 |
+  | Red lamp head | Lamp | Materials held | copper 2, silica 1 (copper ruby glass) |
+  | Amber lamp head | Lamp | Materials held | silica 1, iron-rich rock 1, gypsum 1 (amber glass is iron and sulphur) |
+  | Long-throw head | Lamp | Drive at s03 | copper 2, silica 2, iron-rich rock 1 |
+  | UV lamp head | Lamp | Drive at s07 | copper 2, silica 1, salt 1 |
+  | Rangefinder visor | Visor | Materials held | copper 2, silica 1 |
+  | Mineral visor | Visor | Drive at s08 | copper 2, silica 2, clay 1 |
+  | Big bottle, scrubber, cape | Tank, back, layer | Materials held | as before |
+
+  The gold sun visor waits.
+- **Moved off the lander printer:** the lamp+, big bottle, scrubber and cape (`lifepod.gd AT_BENCH`). The lamp+ is retired; one you already have still works.
+- **Slots:** a seventh, **Visor** (`items.gd SLOTS`, `suit.gd SLOTS`). One thing per slot now, on the Worn strip, at the rack and at refills.
+- **Lamp heads** (`suit.gd LAMP_HEADS`): each sets the helmet lamp's brightness, reach, spread and colour. Long-throw reaches 60 m; amber lights the dust in the air a quarter as much; red is dim; UV is faint violet.
+- **Visors and the UV glow** (`scripts/suit_visor.gd`), with the helmet on:
+  - rangefinder: "RANGE 142 m" under the crosshair, and every compass mark shows its distance;
+  - mineral: "MINERAL gypsum (calcium sulphate)" for an outcrop or chunk within 30 m, or the ground's unit;
+  - UV: at night with the lamp on, gypsum (blue-white) and silica (green) outcrops and chunks within 40 m and inside the beam glow.
+- **Test:** tests/equipment_bench_test.gd passes.
+- **Not checked:** nothing hand-played. The readout's place on screen, the glow's look and the bench screen haven't been seen.
+
+## Named beacons (6 Dec, built, uncommitted)
+
+The user: "rather than having pre placed markers on the compass, the player can make and place their own beacons and name them when they place them." That's Subnautica's beacons.
+
+**Agreed:**
+- **Off the compass:** finds, pins, places, GAR-Y's looks, the drone's markers, wreck pins and lab marks. They stay on the slate's map; anything you **Track** from the map still shows.
+- **Still on it automatically:** home and the lander, the nearest airlock, your vehicles, the Signal heading, and the opening's own guide marks (the home-site choice, the tutorial, the survey line's strongest signal).
+- **Naming:** a name box opens as you plant a stake, already holding a guess (the outcrop beside it, else "Beacon N"). Enter keeps it.
+- **Colours:** five (amber, white, teal, green, red). The stake's light and its compass mark take it.
+
+**As built:**
+- `scripts/item_field.gd`:
+  - `beacon_names` and `beacon_colours` sit beside `beacons` and are saved; older saves get "Beacon N", amber;
+  - `guess_name`, `set_beacon` and `compass_markers` (every beacon, any distance, by name and colour);
+  - E on a stake renames it, F pulls it up.
+- `scripts/beacon_name_screen.gd`: the name box and the colour swatches. `mars_world.open_beacon_namer` closes the slate first.
+- `scripts/explore_hud.gd compass_markers`: beacons in; of the known things, only vehicles and the tracked one.
+- Settings' compass switches are now Lander and airlocks, Your beacons, Distances.
+- **Test:** tests/named_beacons_test.gd passes.
+- **Not checked:** nothing hand-played. Typing in the box on a gamepad has no on-screen keyboard yet; Enter with the guess works.
+
+## Three more pieces (6 Dec, built, uncommitted)
+
+The user picked these from the "next?" list: the HabRover fixed with named parts, a scanner room (new room type, Survey), and machine tiers (Mk II, found by scanning, upgraded in place) for the survival four, the solar array, the airlock's suit fill and the Print Shop.
+
+### The HabRover: fixed with named parts
+- Its wreck (repair "parts") is scannable as `habrover_wreck`. Before the scan, E says to scan it. The scan (scripts/slate_lens.gd) calls `equipment_bench.learn_parts()`.
+- The parts are made at the Workshop's equipment bench, in their own "HABROVER PARTS" section:
+  - wheel hub ×2: ore 2, basalt 1;
+  - battery module ×1: copper 3, salt 2;
+  - cab seal ×2: clay 1, basalt 1.
+- Each part takes about 20 s and shows "have n of m".
+- The parts are pack items (hub 2×2, battery 2×1, seal 1×1), so the trike's rack carries what your pack can't.
+- At the wreck, E lists what's still short. When nothing is short, it takes the parts from your pack first, then from any trike rack within 15 m, and the HabRover drives again.
+- Only under the new rules (`MHChapterOne.on()`). Older rules keep the old repair.
+
+### Survey room (the scanner room)
+- A new room type, Survey. Its key machine is the survey console (stand-in: the communications station model).
+- The console's plan comes from scanning the robots' console at the Relay Mast (`kit_survey_console`), which also teaches the survey mast.
+- E on the console: pick a material, and an 8 s sweep puts every unspent outcrop of that kind on your slate's map.
+  - Range is 500 m, or 1.5 km with a survey mast within 60 m.
+  - A new sweep replaces the last one's marks.
+  - The marks are map only. Plant a beacon to put one on the compass.
+
+### Mk II machines
+- Seven Mk II machines stand at the far outposts (`kit_mk2_*` in data/outposts.json). Scan one and you know its Mk II.
+- E on one of yours, with its extra parts in your pack or a locker nearby, upgrades it in place (state `mk2`).
+- The E prompt only shows when the upgrade is possible right now, so each machine's own E stays usable.
+
+| Machine | Where to scan it | Extra parts | What Mk II does |
+|---|---|---|---|
+| Ice extractor | Ice Mine | magnetite 2, copper 2 | ×2 ice |
+| Water processor | Lakebed | silica 2, clay 1 | ×2 cleaned |
+| Grow tray | Lakebed | gypsum 2, silica 1 | ×2 food |
+| Oxygen generator | Deep Station | clay 2, copper 2 | ×2 oxygen, same power |
+| Solar array | Seismic | silica 3, copper 2 | ×1.6 power |
+| Airlock suit fill | glacier mesa | copper 2, clay 1 | fills ×3 faster, 45-min reserve |
+| Print Shop | Vehicle Yard | magnetite 1, copper 3 | prints ×2 faster |
+
+### Code and tests
+- **New scripts:**
+  - `scripts/machine_tiers.gd`;
+  - `scripts/survey_console.gd` and `scripts/survey_screen.gd`;
+  - `scripts/site_machine_body.gd` (gives the ice extractor's body a prompt).
+- **Hooks:**
+  - `habitat_sim` (records, reclaim, drills, solar);
+  - `habitat_food._yield`;
+  - `chapter_one.fabricator_speed`;
+  - `suit._top_up` and `reserve_cap`;
+  - `crew_rover` (parts, the scan);
+  - `equipment_bench` (PARTS).
+- **Test:** `tests/loop_three_test.gd`.
+- **Known gaps:**
+  - none of this has been hand-played;
+  - the ice extractor and airlock E targets are untested in the real scene;
+  - `survey_console` and `equipment_bench` were added straight to data/resources.json, so re-running tools/import_balance.py from the spreadsheet would drop them;
+  - all the new models are stand-ins (models come by brief).

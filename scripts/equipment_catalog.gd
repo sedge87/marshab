@@ -26,6 +26,9 @@ static func entries() -> Dictionary:
 			# Cargo mass is tuned in the balance spreadsheet (data/resources.json).
 			var balance := MHResources.item(str(entry.get("id", "")))
 			if balance.has("cargo_kg"): entry["cargo_cost"] = int(balance.cargo_kg)
+			# A stand-in until its own model arrives: final_scene wins once it's there.
+			var final := str(entry.get("final_scene", ""))
+			if not final.is_empty() and (ResourceLoader.exists(final) or FileAccess.file_exists(final)): entry["asset_scene"] = final
 			_entries[str(entry.get("id", ""))] = entry
 	for group in (parsed as Dictionary).get("groups", []):
 		if group is Dictionary and not str(group.get("id", "")).is_empty():

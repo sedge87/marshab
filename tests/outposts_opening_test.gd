@@ -135,7 +135,8 @@ func _initialize() -> void:
 	slate.free()
 	_check(op.library and not MHChapterOne.known.has("science_workbench"), "the library downloaded (the Lab bench is a scan out there now)")
 	var finds := get_nodes_in_group("scannable").filter(func(n): return str(n.get_meta("scan_id", "")).begins_with("kit_"))
-	_check(finds.size() == 4, "the robots' four machines stand out there to scan (%d)" % finds.size())
+	# 6 Dec: five plans' machines, the equipment bench, the survey console, and seven Mk IIs.
+	_check(finds.size() == 13, "the robots' thirteen machines stand out there to scan (%d)" % finds.size())
 	# 3 Dec: you choose while it walks in: the pad's Home sites page, or a post.
 	_check(str(w.state) == "walking" and op.can_call("A"), "the sites can be chosen while it walks in")
 	op.open_sites()
@@ -240,10 +241,8 @@ func _initialize() -> void:
 		items_script.carried.append("copper")
 		items_script.carried.append("silica")
 		var pod: Node = world.lifepod
-		_check(bool(pod.print_plan("lamp")), "the suit printer prints the lamp from the pack")
-		pod._printed()
-		_check(items_script.carried.has("gear:lamp") and not items_script.carried.has("silica"), "the lamp's in the pack, the silica used")
-		_check(bool(world.suit.wear("lamp")) and world.player.flashlight.has_meta("headlamp"), "worn: the lamp's brighter")
+		# Slice 8 (6 Dec): lamp heads, the big bottle and the scrubber are the Workshop bench's now.
+		_check(not bool(pod.print_plan("lamp")), "the lamp+ isn't on the suit printer: the Workshop's bench makes lamp heads")
 		world.suit.wear("boots")
 		_check(is_equal_approx(float(world.player.get_meta("gear_speed", 1.0)), 1.18), "lope boots: faster outside")
 		world.suit.unwear("boots")
@@ -252,13 +251,11 @@ func _initialize() -> void:
 		_check(str(field.hint("gypsum")).contains("dry channel"), "and where gypsum lies (%s)" % str(field.hint("gypsum")))
 		for k in ["basalt", "basalt", "clay", "clay", "clay", "clay", "silica", "copper"]: items_script.carried.append(k)
 		MHMaterials.carried["hematite"] = float(MHMaterials.carried.get("hematite", 0.0)) + 20.0
-		_check(bool(pod.print_plan("big_bottle")), "the big bottle prints from iron, basalt and clay (no magnetite: 5 Dec air tuning)")
-		pod._printed()
+		_check(not bool(pod.print_plan("big_bottle")), "nor the big bottle (the bench, slice 8)")
 		var bare_air := float(world.suit.o2_hours())
 		_check(bool(world.suit.wear("big_bottle")) and is_equal_approx(float(world.suit.o2_hours()) - bare_air, 8.0), "worn: eight more hours of air (%.1f)" % float(world.suit.o2_hours()))
 		world.suit.unwear("big_bottle")
-		_check(bool(pod.print_plan("scrubber")), "the scrubber prints from clay and copper")
-		pod._printed()
+		_check(not bool(pod.print_plan("scrubber")), "nor the scrubber (the bench, slice 8)")
 		_check(bool(world.suit.wear("scrubber")) and world.suit.addons.has("scrubber"), "the scrubber on its back slot")
 		world.suit.unwear("scrubber")
 		_check(bool(pod.print_plan("filter")), "the water filter prints from clay and silica")

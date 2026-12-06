@@ -93,7 +93,8 @@ const ROOF_ACCESSORY_SCENES := {
 	"hydroponics": preload("res://assets/structural_kit/roof_hydroponics_vent_bank.glb"),
 	"life_support": preload("res://assets/structural_kit/roof_life_support_exhaust.glb"),
 	"engineering": preload("res://assets/structural_kit/roof_engineering_radiator.glb"),
-	"communications": preload("res://assets/structural_kit/roof_communications_array.glb")
+	"communications": preload("res://assets/structural_kit/roof_communications_array.glb"),
+	"survey": preload("res://assets/structural_kit/roof_communications_array.glb")
 }
 const SOLAR_POWER_RADIUS := 30.0
 const REACTOR_POWER_RADIUS := 42.0
@@ -129,6 +130,7 @@ const ZONE_TYPES := {
 	"medical":{"label":"Shelter","colour":Color(.78,.26,.34),"cost":CELL_COST},
 	"waste_management":{"label":"Storage","colour":Color(.38,.45,.27),"cost":CELL_COST},
 	"communications":{"label":"Mission Operations","colour":Color(.25,.45,.80),"cost":CELL_COST},
+	"survey":{"label":"Survey","colour":Color(.20,.66,.62),"cost":CELL_COST},
 	"corridor":{"label":"Corridor","colour":Color(.76,.30,.08),"plan_colour":Color("#8FA3AD"),"cost":CELL_COST},
 	"airlock":{"label":"Airlock","colour":Color(.95,.43,.08),"cost":CELL_COST},
 	"vehicle_bay":{"label":"Garage","colour":Color(.88,.62,.12),"cost":CELL_COST},
@@ -162,6 +164,7 @@ const ZONE_INFO := {
 	"medical":{"cat":"rooms","icon":"heart-pulse","rule":"Drag an area","desc":"Sit out solar storms and treat injuries. Key piece: a storm shelter locker: scan the one at the Fuel Plant. With it in, the room has twice the hull's shielding."},
 	"waste_management":{"cat":"rooms","icon":"recycle","rule":"Merged into Storage","desc":"Merged into Storage (31 Oct); older saves convert on load."},
 	"communications":{"cat":"rooms","icon":"radio","rule":"Drag an area","desc":"Plan missions, map the site and keep in touch with Earth and the rovers."},
+	"survey":{"cat":"rooms","icon":"map-pin","rule":"Drag an area","desc":"The Survey room: pick a material at its console and it sweeps the land, putting every outcrop of it on your slate's map (500 m, or 1.5 km with a survey mast outside). Key piece: the survey console: scan the robots' one at the Relay Mast."},
 	"corridor":{"cat":"structure","icon":"move-vertical","rule":"Click to start · click each bend · R flips · T 45°","desc":"A sealed passage. Click to start (on a room to leave from it), click to place each leg, and click a room to finish: it gets a hatch there. T while drawing makes the next leg 45°. Right-click ends it anywhere. Click an exact 45° free-form wall for a rotated connector."},
 	"airlock":{"cat":"structure","icon":"door-closed","rule":"1–3 cells · R rotates · click 45° wall","desc":"The way in and out. Click an exact 45° free-form wall for a rotated airlock; otherwise the inner end must touch a room."},
 	"shield_regolith":{"cat":"structure","icon":"shield","rule":"Click an outside wall","desc":"Bags of Mars soil against an outside wall, against radiation. Printed by the regolith printer. You can also add it from inside: Furnish room, aim at the wall."},
@@ -5279,6 +5282,7 @@ func _build_solar(zone: Dictionary) -> void:
 	slab.add_child(shape)
 	asset.add_child(slab)
 	slab.setup(self, simulation()._room_key(zone), overlay)
+	slab.set_meta("mk2_zone", str(zone.get("placement_id", "")))   # 6 Dec: E upgrades it to Mk II (scripts/machine_tiers.gd)
 	# The visual comes from Blender; this small base prevents the player walking
 	# through the mast without giving the solar panel an oversized collider. A
 	# larger pad also makes its ground contact clear on uneven Mars terrain.
@@ -5370,6 +5374,11 @@ func _add_site_machine(zone: Dictionary, model_id: String, position: Vector3, si
 		MHPalette.apply(model)   # house materials (docs/house-style.md)
 		holder.add_child(model)
 		if model.has_method("interaction_prompt"): body.set_meta("interaction_target", model)
+	# 6 Dec: an ice extractor with nothing to say for itself still names itself,
+	# so a Mk II upgrade (scripts/machine_tiers.gd) can be offered on it.
+	if str(zone.kind) == "ice_extractor" and not body.has_meta("interaction_target"):
+		body.set_script(preload("res://scripts/site_machine_body.gd"))
+		body.set("label_text", "Ice extractor" + (" Mk II" if bool((zone.get("state", {}) as Dictionary).get("mk2", false)) else ""))
 
 func _add_power_field_visual(cell: Vector2i, radius: float, connected: bool, parent: Node3D) -> void:
 	# Visible only in build mode: a light, readable field boundary rather than a
@@ -6244,7 +6253,7 @@ func _systems() -> Dictionary:
 	for zone in zones:
 		if str(zone.kind)=="solar" and _power_source_connected(zone): generation+=SOLAR_OUTPUT*_solar_efficiency(solar_facing(zone))*MHGame.solar_irradiance(MHGame.sol_hour)
 		elif str(zone.kind)=="reactor" and _power_source_connected(zone) and _zone_running(zone): generation+=REACTOR_OUTPUT
-	var draw:int=counts.living+counts.storage+counts.corridor+counts.airlock*2+counts.hydroponics*5+counts.life_support*3+counts.engineering*4+counts.science*5+counts.vehicle_bay*4+counts.galley*3+counts.hygiene*2+counts.medical*3+counts.waste_management*3+counts.general*3+counts.communications*2+counts.ice_extractor*8+int(equipment.power_draw)
+	var draw:int=counts.living+counts.storage+counts.corridor+counts.airlock*2+counts.hydroponics*5+counts.life_support*3+counts.engineering*4+counts.science*5+counts.vehicle_bay*4+counts.galley*3+counts.hygiene*2+counts.medical*3+counts.waste_management*3+counts.general*3+counts.communications*2+counts.survey*2+counts.ice_extractor*8+int(equipment.power_draw)
 	for zone in zones:
 		if str(zone.kind)=="ice_extractor" and not _zone_running(zone): draw -= 8 # a stopped drill draws nothing
 	var heated_cells := 0

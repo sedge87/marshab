@@ -21,6 +21,8 @@ func _initialize() -> void:
 	var outposts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/outposts.json"))
 	for k in (outposts.get("kit_finds", {}) as Dictionary).get("list", []):
 		var plan := str((scannables.get(str(k.scan), {}) as Dictionary).get("plan", ""))
+		# 6 Dec: a robot's Mk II teaches an upgrade (scripts/machine_tiers.gd), not a plan.
+		if str((scannables.get(str(k.scan), {}) as Dictionary).get("mk2", "")) != "": continue
 		if plan.is_empty() or str((plans.get(plan, {}) as Dictionary).get("after", "")) != "scan:" + str(k.scan):
 			failures += 1
 			print("FAIL kit find %s doesn't teach a plan" % str(k.scan))

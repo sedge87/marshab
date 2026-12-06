@@ -25,11 +25,24 @@ const KINDS := {
 	"gear:big_bottle": {"label": "Big air bottle", "shape": Vector2i(1, 3), "slot": "tank", "what": "A long iron bottle with a clay-sealed regulator: about eight more hours of air, where the spare gives five. Enough to walk to the dark dune sea and back."},
 	"gear:scrubber": {"label": "CO2 scrubber", "shape": Vector2i(2, 2), "slot": "back", "what": "A clay-bed scrubber on the back plate: when you lope or work hard you breathe easier, and the air lasts about a quarter longer."},
 	"gear:cape": {"label": "Storm cape", "shape": Vector2i(2, 2), "slot": "layer", "what": "Basalt cloth lined with gypsum board: it does the heater pack's job at night, and keeps the cold off you."},
+	# Slice 8 (6 Dec): made at the Workshop's equipment bench (scripts/equipment_bench.gd).
+	# One lamp head at a time in the lamp slot (the helmet's own lamp when it's empty).
+	"gear:lamp_wide": {"label": "Wide lamp head", "shape": Vector2i(1, 1), "slot": "lamp", "what": "A broad, even flood: everything at arm's length and the ground round your feet lit at once. For work, not distance."},
+	"gear:lamp_long": {"label": "Long-throw head", "shape": Vector2i(1, 1), "slot": "lamp", "what": "A tight, hard beam that reaches about 60 m at night. You see the next rock before you walk into it, and not much either side."},
+	"gear:lamp_amber": {"label": "Amber lamp head", "shape": Vector2i(1, 1), "slot": "lamp", "what": "Amber light scatters less off fine dust than white, so in a storm it throws less glare back at you and reaches further."},
+	"gear:lamp_red": {"label": "Red lamp head", "shape": Vector2i(1, 1), "slot": "lamp", "what": "A dim red glow, enough for your feet and your hands. It leaves your night sight alone, and the stars stay out."},
+	"gear:lamp_uv": {"label": "UV lamp head", "shape": Vector2i(1, 1), "slot": "lamp", "what": "Ultraviolet, the field geologist's trick: at night, gypsum veins glow blue-white and opal silica glows green, out to about 40 m. Little light to see by."},
+	"gear:visor_range": {"label": "Rangefinder visor", "shape": Vector2i(1, 1), "slot": "visor", "what": "A laser rangefinder in the visor: the distance to whatever you look at, and to every mark on your compass."},
+	"gear:visor_mineral": {"label": "Mineral visor", "shape": Vector2i(1, 1), "slot": "visor", "what": "A small reflectance spectrometer in the visor: look at a rock or the ground nearby and it names what it's made of."},
+	# 6 Dec: the HabRover's parts, made at the equipment bench once you've scanned its wreck.
+	"rover_hub": {"label": "Wheel hub", "shape": Vector2i(2, 2), "what": "A printed iron hub with a basalt-fibre bearing sleeve, for the HabRover's broken wheels. Heavy: the trike's rack carries two easily."},
+	"rover_battery": {"label": "Battery module", "shape": Vector2i(2, 1), "what": "Copper bus bars and a salt-cell module, to replace the HabRover's cracked one."},
+	"rover_seal": {"label": "Cab seal", "shape": Vector2i(1, 1), "what": "A fired-clay and basalt-fibre gasket for the HabRover's cab door."},
 	"beacon": {"label": "Beacon stake", "shape": Vector2i(1, 2), "what": "Plant it (Q in the pack) and its light shows on your compass. E to pull it up again."},
 }
 ## The Worn strip's slots, in order, and the suit add-on that fits each.
-const SLOTS := ["tank", "back", "lamp", "boots", "layer", "power"]
-const SLOT_LABELS := {"tank": "Tank", "back": "Back", "lamp": "Lamp", "boots": "Boots", "layer": "Layer", "power": "Power"}
+const SLOTS := ["tank", "back", "lamp", "visor", "boots", "layer", "power"]
+const SLOT_LABELS := {"tank": "Tank", "back": "Back", "lamp": "Lamp", "visor": "Visor", "boots": "Boots", "layer": "Layer", "power": "Power"}
 
 static var carried: Array = []    # kinds, one entry per thing in the pack
 

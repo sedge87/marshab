@@ -872,6 +872,7 @@ static func defaults() -> Dictionary:
 	d["compass_finds"] = true    # things you've found
 	d["compass_places"] = true   # named places you know, within about a kilometre
 	d["compass_distance"] = true # metres beside each mark
+	d["compass_beacons"] = true  # the beacons you plant and name (6 Dec)
 	d["subtitles"] = "compact"   # captions for spoken lines: full, compact, off (mh_audio.gd)
 	d["checklist"] = "full"      # the getting-started checklist: full, folded, hidden (tutorial.gd; H cycles it)
 	d["slate_app"] = "goals"     # the slate's last app (pda_screen.gd)

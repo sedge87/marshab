@@ -57,6 +57,9 @@ const ADDON_PLANS := ["battery", "heater", "air_pack", "lamp", "boots", "big_bot
 ## Loop slice 1: the air bottle, lamp, boots, heater and stakes are on it from day one.
 const FOUND_PLANS := ["pick", "bladder", "battery"]
 const PRINT_SECONDS := 6.0
+## Slice 8 (6 Dec): the later suit gear is made at the Workshop's equipment
+## bench now (scripts/equipment_bench.gd), not here. Printed ones you have keep.
+const AT_BENCH := ["lamp", "big_bottle", "scrubber", "cape"]
 ## GAR-Y's day (docs/opening-days.md): the hitch printed, the module's cargo
 ## staged by the lander, a survey or core by GAR-Y, a sample on the bench.
 const JOBS := ["print", "tow", "scout", "sample"]
@@ -544,6 +547,7 @@ func _open_plans() -> Array:
 	var out: Array = []
 	for i in PLANS.size():
 		if prints.has(str(PLANS[i][0])) and not AGAIN.has(str(PLANS[i][0])): continue
+		if AT_BENCH.has(str(PLANS[i][0])): continue   # slice 8: the Workshop's bench
 		if str(PLANS[i][0]) == "hitch" and not _gary_found(): continue   # nothing to hitch it to yet
 		# The opening slice (version 3): the hitch bracket comes in the tools
 		# pallet and you fit it to GAR-Y by hand (scripts/hitch_bracket.gd).

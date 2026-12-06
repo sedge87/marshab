@@ -91,11 +91,15 @@ func rate(inv: Dictionary, powered: Dictionary = {}, all_on := false) -> float:
 	for item in _growers(inv):
 		if not all_on and not (bool(item.on) and bool(powered.get(int(item.tier), true))): continue
 		var crop: Dictionary = CROPS[str(tray(str(item.pid)).crop)]
-		total += float(crop.kg) * float(GROWERS[str(item.id)]) / float(crop.sols) * pace
+		total += float(crop.kg) * _yield(item) / float(crop.sols) * pace
 	return total
 
 ## One step: crops grow, ripe ones are picked by a cart or go over, produce
 ## spoils, and the crew eat (fresh first). Returns {eaten, eaten_fresh, harvested_kg}.
+## A grower's yield: a planter 1.5x a tray, and a Mk II twice that (6 Dec, scripts/machine_tiers.gd).
+func _yield(item: Dictionary) -> float:
+	return float(GROWERS[str(item.id)]) * (2.0 if bool(item.get("mk2", false)) else 1.0)
+
 func step(dt: float, inv: Dictionary, powered: Dictionary, crew: int) -> Dictionary:
 	var per_sol := dt / 24.0
 	var growers := _growers(inv)
@@ -117,19 +121,19 @@ func step(dt: float, inv: Dictionary, powered: Dictionary, crew: int) -> Diction
 		var crop: Dictionary = CROPS[str(t.crop)]
 		if float(t.growth) >= 1.0:
 			if carts.has(int(item.room)) and MHGreenhouse.cart_picks(str(t.crop)):
-				picked += _pick(str(item.pid), float(GROWERS[str(item.id)]))
+				picked += _pick(str(item.pid), _yield(item))
 				continue
 			t.ripe_h = float(t.ripe_h) + dt
 			if float(t.ripe_h) >= RIPE_SOLS * 24.0:
 				# Gone over: to the compost hopper (habitat_waste.gd), and replanted.
-				sim.stores.organics_kg = float(sim.stores.organics_kg) + float(crop.kg) * float(GROWERS[str(item.id)])
+				sim.stores.organics_kg = float(sim.stores.organics_kg) + float(crop.kg) * _yield(item)
 				_replant(t, inv)
 			continue
 		if not (bool(item.on) and bool(powered.get(int(item.tier), true))): continue
 		if not _soiled(item): continue
 		var grown := minf(1.0 - float(t.growth), per_sol / float(crop.sols) * pace)
 		t.growth = float(t.growth) + grown
-		sim.stores.nutrients_kg = maxf(0.0, float(sim.stores.nutrients_kg) - grown * float(crop.kg) * float(GROWERS[str(item.id)]) * NUTRIENT_PER_KG)
+		sim.stores.nutrients_kg = maxf(0.0, float(sim.stores.nutrients_kg) - grown * float(crop.kg) * _yield(item) * NUTRIENT_PER_KG)
 	# Trays that were removed.
 	var live := {}
 	for item in growers: live[str(item.pid)] = true
@@ -195,7 +199,7 @@ func harvest(pid: String) -> Dictionary:
 	var crop := str(t.crop)
 	var first := MHGreenhouse.on() and not MHGreenhouse.picked_by_hand.has(crop)
 	MHGreenhouse.picked_by_hand[crop] = true
-	var kg := _pick(pid, float(GROWERS[str(item.id)]))
+	var kg := _pick(pid, _yield(item))
 	if first: return {"title": "First %s harvested: %.1f kg" % [CROPS[crop].label, kg], "text": "Picked by hand. From now on a harvest cart in the room picks them as they ripen, to the Galley's stores."}
 	return {"title": "Harvested %.1f kg of %s" % [kg, CROPS[crop].label], "text": "Fresh food keeps %d sols (%d in a freezer). %s planted next." % [roundi(SHELF_SOLS), roundi(FREEZER_SOLS), str(CROPS[str(t.crop)].label).capitalize()]}
 

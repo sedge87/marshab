@@ -23,6 +23,8 @@ const ROOMS := {
 	"storage": {"key": "cargo_rack", "free_key": true, "bonus": "", "owner": ""},
 	"vehicle_bay": {"key": "rover_charger", "bonus": "Rover dock: fast charge, air, water and food, wheel bench and add-ons; a drone dock outside", "owner": "Castle"},
 	"medical": {"key": "storm_shelter_locker", "bonus": "Twice the hull's shielding", "owner": "Rao"},
+	# 6 Dec: Subnautica's scanner room (scripts/survey_console.gd).
+	"survey": {"key": "survey_console", "bonus": "Sweeps the land for a material: every outcrop it finds goes on your map", "owner": ""},
 }
 
 ## Quarters sleep: rested this much longer than a night anywhere else.

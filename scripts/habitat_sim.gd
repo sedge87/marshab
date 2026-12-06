@@ -345,6 +345,7 @@ func inventory() -> Dictionary:
 	# Generators and drills.
 	var solar: Array = []
 	var solar_keys: Array = []
+	var solar_boost: Array = []
 	var reactors := 0
 	var drills: Array = []
 	var intakes := 0
@@ -355,10 +356,11 @@ func inventory() -> Dictionary:
 				if builder._power_source_connected(zone):
 					solar.append(builder.solar_facing(zone))
 					solar_keys.append(_room_key(zone))
+					solar_boost.append(1.6 if bool((zone.get("state", {}) as Dictionary).get("mk2", false)) else 1.0)   # 6 Dec: Mk II
 			"reactor":
 				if builder._power_source_connected(zone) and builder._zone_running(zone): reactors += 1
 			"ice_extractor":
-				if builder._zone_running(zone): drills.append(builder._ice_richness_at_point(builder.site_point(zone)))
+				if builder._zone_running(zone): drills.append(builder._ice_richness_at_point(builder.site_point(zone)) * (2.0 if bool((zone.get("state", {}) as Dictionary).get("mk2", false)) else 1.0))   # Mk II: twice the ice
 			"regolith_intake":
 				if builder._zone_running(zone): intakes += 1
 			"atmosphere_processor":
@@ -376,7 +378,7 @@ func inventory() -> Dictionary:
 		# The landed store tanks (and anything the soft net added) hold the stores.
 		var landed := MHChapterOne.stores_for(MHChapterOne.store_sols())
 		capacity.water += float(landed.water_l) + extra_store_l; capacity.o2 += float(landed.o2_kg) + extra_store_o2
-	_inventory = {"shield_upgrades": WALL_UPGRADES.habitat_points(builder) + earth_total, "rooms": rooms, "items": items, "all_items": all_items, "solar": solar, "solar_keys": solar_keys, "reactors": reactors, "drills": drills, "intakes": intakes, "processors": processors, "isolated": isolated, "capacity": capacity,
+	_inventory = {"shield_upgrades": WALL_UPGRADES.habitat_points(builder) + earth_total, "rooms": rooms, "items": items, "all_items": all_items, "solar": solar, "solar_keys": solar_keys, "solar_boost": solar_boost, "reactors": reactors, "drills": drills, "intakes": intakes, "processors": processors, "isolated": isolated, "capacity": capacity,
 		"cells": rooms.reduce(func(total, room): return total + int(room.cells), 0),
 		"zones_ref": builder.zones, "zone_count": builder.zones.size(), "items_ref": builder.placed_interior, "item_count": builder.placed_interior.size()}
 	_take_delivery(capacity)
@@ -386,7 +388,8 @@ func _item_record(id: String, balance: Dictionary, state: Dictionary, room: int)
 	var hours := float(balance.get("hours_per_sol", 0.0))
 	var power := float(balance.get("power_kw", 0.0)) * (hours / 24.0 if hours > 0.0 else 1.0)
 	var on := true
-	var outputs := 1.0
+	var mk2 := bool(state.get("mk2", false))   # 6 Dec: a Mk II machine (scripts/machine_tiers.gd)
+	var outputs := 2.0 if mk2 else 1.0
 	var gate := EquipmentCatalog.effect_gate(id)
 	if not gate.is_empty() and not bool(state.get(gate.key, gate.default)):
 		power = 0.0
@@ -404,7 +407,7 @@ func _item_record(id: String, balance: Dictionary, state: Dictionary, room: int)
 		"water": float(balance.get("water_l", 0.0)) * outputs, "food": float(balance.get("food_kg", 0.0)) * outputs,
 		"stores_kwh": float(balance.get("stores_kwh", 0.0)), "stores_water": float(balance.get("stores_water_l", 0.0)),
 		"stores_o2": float(balance.get("stores_o2_kg", 0.0)), "stores_food": float(balance.get("stores_food_kg", 0.0)),
-		"heat_kw": float(balance.get("heat_kw", 0.0)), "berths": int(balance.get("berths", 0.0))}
+		"heat_kw": float(balance.get("heat_kw", 0.0)), "berths": int(balance.get("berths", 0.0)), "mk2": mk2}
 	if RECYCLER_MAKES_OXYGEN and id == "air_recycler" and on:
 		var generator := MHResources.item("oxygen_generator")
 		record.o2 += float(generator.get("o2_kg", 3.0)); record.water += float(generator.get("water_l", -3.4))
@@ -577,7 +580,7 @@ func step(dt: float, hour: float) -> void:
 	tiers[TIER_LIFE] += int(inv.processors) * MHResources.item_value("atmosphere_processor", "power_kw", 2.5)
 	var generation := 0.0
 	var storm_factor := 1.0 - solar_cut()
-	generation += _solar_kw(inv.solar, hour, inv.get("solar_keys", [])) * storm_factor
+	generation += _solar_kw(inv.solar, hour, inv.get("solar_keys", []), inv.get("solar_boost", [])) * storm_factor
 	generation += inv.reactors * MHResources.setting("reactor_kw", 10.0)
 	if MHGame.debug_free_power: generation = 1.0e6
 	if inv.isolated: generation = 0.0
@@ -627,7 +630,7 @@ func step(dt: float, hour: float) -> void:
 		co2_removed += -minf(0.0, item.co2) * per_sol * worn
 		if item.water > 0.0: water_made += item.water * per_sol * worn
 		else: water_used += -item.water * per_sol
-		if item.id == "water_reclaimer" and item.on: reclaim_capacity += MHResources.setting("water_processor_l", 150.0) * per_sol * worn
+		if item.id == "water_reclaimer" and item.on: reclaim_capacity += MHResources.setting("water_processor_l", 150.0) * per_sol * worn * (2.0 if bool(item.get("mk2", false)) else 1.0)
 		if item.id == "urine_processor" and item.on: urine_capacity += MHResources.setting("urine_processor_l", 15.0) * per_sol * worn
 		if item.id == "air_recycler" and item.on: scrubbing = true
 		if item.id == "sabatier_reactor" and item.on: sabatier_h2 += MHResources.setting("sabatier_h2_kg", .5) * per_sol * worn
@@ -711,14 +714,15 @@ func step(dt: float, hour: float) -> void:
 
 ## Solar output at an hour: each array catches most light facing the sun
 ## (same rule as the build view's "SOLAR % AT NOON" label).
-func _solar_kw(facings: Array, hour: float, keys: Array = []) -> float:
+func _solar_kw(facings: Array, hour: float, keys: Array = [], boosts: Array = []) -> float:
 	var sun := MHGame.solar_irradiance(hour)
 	if sun <= 0.0: return 0.0
 	var heading := MHGame.sun_heading(hour)
 	var total := 0.0
 	for i in range(facings.size()):
 		var clean := solar_clean(str(keys[i]), hour) if i < keys.size() else 1.0
-		total += MHResources.setting("solar_peak_kw", 10.0) * (.55 + .45 * (facings[i] as Vector2).dot(heading)) * sun * clean
+		var boost := float(boosts[i]) if i < boosts.size() else 1.0
+		total += MHResources.setting("solar_peak_kw", 10.0) * (.55 + .45 * (facings[i] as Vector2).dot(heading)) * sun * clean * boost
 	return total
 
 # ---------- weather wear ----------
@@ -943,7 +947,7 @@ func step_power_only(hour: float) -> void:
 	tiers[4] += int(inv.get("intakes", 0)) * MHResources.item_value("regolith_intake", "power_kw", 1.5)
 	tiers[1] += int(inv.get("processors", 0)) * MHResources.item_value("atmosphere_processor", "power_kw", 2.5)
 	var generation := 0.0
-	generation += _solar_kw(inv.solar, hour, inv.get("solar_keys", [])) * (1.0 - solar_cut())
+	generation += _solar_kw(inv.solar, hour, inv.get("solar_keys", []), inv.get("solar_boost", [])) * (1.0 - solar_cut())
 	generation += inv.reactors * MHResources.setting("reactor_kw", 10.0)
 	if MHGame.debug_free_power: generation = 1.0e6
 	if inv.isolated: generation = 0.0
@@ -982,7 +986,7 @@ func daily_flows(planned := true, crew_override := -1) -> Dictionary:
 		out.co2_removed += -minf(0.0, item.co2)
 		if item.water > 0.0: out.water_made += item.water
 		else: out.water_used += -item.water
-		if item.id == "water_reclaimer": reclaimers += 1
+		if item.id == "water_reclaimer": reclaimers += 2 if bool(item.get("mk2", false)) else 1
 		if item.id == "urine_processor": urine_processors += 1
 		if not MHSamples.on(): out.research += MHResources.item_value(item.id, "research")
 	# What the processors can clean of what comes in: meltwater first, then grey water.

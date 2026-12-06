@@ -934,11 +934,11 @@ const MHItems := preload("res://scripts/items.gd")
 const MHFinds := preload("res://scripts/finds.gd")
 const MHLocker := preload("res://scripts/locker.gd")
 func _sync_scannable() -> void:
-	var can := wrecked and kind == "buggy" and repair == "part"
+	var can := wrecked and ((kind == "buggy" and repair == "part") or (kind == "rover" and repair == "parts"))
 	if can and not is_in_group("scannable"):
 		add_to_group("scannable")
-		set_meta("scan_id", WRECK_SCAN)
-		set_meta("scan_name", "Wrecked scout buggy")
+		set_meta("scan_id", WRECK_SCAN if kind == "buggy" else ROVER_SCAN)
+		set_meta("scan_name", "Wrecked scout buggy" if kind == "buggy" else "The HabRover")
 	elif not can and is_in_group("scannable"):
 		remove_from_group("scannable")
 
@@ -971,7 +971,63 @@ func _sync_signal() -> void:
 func _wreck_scanned() -> bool:
 	var world := get_tree().get_first_node_in_group("habitat_world")
 	var lens: Node = world.get("slate_lens") if world != null else null
-	return lens != null and (lens.scanned as Dictionary).has(WRECK_SCAN)
+	return lens != null and (lens.scanned as Dictionary).has(WRECK_SCAN if kind == "buggy" else ROVER_SCAN)
+
+## 6 Dec (the HabRover in the loop): scan the wreck to see what's broken; the
+## parts are made at the Workshop's equipment bench from pack materials
+## (scripts/equipment_bench.gd PARTS) and fitted from your pack or the trike's
+## rack parked close by. The older rules keep the spares-kit repair.
+const ROVER_SCAN := "habrover_wreck"
+const ROVER_PARTS := {"rover_hub": 2, "rover_battery": 1, "rover_seal": 2}
+const RACK_REACH := 15.0
+func _named_parts() -> bool:
+	return kind == "rover" and MHChapterOne.on()
+
+## The trike racks parked within reach: their locker ids.
+func _racks_near() -> Array:
+	var out: Array = []
+	for v in get_tree().get_nodes_in_group("vehicle"):
+		if v == self or str(v.get("kind")) != "trike" or v.get("wrecked") == true: continue
+		if (v as Node3D).global_position.distance_to(global_position) <= RACK_REACH: out.append(str(v.RACK_ID))
+	return out
+
+func parts_have(part: String) -> int:
+	var n := MHItems.count(part)
+	for rack in _racks_near():
+		for it in MHLocker.items(rack): if str(it.kind) == part: n += 1
+	return n
+
+## What's still missing: {part: n}.
+func parts_short() -> Dictionary:
+	var out := {}
+	for part in ROVER_PARTS:
+		var missing := int(ROVER_PARTS[part]) - parts_have(part)
+		if missing > 0: out[part] = missing
+	return out
+
+func _parts_line(parts: Dictionary) -> String:
+	var bits: Array = []
+	for part in parts: bits.append("%d %s" % [int(parts[part]), MHItems.label(str(part)).to_lower()])
+	return ", ".join(bits)
+
+## Takes the parts: the pack first, then the racks.
+func _take_parts() -> bool:
+	if not parts_short().is_empty(): return false
+	for part in ROVER_PARTS:
+		var left := int(ROVER_PARTS[part])
+		var from_pack := mini(left, MHItems.count(part))
+		if from_pack > 0: MHItems.take(part, from_pack)
+		left -= from_pack
+		for rack in _racks_near():
+			for it in MHLocker.items(rack):
+				if left <= 0: break
+				if str(it.kind) == part:
+					var locker: Dictionary = MHLocker.lockers.get(rack, {})
+					(locker.get("things", {}) as Dictionary).erase(str(it.key))
+					(locker.get("placed", {}) as Dictionary).erase(str(it.key))
+					left -= 1
+	MHPack.sync()
+	return true
 
 ## Strip the two drive motors: magnetite into the pack, a hulk left behind.
 func _strip_motors() -> bool:
@@ -1012,6 +1068,11 @@ func _wreck_prompt_main() -> Dictionary:
 			return {"label": what + " · a steering link sheared", "primary": "Fit a printed part (spares kit, %d in store)" % int(MHChapterOne.stock.get("spares_kit", 0)), "info": "About"}
 		"stripped": return {"label": what + " · stripped, motors gone", "info": "About"}
 		"battery": return {"label": ("%s · parked, its battery flat" % label()) if kind == "buggy" else what + " · battery dead", "primary": "Bridge its battery from your suit (%d%% of your power)" % roundi(BUGGY_BRIDGE_POWER * 100.0), "info": "About"}
+		"parts" when _named_parts():
+			if not _wreck_scanned(): return {"label": what + " · scan it with the slate (C) to see what's broken", "info": "About"}
+			var short := parts_short()
+			if short.is_empty(): return {"label": what + " · the parts are here", "primary": "Fit them: %s" % _parts_line(ROVER_PARTS), "info": "About"}
+			return {"label": what + " · needs " + _parts_line(short) + " (the Workshop's equipment bench makes them)", "info": "About"}
 		"parts": return {"label": what + " · drive train and seals damaged", "primary": "Repair it (%d spares kits, %s)" % [ROVER_FIX.spares, MHMaterials.cost_line(ROVER_FIX.cost).trim_prefix("0 kg · ")], "info": "About"}
 		"crash":
 			if not tow.is_empty(): return {"label": what + " · " + _tow_line(), "info": "About"}
@@ -1059,6 +1120,19 @@ func _work_on_wreck() -> bool:
 			var opening: Node = world.get("outposts") if world != null else null
 			if kind == "buggy" and opening != null and opening.has_method("buggy_woken"): opening.buggy_woken()
 			_note(label(), "The dash flickers and comes up: %d%%, enough to get it home. Park it by the lander or a core to charge it." % roundi(BUGGY_WAKE_CHARGE))
+			return true
+		"parts" when _named_parts():
+			if not _wreck_scanned():
+				_refuse("Scan it first (the slate's Scan lens) to see what's broken.")
+				return false
+			if not _take_parts():
+				_refuse("It still needs %s. The Workshop's equipment bench makes them; the trike's rack carries what your pack can't." % _parts_line(parts_short()))
+				return false
+			_fixed(ROVER_WAKE_CHARGE)
+			o2 = 10.0
+			water_l = 2.0
+			_learn_plan("dune_wheels")
+			_note(label(), "New hubs on, the battery module clicks in, the cab seals take. It holds pressure: a home you can drive. Its batteries are at %d%%, enough for the cab's life support: get it to a Garage, which restocks its water and food. Its manifest had a plan for dune wheels too." % roundi(ROVER_WAKE_CHARGE))
 			return true
 		"parts":
 			if int(MHChapterOne.stock.get("spares_kit", 0)) < int(ROVER_FIX.spares):

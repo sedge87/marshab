@@ -277,6 +277,18 @@
       "cargo_kg": 60.0,
       "stores_food_kg": 500.0
     },
+    "survey_console": {
+      "room": "survey",
+      "cargo_kg": 90.0,
+      "power_kw": 0.5,
+      "hours_per_sol": 4.0
+    },
+    "equipment_bench": {
+      "room": "engineering",
+      "cargo_kg": 110.0,
+      "power_kw": 0.4,
+      "hours_per_sol": 2.0
+    },
     "tool_bench": {
       "room": "storage",
       "cargo_kg": 120.0,

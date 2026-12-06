@@ -69,6 +69,6 @@ func _initialize() -> void:
 	field.free()
 	# Slice 2 gear: two things can share a slot; the worn one is found.
 	_check(MHItems.worn_in("tank", ["lamp", "big_bottle"]) == "big_bottle" and MHItems.worn_in("layer", ["cape"]) == "cape" and MHItems.slot_of("scrubber") == "back", "slots: big bottle in the tank, cape in the layer, scrubber on the back")
-	_check(MHItems.SLOTS.size() == 6, "six worn slots")
+	_check(MHItems.SLOTS.size() == 7, "seven worn slots (slice 8: visor)")
 	print("loop_items_test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(1 if failures > 0 else 0)

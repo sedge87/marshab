@@ -50,6 +50,12 @@ const PLACES := {"gypsum": "in the dry channel's walls", "clay": "on the raised 
 var world: Node
 var taken := {}                 # spot index -> true (saved)
 var beacons: Array = []         # planted: [Vector3] (saved)
+## 6 Dec: your beacons are named and coloured when you plant them, and they're
+## what the compass marks out there (Subnautica's beacons). Same order as beacons.
+var beacon_names: Array = []    # (saved)
+var beacon_colours: Array = []  # keys of BEACON_COLOURS (saved)
+const BEACON_COLOURS := {"amber": Color("#FF9A4A"), "white": Color("#E6F1F3"), "teal": Color("#6FD3DF"), "green": Color("#7FE08A"), "red": Color("#FF5A4A")}
+const BEACON_ORDER := ["amber", "white", "teal", "green", "red"]
 var spots: Array = []           # [{kind, model, at}]
 var _nodes := {}                # spot index -> node
 var _beacon_nodes: Array = []
@@ -59,8 +65,14 @@ var _outcrops_state := {}
 func setup(target_world: Node, saved: Dictionary) -> Node:
 	world = target_world
 	name = "ItemField"
+	add_to_group("item_field")
 	for i in saved.get("taken", []): taken[int(i)] = true
 	for p in saved.get("beacons", []): beacons.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
+	var names: Array = saved.get("beacon_names", [])
+	var colours: Array = saved.get("beacon_colours", [])
+	for i in beacons.size():   # older saves: "Beacon N", amber
+		beacon_names.append(str(names[i]) if i < names.size() else "Beacon %d" % (i + 1))
+		beacon_colours.append(str(colours[i]) if i < colours.size() and BEACON_COLOURS.has(str(colours[i])) else "amber")
 	_outcrops_state = saved.get("outcrops", {})
 	return self
 
@@ -68,7 +80,7 @@ func _ready() -> void:
 	_place.call_deferred()
 
 func export_state() -> Dictionary:
-	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
+	return {"taken": taken.keys(), "beacons": beacons.map(func(p: Vector3): return [p.x, p.y, p.z]), "beacon_names": beacon_names.duplicate(), "beacon_colours": beacon_colours.duplicate(), "outcrops": outcrops.export_state() if outcrops != null else _outcrops_state}
 
 func _home() -> Vector3:
 	var lander: Node3D = world.get("lander")
@@ -141,7 +153,7 @@ func _place() -> void:
 	for i in spots.size():
 		if taken.has(i): continue
 		_nodes[i] = _spawn(i)
-	for p in beacons: _beacon_nodes.append(_spawn_beacon(p))
+	for i in beacons.size(): _beacon_nodes.append(_spawn_beacon(beacons[i], i))
 	outcrops = OUTCROPS.new().setup(self, _outcrops_state)
 	add_child(outcrops)
 	outcrops.place(_home(), _origin(), _pale_patch())
@@ -259,13 +271,56 @@ func plant_beacon() -> void:
 	ahead.y = 0
 	var at := player.global_position + ahead.normalized() * .9
 	at.y = MHSiteTerrain.height(at.x, at.z)
+	var guess := guess_name(at)
 	beacons.append(at)
-	_beacon_nodes.append(_spawn_beacon(at))
+	beacon_names.append(guess)
+	beacon_colours.append(beacon_colours[beacon_colours.size() - 1] if not beacon_colours.is_empty() else "amber")
+	_beacon_nodes.append(_spawn_beacon(at, beacons.size() - 1))
 	MHAudio.sfx("suit_clamp", -6.0)
 	var notes: Node = world.get("notes")
 	if notes != null: notes.answer("plant_home")
+	# Name it (scripts/beacon_name_screen.gd): the guess is already in the box.
+	if world.has_method("open_beacon_namer"): world.call_deferred("open_beacon_namer", beacons.size() - 1)
 
-func _spawn_beacon(at: Vector3) -> Node3D:
+## A name to start from: what's beside it (an outcrop within 15 m), else "Beacon N".
+func guess_name(at: Vector3) -> String:
+	if outcrops != null:
+		for kind in outcrops.KINDS:
+			var near: Dictionary = outcrops.nearest(str(kind), at, 15.0)
+			if not near.is_empty(): return str(outcrops.label(str(kind)))
+	var n := beacons.size() + 1
+	var used := beacon_names.map(func(b): return str(b))
+	while used.has("Beacon %d" % n): n += 1
+	return "Beacon %d" % n
+
+## Name and colour a planted beacon (the namer, or E on it later).
+func set_beacon(i: int, beacon_name: String, colour: String) -> void:
+	if i < 0 or i >= beacons.size(): return
+	var clean := beacon_name.strip_edges().substr(0, 32)
+	if not clean.is_empty(): beacon_names[i] = clean
+	if BEACON_COLOURS.has(colour): beacon_colours[i] = colour
+	var body: Node3D = _beacon_nodes[i]
+	if is_instance_valid(body): _dress_beacon(body, i)
+
+func beacon_index(body: Node) -> int:
+	return _beacon_nodes.find(body)
+
+## Your beacons for the compass, at any distance: [{bearing, label, distance, colour, always}].
+func compass_markers(from: Vector3) -> Array:
+	var out: Array = []
+	for i in beacons.size():
+		var offset: Vector3 = beacons[i] - from
+		var d := Vector2(offset.x, offset.z).length()
+		if d < 3.0: continue
+		out.append({"bearing": wrapf(rad_to_deg(atan2(offset.x, -offset.z)), 0.0, 360.0), "label": str(beacon_names[i]).to_upper(), "distance": d, "colour": BEACON_COLOURS[beacon_colours[i]], "kind": "beacon", "always": true})
+	return out
+
+func _dress_beacon(body: Node3D, i: int) -> void:
+	var glow := body.get_node_or_null("Glow") as OmniLight3D
+	if glow != null: glow.light_color = BEACON_COLOURS[beacon_colours[i]]
+	body.set_meta("beacon_name", str(beacon_names[i]))
+
+func _spawn_beacon(at: Vector3, i: int) -> Node3D:
 	var body := Beacon.new()
 	body.field = self
 	world.add_child(body)
@@ -273,13 +328,13 @@ func _spawn_beacon(at: Vector3) -> Node3D:
 	_model("beacon_stake", body)
 	(body.get_child(body.get_child_count() - 1) as Node3D).position.y = -.06   # the spike's tip in the ground
 	var glow := OmniLight3D.new()
+	glow.name = "Glow"
 	glow.light_color = Color("#FF9A4A")
 	glow.light_energy = .8
 	glow.omni_range = 4.0
 	glow.position = Vector3(0, 1.3, 0)
 	body.add_child(glow)
-	body.set_meta("landmark_label", "BEACON %d" % beacons.size())
-	body.add_to_group("landmark")
+	_dress_beacon(body, i)   # its own name and colour on the compass (compass_markers), not a landmark
 	return body
 
 func pull_up(beacon: Node3D) -> bool:
@@ -289,6 +344,8 @@ func pull_up(beacon: Node3D) -> bool:
 	var i := _beacon_nodes.find(beacon)
 	if i < 0: return false
 	beacons.remove_at(i)
+	beacon_names.remove_at(i)
+	beacon_colours.remove_at(i)
 	_beacon_nodes.remove_at(i)
 	beacon.queue_free()
 	MHItems.carried.append("beacon")
@@ -332,7 +389,13 @@ class Beacon extends StaticBody3D:
 		add_child(shape)
 
 	func interaction_prompt() -> Dictionary:
-		return {"label": "Beacon stake", "primary": "Pull it up"}
+		return {"label": "Beacon · " + str(get_meta("beacon_name", "")), "primary": "Rename it", "secondary": "Pull it up"}
 
 	func interact(_player: Node = null) -> bool:
+		var world: Node = field.world
+		if world == null or not world.has_method("open_beacon_namer"): return bool(field.pull_up(self))
+		world.call("open_beacon_namer", int(field.beacon_index(self)))
+		return true
+
+	func interact_secondary(_actor: Node = null) -> bool:
 		return bool(field.pull_up(self))

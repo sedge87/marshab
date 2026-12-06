@@ -63,7 +63,7 @@ const DRINK_L := 1.0             # the in-suit drink bag (step 4a): about 8 game
 ## Add-ons (docs/range-ladder.md, 14 Nov): the suit starts bare (about a 600 m
 ## reach from a refill, no heater pack) and takes add-ons in a few slots. The
 ## old suit's numbers are the bare suit plus its air pack, battery and heater.
-const SLOTS := 6                 # loop slices 1–2 (5 Dec): one each of tank, back, lamp, boots, layer, power (scripts/items.gd)
+const SLOTS := 7                 # one each of tank, back, lamp, visor (slice 8, 6 Dec), boots, layer, power (scripts/items.gd)
 const BOOTS_SPEED := 1.18        # lope boots: faster over flat ground outside
 const BARE_SPEED := .85          # 5 Dec (a weaker start): the bare suit's stiff soles, slower outside
 ## 5 Dec (a weaker start, Subnautica-style): the bare suit holds 3 h (O2_HOURS
@@ -82,6 +82,25 @@ const ADDONS := {
 	"big_bottle": {"name": "big air bottle", "says": "About eight more hours of air."},
 	"scrubber": {"name": "CO2 scrubber", "says": "Easier breathing when you lope or work hard."},
 	"cape": {"name": "storm cape", "says": "Warm at night, and the cold stays off you."},
+	# Slice 8 (6 Dec): the Workshop's equipment bench (scripts/equipment_bench.gd).
+	"lamp_wide": {"name": "wide lamp head", "says": "A broad flood for close work."},
+	"lamp_long": {"name": "long-throw head", "says": "A hard beam out to about 60 m."},
+	"lamp_amber": {"name": "amber lamp head", "says": "Less glare in the dust."},
+	"lamp_red": {"name": "red lamp head", "says": "Keeps your night sight and the stars."},
+	"lamp_uv": {"name": "UV lamp head", "says": "Gypsum and opal glow in the dark."},
+	"visor_range": {"name": "rangefinder visor", "says": "Distances to what you look at, and on the compass."},
+	"visor_mineral": {"name": "mineral visor", "says": "Look at a rock and it names it."},
+}
+## Slice 8: each lamp head's beam, as multiples of the helmet's own lamp
+## (range_m: a set reach instead). colour tints it; fog is how much it lights
+## the dust in the air (amber scatters less, so less glare back at you).
+const LAMP_HEADS := {
+	"lamp": {"energy": 1.4, "range": 1.8, "angle": 10.0},
+	"lamp_wide": {"energy": 1.3, "range": 1.15, "angle": 28.0},
+	"lamp_long": {"energy": 2.4, "range_m": 60.0, "angle": -8.0},
+	"lamp_amber": {"energy": 1.3, "range": 1.6, "angle": 6.0, "colour": Color(1.0, .7, .36), "fog": .25},
+	"lamp_red": {"energy": .35, "range": .7, "angle": 8.0, "colour": Color(1.0, .2, .14)},
+	"lamp_uv": {"energy": .45, "range": 1.0, "angle": 6.0, "colour": Color(.56, .4, 1.0)},
 }
 
 var world: Node
@@ -98,6 +117,7 @@ var passed_out := false
 ## you black out. Topped up the moment you're back on air.
 const RESERVE_HOURS := .5        # game hours of reserve at a walk (about 30 real seconds by day)
 var reserve := 1.0
+var reserve_cap := 1.0           # 6 Dec: a Mk II airlock tops up a bigger reserve (scripts/machine_tiers.gd) (saved)
 var _reserve_alarm := 0.0
 var leak := false                # the seals took a knock (saved)
 ## Things you dropped when you blacked out: {placement_id, label, position}.
@@ -226,7 +246,7 @@ func _process(delta: float) -> void:
 	_set_visor_visible(wearing and not bool(world.player.get_meta("build_mode_active", false)))
 	_visor.modulate.a = 1.0
 	_visor.queue_redraw()
-	if o2 > 0.0 or where != "outside": reserve = 1.0
+	if o2 > 0.0 or where != "outside": reserve = maxf(reserve, reserve_cap)
 	if o2 <= 0.0 and where == "outside" and not passed_out:
 		_reserve_alarm -= delta
 		if _reserve_alarm <= 0.0:
@@ -287,7 +307,7 @@ func step(hours: float) -> void:
 	hours *= pace()
 	var body: Node = world.get("body")
 	var rested := float(body.o2_factor()) if body != null else 1.0   # well rested: a little less (scripts/body.gd)
-	if o2 > 0.0: reserve = 1.0
+	if o2 > 0.0: reserve = maxf(reserve, reserve_cap)
 	var burn := hours * breathing_rate() * rested * (LEAK if leak else 1.0)
 	if o2 <= 0.0: reserve = maxf(0.0, reserve - burn / RESERVE_HOURS)
 	o2 = maxf(0.0, o2 - burn / o2_hours())
@@ -414,7 +434,12 @@ func _top_up(delta: float) -> void:
 	var was := _filling
 	if refills and not waiting.is_empty(): fit_waiting()
 	_filling = refills and not full()
-	if _filling: fill(FILL_PER_S * delta, where)
+	# 6 Dec: a Mk II airlock fills three times as fast and tops up a bigger reserve.
+	var mk2 := where == "habitat" and _airlock_mk2()
+	if refills:
+		if mk2: reserve_cap = TIERS.RESERVE
+		elif reserve < reserve_cap: reserve_cap = 1.0   # the big reserve was used; an ordinary fill gives the ordinary one
+	if _filling: fill(FILL_PER_S * delta * (TIERS.FILL if mk2 else 1.0), where)
 	if _filling and not was:
 		MHAudio.sfx("suit_fill", -10.0)
 		if o2 < .9: _say("suit_topping_up")
@@ -560,7 +585,7 @@ func take_off(id: String) -> void:
 
 ## The suit rack: fit one from the rack into a free slot.
 func fit_from_rack(id: String) -> bool:
-	if addons.size() >= SLOTS or addons.has(id) or not (stowed.has(id) or waiting.has(id)): return false
+	if addons.size() >= SLOTS or addons.has(id) or _slot_taken(id) or not (stowed.has(id) or waiting.has(id)): return false
 	stowed.erase(id)
 	if not waiting.has(id): waiting.append(id)
 	var others := waiting.filter(func(w): return w != id)
@@ -572,7 +597,7 @@ func fit_from_rack(id: String) -> bool:
 ## Worn from the Pack page's Worn strip (loop slice 1): on at once, wherever
 ## you are. A printed bottle or battery comes full.
 func wear(id: String) -> bool:
-	if not ADDONS.has(id) or addons.has(id): return false
+	if not ADDONS.has(id) or addons.has(id) or _slot_taken(id): return false
 	var air_before := o2 * o2_hours()
 	var charge_before := power * power_hours()
 	addons.append(id)
@@ -604,19 +629,38 @@ func _sync_lamp() -> void:
 	var lamp: SpotLight3D = player.get("flashlight") if player != null else null
 	if lamp == null: return
 	if not has_lamp() and player.has_method("set_flashlight_enabled"): player.set_flashlight_enabled(false)
-	if not addons.has("lamp") and lamp.has_meta("headlamp"):
-		lamp.remove_meta("headlamp")
-		lamp.light_energy /= 1.4
-		lamp.spot_range /= 1.8
-		lamp.spot_angle = maxf(lamp.spot_angle - 10.0, 10.0)
-	elif addons.has("lamp") and not lamp.has_meta("headlamp"):
-		_brighten_lamp()
+	# Slice 8: the worn head shapes the helmet lamp's own beam.
+	if not lamp.has_meta("bare"): lamp.set_meta("bare", [lamp.light_energy, lamp.spot_range, lamp.spot_angle, lamp.light_color, lamp.light_volumetric_fog_energy])
+	var bare: Array = lamp.get_meta("bare")
+	var head: Dictionary = LAMP_HEADS.get(lamp_head(), {})
+	lamp.light_energy = float(bare[0]) * float(head.get("energy", 1.0))
+	lamp.spot_range = float(head.get("range_m", float(bare[1]) * float(head.get("range", 1.0))))
+	lamp.spot_angle = clampf(float(bare[2]) + float(head.get("angle", 0.0)), 8.0, 80.0)
+	lamp.light_color = head.get("colour", bare[3])
+	lamp.light_volumetric_fog_energy = float(bare[4]) * float(head.get("fog", 1.0))
+
+## Its slot already holds something (one lamp head, one visor, one bottle...).
+func _slot_taken(id: String) -> bool:
+	var slot := preload("res://scripts/items.gd").slot_of(id)
+	return not slot.is_empty() and not preload("res://scripts/items.gd").worn_in(slot, addons).is_empty()
+
+## The lamp head worn in the lamp slot ("" for the helmet's own lamp).
+func lamp_head() -> String:
+	for a in addons:
+		if LAMP_HEADS.has(str(a)): return str(a)
+	return ""
+
+## The visor worn ("" for none): visor_range or visor_mineral.
+func visor() -> String:
+	for a in addons:
+		if str(a).begins_with("visor_"): return str(a)
+	return ""
 
 ## Fits what's waiting into free slots; keeps what doesn't fit for later.
 func fit_waiting() -> void:
 	var left: Array = []
 	for id in waiting:
-		if addons.size() >= SLOTS: left.append(id); continue
+		if addons.size() >= SLOTS or _slot_taken(id): left.append(id); continue
 		# A new pack comes full: what you had, plus its own.
 		var air_before := o2 * o2_hours()
 		var charge_before := power * power_hours()
@@ -627,15 +671,6 @@ func fit_waiting() -> void:
 		MHNotices.post("valid", "Fitted: " + str(ADDONS[id].name), str(ADDONS[id].says), "log")
 		_sync_lamp()
 	waiting = left
-
-func _brighten_lamp() -> void:
-	var player: Node = world.get("player") if world != null else null
-	var lamp: SpotLight3D = player.get("flashlight") if player != null else null
-	if lamp == null or lamp.has_meta("headlamp"): return
-	lamp.set_meta("headlamp", true)
-	lamp.light_energy *= 1.4
-	lamp.spot_range *= 1.8
-	lamp.spot_angle = minf(lamp.spot_angle + 10.0, 80.0)
 
 ## A suit service panel or suit rack: a full refill from the habitat, now,
 ## and a leaking seal repaired.
@@ -688,6 +723,14 @@ func top_up_from_rover(vehicle: Node = null) -> String:
 		return "Charged your suit from the buggy's battery. Its emergency oxygen bottle opens only when your air is low." if ok else "The buggy's battery has nothing left to give."
 	_say("suit_full" if full() else ("suit_topping_up" if ok else "suit_no_supply"))
 	return "Topped up from the rover's tank and battery." if ok else "The rover has nothing left to give."
+
+const TIERS := preload("res://scripts/machine_tiers.gd")
+func _airlock_mk2() -> bool:
+	var player: Node3D = world.player
+	var cell := Vector2i(roundi(player.global_position.x / BuildController.CELL), roundi(player.global_position.z / BuildController.CELL))
+	for zone in world.builder.zones:
+		if str(zone.get("kind", "")) == "airlock" and cell in zone.cells: return TIERS.is_mk2(zone)
+	return false
 
 func _in_airlock() -> bool:
 	var player: Node3D = world.player
@@ -1128,7 +1171,7 @@ func wake_spot() -> Dictionary:
 # ---------- saving ----------
 
 func export_state() -> Dictionary:
-	return {"o2": o2, "power": power, "scrubber": scrubber, "leak": leak, "dose_msv": dose_msv, "today_msv": today_msv,
+	return {"o2": o2, "power": power, "scrubber": scrubber, "leak": leak, "reserve_cap": reserve_cap, "dose_msv": dose_msv, "today_msv": today_msv,
 		"drink_l": drink_l, "food_bar": food_bar, "dry_hours": dry_hours, "seal_checked": seal_checked, "wrist_hint_uses": wrist_hint_uses, "addons": addons, "waiting": waiting, "stowed": stowed, "helmet": helmet, "weak_start": true,
 		"dropped": dropped.map(func(d): return {"placement_id": d.placement_id, "label": d.label, "position": [d.position.x, d.position.y, d.position.z]})}
 
@@ -1137,6 +1180,7 @@ func restore_state(state: Dictionary) -> void:
 	power = float(state.get("power", 1.0))
 	scrubber = float(state.get("scrubber", 1.0))
 	leak = bool(state.get("leak", false))
+	reserve_cap = float(state.get("reserve_cap", 1.0))
 	dose_msv = float(state.get("dose_msv", 0.0))
 	today_msv = float(state.get("today_msv", 0.0))
 	drink_l = clampf(float(state.get("drink_l", DRINK_L)), 0.0, DRINK_L)

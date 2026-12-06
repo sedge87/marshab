@@ -1218,7 +1218,7 @@ func _build_kit_finds() -> void:
 		# The outdoor, weathered version from Codex (docs/asset-brief-kit-finds.md),
 		# else the indoor model as a stand-in.
 		var path := "res://assets/models/outposts/kit_%s.glb" % str(k.model)
-		if not ResourceLoader.exists(path): path = str(entry.get("asset_scene", ""))
+		if not ResourceLoader.exists(path): path = str(k.get("scene", entry.get("asset_scene", "")))
 		if not path.is_empty() and ResourceLoader.exists(path):
 			holder.add_child((load(path) as PackedScene).instantiate())
 		else:

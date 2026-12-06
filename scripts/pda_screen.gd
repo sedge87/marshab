@@ -787,7 +787,7 @@ func _feedstock_block(sim: RefCounted) -> Control:
 ## Each room's chain at the shown base, A5: "Lab: Rock Saw ✓ → Microscope ·".
 const ROOM_CHAINS := [
 	["science", "Lab", ["rock_saw", "microscope_station", "spectrometer", "bake_oven"]],
-	["engineering", "Workshop", ["smelter", "fabricator", "tool_bench"]],
+	["engineering", "Workshop", ["smelter", "fabricator", "equipment_bench", "tool_bench"]],
 	["hydroponics", "Greenhouse", ["regolith_washer", "greenhouse_planter", "harvest_cart"]],
 ]
 

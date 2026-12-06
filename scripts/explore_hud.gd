@@ -613,17 +613,23 @@ func _update_sol_clock() -> void:
 ## driving HUD shows them too).
 func compass_markers(heading := INF) -> Array:
 	var out: Array = []
-	_compass.show_distance = bool(MHGame.setting("compass_distance"))
+	var suit_on: Node = get_tree().get_first_node_in_group("suit") if is_inside_tree() else null
+	# Slice 8: the rangefinder visor puts a distance on every mark.
+	_compass.show_distance = bool(MHGame.setting("compass_distance")) or (suit_on != null and suit_on.has_method("visor") and str(suit_on.call("visor")) == "visor_range")
 	if bool(MHGame.setting("compass_home")): _home_markers(out)
 	# The heading you marked from the slate's Signal lens (scripts/slate_lens.gd).
 	var lens := get_tree().get_first_node_in_group("slate_lens")
 	if lens != null: out.append_array(lens.compass_markers(player.global_position))
-	# Your pins, finds and places you know (scripts/known_things.gd), as Settings choose.
+	# 6 Dec (Subnautica's beacons): the compass marks the beacons you plant and
+	# name (scripts/item_field.gd), at any distance. Of the things you know
+	# (scripts/known_things.gd) only your vehicles and the one you're tracking
+	# show; finds, pins and places stay on the slate's map.
+	var field: Node = get_tree().get_first_node_in_group("item_field")
+	if field != null and MHGame.setting("compass_beacons") != false: out.append_array(field.compass_markers(player.global_position))
 	var known := get_tree().get_first_node_in_group("known_things")
 	if known != null:
 		for marker in known.compass_markers(player.global_position):
-			var shown: Variant = MHGame.setting("compass_" + str(marker.kind) + "s")   # no setting yet (the drone's markers, A7): shown
-			if shown == null or bool(shown) or bool(marker.get("tracked", false)): out.append(marker)
+			if str(marker.kind) == "vehicle" or bool(marker.get("tracked", false)): out.append(marker)
 	# 21 Nov playtest: the strip was clogged. Home, the nearest airlock and the
 	# mark you're tracking always show; anything else when it's on the strip's
 	# visible span (the Compass widget then merges any that overlap). 24 Nov:

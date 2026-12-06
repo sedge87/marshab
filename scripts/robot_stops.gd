@@ -124,7 +124,10 @@ func pull_drive(id: String) -> bool:
 	_say("oo_first_drive")
 	MHAudio.sfx("remove", -4.0)
 	var world: Node = opening.get("world")
-	if CARTRIDGES.has(what):
+	var bench: Node = world.get("equipment_bench") if world != null else null
+	if bench != null and bench.UPGRADES.has(what):
+		bench.learn(what)   # slice 8: a print file for the Workshop's equipment bench
+	elif CARTRIDGES.has(what):
 		var pod: Node = world.get("lifepod") if world != null else null
 		if pod != null and pod.has_method("learn_cartridge"): pod.learn_cartridge(what)
 		else: MHNotices.post("info", "Data drive", "A print file for the lander's suit printer: %s." % what, "log")
