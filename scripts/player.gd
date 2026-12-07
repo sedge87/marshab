@@ -163,7 +163,7 @@ func _physics_process(delta: float) -> void:
 		_axis_pressed("move_back", KEY_S) - _axis_pressed("move_forward", KEY_W)
 	)
 	input_vector = input_vector.limit_length(1.0)
-	var sprint_held := not slate_up and MHInput.held("sprint")
+	var sprint_held := not slate_up and MHInput.held("sprint") and not _placing()
 	var indoors := _indoors()
 	var can_lope := sprint_held and not crouching and not indoors and input_vector.length() > .1 and _stumble <= 0.0
 	_update_climb(grounded, (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized(), can_lope)
@@ -213,6 +213,17 @@ func _ground_here() -> float:
 func _fell_through() -> bool:
 	if global_position.y < -1000.0: return true
 	return global_position.y < _ground_here() - FELL_THROUGH
+
+## Placing something (the builder wheel's outside or inside ghost): Shift snaps
+## it, so it doesn't run or lope you too (7 Dec playtest). Carrying an item you
+## can still lope with it.
+func _placing() -> bool:
+	var world := get_parent()
+	if world == null: return false
+	for key in ["surface_builder", "interior_builder"]:
+		var b: Object = world.get(key)
+		if b != null and is_instance_valid(b) and bool(b.get("active")): return true
+	return false
 
 ## Sprinting up a steep slope: the climbing stride instead of the lope.
 func _update_climb(grounded: bool, direction: Vector3, wants_lope: bool) -> void:
