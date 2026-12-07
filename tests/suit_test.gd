@@ -218,7 +218,7 @@ func _initialize() -> void:
 	_check(not rover._in_bay() and rover.recalling and line.contains("own way"), "a flat one makes its own way back on solar (%s)" % line)
 	rover.recalling = false
 	rover.park_at_home()
-	# Saving (in a room, where nothing tops the suit up).
+	# Saving (in a room; 7 Dec: a room tops the suit up too, so on load it's at least what was saved).
 	await _put(world, Vector3(1.5, y + .3, 0))
 	await process_frame
 	# The site plan from inside: you're still inside, nothing drains.
@@ -237,7 +237,7 @@ func _initialize() -> void:
 	world.queue_free()
 	await process_frame
 	world = await _world("survival", saved)
-	_check(is_equal_approx(world.suit.o2, .42) and world.suit.leak and world.suit.dropped.size() == 1, "and load back, leak and dropped jar too (%.2f %s %s jar %s)" % [world.suit.o2, world.suit.leak, world.suit.dropped, world.builder.placed_interior.filter(func(i): return str(i.id) == "sample_jars")])
+	_check(world.suit.o2 >= .42 - .001 and world.suit.leak and world.suit.dropped.size() == 1, "and load back, leak and dropped jar too (%.2f %s %s jar %s)" % [world.suit.o2, world.suit.leak, world.suit.dropped, world.builder.placed_interior.filter(func(i): return str(i.id) == "sample_jars")])
 	_check(world.scout_rover.rescues == 1, "GAR-Y's rescue count is saved")
 	# Freedom (docs/game-modes.md, 2 Nov): no food or water, but air, cold
 	# and radiation still hurt, so the suit runs and you can black out.

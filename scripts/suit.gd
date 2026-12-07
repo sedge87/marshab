@@ -7,9 +7,9 @@ extends Node
 ## and carrying make you breathe harder, and a flat battery means a cold suit
 ## that burns oxygen faster.
 ##
-## Nothing comes from nowhere: in a habitat airlock (or at a suit service
-## panel or suit rack) the suit tops up from the habitat's oxygen and
-## batteries; in the lander cabin, from the lander's tanks; in the rover's
+## Nothing comes from nowhere: anywhere inside a base (or at a suit service
+## panel or suit rack) the suit tops up from its core's oxygen and
+## battery; in the lander cabin, from the lander's tanks; in the rover's
 ## cab, or with G beside the rover, from the rover's own tank and battery.
 ##
 ## You learn how the suit is doing from the suit, not a HUD: hold Alt to raise
@@ -438,7 +438,9 @@ func full() -> bool:
 
 ## Inside: the suit fills from whatever you're in.
 func _top_up(delta: float) -> void:
-	var refills := where == "lander" or where == "rover" or where == "walker" or (where == "habitat" and _in_airlock())
+	# 7 Dec playtest: anywhere inside a base, like the lander's cabin (it was
+	# the airlock only, and nobody found it); a Mk II airlock is still faster.
+	var refills := where == "lander" or where == "rover" or where == "walker" or where == "habitat"
 	var was := _filling
 	if refills and not waiting.is_empty(): fit_waiting()
 	_filling = refills and not full()
@@ -463,8 +465,14 @@ func fill(share: float, source: String) -> bool:
 	var got_power := want_power
 	match source:
 		"habitat":
+			# 7 Dec: the base's own core (its battery makes the oxygen), as the
+			# lander does; the old habitat sim's stores sit empty in a new base.
+			var module: Node = _base_core()
 			var sim := _sim()
-			if sim != null and MHGame.simulation_on():
+			if module != null and MHGame.simulation_on():
+				got_o2 = module.core.take_oxygen(want_o2 * o2_hours() * O2_KG_PER_HOUR) / (o2_hours() * O2_KG_PER_HOUR)
+				got_power = module.core.take_energy(want_power * FULL_KWH) / FULL_KWH
+			elif sim != null and MHGame.simulation_on():
 				got_o2 = sim.take_oxygen(want_o2 * o2_hours() * O2_KG_PER_HOUR) / (o2_hours() * O2_KG_PER_HOUR)
 				got_power = sim.take_energy(want_power * FULL_KWH) / FULL_KWH
 		"lander":
@@ -751,6 +759,14 @@ func _airlock_mk2() -> bool:
 	for zone in world.builder.zones:
 		if str(zone.get("kind", "")) == "airlock" and cell in zone.cells: return TIERS.is_mk2(zone)
 	return false
+
+## The running core of the base you're in (or at), or null.
+func _base_core() -> Node:
+	var module: Node = null
+	if world.has_method("core_at"): module = world.core_at(world.player.global_position)
+	if module == null and world.has_method("core_here"): module = world.core_here()
+	if module == null: module = world.get("module_life")
+	return module if module != null and is_instance_valid(module) and module.running() else null
 
 func _in_airlock() -> bool:
 	var player: Node3D = world.player
