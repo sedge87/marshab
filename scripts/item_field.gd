@@ -338,7 +338,14 @@ func _pale_patch() -> Vector3:
 			n += 1
 	return sum / n if n > 0 else Vector3.INF
 
+## 7 Dec playtest: the round haematite "blueberries" read badly; iron pieces
+## (spread, patches, storm finds, old saves, drops) are the outcrops' chunk.
+const SWAPS := {"hematite_nodule": ["chunk_haematite", .75]}
+
 func _model(id: String, parent: Node3D, scale_by := 1.0) -> void:
+	if SWAPS.has(id):
+		scale_by *= float(SWAPS[id][1])
+		id = str(SWAPS[id][0])
 	var path := id if id.begins_with("res://") else MODELS % id
 	if ResourceLoader.exists(path):
 		var scene: PackedScene = load(path)
