@@ -64,8 +64,9 @@ func setup(target_world: Node, state: Dictionary = {}) -> void:
 			# 22 Nov playtest: it ran flat the first night and beeped all morning.
 			# The module you plugged into Walker 1 is the core's power: sized so
 			# Warm gets through a night with a margin (2.5 kW, 20 kWh).
-			core.temp_c = 3.0
+			# 7 Dec: it comes down already warm (it was 3 °C, warming over hours).
 			core.heater_mode = "warm"
+			core.temp_c = core.heater_target()
 			core.lights_on = true
 			core.add_power_pack(MHResources.revamp("walker_module_kw", 2.5), MHResources.revamp("walker_module_kwh", 20.0), .7)
 		elif int(world.get("opening_version")) >= 2 and base_id == "w1":
