@@ -102,7 +102,7 @@ var _beacon_nodes: Array = []
 ## left it, saved, and E picks it up again: {source, kind, label, ref, data, at}.
 var dropped: Array = []
 var _dropped_nodes: Array = []
-const DROP_MODELS := {"basalt": "basalt_chip", "copper": "copper_scrap", "ore": "hematite_nodule", "silica": "silica_nodule", "gypsum": "gypsum_vein", "clay": "clay_lump", "magnetite": "magnetite_sand", "salt": "salt_crust"}
+const DROP_MODELS := {"water_pouch": "water_pouch", "ration": "ration_pack", "packed_meal": "packed_meal", "seed_tubers": "seed_tubers", "algae_culture": "algae_culture", "basalt": "basalt_chip", "copper": "copper_scrap", "ore": "hematite_nodule", "silica": "silica_nodule", "gypsum": "gypsum_vein", "clay": "clay_lump", "magnetite": "magnetite_sand", "salt": "salt_crust"}
 ## 6 Dec: relay stakes. Underground your slate has no link; each stake
 ## carries it RELAY_M, and a chain back to open ground (or to a rope
 ## anchor's relay, scripts/rope_routes.gd relays) brings the map back.

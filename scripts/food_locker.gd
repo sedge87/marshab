@@ -26,6 +26,9 @@ func setup(owner: Node, locker_id: String, left: int, holds := "ration", label :
 	name = "FoodLocker_" + id
 	var entry := EquipmentCatalog.get_entry("stores_locker")
 	var path := str(entry.get("asset_scene", ""))
+	# Their own models (docs/asset-brief-water-food.md), once they're in.
+	var own := "res://assets/models/outposts/%s.glb" % ("crew_food_locker" if holds == "ration" else ("culture_bank" if holds == "algae_culture" else "seed_store"))
+	if ResourceLoader.exists(own): path = own
 	if not path.is_empty() and ResourceLoader.exists(path): add_child((load(path) as PackedScene).instantiate())
 	else: MHStandIn.box(self, Vector3(1.0, 1.9, .6), Vector3(0, .95, 0), "white_painted")
 	var size: Array = entry.get("size_m", [1.0, 1.9, .6])

@@ -25,6 +25,7 @@ var mars_made_label: Label   # [{"a": Vector2, "b": Vector2, "door": bool}]
 var chapter_label: Label   # chapter one: unpacked items and feedstock
 const MODEL_PREVIEW := preload("res://scripts/model_preview.gd")
 ## Site-plan parts that have a real model (for thumbnails and the 3D preview).
+const RODWELL_MODEL := "res://assets/models/field/rodwell.glb"
 const PART_MODELS := {"reactor": "surface_reactor", "ice_extractor": "ice_drill", "regolith_intake": "regolith_intake", "atmosphere_processor": "atmosphere_processor"}
 ## Single-cell outdoor machines (not rooms): power sources, drills, intakes.
 const SITE_MACHINES := ["solar", "reactor", "ice_extractor", "regolith_intake", "atmosphere_processor", "landing_pad"]
@@ -5396,6 +5397,8 @@ func _add_site_machine(zone: Dictionary, model_id: String, position: Vector3, si
 	collision.shape = shape; collision.position.y = size.y * .5
 	body.add_child(collision)
 	var path := str(EquipmentCatalog.get_entry(model_id).get("asset_scene", ""))
+	# The Rodwell's own well head (docs/asset-brief-water-food.md), once it's in.
+	if str(zone.kind) == "ice_extractor" and RODWELL.on() and ResourceLoader.exists(RODWELL_MODEL): path = RODWELL_MODEL
 	if not path.is_empty() and ResourceLoader.exists(path):
 		var model := (load(path) as PackedScene).instantiate() as Node3D
 		model.name = "Model"
