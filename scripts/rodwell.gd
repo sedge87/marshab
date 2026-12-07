@@ -7,7 +7,8 @@ extends RefCounted
 ## wells) melt a pool down in buried ice and pump it up.
 ## - It goes within REACH of a good core you took: the ice you found.
 ## - It pumps LITRES a sol times that core's purity, on its own small panel.
-## - Within HOSE_M of the base's rooms a heated hose is laid to it, and the
+## - Within HOSE_M of the base's rooms you can lay a heated hose to it (E at
+##   the Rodwell, HOSE_IRON_PER_10M kg of iron per 10 m, 7 Dec), and the
 ##   water runs into the base tank through the Rodwell's own filter.
 ## - Further out it fills its own TANK_L tank: bring the HabRover and fill up.
 
@@ -17,6 +18,7 @@ const LITRES := 40.0
 const TANK_L := 200.0
 const HOSE_M := 150.0
 const KIND := "ice_extractor"
+const HOSE_IRON_PER_10M := 1.0
 
 static func on() -> bool:
 	return BASE_WATER.on()
@@ -36,8 +38,50 @@ static func reason(at: Vector2) -> String:
 static func litres_a_sol(at: Vector2) -> float:
 	return LITRES * purity_at(at)
 
-## Where the hose meets the base (the nearest room cell within HOSE_M), or INF.
+## Where the hose meets the base once it's laid, or INF. A zone with no
+## placement id is the site plan's ghost: it asks whether one could be laid.
 static func hose_end(builder: Node, zone: Dictionary) -> Vector3:
+	if zone.has("placement_id") and not laid(zone): return Vector3.INF
+	return hose_reach(builder, zone)
+
+static func laid(zone: Dictionary) -> bool:
+	return bool((zone.get("state", {}) as Dictionary).get("hose", false))
+
+## The hose's length (m) to the base, or -1 when the base is out of reach.
+static func hose_length(builder: Node, zone: Dictionary) -> float:
+	var end := hose_reach(builder, zone)
+	if is_inf(end.x): return -1.0
+	var at: Vector2 = builder.call("site_point", zone)
+	return at.distance_to(Vector2(end.x, end.z))
+
+static func hose_cost(builder: Node, zone: Dictionary) -> Dictionary:
+	var m := hose_length(builder, zone)
+	if m < 0.0 or not MHMaterials.on(): return {}
+	return {"metal_kg": maxf(1.0, ceilf(m / 10.0) * HOSE_IRON_PER_10M)}
+
+## E at a Rodwell within reach of the base: lay the hose. The words.
+static func lay_hose(builder: Node, zone: Dictionary) -> String:
+	if laid(zone): return "The hose is already laid"
+	var m := hose_length(builder, zone)
+	if m < 0.0: return "The base is more than %d m away: it fills its own tank" % roundi(HOSE_M)
+	var cost := hose_cost(builder, zone)
+	var short := MHMaterials.short_of(cost)
+	if not short.is_empty(): return short
+	MHMaterials.pay(cost)
+	if not zone.has("state"): zone["state"] = {}
+	zone.state["hose"] = true
+	if builder.has_method("_build_hose"): builder.call("_build_hose", zone)
+	# What its own tank held goes down the hose too.
+	var sim: Object = builder.call("simulation")
+	if sim != null and tank_l(zone) > 0.0:
+		var room := maxf(0.0, BASE_WATER.cap(builder.get("world")) - float(sim.get("water_l")))
+		var poured := minf(room, tank_l(zone))
+		sim.set("water_l", float(sim.get("water_l")) + poured)
+		zone.state["tank_l"] = tank_l(zone) - poured
+	return "Hose laid: %d m to the base%s. Its water runs into the base tank now." % [roundi(m), (" for " + MHMaterials.cost_line(cost)) if not cost.is_empty() else ""]
+
+## The nearest room cell within HOSE_M, laid or not (or INF).
+static func hose_reach(builder: Node, zone: Dictionary) -> Vector3:
 	var at: Vector2 = builder.call("site_point", zone)
 	var best := Vector3.INF
 	var best_d := HOSE_M

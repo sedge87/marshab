@@ -56,7 +56,7 @@
 
 ## Not built yet (next)
 - The HabRover as a full pantry: a food locker, and filling pouches in its cabin. The rover's water and glove box exist already.
-- The hose drawn by hand, and its iron cost (it's laid automatically for now).
+- The hose is laid by hand now (7 Dec): E at a Rodwell within 150 m of the base, 1 kg of iron per 10 m, in a straight line. Drawing its route click by click isn't built.
 - Model briefs: the Rodwell's well head (it uses the ice drill model), the water pouch and the ration pack.
 - **Food F1–F3:** rations found in caches; grow trays and potatoes in washed regolith; the galley's meal or packed food; the algae tank, with its plan and a live culture from the Greenhouse outpost.
 

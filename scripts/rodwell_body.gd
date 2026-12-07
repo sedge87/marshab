@@ -27,11 +27,21 @@ func interaction_prompt() -> Dictionary:
 	if RODWELL.hosed(builder, zone):
 		return {"label": "%s · %s · hosed to the base tank" % [name_text, rate]}
 	var prompt := {"label": "%s · %s · tank %d of %d L" % [name_text, rate, roundi(RODWELL.tank_l(zone)), roundi(RODWELL.TANK_L)]}
-	if _rover() != null and RODWELL.tank_l(zone) > .5: prompt["primary"] = "Fill the HabRover's tank"
+	var m := RODWELL.hose_length(builder, zone)
+	if m >= 0.0:
+		var cost := RODWELL.hose_cost(builder, zone)
+		prompt["primary"] = "Lay a hose to the base (%d m%s)" % [roundi(m), (", " + MHMaterials.cost_line(cost)) if not cost.is_empty() else ""]
+	elif _rover() != null and RODWELL.tank_l(zone) > .5: prompt["primary"] = "Fill the HabRover's tank"
 	return prompt
 
 func interact(_actor: Node = null) -> bool:
 	if builder == null or RODWELL.hosed(builder, zone): return false
+	if RODWELL.hose_length(builder, zone) >= 0.0:
+		var said := RODWELL.lay_hose(builder, zone)
+		var ok := said.begins_with("Hose laid")
+		if ok: MHAudio.sfx("place", -4.0)
+		MHNotices.post("valid" if ok else "info", "Rodwell", said, "log")
+		return true
 	var rover := _rover()
 	if rover == null:
 		MHNotices.post("info", "Rodwell", "Out past the hose's reach, it fills its own tank. Bring the HabRover within %d m and fill its water tank here." % roundi(ROVER_NEAR), "log")

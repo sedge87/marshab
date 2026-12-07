@@ -105,6 +105,20 @@ func _run() -> void:
 	RW.tick(world.builder, sim, 24.0)
 	_check(absf(RW.tank_l(far) - 22.0) < .1, "a sol fills 40 L × 55%% into its tank (%.1f L)" % RW.tank_l(far))
 	world.builder.zones.erase(far)
+	# 7 Dec: within reach of the base the hose is laid by hand, for iron.
+	var near_cell := Vector2i(roundi((cored.x + 2) / BuildController.CELL) + 10, roundi(cored.y / BuildController.CELL))
+	var room := {"kind": "general", "cells": [near_cell]}
+	var well := {"kind": "ice_extractor", "placement_id": "rw_test", "at": cored + Vector2(2, 0), "cells": [Vector2i(roundi((cored.x + 2) / BuildController.CELL), roundi(cored.y / BuildController.CELL))], "state": {}}
+	world.builder.zones.append(room)
+	world.builder.zones.append(well)
+	_check(not RW.hosed(world.builder, well) and RW.hose_length(world.builder, well) > 0.0, "a Rodwell near the base isn't hosed until you lay it (%.0f m)" % RW.hose_length(world.builder, well))
+	MHMaterials.metal_kg = 0.0
+	_check(not RW.lay_hose(world.builder, well).begins_with("Hose laid") or not MHMaterials.on(), "no iron, no hose")
+	MHMaterials.metal_kg = 50.0
+	_check(RW.lay_hose(world.builder, well).begins_with("Hose laid") and RW.hosed(world.builder, well), "laid: hosed to the base")
+	_check(not MHMaterials.on() or MHMaterials.metal_kg < 50.0, "the hose took iron (%.0f kg left)" % MHMaterials.metal_kg)
+	world.builder.zones.erase(well)
+	world.builder.zones.erase(room)
 
 	# ---- W5b: carrying water and food ----
 	var CF := preload("res://scripts/carry_food.gd")
