@@ -186,6 +186,12 @@
       },
       "journal": "First meal on Mars: a foil pouch, eaten cross-legged on the cabin deck. Tasted better than it had any right to."
     },
+    "sky_fallen": {
+      "stages": {
+        "start": "I'm down a hole. The walls are sheer, but some of the roof came down on the south side. Maybe I can walk up that rubble."
+      },
+      "journal": ""
+    },
     "rations_low": {
       "stages": {
         "start": "Running low on ration packs. The robots stocked their outposts for a crew that never came. There'll be food out there, and greens if I can grow more."

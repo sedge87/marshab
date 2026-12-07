@@ -139,6 +139,7 @@ func _ready() -> void:
 			var sky_walls := PIT_WALLS.build(sky_centre, sky_radius, sky_rim_y, sky_floor_y, 11, 56, [clean], _tube_gaps())
 			sky_walls.name = "SkylightWalls"
 			add_child(sky_walls)
+			_build_sky_scramble()
 		return
 	if not broken and CRUMBLING_LIP: _build_slab()
 	# Rock faces over the heightmap's slopes (scripts/pit_walls.gd).
@@ -153,8 +154,104 @@ func _ready() -> void:
 		var sky_walls := PIT_WALLS.build(sky_centre, sky_radius, sky_rim_y, sky_floor_y, 11, 56, [clean], _tube_gaps())
 		sky_walls.name = "SkylightWalls"
 		add_child(sky_walls)
+		_build_sky_scramble()
 	# (The pale dust skirt floated as see-through shards on the sloped rim,
 	# 28 Nov playtest: the rock faces mark the holes now.)
+
+# ---------- the skylight's scramble (7 Dec playtest) ----------
+
+var _sky_down := 0.0
+
+## Down in the skylight a few seconds: the thought, and Castle points out the
+## scramble (data/notes.json sky_fallen, radio oo_sky_fallen). Out again: settled.
+func _watch_skylight(delta: float) -> void:
+	if is_inf(sky_centre.x) or world == null: return
+	var player: Node3D = world.get("player")
+	var notes: Node = world.get("notes")
+	if player == null or notes == null: return
+	var at := player.global_position
+	var down := sky_e(Vector2(at.x, at.z)) < 1.1 and at.y < sky_rim_y - 2.5
+	if down:
+		_sky_down += delta
+		if _sky_down > 3.0 and not notes.is_open("sky_fallen") and not notes.is_settled("sky_fallen"): notes.think("sky_fallen")
+	else:
+		_sky_down = 0.0
+		if notes.is_open("sky_fallen") and at.y > sky_rim_y - 1.0: notes.answer("sky_fallen")
+
+## A playtester fell into the skylight and couldn't get out: its walls are
+## about 70 degrees all round. Part of its roof came down on the south side,
+## clear of the tube's opening (north-west) and the clean ice (north): a
+## ramp of fallen rock hugging the wall half-way round, floor to plain, about
+## 30 degrees, boulders along its inside edge. You can always walk out.
+const SCRAMBLE_FROM := deg_to_rad(12.0)    # where it starts on the floor (0 east, +z south)
+const SCRAMBLE_TO := deg_to_rad(172.0)     # where it comes out on the plain
+const SCRAMBLE_E := Vector2(.42, .64)      # how far out it runs (skylight radii), bottom to near the top:
+										   # the cliff faces lean in at their foot (about .6 at 1 m up, .9 at 4 m)
+const SCRAMBLE_OUT := 1.32                 # where it lands on the plain
+const SCRAMBLE_WIDTH := 1.5
+const SCRAMBLE_STEPS := 18
+
+## A point on the scramble's centreline, t 0 (floor) to 1 (plain).
+func scramble_point(t: float) -> Vector3:
+	var a := lerpf(SCRAMBLE_FROM, SCRAMBLE_TO, t)
+	var e := lerpf(SCRAMBLE_E.x, SCRAMBLE_E.y, clampf(t / .78, 0.0, 1.0)) if t < .78 else lerpf(SCRAMBLE_E.y, SCRAMBLE_OUT, smoothstep(.78, 1.0, t))
+	var q := sky_centre + Vector2(cos(a) * sky_radius.x, sin(a) * sky_radius.y) * e
+	if t < 0.0: return Vector3(q.x, sky_floor_y - .25, q.y)   # the toe, under the floor's dust: no lip to trip on
+	var top := MHSiteTerrain.height(q.x, q.y) if t >= 1.0 else lerpf(sky_floor_y, sky_rim_y + .05, smoothstep(0.0, 1.0, t) * .35 + t * .65)
+	return Vector3(q.x, maxf(top, sky_floor_y), q.y)
+
+func _build_sky_scramble() -> void:
+	if is_inf(sky_centre.x) or sky_rim_y - sky_floor_y < 3.0: return
+	var root := Node3D.new()
+	root.name = "SkylightScramble"
+	add_child(root)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	root.add_child(body)
+	var rock: Material = PIT_WALLS._material(PIT_WALLS.LIP_ALBEDO, PIT_WALLS.LIP_NORMAL)   # the lip's gravel: rubble
+	var boulder_scene: PackedScene = load("res://assets/models/loop/chunk_basalt.glb") if ResourceLoader.exists("res://assets/models/loop/chunk_basalt.glb") else null
+	var thick := .7
+	for i in range(-1, SCRAMBLE_STEPS):
+		var a := scramble_point(float(i) / SCRAMBLE_STEPS)
+		var b := scramble_point(float(i + 1) / SCRAMBLE_STEPS)
+		var along := b - a
+		var length := along.length() + .35   # overlapping, so the joins don't catch a boot
+		var forward := along.normalized()
+		var side := forward.cross(Vector3.UP).normalized()
+		var up := side.cross(forward).normalized()
+		var basis := Basis(side, up, -forward)
+		var centre := (a + b) * .5 - up * thick * .5
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(SCRAMBLE_WIDTH, thick, length)
+		shape.shape = box
+		shape.transform = Transform3D(basis, centre)
+		body.add_child(shape)
+		var mesh := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(SCRAMBLE_WIDTH + .3, thick + .5, length)
+		mesh.mesh = bm
+		mesh.material_override = rock
+		mesh.transform = Transform3D(basis, centre - up * .25)
+		root.add_child(mesh)
+		# Fallen roof blocks along the inside edge, and a few half-buried in the
+		# ramp itself (only their tops show: nothing to trip on). Basalt chunks.
+		if boulder_scene == null: continue
+		var inward := _inward_sign(a, side)
+		for k in 3:
+			var block: Node3D = boulder_scene.instantiate()
+			var h := float((i * 7 + k * 3) % 5) / 4.0
+			var s := (4.0 + 4.0 * h) if k == 0 else (2.5 + 2.0 * h)
+			var at := a.lerp(b, .25 + .35 * k)
+			if k == 0: at += side * (SCRAMBLE_WIDTH * .5 + .25) * inward + Vector3(0, -.05, 0)   # the edge
+			else: at += side * (float(k) - 1.5) * .6 - up * (.12 * s)                     # sunk in the ramp
+			block.transform = Transform3D(Basis(Vector3.UP, float(i * 3 + k) * 1.7) * Basis(Vector3.RIGHT, .3 * h).scaled(Vector3.ONE * s), at)
+			root.add_child(block)
+
+## Which way along `side` points into the hole, from point a.
+func _inward_sign(a: Vector3, side: Vector3) -> float:
+	var to_middle := Vector3(sky_centre.x - a.x, 0.0, sky_centre.y - a.z)
+	return 1.0 if side.dot(to_middle) > 0.0 else -1.0
 
 func _read_layout() -> void:
 	var file := FileAccess.open("res://data/region_layout.json", FileAccess.READ)
@@ -304,6 +401,7 @@ func observe(at: Vector3) -> Array:
 
 func _process(delta: float) -> void:
 	_watch_tube(delta)
+	_watch_skylight(delta)
 	if is_inf(centre.x) or broken or _sliding or world == null or _slab == null: return
 	var player: Node3D = world.get("player")
 	if player == null or bool(player.get_meta("driving", false)) or bool(player.get_meta("riding", false)): return

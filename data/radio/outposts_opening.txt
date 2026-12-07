@@ -66,6 +66,11 @@ Castellanos: I'm counting your ration packs from up here, and I don't love the n
 Castellanos: The robots stocked crew food lockers at their outposts: the Greenhouse, the Vehicle Yard, the Fuel Plant. Wrecks carried a few packs too. Bring a pack with room in it. [ID:oo_rations_low_02]
 => END
 
+~ oo_sky_fallen
+Castellanos: You've dropped into the skylight: the roof of an old lava tube, fallen in. Are you hurt? [ID:oo_sky_fallen_01]
+Castellanos: See the rubble on its south side? That's your way out: walk it up, slowly. And next time, tie your line kit off at the lip before you go down. [ID:oo_sky_fallen_02]
+=> END
+
 ~ oo_air_short
 Castellanos: Your suit's air is draining faster than I'd like. It's the starter tank: it doesn't hold much. [ID:oo_air_short_01]
 Castellanos: Short trips for now. Bring back a lump of that iron-rich rock and some copper, and your suit printer can make a spare air bottle. [ID:oo_air_short_02]
