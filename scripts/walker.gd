@@ -1360,7 +1360,9 @@ func _finish_set_down(animate := true) -> void:
 		MHNotices.post("info", "The core is down", "%s is folded in again: everything you had is in the store, ready to build." % walker_name, "", 1)
 		return
 	_bring_cargo()
-	if not MHChapterOne.known.has("ice_drill"): MHChapterOne.known["ice_drill"] = "module"
+	# 7 Dec: in the water loop the ice drill is the Rodwell, scanned at the Ice
+	# Mine (docs/water-loop.md W4); the module no longer brings its plan.
+	if not MHChapterOne.known.has("ice_drill") and not preload("res://scripts/base_water.gd").on(): MHChapterOne.known["ice_drill"] = "module"
 	MHChapterOne.learn_after("module_down")
 	if carrier:
 		set_down.emit()   # the silent-outposts opening takes it from here

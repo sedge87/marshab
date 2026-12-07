@@ -91,6 +91,10 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	opened = (saved.get("opened", []) as Array).duplicate()
 	rations_left = int(saved.get("rations_left", int(data.get("rations", 30))))
 	food_left = (saved.get("food_left", {}) as Dictionary).duplicate()
+	# 7 Dec: saves since the water loop got the Rodwell's plan from the module
+	# by mistake; unless one's been printed, it's the Ice Mine's scan again.
+	if preload("res://scripts/base_water.gd").on() and str(MHChapterOne.known.get("ice_drill", "")) == "module" and not MHChapterOne.made.has("ice_drill") and int(MHChapterOne.stock.get("ice_drill", 0)) <= 0:
+		MHChapterOne.known.erase("ice_drill")
 	library = bool(saved.get("library", false))
 	manifest_read = bool(saved.get("manifest_read", false))
 	drone_card = bool(saved.get("drone_card", false))
