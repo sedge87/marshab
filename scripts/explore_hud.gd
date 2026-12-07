@@ -690,7 +690,7 @@ func _update_prompt() -> void:
 				var claimed: String = claimer.call("claim_label", target)
 				if not claimed.is_empty(): prompt = prompt.duplicate(); prompt["primary"] = claimed
 			var actions: Array[String] = []
-			for action in [[("Left mouse" if MHInput.glyph("tool") == "Click" else MHInput.glyph("tool")), "tool"], [MHInput.glyph("use"), "primary"], [MHInput.glyph("lamp"), "secondary"], [MHInput.glyph("gar_y"), "tertiary"], [MHInput.glyph("sleep"), "sleep"], [MHInput.glyph("info"), "info"]]:
+			for action in [[("Left mouse" if MHInput.glyph("tool") == "Click" else MHInput.glyph("tool")), "tool"], [MHInput.glyph("use"), "primary"], [MHInput.glyph("lamp"), "secondary"], [MHInput.glyph("gar_y"), "tertiary"], [MHInput.glyph("sleep"), "sleep"]]:   # 7 Dec: no I/About, I is the pack
 				var action_name := str(prompt.get(str(action[1]), ""))
 				if not action_name.is_empty(): actions.append(("%s %s" % [str(action[0]), action_name]).strip_edges())
 			var carry := get_tree().get_first_node_in_group("carry")

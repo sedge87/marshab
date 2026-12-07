@@ -91,14 +91,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if MHInput.held("wrist") and stakes != null and stakes.call("ping"): pass
 		elif not _use_looked_at_interactable("interact_secondary"):
 			set_flashlight_enabled(not _flashlight_enabled)
-	# I: the looked-at item's info card (what it does in the habitat).
-	# Looking at nothing with a card: the slate's Pack page (5 Dec, docs/inventory.md).
+	# I: the slate's Pack page (5 Dec, docs/inventory.md), wherever you look.
+	# 7 Dec playtest: the looked-at item's About card is gone; it blocked the pack.
 	if exploring and MHInput.pressed(event, "info"):
-		if not _use_looked_at_interactable("interact_info"):
-			var pda := get_tree().get_first_node_in_group("pda")
-			if pda != null and bool(pda.call("can_open")):
-				pda.call("open", "pack")
-				get_viewport().set_input_as_handled()
+		var pda := get_tree().get_first_node_in_group("pda")
+		if pda != null and bool(pda.call("can_open")):
+			pda.call("open", "pack")
+			get_viewport().set_input_as_handled()
 	# Z: sleep, at a bunk (scripts/sleep.gd).
 	if exploring and MHInput.pressed(event, "sleep") and not (event is InputEventKey and event.ctrl_pressed):
 		_use_looked_at_interactable("interact_sleep")

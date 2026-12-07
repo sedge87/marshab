@@ -7,7 +7,7 @@ const MHPalette := preload("res://scripts/mh_palette.gd")
 # stay in equipment_catalog.json. Parts are found by mesh-name prefix (the
 # text before "__"), grouped under a pivot and animated as one unit.
 #
-# Keys: E primary, F secondary, G tertiary, I about (the item's info card).
+# Keys: E primary, F secondary, G tertiary (7 Dec: no I About, I opens the pack).
 # State (curtain closed, light on, …) is saved with the placed item.
 
 const SURVEY_MAP := preload("res://scripts/survey_map.gd")
