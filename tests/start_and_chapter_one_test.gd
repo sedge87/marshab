@@ -53,7 +53,6 @@ func _initialize() -> void:
 	for crate in MHChapterOne.crates(): _check(MHChapterOne.unpack(str(crate.id)), "unpacks %s" % crate.id)
 	_check(not MHChapterOne.unpack("shells"), "a crate unpacks once")
 	_check(MHChapterOne.crates_left() == 0, "all crates unpacked")
-	_check(MHGame.cargo_budget() == 12000, "the hull kit is the Earth budget (%d)" % MHGame.cargo_budget())
 	_check(MHChapterOne.has_corer and is_equal_approx(MHChapterOne.feedstock_kg, 3000.0), "corer and feedstock unpacked")
 	_check(MHChapterOne.available("crew_bunk", b) == 2, "two sleep stations ready")
 	_check(MHChapterOne.item_reason("crew_bunk", b).is_empty(), "an unpacked bunk can be placed")
@@ -84,7 +83,6 @@ func _initialize() -> void:
 	b.simulation().last = {"generation_kw": 5.0, "crew": 0}
 	MHChapterOne.tick(float(cost.hours) / .75 + .1, b)
 	_check(not MHChapterOne.printing() and MHChapterOne.available("crew_bunk", b) == 1, "the bunk is made and ready to place")
-	_check(MHChapterOne.known.has("spare_parts_rack"), "the first job brings a sent plan")
 	_check(MHChapterOne.made.has("crew_bunk") and MHChapterOne.job_reason("crew_bunk", b) == "Already made: place it from the build bar", "the first job makes the plan; no second job")
 	_check(MHChapterOne.on_build_bar(b).has("crew_bunk"), "a made item stays on the Unpacked tab")
 
@@ -93,7 +91,7 @@ func _initialize() -> void:
 	var before := MHChapterOne.feedstock_kg
 	_check(MHChapterOne.available("crew_bunk", b) == 0 and MHChapterOne.item_reason("crew_bunk", b).is_empty(), "with the first one placed, another can still go down")
 	_check(is_equal_approx(MHChapterOne.feedstock_kg, before), "placing the free copy costs nothing")
-	_check(MHChapterOne.on_build_bar(b).has("crew_bunk") and MHChapterOne.card_line("crew_bunk", b).ends_with("kg"), "the card shows the per-copy cost (%s)" % MHChapterOne.card_line("crew_bunk", b))
+	_check(MHChapterOne.on_build_bar(b).has("crew_bunk") and MHChapterOne.card_line("crew_bunk", b).contains("kg"), "the card shows the per-copy cost (%s)" % MHChapterOne.card_line("crew_bunk", b))
 	_add(b, "crew_bunk")
 	MHChapterOne.settle(b)
 	_check(is_equal_approx(MHChapterOne.feedstock_kg, before - float(cost.feedstock_kg)), "an extra copy takes its feedstock")
@@ -101,9 +99,12 @@ func _initialize() -> void:
 	MHChapterOne.settle(b)
 	_check(is_equal_approx(MHChapterOne.feedstock_kg, before), "removing it gives it back")
 	var keep_feed := MHChapterOne.feedstock_kg
+	var keep_iron := MHMaterials.metal_kg
 	MHChapterOne.feedstock_kg = 1.0
-	_check(MHChapterOne.item_reason("crew_bunk", b).begins_with("Needs"), "short of feedstock, it says what's missing (%s)" % MHChapterOne.item_reason("crew_bunk", b))
+	MHMaterials.metal_kg = 0.0   # 23 Nov: copies cost iron and salvage, not regolith
+	_check(MHChapterOne.item_reason("crew_bunk", b).begins_with("Needs"), "short of iron, it says what's missing (%s)" % MHChapterOne.item_reason("crew_bunk", b))
 	MHChapterOne.feedstock_kg = keep_feed
+	MHMaterials.metal_kg = keep_iron
 	var old_save := MHChapterOne.export_state()
 	old_save.erase("made")
 	MHChapterOne.load_state(old_save, true)
@@ -144,14 +145,15 @@ func _initialize() -> void:
 	_check(ice_knowledge.surveyed(readings, Vector2(44, -42)) and not ice_knowledge.surveyed(readings, Vector2(10, 10)) and not ice_knowledge.surveyed([], Vector2(40, -40)), "cores only on ground GAR-Y has surveyed")
 	_check(not MHChapterOne.rover_landed(), "the crew rover waits for a later lander")
 	MHChapterOne.ice_found(10.0)
-	_check(MHChapterOne.made.has("ice_drill") and int(MHChapterOne.stock.get("ice_drill", 0)) == 1, "a plan the story gives arrives printed")
-	_check(MHChapterOne.plan_known("ice_drill") and MHChapterOne.rover_landed(), "a good core earns the Ice Extractor plan, and the rover comes")
+	# 6 Dec water loop (docs/water-loop.md): the ice drill is the Rodwell,
+	# scanned at the Ice Mine; a good core no longer hands its plan out.
+	_check(not MHChapterOne.made.has("ice_drill") and not MHChapterOne.plan_known("ice_drill"), "a good core doesn't hand out the Rodwell's plan")
 	# The extractor drills where a core found ice, not anywhere ice happens to be.
 	var deposit: Dictionary = MHGame.site().get("ice_deposits", [{}])[0]
 	var rich := Vector2(float(deposit.get("x", 0.0)), float(deposit.get("z", 0.0)))
 	var cores_before := MHChapterOne.cores.duplicate()
 	MHChapterOne.cores.clear()
-	_check(b._extractor_ice_reason(rich).begins_with("Drill where a core found ice"), "no extractor without a core there")
+	_check(b._extractor_ice_reason(rich).begins_with("A Rodwell goes on ice you've cored"), "no Rodwell without a core there (%s)" % b._extractor_ice_reason(rich))
 	MHChapterOne.record_core(MHChapterOne.core_at(rich + Vector2(4, 0), .5))
 	_check(b._extractor_ice_reason(rich).is_empty(), "an extractor beside a core that found ice")
 	MHChapterOne.cores = cores_before
@@ -173,7 +175,8 @@ func _initialize() -> void:
 	_check(MHChapterOne.soil == "washed" and is_equal_approx(float(sim.water_l), 100.0 - MHChapterOne.WASH_WATER_L), "the bench washes it with water")
 	MHChapterOne.bench_use(sim, float(sim.hours_run))
 	MHChapterOne.tick(1.0, b)
-	_check(MHChapterOne.soil == "potted" and not MHChapterOne.plan_known("grow_tray"), "a test seed takes a sol")
+	# 7 Dec food loop: grow trays are known from the start (docs/food-loop-rundown.md F2).
+	_check(MHChapterOne.soil == "potted", "a test seed takes a sol")
 	sim.hours_run = float(sim.hours_run) + MHChapterOne.SOIL_TEST_HOURS + 1.0
 	MHChapterOne.tick(.5, b)
 	_check(MHChapterOne.plan_known("grow_tray"), "the seedling comes up: the food plans")

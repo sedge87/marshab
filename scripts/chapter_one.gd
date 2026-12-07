@@ -840,7 +840,8 @@ static func tick(hours: float, builder: Object) -> Array:
 	# opening (version 5): plans are print files you find (silent-outposts §15).
 	var sol := floori(now / 24.0) + 1
 	var game_world: Variant = builder.get("world") if builder != null else null
-	var timers := game_world == null or int(game_world.get("opening_version")) < 5
+	var opening: Variant = game_world.get("opening_version") if game_world != null else null
+	var timers := opening == null or int(opening) < 5
 	for event in ["sol_10", "sol_30"]:
 		if timers and sol >= int(event.trim_prefix("sol_")):
 			for learned in learn_after(event): out.append(_plan_message(learned))
