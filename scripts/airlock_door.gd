@@ -601,7 +601,9 @@ func _build_hatch() -> void:
 	plate.name="HatchPlate"
 	add_child(plate)
 	var white:=_material(MHStyle.STRUCTURAL_WHITE,0.0,.62)
-	var half:=_shutter_width*.5
+	# 7 Dec playtest ("not perfectly sealed"): the plate ran edge to edge with
+	# the walls and showed a hairline down each side: it runs 4 cm into them now.
+	var half:=_shutter_width*.5+.04
 	var top:=_shutter_height
 	var pieces:=[[-half,-.74,0.0,top],[-.74,.74,2.22,top],[.74,half,0.0,top]]
 	# 23 Nov playtest: the frame's outer top corners are rounded (r ~.3 m), so
@@ -610,6 +612,10 @@ func _build_hatch() -> void:
 	for sx in [-1.0,1.0]:
 		pieces.append([minf(sx*.6,sx*.745),maxf(sx*.6,sx*.745),1.9,2.225])
 		pieces.append([minf(sx*.42,sx*.745),maxf(sx*.42,sx*.745),1.99,2.225])
+		# 7 Dec: its outer bottom corners are rounded too (.565 wide at the
+		# floor, the full .75 by .3 up): the floor showed through. Outside the
+		# doorway's clear width, so nothing to trip on.
+		pieces.append([minf(sx*.56,sx*.745),maxf(sx*.56,sx*.745),0.0,.32])
 	for piece in pieces:
 		if float(piece[1])-float(piece[0])>.01 and float(piece[3])-float(piece[2])>.01: _solid(plate,piece,.16,white)
 	# The frame's own solid parts: two jambs and the head (no sill: you step over it).
