@@ -5,8 +5,10 @@ const LIFEPOD := preload("res://scripts/lifepod.gd")
 
 ## Slice 8 (docs/subnautica-loop-gap.md, 6 Dec): the Workshop's equipment
 ## bench, Subnautica's modification station. The Print Shop makes things for
-## the base; this makes things for you: lamp heads, visors, and the later suit
-## gear that used to come off the lander's printer (big bottle, scrubber, cape).
+## the base; this makes things for you: lamp heads, visors, the later suit
+## gear that used to come off the lander's printer (big bottle, scrubber, cape),
+## and (7 Dec) the lander printer's everyday gear and kit, so a base far from
+## the lander can make air bottles, boots, heater packs, stakes and fertiliser.
 ##
 ## The bench's own plan: scan Walker W-2's field bench at stop s04
 ## (data/outposts.json kit_finds). Its upgrades come two ways (the user's
@@ -28,6 +30,11 @@ const UPGRADES := {
 	"lamp_uv": {"recipe": {"copper": 2, "silica": 1, "salt": 1}, "found": true},
 	"visor_range": {"recipe": {"copper": 2, "silica": 1}},
 	"visor_mineral": {"recipe": {"copper": 2, "silica": 2, "clay": 1}, "found": true},
+	# 7 Dec playtest: the lander's everyday suit gear can be made at a base too
+	# (the lander still prints them). Same recipes, same held-materials rule.
+	"air_pack": {"recipe": {}},
+	"boots": {"recipe": {}},
+	"heater": {"recipe": {}},
 	"big_bottle": {"recipe": {}},
 	"scrubber": {"recipe": {}},
 	"cape": {"recipe": {}},
@@ -57,6 +64,11 @@ const KIT := {
 	# learned the first time the Lab leaves you some.
 	"o2_candle": {"perchlorate": 2, "ore": 1},
 }
+## 7 Dec: the lander printer's field kit, made here too (its recipes, scripts/
+## lifepod.gd RECIPES): id -> how many one job makes. Offered once you've held
+## its materials, like the lander. The water filter and Walker's seal stay
+## at the lander: they're fitted to it.
+const LANDER_KIT := {"beacon": 2, "fertiliser": 1}
 ## Done the moment they're made: the jump pack's charges, the pack's grid.
 const SELF := {"jump_pack_big": 8, "pack_frame_6x6": Vector2i(6, 6), "pack_frame_8x6": Vector2i(8, 6), "line_launcher": true, "slate_demod": true, "slate_thermal": true}
 ## 6 Dec: the HabRover's parts, once you've scanned its wreck (scripts/crew_rover.gd ROVER_PARTS).
@@ -65,7 +77,7 @@ const PARTS := {
 	"rover_battery": {"copper": 3, "salt": 2},
 	"rover_seal": {"clay": 1, "basalt": 1},
 }
-const ORDER := ["lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big", "line_launcher", "slate_demod", "slate_thermal"]
+const ORDER := ["air_pack", "boots", "heater", "lamp_wide", "lamp_long", "lamp_amber", "lamp_red", "lamp_uv", "visor_range", "visor_mineral", "big_bottle", "scrubber", "cape", "pack_frame_6x6", "pack_frame_8x6", "jump_pack_big", "line_launcher", "slate_demod", "slate_thermal"]
 const TELL_EVERY := 3.0
 
 var world: Node
@@ -89,6 +101,7 @@ func _ready() -> void:
 static func recipe(id: String) -> Dictionary:
 	if PARTS.has(id): return PARTS[id]
 	if KIT.has(id): return KIT[id]
+	if LANDER_KIT.has(id): return LIFEPOD.RECIPES.get(id, {}) as Dictionary
 	var own: Dictionary = UPGRADES.get(id, {}).get("recipe", {})
 	return own if not own.is_empty() else (LIFEPOD.RECIPES.get(id, {}) as Dictionary)
 
@@ -97,7 +110,7 @@ static func label(id: String) -> String:
 
 ## What it is in the pack: "gear:<id>" for suit gear, the part's own kind.
 static func item_kind(id: String) -> String:
-	return id if PARTS.has(id) or KIT.has(id) else "gear:" + id
+	return id if PARTS.has(id) or KIT.has(id) or LANDER_KIT.has(id) else "gear:" + id
 
 func _bench(target: Node) -> Node3D:
 	var node := target
@@ -207,7 +220,7 @@ func learn_parts() -> void:
 func start(id: String) -> bool:
 	if PARTS.has(id):
 		if making != "" or not parts_known: return false
-	elif KIT.has(id):
+	elif KIT.has(id) or LANDER_KIT.has(id):
 		if making != "" or not kit_known(id): return false
 	elif making != "" or not known(id) or have(id): return false
 	var needs := recipe(id)
@@ -237,13 +250,14 @@ func finish() -> void:
 	if SELF.has(id):
 		_fit_self(id)
 		return
-	MHItems.carried.append(item_kind(id))
+	for n in int(LANDER_KIT.get(id, 1)): MHItems.carried.append(item_kind(id))
 	MHPack.sync()
 	if PARTS.has(id):
 		MHNotices.post("valid", "Made: %s" % label(id).to_lower(), "In your pack, for the HabRover. The trike's rack carries what your pack can't.", "log")
 		return
-	if KIT.has(id):
-		MHNotices.post("valid", "Made: %s" % label(id).to_lower(), "In your pack. %s" % str(MHItems.KINDS.get(id, {}).get("what", "")), "log")
+	if KIT.has(id) or LANDER_KIT.has(id):
+		var made := label(id).to_lower() if int(LANDER_KIT.get(id, 1)) == 1 else "%d %ss" % [int(LANDER_KIT[id]), label(id).to_lower()]
+		MHNotices.post("valid", "Made: %s" % made, "In your pack. %s" % str(MHItems.KINDS.get(id, {}).get("what", "")), "log")
 		return
 	MHNotices.post("valid", "Made: %s" % label(id).to_lower(), "In your pack. Open it (I) and drag it onto its %s slot to wear it." % str(MHItems.SLOT_LABELS.get(MHItems.slot_of(id), "Worn")).to_lower(), "log")
 
@@ -278,6 +292,7 @@ func _fit_self(id: String) -> void:
 	MHNotices.post("valid", "Made: a %d × %d pack frame" % [frame.x, frame.y], "Your pack's bigger now: %d × %d. %s" % [MHPack.size.x, MHPack.size.y, MHPack.line()], "log")
 
 func kit_known(id: String) -> bool:
+	if LANDER_KIT.has(id): return _met(id)
 	return _open_rules() or kits.has(id)
 
 ## A field kit's file: the surveyors' line kit scanned at s03, or a drive.
@@ -290,16 +305,16 @@ func learn_kit(id: String) -> void:
 ## The screen's field-kit rows: {id, name, what, needs, short, state, have}.
 func kit_rows() -> Array:
 	var out: Array = []
-	for id in KIT:
+	for id in LANDER_KIT.keys() + KIT.keys():
 		if not kit_known(str(id)): continue
-		var short := MHItems.short_of(KIT[id])
+		var short := MHItems.short_of(recipe(str(id)))
 		var state := "ready"
 		if making == id: state = "making"
 		elif making != "": state = "busy"
 		elif not short.is_empty(): state = "short"
 		var bits: Array = []
 		for k in short: bits.append("%d %s" % [int(short[k]), MHItems.label(str(k)).to_lower()])
-		out.append({"id": id, "name": label(id), "what": str(MHItems.KINDS.get(id, {}).get("what", "")), "needs": MHItems.recipe_line(KIT[id]), "short": ("Short: " + ", ".join(bits)) if not bits.is_empty() else "", "state": state, "have": MHItems.count(str(id))})
+		out.append({"id": id, "name": label(id), "what": str(MHItems.KINDS.get(id, {}).get("what", "")), "needs": MHItems.recipe_line(recipe(str(id))), "short": ("Short: " + ", ".join(bits)) if not bits.is_empty() else "", "state": state, "have": MHItems.count(str(id))})
 	return out
 
 ## A data drive at a robot stop (scripts/robot_stops.gd pull_drive).

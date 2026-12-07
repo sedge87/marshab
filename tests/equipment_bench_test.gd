@@ -104,6 +104,23 @@ func _run() -> void:
 	_check(MHItems.carried.has("gear:lamp_wide"), "the wide head is in the pack")
 	_check(str(bench.rows().filter(func(r): return str(r.id) == "lamp_wide")[0].state) == "have", "and the bench says you have one")
 
+	# 7 Dec: the lander printer's everyday gear and kit, made at a base too.
+	world.lifepod.held = {"ore": true, "copper": true, "basalt": true, "silica": true}
+	var gear_ids: Array = bench.rows().map(func(r): return str(r.id))
+	_check(gear_ids.has("air_pack") and gear_ids.has("boots"), "iron, copper, basalt held: the air bottle and lope boots (%s)" % str(gear_ids))
+	var kit_ids: Array = bench.kit_rows().map(func(r): return str(r.id))
+	_check(kit_ids.has("beacon") and not kit_ids.has("fertiliser"), "beacon stakes, not fertiliser before gypsum (%s)" % str(kit_ids))
+	for k in ["basalt", "copper"]: MHItems.carried.append(k)
+	_check(bench.start("beacon"), "the bench takes a stake job")
+	bench.finish()
+	_check(MHItems.count("beacon") == 2, "two beacon stakes in the pack (%d)" % MHItems.count("beacon"))
+	MHItems.carried.append("copper")
+	MHMaterials.carried["hematite"] = 10.0   # iron rides as rock weight
+	var air_row: Array = bench.rows().filter(func(r): return str(r.id) == "air_pack")
+	_check(bench.start("air_pack"), "and a spare air bottle (%s, short %s)" % [str(air_row[0].state) if not air_row.is_empty() else "none", str(MHItems.short_of(bench.recipe("air_pack")))])
+	bench.finish()
+	_check(MHItems.carried.has("gear:air_pack"), "the air bottle is in the pack")
+
 	# Worn: one head at a time; each shapes the beam; off, the bare lamp's back.
 	var lamp: SpotLight3D = (world.player as FakePlayer).flashlight
 	_check(suit.wear("lamp_long"), "wear the long-throw head")

@@ -9,7 +9,7 @@ const ICONS := {"lamp": "lamp", "visor": "eye", "tank": "wind", "back": "wind", 
 func _bench() -> Node: return world.get("equipment_bench")
 
 func _eyebrow() -> String: return "WORKSHOP · EQUIPMENT BENCH"
-func _title() -> String: return "Suit upgrades"
+func _title() -> String: return "Suit gear and kit"
 
 func _signature() -> String:
 	var bench := _bench()
