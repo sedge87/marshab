@@ -66,6 +66,10 @@ const KITS := {
 	"living": [
 		{"shape": "rail", "side": 0, "off": .95, "y": 2.8, "w": .05, "h": .04, "colour": "#E6E2D8", "curtain": true},
 		{"shape": "duct", "side": 1, "off": .3, "y": 2.7, "w": .26, "h": .14, "colour": "#E2E4E6", "vents": true}],
+	# A plain Hab room (7 Dec): a cable tray and an air duct.
+	"hab": [
+		{"shape": "tray", "side": 0, "off": .35, "y": 2.66, "w": .4, "colour": "#5E666B"},
+		{"shape": "duct", "side": 1, "off": .45, "y": 2.6, "w": .5, "h": .3, "colour": "#B9BFC3", "vents": true}],
 	# General Module: a bit of everything, crammed in overhead: a cable tray,
 	# an air duct, a water line and an amber gas line.
 	"general": [

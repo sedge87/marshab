@@ -28,7 +28,7 @@ func _initialize() -> void:
 
 	# ---- names and cut rooms ----
 	var names := {"engineering": "Workshop", "science": "Lab", "living": "Quarters", "galley": "Galley", "hydroponics": "Greenhouse",
-		"storage": "Storage", "vehicle_bay": "Garage", "medical": "Shelter", "general": "Hab"}
+		"storage": "Storage", "vehicle_bay": "Garage", "medical": "Shelter", "general": "Core", "hab": "Hab"}
 	for id in names: _check(str(BuildController.ZONE_TYPES[id].label) == names[id], "%s is called %s (%s)" % [id, names[id], BuildController.ZONE_TYPES[id].label])
 	for id in ["life_support", "hygiene", "communications", "waste_management"]:
 		_check(not BuildController.zone_offered(id), "%s is no longer offered" % id)

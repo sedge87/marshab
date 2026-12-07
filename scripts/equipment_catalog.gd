@@ -29,6 +29,10 @@ static func entries() -> Dictionary:
 			# A stand-in until its own model arrives: final_scene wins once it's there.
 			var final := str(entry.get("final_scene", ""))
 			if not final.is_empty() and (ResourceLoader.exists(final) or FileAccess.file_exists(final)): entry["asset_scene"] = final
+			# 7 Dec playtest: the plain Hab room takes anything that goes in a
+			# room (not corridor, airlock or Garage fittings).
+			var zones: Array = entry.get("valid_zones", [])
+			if not zones.has("hab") and zones.any(func(z): return not str(z) in ["corridor", "airlock", "vehicle_bay"]): zones.append("hab")
 			_entries[str(entry.get("id", ""))] = entry
 	for group in (parsed as Dictionary).get("groups", []):
 		if group is Dictionary and not str(group.get("id", "")).is_empty():

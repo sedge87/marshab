@@ -120,7 +120,10 @@ const ZONE_TYPES := {
 	# Lab, hydroponics the Greenhouse, engineering the Workshop, medical the
 	# Shelter, vehicle_bay the Garage. Life Support, Hygiene, Mission
 	# Operations and Waste Management were cut (CUT_ROOMS).
-	"general":{"label":"Hab","colour":Color(.47,.53,.58),"cost":CELL_COST},
+	"general":{"label":"Core","colour":Color(.47,.53,.58),"cost":CELL_COST},
+	# 7 Dec playtest: a plain room, free from the start, no key machine and no
+	# bonus: anything that goes in a room goes in here (equipment_catalog.gd).
+	"hab":{"label":"Hab","colour":Color(.56,.60,.63),"cost":CELL_COST},
 	"living":{"label":"Quarters","colour":Color(.22,.48,.78),"cost":CELL_COST},
 	"science":{"label":"Lab","colour":Color(.55,.26,.74),"cost":CELL_COST},
 	"storage":{"label":"Storage","colour":Color(.62,.46,.18),"cost":CELL_COST},
@@ -154,6 +157,7 @@ const ZONE_TYPES := {
 
 # Catalogue metadata for the build HUD. Gameplay values stay in ZONE_TYPES.
 const ZONE_INFO := {
+	"hab":{"cat":"rooms","icon":"box","rule":"Drag an area","desc":"A plain habitat room: no special job, so anything that goes in a room goes in here. Grow the base with it, then fit it out however you like."},
 	"general":{"cat":"rooms","icon":"box","rule":"Click to set it down · R turns it","desc":"The walker's core: the airlock and suit rack, life support (a water tank, oxygen), the power hub and a poor bunk. The only rigid module; every other room is a liner."},
 	"living":{"cat":"rooms","icon":"bed-double","rule":"Drag an area","desc":"Bunks, lockers and the things you've found. Key piece: a bunk. A night here is a full night's sleep: you're rested for longer than after the core's bunk."},
 	"science":{"cat":"rooms","icon":"flask-conical","rule":"Drag an area","desc":"Put a find through the stations and it tells you what it is and where to go next. Key piece: the Science Workbench (the analyser): scan the robots' bench at the north scarp weather mast."},
@@ -6979,7 +6983,7 @@ func climate_at(point: Vector3) -> Dictionary:
 	var radiation := "Sheltered"
 	var state := "unheated"
 	if climate_controlled:
-		var targets := {"living": 20.0, "hydroponics": 24.0, "science": 21.0, "storage": 12.0, "engineering": 18.0, "galley": 20.0, "hygiene": 21.0, "medical": 21.0, "waste_management": 16.0, "communications": 20.0, "corridor": 16.0, "airlock": 8.0, "vehicle_bay": 6.0}
+		var targets := {"hab": 20.0, "living": 20.0, "hydroponics": 24.0, "science": 21.0, "storage": 12.0, "engineering": 18.0, "galley": 20.0, "hygiene": 21.0, "medical": 21.0, "waste_management": 16.0, "communications": 20.0, "corridor": 16.0, "airlock": 8.0, "vehicle_bay": 6.0}
 		temperature = float(targets.get(zone_kind, 18.0))
 		state = "climate"
 		context += " · climate control"
