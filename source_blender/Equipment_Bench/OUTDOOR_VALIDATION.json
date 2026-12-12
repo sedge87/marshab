@@ -1,0 +1,55 @@
+{
+  "dimensions": [
+    1.6,
+    1.66754,
+    1.0
+  ],
+  "minimum": [
+    -0.800000011920929,
+    -0.06753535568714142,
+    -0.5
+  ],
+  "triangles": 10036,
+  "images": [
+    {
+      "name": "kit_equipment_bench_normal",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_equipment_bench_orm",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_equipment_bench_basecolor",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "materials": [
+    "shell_white_ceramic",
+    "graphite_powdercoat",
+    "metal_satin_alloy",
+    "frame_anodised",
+    "rubber_seal",
+    "lamp",
+    "shell_white_ceramic.001",
+    "graphite_powdercoat.001",
+    "metal_satin_alloy.001",
+    "frame_anodised.001",
+    "rubber_seal.001",
+    "dark_glass_optical.001",
+    "regolith_oxide",
+    "orange_enamel",
+    "glass_tinted",
+    "screen"
+  ],
+  "applied_transforms": true
+}

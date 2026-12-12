@@ -1,0 +1,21 @@
+{
+  "brief": "docs/asset-brief-outcrops-2026-12-05.md",
+  "supporting_brief": "docs/asset-brief-outcrops.md",
+  "destination": "assets/models/loop",
+  "outcrops": {
+    "basalt": [2.6, 1.6, 2.2],
+    "haematite": [2.8, 1.2, 2.0],
+    "salt": [3.0, 0.8, 2.6],
+    "silica": [2.2, 1.4, 1.8],
+    "gypsum": [2.6, 1.8, 1.6],
+    "clay": [2.8, 1.1, 2.4],
+    "magnetite": [3.2, 1.2, 1.8]
+  },
+  "rubble": [1.4, 0.35, 1.2],
+  "chunk": [0.30, 0.18, 0.22],
+  "axis_order": "Godot XYZ",
+  "triangle_limits": {"outcrop": [8000, 15000], "rubble": [4000, 6000], "chunk": [1000, 2000]},
+  "texture_maximum": {"outcrop": 2048, "chunk": 1024},
+  "buried_skirt_depth": 0.15,
+  "decision": "The detailed brief's explicit dimensions match scripts/outcrops.gd KINDS. Use these when the general brief conflicts."
+}

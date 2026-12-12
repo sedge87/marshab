@@ -1,0 +1,53 @@
+{
+  "dimensions": [
+    1.4,
+    1.9,
+    1.0
+  ],
+  "minimum": [
+    -0.699999988079071,
+    0,
+    -0.5
+  ],
+  "triangles": 13512,
+  "images": [
+    {
+      "name": "survey_console_normal",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "survey_console_orm",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "survey_console_basecolor",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "materials": [
+    "shell_white_ceramic",
+    "graphite_powdercoat",
+    "metal_satin_alloy",
+    "frame_anodised",
+    "rubber_seal",
+    "orange_enamel",
+    "lamp",
+    "dark_glass_optical",
+    "Sample_cap_teal",
+    "Sample_cap_amber",
+    "Sample_cap_white",
+    "Sample_cap_orange",
+    "Sample_cap_graphite",
+    "screen"
+  ],
+  "applied_transforms": true
+}

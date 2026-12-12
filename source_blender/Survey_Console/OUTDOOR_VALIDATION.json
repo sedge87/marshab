@@ -1,0 +1,53 @@
+{
+  "dimensions": [
+    1.6,
+    1.86481,
+    1.1
+  ],
+  "minimum": [
+    -0.800000011920929,
+    -0.06480556726455688,
+    -0.550000011920929
+  ],
+  "triangles": 12148,
+  "images": [
+    {
+      "name": "kit_survey_console_normal",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_survey_console_orm",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_survey_console_basecolor",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "materials": [
+    "graphite_powdercoat.001",
+    "metal_satin_alloy.001",
+    "frame_anodised.001",
+    "rubber_seal.001",
+    "shell_white_ceramic.001",
+    "regolith_oxide",
+    "lamp",
+    "shell_white_ceramic",
+    "graphite_powdercoat",
+    "metal_satin_alloy",
+    "frame_anodised",
+    "rubber_seal",
+    "dark_glass_optical.001",
+    "screen"
+  ],
+  "applied_transforms": true
+}

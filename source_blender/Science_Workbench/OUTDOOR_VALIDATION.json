@@ -1,0 +1,67 @@
+{
+  "dimensions": [
+    1.5,
+    1.77,
+    0.95
+  ],
+  "minimum": [
+    -0.75,
+    -0.07000000029802322,
+    -0.4749999940395355
+  ],
+  "triangles": 19480,
+  "images": [
+    {
+      "name": "kit_science_workbench_normal",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_science_workbench_orm",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_science_workbench_basecolor",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "materials": [
+    "graphite_powdercoat",
+    "metal_satin_alloy",
+    "frame_anodised",
+    "rubber_seal",
+    "shell_white_ceramic",
+    "regolith_oxide",
+    "dark_glass_optical",
+    "Reference_graphite_graphite",
+    "Reference_orange_orange",
+    "Reference_metal_aluminium",
+    "Reference_white_ceramic",
+    "Reference_ice_ice",
+    "Reference_white_ivory",
+    "Reference_graphite_recess",
+    "Reference_frame_dark",
+    "Reference_frame_grey",
+    "Reference_frame_ochre",
+    "Reference_frame_red",
+    "Reference_frame_sand",
+    "Reference_frame_yellow",
+    "Reference_rubber_rubber",
+    "Reference_shell_shell",
+    "Reference_metal_silver",
+    "Reference_metal_steel",
+    "Reference_teal_teal",
+    "Reference_glass_clear",
+    "Reference_glass_glass",
+    "Reference_lamp_light"
+  ],
+  "applied_transforms": true
+}

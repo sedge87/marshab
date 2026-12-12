@@ -1,0 +1,9 @@
+# Outdoor greenhouse planter — 7 December 2026
+
+The editable source is `Kit_Greenhouse_Planter.blend`; the production model is `assets/models/outposts/kit_greenhouse_planter.glb`. Six final Blender renders and a Godot Forward+ placement image are in `previews/`.
+
+The game's existing `mars_habitat_martian_hailmary_room_refresh_v2` planter was imported and inspected as the mechanical reference. Its healthy crop meshes were removed; the recognizable trough, frame, plumbing and control assemblies remain. The outdoor conversion adds three dry planting rows with dead grey stalks, a half-open dust-hazed clear lid on hinge and gas stays, a folded grow-lamp bar, insulated lower skirt, robot-height service hatch, grab point, geometric fiducial, ground stake cable and settled regolith. The glass lid's angle and haze were revised after the first Blender and Godot views showed it too faint.
+
+Validation: 2.2 m wide, 1.6 m above ground, 1.25 m deep; the feet extend 5.7 cm below grade. 19,160 triangles, applied transforms, embedded 1024 px base-colour/normal/ORM atlases, role-named materials. The reference's high-density cylinders were simplified to fit the outdoor triangle target without changing the primary silhouette. `VALIDATION.json` contains the measured GLB results and `OUTDOOR_INSTALLATION.json` the installed hash.
+
+The normal outpost loader in `scripts/outposts_opening.gd` selects this exact path. `check_outdoor.gd` passes the actual find lookup, GLB selection, scanner identity, collision box, robot details and reticle ray. `forward_plus_final.log` passes the same checks on the Intel Arc Forward+ renderer and saves `previews/Godot_Forward_Plus.png`. Existing scan and plan data remain intact. The initial GPU run reported texture UID path fallback while the main project import was indexing new textures; the file paths resolved and rendering passed.

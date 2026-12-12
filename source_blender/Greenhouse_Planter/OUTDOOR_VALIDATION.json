@@ -1,0 +1,63 @@
+{
+  "dimensions": [
+    2.2,
+    1.65729,
+    1.25
+  ],
+  "minimum": [
+    -1.100000023841858,
+    -0.057291798293590546,
+    -0.625
+  ],
+  "triangles": 19160,
+  "images": [
+    {
+      "name": "kit_greenhouse_planter_normal",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_greenhouse_planter_orm",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_greenhouse_planter_basecolor",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "materials": [
+    "graphite_powdercoat",
+    "metal_satin_alloy",
+    "frame_anodised",
+    "rubber_seal",
+    "Dust_hazed_glass",
+    "Dead_plant_grey",
+    "Dry_soil_regolith",
+    "shell_white_ceramic",
+    "dark_glass_optical",
+    "regolith_oxide",
+    "Reference_orange_ochre",
+    "Reference_metal_steel",
+    "Reference_glow_white_light",
+    "Reference_amber_amber",
+    "Reference_white_bone",
+    "Reference_frame_darksteel",
+    "Reference_graphite_graphite",
+    "Reference_glass_acrylic",
+    "Reference_metal_bronze",
+    "Reference_shell_cream",
+    "Reference_frame_gunmetal",
+    "Reference_graphite_inner",
+    "Reference_rubber_rubber",
+    "Reference_teal_teal"
+  ],
+  "applied_transforms": true
+}

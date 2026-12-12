@@ -1,0 +1,60 @@
+{
+  "dimensions": [
+    1.2,
+    1.12,
+    1.6
+  ],
+  "minimum": [
+    -0.6000000238418579,
+    -0.07000000029802322,
+    -0.800000011920929
+  ],
+  "triangles": 12844,
+  "images": [
+    {
+      "name": "kit_rover_charger_normal",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_rover_charger_orm",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "kit_rover_charger_basecolor",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "materials": [
+    "metal_satin_alloy",
+    "frame_anodised",
+    "rubber_seal",
+    "Reference_orange_orange",
+    "graphite_powdercoat",
+    "regolith_oxide",
+    "Reference_screen_screen_green",
+    "Reference_rubber_black_rubber",
+    "Reference_frame_satin_steel",
+    "Reference_frame_alloy",
+    "Reference_frame_slate_panel",
+    "Reference_graphite_graphite",
+    "Reference_white_white_painted",
+    "orange_enamel",
+    "shell_white_ceramic",
+    "Reference_white_rover_white",
+    "Reference_white_lamp_white",
+    "Reference_glass_dark_glass",
+    "Reference_frame_warm_panel",
+    "Reference_frame_dark_alloy",
+    "Reference_screen_screen_cyan"
+  ],
+  "applied_transforms": true
+}
