@@ -36,6 +36,20 @@ const TAG_LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 ## Tests point the saves somewhere else, so they never touch the real ones.
 static var directory_override := ""
+## Set by the automation guard (scripts/automation_guard.gd) in automated
+## test runs (M2.1, S2): saves then never fall back to Documents, and the
+## one-time migration never runs.
+static var automated_run := false
+
+## True when this process was started to run a test in tests/
+## (godot --script res://tests/<name>.gd). Checked here as well as in the
+## guard, so saves stay out of Documents even if the guard failed to load.
+static func is_test_process() -> bool:
+	var args := OS.get_cmdline_args()
+	for i in args.size():
+		if args[i] in ["--script", "-s"] and i + 1 < args.size() and str(args[i + 1]).replace("\\", "/").trim_prefix("res://").begins_with("tests/"):
+			return true
+	return false
 ## The file of the base being played ("" until a new colony is first saved).
 static var current_path := ""
 ## Showcase: the saves to tour in turn, and which one is showing.
@@ -46,6 +60,8 @@ static func directory() -> String:
 	var path := directory_override
 	# Tests set MHGame.save_directory to a folder of their own; saves follow it.
 	if path.is_empty() and MHGame.save_directory != MHGame.SAVE_DIRECTORY: path = ProjectSettings.globalize_path(MHGame.save_directory).path_join("named")
+	# Fail closed: an automated run never reaches the real saves folder.
+	if path.is_empty() and (automated_run or is_test_process()): path = ProjectSettings.globalize_path("user://automated_run_saves")
 	if path.is_empty(): path = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Outpost One").path_join("Saves")
 	DirAccess.make_dir_recursive_absolute(path)
 	return path
@@ -260,50 +276,110 @@ static func import_files(paths: PackedStringArray) -> int:
 	return added
 
 ## An older file (a library .habitat or a slot .save) as a save. Returns the
-## new path, or "".
+## new path, or "". The new file's header records the old base's
+## fingerprint ("migrated_from"), so the same old base is never brought in twice.
 static func _import_old(path: String, fallback_name: String) -> String:
+	var old := _read_old(path)
+	if old.is_empty(): return ""
+	return _write_imported(old, fallback_name)
+
+## {state, name, thumbnail} from a library .habitat or a numbered slot .save,
+## or {} if the file is neither.
+static func _read_old(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null: return ""
+	if file == null: return {}
 	var first = file.get_var()
-	if not first is Dictionary: return ""
-	var state := {}
-	var name := fallback_name
-	var thumb = null
+	if not first is Dictionary: return {}
 	if str(first.get("format", "")) == "outpost_one_habitat":
 		var second = file.get_var()
-		if not second is Dictionary: return ""
-		state = second
-		name = str(first.get("name", name))
-		thumb = first.get("thumbnail", null)
-	elif first.get("state", null) is Dictionary:
-		state = first.state
-	else:
-		return ""
+		if not second is Dictionary: return {}
+		return {"state": second, "name": str(first.get("name", "")), "thumbnail": first.get("thumbnail", null)}
+	if first.get("state", null) is Dictionary:
+		return {"state": first.state, "name": "", "thumbnail": null}
+	return {}
+
+static func _write_imported(old: Dictionary, fallback_name: String) -> String:
+	var state: Dictionary = old.state
+	var name := str(old.get("name", ""))
+	if name.is_empty(): name = fallback_name
 	if name.is_empty(): name = str(state.get("colony_name", "Habitat"))
 	var id := _new_tag()
 	var header := make_header(name, state, id)
+	header["migrated_from"] = state_fingerprint(state)
+	var thumb = old.get("thumbnail", null)
 	if thumb is PackedByteArray: header["thumbnail"] = thumb
 	var target := _path_for(name, id)
 	return target if _write(target, header, state) else ""
 
-## Once: the old numbered slots and the old habitat library become saves.
-## The old files are left where they were.
-static func migrate_once() -> int:
-	var flag := "user://saves_v2_migrated"
-	# Only the real saves: tests use their own folders and must never copy in.
-	if FileAccess.file_exists(flag) or not directory_override.is_empty() or MHGame.save_directory != MHGame.SAVE_DIRECTORY: return 0
-	var moved := 0
+## A fingerprint of a base's state: the same base always gives the same value,
+## two different bases (even with the same name) give different ones.
+static func state_fingerprint(state: Dictionary) -> String:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(var_to_bytes(state))
+	return hashing.finish().hex_encode()
+
+## The fingerprints of the bases already in the saves folder: from the header
+## of anything imported since M2.1, and from the state of older files (so
+## copies the old migration made before M2.1 are recognised too).
+static func _known_fingerprints() -> Dictionary:
+	var known := {}
+	for header in entries():
+		var mark := str(header.get("migrated_from", ""))
+		if not mark.is_empty(): known[mark] = true
+		var state := read_state(str(header.path))
+		if not state.is_empty(): known[state_fingerprint(state)] = true
+	return known
+
+## Brings old files in as named saves, skipping any base already here (M2.1,
+## S1: safe to repeat, safe after a half-finished run, never overwrites a
+## save). Different old bases are all brought in, even with the same name.
+## Returns {"imported": [new paths], "skipped": [old paths already here]}.
+static func migrate_legacy(sources: PackedStringArray, fallback_names := {}) -> Dictionary:
+	var known := _known_fingerprints()
+	var imported: Array = []
+	var skipped: Array = []
+	for path in sources:
+		var old := _read_old(path)
+		if old.is_empty(): continue
+		var mark := state_fingerprint(old.state)
+		if known.has(mark):
+			skipped.append(path)
+			continue
+		var target := _write_imported(old, str(fallback_names.get(path, "")))
+		if target.is_empty(): continue
+		known[mark] = true
+		imported.append(target)
+	return {"imported": imported, "skipped": skipped}
+
+## The old files the one-time migration looks at: the numbered slots in
+## user:// and the habitat library in Documents/Outpost One/Habitats.
+static func legacy_sources() -> Dictionary:
+	var paths := PackedStringArray()
+	var names := {}
 	for save_set in MHGame.SAVE_SETS:
 		for slot in range(1, MHGame.SAVE_SLOT_COUNT + 1):
 			var path := ProjectSettings.globalize_path(MHGame._save_path(slot, save_set))
 			if not FileAccess.file_exists(path): continue
 			var payload := MHGame.load_habitat(slot, save_set)
-			var colony := str((payload.get("state", {}) as Dictionary).get("colony_name", "Habitat"))
-			if not _import_old(path, colony).is_empty(): moved += 1
+			paths.append(path)
+			names[path] = str((payload.get("state", {}) as Dictionary).get("colony_name", "Habitat"))
 	var library := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Outpost One").path_join("Habitats")
 	if DirAccess.dir_exists_absolute(library):
 		for file_name in DirAccess.get_files_at(library):
-			if file_name.get_extension() == "habitat" and not _import_old(library.path_join(file_name), "").is_empty(): moved += 1
+			if file_name.get_extension() == "habitat": paths.append(library.path_join(file_name))
+	return {"paths": paths, "names": names}
+
+## Once: the old numbered slots and the old habitat library become saves.
+## The old files are left where they were. The user:// flag only saves time:
+## if it's lost (a new computer, a reset profile) the run repeats safely,
+## because migrate_legacy skips bases already in the saves folder.
+static func migrate_once() -> int:
+	var flag := "user://saves_v2_migrated"
+	# Only the real saves: tests and automated runs use their own folders and must never copy in.
+	if automated_run or is_test_process() or FileAccess.file_exists(flag) or not directory_override.is_empty() or MHGame.save_directory != MHGame.SAVE_DIRECTORY: return 0
+	var sources := legacy_sources()
+	var result := migrate_legacy(sources.paths, sources.names)
 	var done := FileAccess.open(flag, FileAccess.WRITE)
-	if done != null: done.store_string("moved %d" % moved)
-	return moved
+	if done != null: done.store_string("moved %d, already there %d" % [(result.imported as Array).size(), (result.skipped as Array).size()])
+	return (result.imported as Array).size()

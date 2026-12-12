@@ -16,6 +16,10 @@ config/use_custom_user_dir=true
 config/custom_user_dir_name="Outpost One"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
+[autoload]
+
+AutomationGuard="*res://scripts/automation_guard.gd"
+
 [display]
 
 window/size/viewport_width=1920
