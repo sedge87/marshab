@@ -909,9 +909,9 @@
         1
       ],
       "height": 6.2,
-      "system_note": "Mission control teams watch surface work through fixed and pan-tilt cameras. From up high, one camera can cover the whole base and its approaches.",
+      "system_note": "A spectrometer head held up high sees more of the ground than one on a roof. With this mast standing within 60 m of the Survey console, a sweep reaches 1.5 km instead of 500 m.",
       "system_links": [
-        "Communications",
+        "Survey",
         "Exploration"
       ],
       "asset_scene": "res://assets/equipment/mars_observation_v1/camera_mast.tscn",
