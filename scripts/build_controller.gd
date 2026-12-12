@@ -195,7 +195,7 @@ const ZONE_INFO := {
 ## Resources tab) and outdoor props (Surface gear) are placed outside with B.
 const CATEGORIES := [["rooms","Rooms","bed-double"],["structure","Structure","box"]]
 const SURFACE_EQUIPMENT := {
-	"survey_mast": {"label":"Survey Mast", "icon":"satellite", "asset":"res://assets/models/loop/survey_mast.glb", "radius":0.85, "height":6.0, "print_stock":true},
+	"survey_mast": {"label":"Survey Mast", "icon":"satellite", "asset":"res://assets/models/loop/survey_mast.tscn", "radius":0.85, "height":6.0, "print_stock":true},
 	"cargo_crate_small": {"label":"Small Cargo Crate", "icon":"package", "asset":"res://assets/equipment/mars_exterior_support_martian_hailmary_v2/cargo_crate_small.tscn", "radius":0.4, "height":0.45, "stackable":true, "top":0.41, "top_radius":0.3},
 	"cargo_crate_large": {"label":"Large Cargo Crate", "icon":"package", "asset":"res://assets/equipment/mars_exterior_support_martian_hailmary_v2/cargo_crate_large.tscn", "radius":0.6, "height":0.7, "stackable":true, "top":0.66, "top_radius":0.45},
 	"equipment_pallet": {"label":"Loaded Cargo Pallet", "icon":"package", "asset":"res://assets/equipment/mars_exterior_support_martian_hailmary_v2/equipment_pallet.tscn", "radius":1.0, "height":1.1, "top":1.05, "top_radius":0.7},
