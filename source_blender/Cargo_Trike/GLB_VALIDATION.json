@@ -1,0 +1,144 @@
+{
+  "file": "cargo_trike.glb",
+  "triangles": 29408,
+  "triangles_by_part": {
+    "Board_Left": 1036,
+    "Board_Right": 1036,
+    "Cargo_Rack": 1972,
+    "Controller_cradle_and_sump_frame": 406,
+    "Headstock_cowling_shell_white": 152,
+    "Outboard_PV_cassette_solar_glass": 664,
+    "Port_mudguard_shell_white": 834,
+    "Saddle_and_lumbar_graphite": 1214,
+    "Starboard_mudguard_shell_white": 828,
+    "Steer_FC": 2400,
+    "Wheel_FC": 4488,
+    "Steering_Yoke": 1156,
+    "Traction_module_shell_white": 1002,
+    "Transaxle_and_reduction_frame": 2898,
+    "Twin_cradle_frame": 698,
+    "Wheel_RL": 4312,
+    "Wheel_RR": 4312
+  },
+  "extent_XYZ": [
+    1.9300000369548798,
+    1.2999999821186066,
+    2.7399999499320984
+  ],
+  "bounds": [
+    [
+      -0.9650000184774399,
+      -2.9802322387695312e-08,
+      -1.3699999749660492
+    ],
+    [
+      0.9650000184774399,
+      1.2999999523162842,
+      1.3699999749660492
+    ]
+  ],
+  "wheel_radii": {
+    "Wheel_FC": 0.42000001430828565,
+    "Wheel_RL": 0.4200000173662003,
+    "Wheel_RR": 0.4200000173662003
+  },
+  "pivots": {
+    "Wheel_FC": [
+      "Steer_FC",
+      [
+        0,
+        0.41999995708465576,
+        0.949999988079071
+      ]
+    ],
+    "Wheel_RL": [
+      null,
+      [
+        -0.800000011920929,
+        0.41999998688697815,
+        -0.949999988079071
+      ]
+    ],
+    "Wheel_RR": [
+      null,
+      [
+        0.800000011920929,
+        0.41999998688697815,
+        -0.949999988079071
+      ]
+    ],
+    "Steer_FC": [
+      null,
+      [
+        0,
+        1.0199999809265137,
+        0.7300000190734863
+      ]
+    ],
+    "Steering_Yoke": [
+      null,
+      [
+        0,
+        1.2200000286102295,
+        0.6700000166893005
+      ]
+    ],
+    "Board_Left": [
+      null,
+      [
+        -0.20000000298023224,
+        0.2750000059604645,
+        0.30000001192092896
+      ]
+    ],
+    "Board_Right": [
+      null,
+      [
+        0.20000000298023224,
+        0.2750000059604645,
+        0.30000001192092896
+      ]
+    ],
+    "Cargo_Rack": [
+      null,
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "materials": [
+    "graphite_powdercoat",
+    "frame_anodised",
+    "rubber_seal",
+    "shell_white_ceramic",
+    "metal_satin_alloy",
+    "solar_glass",
+    "led_tail_red",
+    "graphite_seat_weave",
+    "rubber_tyre",
+    "regolith_oxide",
+    "dark_glass_optical",
+    "led_work",
+    "orange_enamel",
+    "screen_teal"
+  ],
+  "embedded_images": [
+    [
+      "TrikeFinish_normal",
+      2048,
+      2048
+    ],
+    [
+      "TrikeFinish_orm",
+      2048,
+      2048
+    ],
+    [
+      "TrikeFinish_basecolor",
+      2048,
+      2048
+    ]
+  ]
+}
