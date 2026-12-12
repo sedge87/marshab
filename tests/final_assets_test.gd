@@ -19,6 +19,8 @@ func _parts_found(id: String, rig: Node) -> void:
 	for index in range((rig.get("_actions") as Array).size()):
 		var action: Dictionary = rig.get("_actions")[index]
 		var found := not (rig.get("_pivots").get(index, []) as Array).is_empty() or (rig.get("_lights") as Dictionary).has(index) or not (action.get("observations", []) as Array).is_empty() or not (rig.get("_spinners").get(index, []) as Array).is_empty()
+		# A camera action (camera masts, 72576c5, 23 Oct) moves its pan-tilt head, kept apart in _cam.
+		if str(action.get("type", "")) == "camera": found = (rig.get("_cam") as Dictionary).has("yaw") and (rig.get("_cam") as Dictionary).has("tilt")
 		_check(found, "%s action %d (%s) found its parts" % [id, index, str(action.get("type", ""))])
 
 func _initialize() -> void:
@@ -57,6 +59,13 @@ func _initialize() -> void:
 	var cold: float = sim.room_temperature(room)
 	var draw_off := int(builder._systems().draw)
 	var heater: Node = rigs.portable_utility_heater
+	# Heaters are placed on Low since 9cfa9fc (2 Nov): switch it off first.
+	_check(str(heater.interaction_prompt().primary).begins_with("Heater LOW"), "placed on Low: %s" % heater.interaction_prompt().primary)
+	heater.interact()
+	heater.interact()
+	sim.run_hours(12.0, 20.0)
+	cold = sim.room_temperature(room)
+	draw_off = int(builder._systems().draw)
 	heater.interact()
 	_check(str(heater.interaction_prompt().primary).begins_with("Heater LOW"), "one press sets Low: %s" % heater.interaction_prompt().primary)
 	var draw_low := int(builder._systems().draw)
@@ -85,7 +94,12 @@ func _initialize() -> void:
 	# Outdoor props: each loads the new model with its rig.
 	for id in BuildController.SURFACE_EQUIPMENT:
 		var path := str(BuildController.SURFACE_EQUIPMENT[id].asset)
-		_check(path.contains("mars_exterior"), "%s uses the new exterior model" % id)
+		# Until 23 Oct every outdoor prop came from the mars_exterior pack, and this
+		# checked the folder. The camera mast (mars_observation_v1, 72576c5) and the
+		# survey mast (assets/models/loop, rig approved 13 Dec, c3b8c12) have their
+		# own models elsewhere, so: its model is there, and (below) it carries the
+		# interaction rig with its parts.
+		_check(ResourceLoader.exists(path), "%s has its own model (%s)" % [id, path])
 		var at := Vector3(40.0 + x, 0, 30.0)
 		x += 4.0
 		var visual := builder.surface_visual(id, at, 0.0)
@@ -95,6 +109,9 @@ func _initialize() -> void:
 		_parts_found(id, rig)
 		var body := visual.get_node_or_null("SurfaceCollision")
 		_check(body != null and body.get_meta("interaction_target", null) == rig, "%s can be interacted with" % id)
+	# M2.1 (Q2): the survey mast's card is its own, not the camera mast's.
+	var mast_note := str(EquipmentCatalog.get_entry("survey_mast").get("system_note", ""))
+	_check(mast_note.contains("Survey console") and mast_note.contains("1.5 km") and mast_note != str(EquipmentCatalog.get_entry("camera_mast").get("system_note", "")), "the survey mast's About card describes the survey mast (%s)" % mast_note)
 	var crate: Node = (builder.surface_furnishing.get_children().filter(func(n): return str(n.get_meta("surface_equipment_id", "")) == "cargo_crate_large")[0] as Node).get_node("Model")
 	crate.interact()
 	_check(bool(crate.call("_state_on", "lid")), "outdoor crate opens")
