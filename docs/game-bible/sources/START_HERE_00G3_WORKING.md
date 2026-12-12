@@ -1,0 +1,2 @@
+# Current working state — 00G.3
+Read START_HERE_00G.md and 00G_Continuation.md for historical context, then Decision_Register_v6.2.md, 00G_Creator_Responses_v0.2.md, 00G_Player_Journey_v0.2.md, 00G_Contradiction_Ledger_v0.3.md and 00G_Dependency_Review_v0.1.md. All prior checkpoint files preserved unchanged. 00G.2 approved, 00G.3 questions pending; next D-110. No implementation or full Bible. Not final canon approval.

@@ -1,0 +1,19 @@
+# Implementation register — baseline
+Status is evidence-limited, not acceptance. References T = technical audit sections; F = final consolidation; P = creator evidence. See chapters 01–07 and full source contracts.
+| System / experience | Evidence and status | Treatment / route |
+|---|---|---|
+| Descent, beacon | T §3 code and scripted opening pass; P positive | Reuse; manual verify M2.4 |
+| GAR-Y | T §3 automatic arrival; follow/navigation tests pass; P interruption | Adapt M2.4; no chosen new introduction |
+| Home/site/Walker | T §3 six-cell kit and four sites; P freedom concern; F free exterior placement test | Adapt M2.3/4; investigate viable sites, Walker alternatives |
+| Survival and power | T §4 two models; night endurance unverified | Consolidate M2.2 |
+| Water/food | T §4 distant silica, gypsum, magnetite; legacy chain T3/T4 | Consolidate M2.2; validate range |
+| Fabrication/economy | T §§3–5, T2/T6; materials.gd direct unload conversion and chapter_one print timer inspected at old main | Reuse/adapt M2.2/3; no mandatory processing waits D-005/051 |
+| Architecture/interiors | T §5 plain hab, quarters, storage etc; F free placement; P catalogue confusion | Reuse/adapt M2.3 |
+| Exploration/world | T §4 resource locations, P boring route and disconnected robot/terminal | Adapt M2.5; candidate atlas not final |
+| Science/evidence | Earlier mars_world.gd science gate inspection at old main; field science accessibility unverified; T §6 thermal clues | Investigate M2.5, D-021/022/039/040 |
+| Vehicles | T §2 mixed tests; F accepted trike | Reuse/validate M2.1 and later range gates |
+| Saves/recovery | T §9 S1–S5; tests pass but isolation defects | Repair M2.1; adverse recovery later |
+| Heart | T §6 marker, thermal clues, no reveal found | Investigate early D-111; build later |
+| Return fuel | T §6 stale methane text, no target/consumer | Build later; early feasibility D-083/111 |
+| Crew landing | T §6 held in orbit; pad unavailable, no release found | Build later; four outcomes D-083 |
+| Ending/persistent crew | T §6 no reachable ending; roster records only | Build M7–8; D-085; post-ending freedom unverified |

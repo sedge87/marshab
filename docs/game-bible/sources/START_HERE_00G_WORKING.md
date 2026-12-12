@@ -1,0 +1,2 @@
+# Current working state — 00G.2
+Read original START_HERE_00G.md and 00G_Continuation.md for context, then Decision_Register_v6.1.md (complete V6.0 preserved verbatim plus D-104–106), 00G_Creator_Responses.md, 00G_Contradiction_Ledger_v0.2.md, 00G_Player_Journey_v0.1.md. Six approved foundations and all original files retained unchanged. 00G.2 questions pending, next D-107. No implementation changes or full Bible. This is a working checkpoint, not canon approval or final continuation package.

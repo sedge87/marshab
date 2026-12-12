@@ -1,0 +1,192 @@
+# Outpost One: Mars — Complete decision register V3.4
+**12 December 2026 · 00A–00C and 00D.1–00D.4 approved; next D-071**
+
+## D-001–D-018 (verbatim V1.0 register)
+All entries below are design decisions, not implementation certification. Dates for D-001–006 are historical source dates; D-007–018 are workshop approvals dated 11 Dec 2026.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-001 / 14 Nov | Exploration is the heart; range is progression | Unifies systems; displaces equally weighted design/live/work/survive | Vision, pillars, loop, progression | pillars.md, The heart |
+| D-002 / 1 Dec | Silent-outposts premise | Destinations and mystery; displaces scattered cargo motivation | Premise, timeline, opening, atlas | silent-outposts.md, Decided so far, §§1–2 |
+| D-003 / 1 Dec | Mars is principal danger | Grounded exposure; robot threats parked | Hazards, survival, encounters | silent-outposts.md §11 |
+| D-004 / 2 Dec | Simplify opening repair | Reduce unclear repairs; displaces Depot shelter and Walker repair | Opening, engineering, Walker 1 | silent-outposts.md §17; later §18 further simplifies pad |
+| D-005 / 6 Dec | Remove material processing waits | Material availability should enable building; displaces smelting and lengthy printing | Crafting, resources, Print Shop | resource-density §5 |
+| D-006 / 6 Dec | Increase basic resource access | Reduce early scarcity; displaces sparse near-field economy | Resources, economy, progression | resource-density §5 |
+| D-007 / 11 Dec | Pioneering explorer primary fantasy | Clear identity; displaces competing primary fantasies | Vision, pillars, loop, progression | 00A.1 Q1 |
+| D-008 / 11 Dec | Exploration-led combination | Interconnected variety; displaces equally weighted independent loops | Loop, systems, crafting, science, construction | 00A.1 Q2 |
+| D-009 / 11 Dec | Wonder with underlying tension | Beauty and vulnerability; displaces horror-led or consequence-free default | Tone, survival, world, audio | 00A.1 Q3 |
+| D-010 / 11 Dec | Grounded adventure with selective simulation | Credibility without needless complexity; displaces comprehensive simulation default | Authenticity, systems, scope | 00A.2 Q1 |
+| D-011 / 11 Dec | Purposeful freedom | Agency with direction; displaces rigid linear or unguided default | Opening, guidance, world, narrative | 00A.2 Q2 |
+| D-012 / 11 Dec | Functional and emotional home | Security and attachment; displaces purely transactional base or colony focus | Habitation, construction, loop | 00A.2 Q3 |
+| D-013 / 11 Dec | Expedition survival with graduated pressure | Preparation and mastery; displaces constant maintenance or cosmetic survival | Survival, hazards, range, equipment | 00A.3 Q1 |
+| D-014 / 11 Dec | Solitude with companionship and living robotic frontier | Connection and visible change; displaces total isolation or human social simulation focus | GAR-Y, robots, restoration, narrative | 00A.3 Q2 |
+| D-015 / 11 Dec | Complete adventure with continued freedom | Finishable product and preserved investment; displaces forced termination or endless-only sandbox | Ending, postgame, scope | 00A.3 Q3 |
+| D-016 / 11 Dec | Five design pillars | Consistent feature tests; displaces provisional pillar wording | Vision, pillars, contracts, scope | 00A.4 Q1 |
+| D-017 / 11 Dec | Curious adventurers primary; creative builders major complementary audience | Original inspiration and exploration focus; displaces technical-first and incidental building appeal | Audience, accessibility, construction, testing | 00A.4 Q2 |
+| D-018 / 11 Dec | Formal seven-part non-goal charter | Prevent drift; displaces informal genre boundaries | Non-goals, contracts, cuts, change control | 00A.4 Q3 |
+
+
+## D-019–D-034
+All approved 11 December 2026; design only, implementation unverified. D-032 resolves D-031 mode boundary.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-019 / 11 Dec | Intertwine mystery and first foothold | Integrated opening; displaces separate lengthy prologue or construction-only hook | Opening, narrative, guidance | 00B.1 Q1 |
+| D-020 / 11 Dec | Guided choice among viable home sites with legible trade-offs and recommendation | Ownership without uninformed disadvantage; displaces fixed or unviable sites | Opening, habitation, world | 00B.1 Q2 |
+| D-021 / 11 Dec | Curiosity and mystery lead voluntary expeditions, complemented by scientific, practical and creative rewards | Displaces survival urgency or recipe procurement as primary motivation | Loop, rewards, guidance | 00B.1 Q3 |
+| D-022 / 11 Dec | First independent expedition combines small robotic mystery and meaningful science | Complete approachable adventure before major restoration or vehicle prerequisites | Opening, science, narrative | 00B.2 Q1 |
+| D-023 / 11 Dec | Deliberate travel rhythm with quiet, observations, optional discoveries and proportionate route planning | Displaces empty travel, uniform encounter density and routine logistical overload | World, travel, survival | 00B.2 Q2 |
+| D-024 / 11 Dec | Complementary knowledge, capability and creative rewards with player choice after return | Displaces compulsory single reward path and transactional home visits | Rewards, habitation, progression | 00B.2 Q3 |
+| D-025 / 11 Dec | Range-based interconnected progression with increasing independence and ambition | Earned mastery; displaces distance-only progression and compulsory scaling | Progression, equipment, world | 00B.3 Q1 |
+| D-026 / 11 Dec | Authored destinations using bounded shared mechanics, differentiated by context and outcome | Displaces bespoke mechanics everywhere, repetitive templates and endless procedural frontier | World, encounters, scope | 00B.3 Q2 |
+| D-027 / 11 Dec | Early meaningful architectural toolkit; functional progression and additional creative discoveries | Displaces universal exploration-gated construction and separate mandatory architecture economy | Construction, unlocks, resources | 00B.3 Q3 |
+| D-028 / 11 Dec | Accessible basic materials and graduated reduction of routine work through capability and bounded automation; specialist discoveries remain meaningful | Displaces permanent manual grind and extensive factory management | Resources, automation, fabrication | 00B.3 Q4 |
+| D-029 / 11 Dec | Legible environmental margins, occasional signalled complications and optional high-risk challenges; accessible core routes | Displaces arbitrary punishment and compulsory extreme tension | Survival, hazards, world | 00B.4 Q1 |
+| D-030 / 11 Dec | Prefer in-world recovery, bounded expedition consequences, established achievement protection and configurable severity | Avoid recovery spirals and permanent major setbacks by default | Recovery, saves, inventory | 00B.4 Q2 |
+| D-031 / 11 Dec | Standard adventure with targeted assistance and separate creative play; core adventure accessible with assistance | Displaces one inflexible experience; mode architecture clarified by D-032 | Accessibility, modes, settings | 00B.4 Q3 |
+| D-032 / 11 Dec | Adventure first; lightweight creative sandbox later using shared world, assets and construction; no independent campaign | Protects primary production priority; launch timing deferred | Modes, scope, construction | 00B.5 Q1 |
+| D-033 / 11 Dec | Broad freedom with meaningful convergence milestones | Displaces rigid sequence, abstract completion checklist and comprehensive compulsory restoration | Progression, narrative, ending | 00B.5 Q2 |
+| D-034 / 11 Dec | Validate complete first loop, then meaningfully different second expedition before broad content expansion; isolated tests as needed | Displaces mechanics-only proof or broad world first | Validation, production, scope | 00B.5 Q3 |
+
+
+## D-035–D-037 — Workshop 00C.1
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-035 / 11 Dec | Bounded parallel capability paths with shared early foundation and meaningful convergence; habitation and creative expression throughout | Preserves purposeful freedom without independent campaigns or fixed equipment ladder | Progression, dependencies, narrative | 00C.1 Q1 C |
+| D-036 / 11 Dec | Environmental limits with selective credible hard prerequisites; legible danger and accessible core outcomes | Avoids arbitrary locks and deceptive freedom; preserves physical and operational dependencies | World, progression, hazards, assistance | 00C.1 Q2 C |
+| D-037 / 11 Dec | Shared discovery foundation with differentiated knowledge, capability and creative rewards; meaningful early toolkit; not every discovery unlocks equipment | Avoids universal blueprint gating, resource-only exploration and separate mandatory construction progression | Discovery, science, rewards, construction | 00C.1 Q3 C |
+
+Exact dependency graph, acquisition mechanisms, equipment roles, survival floor implementation, catalogue and balance remain unresolved. Next decision D-038.
+
+
+## D-038–D-040 — Workshop 00C.2
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-038 / 11 Dec | Layered discovery and navigation: natural clues and approximate leads for unknown locations, reliable return navigation for known destinations, targeted assistance | Preserves discovery without compulsory navigational mastery | Exploration, map, signals, accessibility | 00C.2 Q1 C |
+| D-039 / 11 Dec | Accessible scientific foundation with selective deeper investigations; routine observations straightforward | Preserves meaningful reasoning without comprehensive simulation or bespoke minigames for every tool | Science, instruments, laboratory, validation | 00C.2 Q2 C |
+| D-040 / 11 Dec | Interconnected scientific threads across four goals with selected findings contributing to central adventure and optional further investigations | Preserves scientific purpose without four compulsory campaigns or exhaustive collection | Science, narrative, journal, progression | 00C.2 Q3 C |
+
+Open: exact first investigation, instrument roles and overlap, scientific accuracy, mandatory Heart evidence, journal/map presentation, station counts, repeat sampling rewards, evidence recovery. Earlier unresolved issues remain open. Next decision D-041.
+
+
+## D-041–D-043 — Workshop 00C.3
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-041 / 11 Dec | Bounded architectural freedom: flexible floor planning, room arrangement and interior expression within consistent construction rules | Protects original builder identity without unrestricted CAD or prefab-only assembly | Habitation, construction, scope | 00C.3 Q1 C |
+| D-042 / 11 Dec | Foundational creative catalogue available early, with discoverable specialist and distinctive additions | Enables a satisfying early home without compulsory expeditions; preserves creative rewards | Catalogue, discovery, economy | 00C.3 Q2 C |
+| D-043 / 11 Dec | Functional habitat with lightweight domestic life; meaningful essential systems and optional domestic interactions rather than compulsory domestic management | Supports expedition readiness and personal attachment without furnishing optimisation or excessive simulation | Habitation, survival, domestic life | 00C.3 Q3 C |
+
+Open: exact catalogue, builder capabilities and geometry, simulation ownership, sustainable life support, refunds and relocation, secondary bases, comfort effects, crew accommodation and creative mode timing. All earlier unresolved issues remain open. Next decision D-044.
+
+
+## D-044–D-046 — Workshop 00C.4
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-044 / 11 Dec | Hierarchical survival pressure: primary expedition conditions, secondary preparation needs, contextual hazards and reliable home infrastructure | Legible danger without constant independent upkeep; preserves survival floor and increasing mastery | Survival, hazards, habitation, equipment | 00C.4 Q1 C |
+| D-045 / 11 Dec | Graduated consequences with bounded recovery; prefer in-world rescue, protect established achievements and ensure viable fallback without circular dependencies | Meaningful expedition stakes without irreversible progression loss | Recovery, inventory, vehicles, saves | 00C.4 Q2 C |
+| D-046 / 11 Dec | Standard Adventure with bounded targeted assistance; adjustable specific barriers without restricting core outcomes; basic accessibility distinct from difficulty | Avoids inflexible presets and excessive simulation sliders; preserves Adventure-first priority | Assistance, accessibility, modes, validation | 00C.4 Q3 C |
+
+Open: sustainable starting provisions at all sites, consumption rates, secondary conditions, weather and radiation, simulation ownership, wear, GAR-Y rescue, vehicle recovery, inventory loss/refunds, assistance limits and critical save behaviour. All earlier unresolved issues remain open. Next decision D-047.
+
+
+## D-047–D-049 — Workshop 00C.5
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-047 / 11 Dec | Small complementary fleet with expanding reach; retained vehicles justify distinct practical roles without artificial restrictions | Expands expedition possibilities without extensive fleet management or mandatory obsolescence | Transport, progression, vehicles, scope | 00C.5 Q1 C |
+| D-048 / 11 Dec | Principal home with bounded secondary footholds and useful restored working sites; expansion increases independence rather than maintenance obligations | Preserves ownership and frontier freedom without unrestricted multi-base simulation | Habitation, world, restoration, logistics | 00C.5 Q2 C |
+| D-049 / 11 Dec | Meaningful expedition preparation with bounded logistical automation; routine transport decreases with capability; viable vehicle recovery or replacement | Avoids compulsory hauling, complex fleet routing and circular recovery dependencies | Logistics, automation, recovery, engineering | 00C.5 Q3 C |
+
+Open: actual vehicle roles and acquisition sequence, add-ons, safe ranges, suit/vehicle interactions, recall and recovery, charging and fuel, shared storage, secondary base placement and limits, principal-home designation, Hauler/Walker behaviour and rover release priority. All earlier unresolved issues remain open. Next decision D-050.
+
+
+## D-050–D-052 — Workshop 00C.6
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-050 / 11 Dec | Sustainable foundational and essential resources with meaningful specialist resources and geographical identities | Protects creative freedom and survival floor without eliminating resource discovery | Economy, resources, science, construction | 00C.6 Q1 C |
+| D-051 / 11 Dec | Direct fabrication with differentiated credible capability acquisition through knowledge, materials, salvage and restoration; fragments selective rather than universal | Preserves D-005 and D-037; avoids compulsory processing chains and repetitive fragment collection | Fabrication, Print Shop, progression, restoration | 00C.6 Q2 C |
+| D-052 / 11 Dec | Functional infrastructure with bounded operational simulation; legible capacity and limits, simplified or delegated routine processing and distribution | Meaningful engineering without industrial management; reinforces D-028 and D-049 | Engineering, power, life support, automation | 00C.6 Q3 C |
+
+Open: resource density and sustainable supply validation, exact materials and recipes, science sample handling, survival-floor dependencies, fragment/file rules and backups, restore-versus-strip consequences, refunds, storage, extraction and haulers, simulation ownership, machine wear, JOB proposals, advanced energy and fuel. All earlier unresolved issues remain open. Next decision D-053.
+
+
+## D-053–D-055 — Workshop 00C.7
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-053 / 11 Dec | Characterful GAR-Y companion with bounded practical autonomy, reliable basic presence and selected capabilities; player leads meaningful discoveries | Companionship without relationship grinding, compulsory upkeep or autonomous adventure completion | GAR-Y, exploration, recovery, narrative | 00C.7 Q1 C |
+| D-054 / 11 Dec | Visible robotic activity with bounded reliable service automation; player establishes capabilities rather than micromanaging agents | Supports living frontier and reduced routine work without fleet management | Robotics, logistics, engineering, persistence | 00C.7 Q2 C |
+| D-055 / 11 Dec | Reusable robotic encounter framework with selected meaningful restorations; communicate significant consequences and protect mandatory evidence and viable progression | Preserves authored variety and agency without universal recruitment or bespoke mechanics | Encounters, restoration, world, narrative | 00C.7 Q3 C |
+
+Open: GAR-Y origin, personality, power, upgrade and instrument overlap, navigation, rescue, habitat/vehicle presence; scout drone role, service delivery and persistence, Walker availability, restore-versus-strip rules, encounter distribution, animation/dialogue scope and slice 6 runtime validation. Earlier unresolved issues remain open. Next decision D-056; final consolidation pending.
+
+## D-056–D-058 — Workshop 00C final consolidation
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-056 / 11 Dec | Minimum viable shared foundation with progressive introduction: sustainable habitation, early architectural expression and readiness for an approachable first expedition; introduce further systems through purpose | Avoids both premature exposure and comprehensive compulsory onboarding | Opening, progression, habitation, science | 00C final Q1 C |
+| D-057 / 11 Dec | Distinct player value with selective mechanical depth; prefer shared responsibilities and reusable interactions; existing investment informs but does not justify retention alone | Avoids sunk-cost retention and indiscriminate simplification; no immediate cuts authorised | All systems, scope, production | 00C final Q2 C |
+| D-058 / 11 Dec | Approve consolidated systems architecture, seven contracts, capability dependencies, responsibility boundaries and validation criteria with selected decisions | Establishes design authority while preserving unresolved content and implementation questions | Systems architecture, validation, future workshops | 00C final Q3 A |
+
+All earlier open issues remain open unless explicitly resolved by these decisions. See architecture §6 for consolidated audit queue. Next D-059.
+
+
+## D-059–D-061 — Workshop 00D.1
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-059 / 12 Dec | Compact interconnected frontier: continuous-feeling deliberately composed regional clusters, multiple approaches and a familiar home region; credible physical access constraints | Balances freedom, immersion, authored density and production scope; no commitment to technical streaming, dimensions or fixed atlas | World, atlas, traversal, progression | 00D.1 Q1 C |
+| D-060 / 12 Dec | Shared exploration foundation with selected regional specialities and destination-led differentiation; vary landscape, traversal, science, practical opportunities and environmental pressure as appropriate | Reuse approved systems without uniform experiences or bespoke mechanics for every region | Regions, destinations, science, hazards, scope | 00D.1 Q2 C+D |
+| D-061 / 12 Dec | Deliberate geographical compression with variable density, intentional quiet and decreasing travel friction through familiarity, transport and established footholds | Protects wonder, meaningful expedition scale and earned mobility without empty travel or uniformly dense encounters | World scale, travel, transport, logistics, validation | 00D.1 Q3 C+D |
+
+Open: all previously unresolved issues remain open. No approval of historical site coordinates, region boundaries, counts, map dimensions, encounter spacing, travel times or safe ranges. Audit terrain connectivity, sustainable provisions and early creative access at every offered starting site, first and second expedition locations and dependencies, resource density, mandatory/optional hazard routes, destination distribution and secondary foothold placement. Original atlas referenced in silent-outposts.md §14 is absent from supplied archive; current terrain and runtime unverified. Next D-062 (00D.2).
+
+
+## D-062–D-064 — Workshop 00D.2
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-062 / 12 Dec | Guaranteed sustainable survival floor, early architectural access and approachable first expedition at every offered home site; meaningful differences in convenience, scenery and local opportunities. Validate a smaller viable selection first if necessary; four historical sites remain candidates, not a required release count. | Protects ownership and prevents deceptive starting traps without flattening geographical identity; no unviable site offered merely to preserve count | Opening, habitation, atlas, survival, validation, scope | 00D.2 Q1 C+D |
+| D-063 / 12 Dec | First independent expedition is a connected near-field robotic and geological encounter using approachable shared investigation systems, with meaningful evidence, voluntary departure and safe return or bounded recovery; no compulsory major restoration or vehicle. | Realises D-022 through a coherent small adventure rather than a large outpost or distant equipment gate; exact robot, geology, placement and rewards deferred | Opening, near field, science, encounters, guidance | 00D.2 Q2 C |
+| D-064 / 12 Dec | Early complementary scientific and practical expedition directions as the intended experience; initially prove one representative authored second expedition with meaningful internal choices, then validate the alternative direction before claiming branching proof. | Protects early agency and repeatability while containing prototype scope; second expedition increases ambition, not necessarily distance or danger | Progression, destinations, validation, scope | 00D.2 Q3 C+D |
+
+Open: all earlier unresolved issues remain open. Validate each offered home site's sustainable provisions, early catalogue, route access and recovery; number of sites for proof/release remains undecided. Exact first robotic encounter and geological evidence, its tool requirements, safe route geometry, lead and rewards remain open. Lost drone's reported historical distance is not an approved first-expedition location. Second-expedition scientific/practical candidates, prerequisites, internal choices, rewards and alternative-route validation remain open. No approval of exact destinations, map boundaries, numerical range or timing targets. Next D-065 (00D.3).
+
+
+## D-065–D-067 — Workshop 00D.3
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-065 / 12 Dec | Layered destination hierarchy: selected landmarks, substantial destinations, focused investigations and small discoveries; selectively combine compatible functions into regional complexes where geography, purpose and player value justify it. | Avoids treating every historical outpost as an equally costly major facility; preserves distributed discovery and shared assets; no fixed destination counts or tier assignments. | Atlas, destinations, science, scope | 00D.3 Q1 C+D |
+| D-066 / 12 Dec | Compose shared approved interactions around a distinct primary question or objective at each significant destination; permit selected signature depth only where distinct player value and validation justify the additional cost. | Avoids universal repair sequences and bespoke mechanics at every location; reinforces D-026, D-057 and D-060. | Destinations, engineering, exploration, science, production | 00D.3 Q2 C+D |
+| D-067 / 12 Dec | Purpose-led destination outcomes: investigation, restoration, salvage or revisiting as appropriate; selective consequential choices with credible alternatives and protected essential evidence/progression. Permit progressive restoration at selected substantial facilities when stages deliver meaningful capabilities and net independence, not repeated upkeep or arbitrary upgrade levels. | Preserves player influence and visible world change without universal restore-or-strip choices, irreversible progression traps or industrial management; home survival stays independent. | Restoration, rewards, persistence, logistics, narrative | 00D.3 Q3 C+D |
+
+Open: all earlier unresolved issues remain open. Individual destination tier, inclusion, placement, co-location, signature interaction, exact restoration stages, outcome permanence, compensation, evidence recovery, reward dependencies and operational simulation remain undecided. Eight major outposts and science station counts are historical candidates, not release commitments. Destination contract from 00D.3 is an editorial planning template consistent with 00D_Continuation.md, not a separate feature mandate. No exact narrative convergence or compulsory destination assignments approved. Frontier access routes, optional high-risk alternatives, transport dependencies, retreat/recovery and secondary foothold capabilities/placement remain for 00D.4. Next D-068 (00D.4).
+
+
+## D-068–D-070 — Workshop 00D.4
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-068 / 12 Dec | Frontier access through a network of credible conditions: knowledge, preparation, equipment, transport, geography and infrastructure. Selectively establish routes and earned shortcuts that reduce familiar travel friction; retain physically justified hard prerequisites where appropriate. Essential outcomes require viable access, not multiple entrances to every place. | Replaces a universal linear equipment ladder without eliminating meaningful capability gates; reinforces D-025, D-035, D-059 and D-061. | World, atlas, traversal, progression, logistics | 00D.4 Q1 C+D |
+| D-069 / 12 Dec | Graduated environmental pressure with approachable prepared core routes and optional specialist frontiers. Separate journey distance from environmental intensity; provide legible warnings, preparation, investigation and return margins, targeted assistance and bounded recovery. Core outcomes must not require extreme exposure; advanced capability should increase confidence rather than merely cancel new hazards. | Preserves grounded danger and exceptional challenges without compulsory escalating fear or specialist difficulty; reinforces D-029, D-044–046. | Hazards, accessibility, world, science, narrative, validation | 00D.4 Q2 C+D |
+| D-070 / 12 Dec | Principal home supported by purposeful bounded expedition footholds, complementary transport and selected restored working sites, forming a progressively useful frontier network. Distinguish mobile reach, fixed refuge, industrial services and the principal architectural home. Expansion reduces familiar logistics and does not multiply routine upkeep or require fleet/settlement management. | Refines D-047–049 and D-052/054; rejects unrestricted full-base replication and mandatory infrastructure networks; no specific rover feature, foothold count or placement approved. | Habitation, transport, restoration, automation, atlas, scope | 00D.4 Q3 C+D |
+
+Open: all earlier unresolved issues remain open. Exact terrain connections, equipment acquisition sources and prerequisites, hard gates, shortcut placement/persistence, suit and vehicle ranges, investigation reserves, warning and retreat behaviour, assistance limits, recovery and replacement, charging/fuel, secondary construction and services, shared storage, rover role and release priority, and working-site dependencies remain unresolved. Essential evidence placement, Deep Station/Heart role, Lakebed and Seismic access, and weather-mast alternatives require narrative and dependency review; no historical hazardous location automatically becomes compulsory. Environmental margin categories and frontier diagrams are editorial planning aids, not approved numerical rules or surveyed geography. No current runtime verified. Final atlas framework, validation contract and world architecture approval pending 00D.5; narrative reserved for 00E, release scope for 00F. Next D-071.

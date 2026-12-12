@@ -1,0 +1,28 @@
+# Outpost One: Mars — Game Bible V1.0
+
+**Review draft · 12 December 2026 · M0 in progress**
+
+Go further. Make it home.
+
+## How to use this Bible
+Start with the chapter summaries, then consult the complete contracts embedded below them. The approved foundations and D-001–115 remain authoritative. This editorial edition adds navigation, not design decisions. D-116 is reserved for explicit creator approval. No implementation authorised.
+
+Approved = binding design; candidate = possible solution; historical = prior plan; reported implementation = dated claim; verified evidence = evidence limited to its recorded test conditions. No current runtime or gate certified.
+
+## Chapters
+- [Creative constitution](01_Creative_Constitution.md) — D-001–018
+- [Player experience](02_Player_Experience.md) — D-019–034, D-107–109
+- [Seven systems and progression](03_Systems_and_Progression.md) — D-035–058, D-105, D-110
+- [World and destinations](04_World_and_Destinations.md) — D-059–073, D-105
+- [Narrative and mission](05_Narrative_and_Mission.md) — D-074–088, D-108–111
+- [Scope, production and validation](06_Scope_and_Production.md) — D-089–103, D-112–115
+- [Canon, dependencies and investigations](07_Canon_and_Investigations.md) — D-104–115
+- [Complete Decision Register V7.0](sources/Decision_Register_v7.0.md)
+- [Source archive and design history](Source_Index.md)
+- [Review and next-stage handover](REVIEW_AND_HANDOVER.md)
+
+## Quick production reference
+M0 Bible consolidation and review → M1 audit → M2 critical foundations → M3 first loop → M4 different second expedition → M5 complementary direction and viable order → M6 broad expansion → M7 mission convergence → M8 complete adventure → M9 release readiness. All three early gates must be accepted before broad expansion. See chapter 06 for full checks, scope ledger, risks and AI-assisted asset strategy (ChatGPT, Codex, Blender; optional later Meshy evaluation).
+
+## Review priorities
+The final canon paper review found no irreconcilable experience-level conflict. This edition does not independently certify that conclusion. Review the full CL-001–025 ledger and dependency review in chapter 07. Critical unresolved issues include sustainable home, early expression, both branch orders, recoverable evidence, Heart causal explanation, fuel and accommodation. Missing original references remain missing. No new decisions assigned.

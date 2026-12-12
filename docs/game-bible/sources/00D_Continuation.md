@@ -1,0 +1,16 @@
+# Workshop 00D — World and destinations
+**Fresh-chat handover · 11 December 2026**
+
+## Read first
+00A_Vision_v1.0.md; 00B_Playable_Spine_v1.0.md; 00C_Progression_and_Systems_Architecture_v1.0.md; Decision_Register_v3.0.md. D-001–058 approved. Begin D-059. Historical handovers and older registers are preserved but superseded for current status. Read original source sections before presenting choices.
+
+## Proposed workshop sequence (not approved)
+00D.1 World structure and geography: examine documented landing region, near field, outposts and terrain before proposing spatial model. Decide world topology, regional identity and travel scale philosophy. 00D.2 Landing region and first two expeditions: viable home sites, approachable first robotic/science encounter, meaningfully different second loop. 00D.3 Destination architecture: purpose, shared interaction framework, reward and restoration roles. 00D.4 Frontier regions and environmental margins: credible access, optional high risk, secondary footholds and return routes. 00D.5 World consolidation: atlas framework, dependency checks, destination hierarchy and unresolved content/scope. Adjust sequence to evidence; maximum three high-leverage questions per workshop.
+
+For each candidate destination record source/status, player motivation, location/approach, credible prerequisites, hazards and assistance, primary interaction, evidence/reward, return/recovery, optionality, reusable mechanics, production implications and validation. Do not approve historical counts, coordinates or distances by default. Preserve narrative revelations for 00E and release scope for 00F. 00G final consolidation.
+
+## First session recommendation
+Review silent-outposts §§10–12,15,17–18; pillars The heart and three pillars; playtest guide steps 3,8–12; architecture §§3–6. Start with three questions on world topology, regional differentiation and travel scale/pacing. Recommendations must follow actual source review; no preapproval. Check survival floor and early science as spatial dependencies. Distinguish documented places from proposed destinations.
+
+## Fresh-chat prompt
+Continue Outpost One: Mars at Workshop 00D — World and destinations. Read the attached approved Vision V1.0, Playable Spine V1.0, Progression and Systems Architecture V1.0, complete Decision Register V3.0 and preserved original sources. Treat D-001–D-058 as authoritative; begin D-059. Act as rigorous game design editor and producer, not feature generator. Cite source file and section; distinguish approved design, reported implementation, historical plans and proposals. Challenge complexity and contradictions. Ask at most three high-leverage questions per workshop with recommendations and trade-offs. Protect exploration-first identity, early creative freedom, sustainable home, legible danger, bounded recovery, targeted assistance and Adventure-first production priority. Start 00D.1 by examining documented geography, landing sites, outposts and capability route before proposing world structure, regional identity and travel scale. Preserve unresolved issues and update the register as decisions are approved. No code, assets, implementation changes or full Game Bible drafting. No runtime claims without evidence.

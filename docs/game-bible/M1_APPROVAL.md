@@ -1,0 +1,2 @@
+# M1 closure — 13 December 2026
+Creator approved M1 closure and M2.1 Technical Stability; GitHub documentation with milestone backups; no additional thoughts. D-117–118. Baseline `165adcfbe0fef3adae8d509914495deac9069722` on main independently confirmed via GitHub branch lookup. Runtime and fresh clone evidence is Claude-reported, not independently rerun. M1 acceptance is baseline acceptance only, not certification of game quality. M2.1 authorised; M2.2–M9 not authorised. No game implementation performed in this consolidation.

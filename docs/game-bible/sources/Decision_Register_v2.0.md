@@ -1,0 +1,49 @@
+# Outpost One: Mars — Complete decision register V2.0
+**11 December 2026 · 00A and 00B approved**
+
+## D-001–D-018 (verbatim V1.0 register)
+All entries below are design decisions, not implementation certification. Dates for D-001–006 are historical source dates; D-007–018 are workshop approvals dated 11 Dec 2026.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-001 / 14 Nov | Exploration is the heart; range is progression | Unifies systems; displaces equally weighted design/live/work/survive | Vision, pillars, loop, progression | pillars.md, The heart |
+| D-002 / 1 Dec | Silent-outposts premise | Destinations and mystery; displaces scattered cargo motivation | Premise, timeline, opening, atlas | silent-outposts.md, Decided so far, §§1–2 |
+| D-003 / 1 Dec | Mars is principal danger | Grounded exposure; robot threats parked | Hazards, survival, encounters | silent-outposts.md §11 |
+| D-004 / 2 Dec | Simplify opening repair | Reduce unclear repairs; displaces Depot shelter and Walker repair | Opening, engineering, Walker 1 | silent-outposts.md §17; later §18 further simplifies pad |
+| D-005 / 6 Dec | Remove material processing waits | Material availability should enable building; displaces smelting and lengthy printing | Crafting, resources, Print Shop | resource-density §5 |
+| D-006 / 6 Dec | Increase basic resource access | Reduce early scarcity; displaces sparse near-field economy | Resources, economy, progression | resource-density §5 |
+| D-007 / 11 Dec | Pioneering explorer primary fantasy | Clear identity; displaces competing primary fantasies | Vision, pillars, loop, progression | 00A.1 Q1 |
+| D-008 / 11 Dec | Exploration-led combination | Interconnected variety; displaces equally weighted independent loops | Loop, systems, crafting, science, construction | 00A.1 Q2 |
+| D-009 / 11 Dec | Wonder with underlying tension | Beauty and vulnerability; displaces horror-led or consequence-free default | Tone, survival, world, audio | 00A.1 Q3 |
+| D-010 / 11 Dec | Grounded adventure with selective simulation | Credibility without needless complexity; displaces comprehensive simulation default | Authenticity, systems, scope | 00A.2 Q1 |
+| D-011 / 11 Dec | Purposeful freedom | Agency with direction; displaces rigid linear or unguided default | Opening, guidance, world, narrative | 00A.2 Q2 |
+| D-012 / 11 Dec | Functional and emotional home | Security and attachment; displaces purely transactional base or colony focus | Habitation, construction, loop | 00A.2 Q3 |
+| D-013 / 11 Dec | Expedition survival with graduated pressure | Preparation and mastery; displaces constant maintenance or cosmetic survival | Survival, hazards, range, equipment | 00A.3 Q1 |
+| D-014 / 11 Dec | Solitude with companionship and living robotic frontier | Connection and visible change; displaces total isolation or human social simulation focus | GAR-Y, robots, restoration, narrative | 00A.3 Q2 |
+| D-015 / 11 Dec | Complete adventure with continued freedom | Finishable product and preserved investment; displaces forced termination or endless-only sandbox | Ending, postgame, scope | 00A.3 Q3 |
+| D-016 / 11 Dec | Five design pillars | Consistent feature tests; displaces provisional pillar wording | Vision, pillars, contracts, scope | 00A.4 Q1 |
+| D-017 / 11 Dec | Curious adventurers primary; creative builders major complementary audience | Original inspiration and exploration focus; displaces technical-first and incidental building appeal | Audience, accessibility, construction, testing | 00A.4 Q2 |
+| D-018 / 11 Dec | Formal seven-part non-goal charter | Prevent drift; displaces informal genre boundaries | Non-goals, contracts, cuts, change control | 00A.4 Q3 |
+
+
+## D-019–D-034
+All approved 11 December 2026; design only, implementation unverified. D-032 resolves D-031 mode boundary.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-019 / 11 Dec | Intertwine mystery and first foothold | Integrated opening; displaces separate lengthy prologue or construction-only hook | Opening, narrative, guidance | 00B.1 Q1 |
+| D-020 / 11 Dec | Guided choice among viable home sites with legible trade-offs and recommendation | Ownership without uninformed disadvantage; displaces fixed or unviable sites | Opening, habitation, world | 00B.1 Q2 |
+| D-021 / 11 Dec | Curiosity and mystery lead voluntary expeditions, complemented by scientific, practical and creative rewards | Displaces survival urgency or recipe procurement as primary motivation | Loop, rewards, guidance | 00B.1 Q3 |
+| D-022 / 11 Dec | First independent expedition combines small robotic mystery and meaningful science | Complete approachable adventure before major restoration or vehicle prerequisites | Opening, science, narrative | 00B.2 Q1 |
+| D-023 / 11 Dec | Deliberate travel rhythm with quiet, observations, optional discoveries and proportionate route planning | Displaces empty travel, uniform encounter density and routine logistical overload | World, travel, survival | 00B.2 Q2 |
+| D-024 / 11 Dec | Complementary knowledge, capability and creative rewards with player choice after return | Displaces compulsory single reward path and transactional home visits | Rewards, habitation, progression | 00B.2 Q3 |
+| D-025 / 11 Dec | Range-based interconnected progression with increasing independence and ambition | Earned mastery; displaces distance-only progression and compulsory scaling | Progression, equipment, world | 00B.3 Q1 |
+| D-026 / 11 Dec | Authored destinations using bounded shared mechanics, differentiated by context and outcome | Displaces bespoke mechanics everywhere, repetitive templates and endless procedural frontier | World, encounters, scope | 00B.3 Q2 |
+| D-027 / 11 Dec | Early meaningful architectural toolkit; functional progression and additional creative discoveries | Displaces universal exploration-gated construction and separate mandatory architecture economy | Construction, unlocks, resources | 00B.3 Q3 |
+| D-028 / 11 Dec | Accessible basic materials and graduated reduction of routine work through capability and bounded automation; specialist discoveries remain meaningful | Displaces permanent manual grind and extensive factory management | Resources, automation, fabrication | 00B.3 Q4 |
+| D-029 / 11 Dec | Legible environmental margins, occasional signalled complications and optional high-risk challenges; accessible core routes | Displaces arbitrary punishment and compulsory extreme tension | Survival, hazards, world | 00B.4 Q1 |
+| D-030 / 11 Dec | Prefer in-world recovery, bounded expedition consequences, established achievement protection and configurable severity | Avoid recovery spirals and permanent major setbacks by default | Recovery, saves, inventory | 00B.4 Q2 |
+| D-031 / 11 Dec | Standard adventure with targeted assistance and separate creative play; core adventure accessible with assistance | Displaces one inflexible experience; mode architecture clarified by D-032 | Accessibility, modes, settings | 00B.4 Q3 |
+| D-032 / 11 Dec | Adventure first; lightweight creative sandbox later using shared world, assets and construction; no independent campaign | Protects primary production priority; launch timing deferred | Modes, scope, construction | 00B.5 Q1 |
+| D-033 / 11 Dec | Broad freedom with meaningful convergence milestones | Displaces rigid sequence, abstract completion checklist and comprehensive compulsory restoration | Progression, narrative, ending | 00B.5 Q2 |
+| D-034 / 11 Dec | Validate complete first loop, then meaningfully different second expedition before broad content expansion; isolated tests as needed | Displaces mechanics-only proof or broad world first | Validation, production, scope | 00B.5 Q3 |

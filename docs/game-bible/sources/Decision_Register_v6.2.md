@@ -1,0 +1,360 @@
+# Outpost One: Mars — Complete decision register V6.2
+**12 December 2026 · 00G.2 approved · D-001–109 authoritative · next D-110**
+
+V6.1 retained in full below; this header and new appended entry govern current status.
+
+# Outpost One: Mars — Complete decision register V6.1
+**12 December 2026 · 00A–00F approved · 00G.1 approved · D-001–106 authoritative · next D-107**
+
+V6.0 reproduced below in full, including historical next-step notes. This header and appended entry govern current status.
+
+# Outpost One: Mars — Complete decision register V6.0
+**12 December 2026 · 00A–00F approved · D-001–103 authoritative · next D-104 (00G)**
+
+Earlier entries and open issues preserved verbatim below, including historical next-step notes; this header and final entry supersede those notes for current status.
+
+## D-001–D-018 (verbatim V1.0 register)
+All entries below are design decisions, not implementation certification. Dates for D-001–006 are historical source dates; D-007–018 are workshop approvals dated 11 Dec 2026.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-001 / 14 Nov | Exploration is the heart; range is progression | Unifies systems; displaces equally weighted design/live/work/survive | Vision, pillars, loop, progression | pillars.md, The heart |
+| D-002 / 1 Dec | Silent-outposts premise | Destinations and mystery; displaces scattered cargo motivation | Premise, timeline, opening, atlas | silent-outposts.md, Decided so far, §§1–2 |
+| D-003 / 1 Dec | Mars is principal danger | Grounded exposure; robot threats parked | Hazards, survival, encounters | silent-outposts.md §11 |
+| D-004 / 2 Dec | Simplify opening repair | Reduce unclear repairs; displaces Depot shelter and Walker repair | Opening, engineering, Walker 1 | silent-outposts.md §17; later §18 further simplifies pad |
+| D-005 / 6 Dec | Remove material processing waits | Material availability should enable building; displaces smelting and lengthy printing | Crafting, resources, Print Shop | resource-density §5 |
+| D-006 / 6 Dec | Increase basic resource access | Reduce early scarcity; displaces sparse near-field economy | Resources, economy, progression | resource-density §5 |
+| D-007 / 11 Dec | Pioneering explorer primary fantasy | Clear identity; displaces competing primary fantasies | Vision, pillars, loop, progression | 00A.1 Q1 |
+| D-008 / 11 Dec | Exploration-led combination | Interconnected variety; displaces equally weighted independent loops | Loop, systems, crafting, science, construction | 00A.1 Q2 |
+| D-009 / 11 Dec | Wonder with underlying tension | Beauty and vulnerability; displaces horror-led or consequence-free default | Tone, survival, world, audio | 00A.1 Q3 |
+| D-010 / 11 Dec | Grounded adventure with selective simulation | Credibility without needless complexity; displaces comprehensive simulation default | Authenticity, systems, scope | 00A.2 Q1 |
+| D-011 / 11 Dec | Purposeful freedom | Agency with direction; displaces rigid linear or unguided default | Opening, guidance, world, narrative | 00A.2 Q2 |
+| D-012 / 11 Dec | Functional and emotional home | Security and attachment; displaces purely transactional base or colony focus | Habitation, construction, loop | 00A.2 Q3 |
+| D-013 / 11 Dec | Expedition survival with graduated pressure | Preparation and mastery; displaces constant maintenance or cosmetic survival | Survival, hazards, range, equipment | 00A.3 Q1 |
+| D-014 / 11 Dec | Solitude with companionship and living robotic frontier | Connection and visible change; displaces total isolation or human social simulation focus | GAR-Y, robots, restoration, narrative | 00A.3 Q2 |
+| D-015 / 11 Dec | Complete adventure with continued freedom | Finishable product and preserved investment; displaces forced termination or endless-only sandbox | Ending, postgame, scope | 00A.3 Q3 |
+| D-016 / 11 Dec | Five design pillars | Consistent feature tests; displaces provisional pillar wording | Vision, pillars, contracts, scope | 00A.4 Q1 |
+| D-017 / 11 Dec | Curious adventurers primary; creative builders major complementary audience | Original inspiration and exploration focus; displaces technical-first and incidental building appeal | Audience, accessibility, construction, testing | 00A.4 Q2 |
+| D-018 / 11 Dec | Formal seven-part non-goal charter | Prevent drift; displaces informal genre boundaries | Non-goals, contracts, cuts, change control | 00A.4 Q3 |
+
+
+## D-019–D-034
+All approved 11 December 2026; design only, implementation unverified. D-032 resolves D-031 mode boundary.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-019 / 11 Dec | Intertwine mystery and first foothold | Integrated opening; displaces separate lengthy prologue or construction-only hook | Opening, narrative, guidance | 00B.1 Q1 |
+| D-020 / 11 Dec | Guided choice among viable home sites with legible trade-offs and recommendation | Ownership without uninformed disadvantage; displaces fixed or unviable sites | Opening, habitation, world | 00B.1 Q2 |
+| D-021 / 11 Dec | Curiosity and mystery lead voluntary expeditions, complemented by scientific, practical and creative rewards | Displaces survival urgency or recipe procurement as primary motivation | Loop, rewards, guidance | 00B.1 Q3 |
+| D-022 / 11 Dec | First independent expedition combines small robotic mystery and meaningful science | Complete approachable adventure before major restoration or vehicle prerequisites | Opening, science, narrative | 00B.2 Q1 |
+| D-023 / 11 Dec | Deliberate travel rhythm with quiet, observations, optional discoveries and proportionate route planning | Displaces empty travel, uniform encounter density and routine logistical overload | World, travel, survival | 00B.2 Q2 |
+| D-024 / 11 Dec | Complementary knowledge, capability and creative rewards with player choice after return | Displaces compulsory single reward path and transactional home visits | Rewards, habitation, progression | 00B.2 Q3 |
+| D-025 / 11 Dec | Range-based interconnected progression with increasing independence and ambition | Earned mastery; displaces distance-only progression and compulsory scaling | Progression, equipment, world | 00B.3 Q1 |
+| D-026 / 11 Dec | Authored destinations using bounded shared mechanics, differentiated by context and outcome | Displaces bespoke mechanics everywhere, repetitive templates and endless procedural frontier | World, encounters, scope | 00B.3 Q2 |
+| D-027 / 11 Dec | Early meaningful architectural toolkit; functional progression and additional creative discoveries | Displaces universal exploration-gated construction and separate mandatory architecture economy | Construction, unlocks, resources | 00B.3 Q3 |
+| D-028 / 11 Dec | Accessible basic materials and graduated reduction of routine work through capability and bounded automation; specialist discoveries remain meaningful | Displaces permanent manual grind and extensive factory management | Resources, automation, fabrication | 00B.3 Q4 |
+| D-029 / 11 Dec | Legible environmental margins, occasional signalled complications and optional high-risk challenges; accessible core routes | Displaces arbitrary punishment and compulsory extreme tension | Survival, hazards, world | 00B.4 Q1 |
+| D-030 / 11 Dec | Prefer in-world recovery, bounded expedition consequences, established achievement protection and configurable severity | Avoid recovery spirals and permanent major setbacks by default | Recovery, saves, inventory | 00B.4 Q2 |
+| D-031 / 11 Dec | Standard adventure with targeted assistance and separate creative play; core adventure accessible with assistance | Displaces one inflexible experience; mode architecture clarified by D-032 | Accessibility, modes, settings | 00B.4 Q3 |
+| D-032 / 11 Dec | Adventure first; lightweight creative sandbox later using shared world, assets and construction; no independent campaign | Protects primary production priority; launch timing deferred | Modes, scope, construction | 00B.5 Q1 |
+| D-033 / 11 Dec | Broad freedom with meaningful convergence milestones | Displaces rigid sequence, abstract completion checklist and comprehensive compulsory restoration | Progression, narrative, ending | 00B.5 Q2 |
+| D-034 / 11 Dec | Validate complete first loop, then meaningfully different second expedition before broad content expansion; isolated tests as needed | Displaces mechanics-only proof or broad world first | Validation, production, scope | 00B.5 Q3 |
+
+
+## D-035–D-037 — Workshop 00C.1
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-035 / 11 Dec | Bounded parallel capability paths with shared early foundation and meaningful convergence; habitation and creative expression throughout | Preserves purposeful freedom without independent campaigns or fixed equipment ladder | Progression, dependencies, narrative | 00C.1 Q1 C |
+| D-036 / 11 Dec | Environmental limits with selective credible hard prerequisites; legible danger and accessible core outcomes | Avoids arbitrary locks and deceptive freedom; preserves physical and operational dependencies | World, progression, hazards, assistance | 00C.1 Q2 C |
+| D-037 / 11 Dec | Shared discovery foundation with differentiated knowledge, capability and creative rewards; meaningful early toolkit; not every discovery unlocks equipment | Avoids universal blueprint gating, resource-only exploration and separate mandatory construction progression | Discovery, science, rewards, construction | 00C.1 Q3 C |
+
+Exact dependency graph, acquisition mechanisms, equipment roles, survival floor implementation, catalogue and balance remain unresolved. Next decision D-038.
+
+
+## D-038–D-040 — Workshop 00C.2
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-038 / 11 Dec | Layered discovery and navigation: natural clues and approximate leads for unknown locations, reliable return navigation for known destinations, targeted assistance | Preserves discovery without compulsory navigational mastery | Exploration, map, signals, accessibility | 00C.2 Q1 C |
+| D-039 / 11 Dec | Accessible scientific foundation with selective deeper investigations; routine observations straightforward | Preserves meaningful reasoning without comprehensive simulation or bespoke minigames for every tool | Science, instruments, laboratory, validation | 00C.2 Q2 C |
+| D-040 / 11 Dec | Interconnected scientific threads across four goals with selected findings contributing to central adventure and optional further investigations | Preserves scientific purpose without four compulsory campaigns or exhaustive collection | Science, narrative, journal, progression | 00C.2 Q3 C |
+
+Open: exact first investigation, instrument roles and overlap, scientific accuracy, mandatory Heart evidence, journal/map presentation, station counts, repeat sampling rewards, evidence recovery. Earlier unresolved issues remain open. Next decision D-041.
+
+
+## D-041–D-043 — Workshop 00C.3
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-041 / 11 Dec | Bounded architectural freedom: flexible floor planning, room arrangement and interior expression within consistent construction rules | Protects original builder identity without unrestricted CAD or prefab-only assembly | Habitation, construction, scope | 00C.3 Q1 C |
+| D-042 / 11 Dec | Foundational creative catalogue available early, with discoverable specialist and distinctive additions | Enables a satisfying early home without compulsory expeditions; preserves creative rewards | Catalogue, discovery, economy | 00C.3 Q2 C |
+| D-043 / 11 Dec | Functional habitat with lightweight domestic life; meaningful essential systems and optional domestic interactions rather than compulsory domestic management | Supports expedition readiness and personal attachment without furnishing optimisation or excessive simulation | Habitation, survival, domestic life | 00C.3 Q3 C |
+
+Open: exact catalogue, builder capabilities and geometry, simulation ownership, sustainable life support, refunds and relocation, secondary bases, comfort effects, crew accommodation and creative mode timing. All earlier unresolved issues remain open. Next decision D-044.
+
+
+## D-044–D-046 — Workshop 00C.4
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-044 / 11 Dec | Hierarchical survival pressure: primary expedition conditions, secondary preparation needs, contextual hazards and reliable home infrastructure | Legible danger without constant independent upkeep; preserves survival floor and increasing mastery | Survival, hazards, habitation, equipment | 00C.4 Q1 C |
+| D-045 / 11 Dec | Graduated consequences with bounded recovery; prefer in-world rescue, protect established achievements and ensure viable fallback without circular dependencies | Meaningful expedition stakes without irreversible progression loss | Recovery, inventory, vehicles, saves | 00C.4 Q2 C |
+| D-046 / 11 Dec | Standard Adventure with bounded targeted assistance; adjustable specific barriers without restricting core outcomes; basic accessibility distinct from difficulty | Avoids inflexible presets and excessive simulation sliders; preserves Adventure-first priority | Assistance, accessibility, modes, validation | 00C.4 Q3 C |
+
+Open: sustainable starting provisions at all sites, consumption rates, secondary conditions, weather and radiation, simulation ownership, wear, GAR-Y rescue, vehicle recovery, inventory loss/refunds, assistance limits and critical save behaviour. All earlier unresolved issues remain open. Next decision D-047.
+
+
+## D-047–D-049 — Workshop 00C.5
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-047 / 11 Dec | Small complementary fleet with expanding reach; retained vehicles justify distinct practical roles without artificial restrictions | Expands expedition possibilities without extensive fleet management or mandatory obsolescence | Transport, progression, vehicles, scope | 00C.5 Q1 C |
+| D-048 / 11 Dec | Principal home with bounded secondary footholds and useful restored working sites; expansion increases independence rather than maintenance obligations | Preserves ownership and frontier freedom without unrestricted multi-base simulation | Habitation, world, restoration, logistics | 00C.5 Q2 C |
+| D-049 / 11 Dec | Meaningful expedition preparation with bounded logistical automation; routine transport decreases with capability; viable vehicle recovery or replacement | Avoids compulsory hauling, complex fleet routing and circular recovery dependencies | Logistics, automation, recovery, engineering | 00C.5 Q3 C |
+
+Open: actual vehicle roles and acquisition sequence, add-ons, safe ranges, suit/vehicle interactions, recall and recovery, charging and fuel, shared storage, secondary base placement and limits, principal-home designation, Hauler/Walker behaviour and rover release priority. All earlier unresolved issues remain open. Next decision D-050.
+
+
+## D-050–D-052 — Workshop 00C.6
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-050 / 11 Dec | Sustainable foundational and essential resources with meaningful specialist resources and geographical identities | Protects creative freedom and survival floor without eliminating resource discovery | Economy, resources, science, construction | 00C.6 Q1 C |
+| D-051 / 11 Dec | Direct fabrication with differentiated credible capability acquisition through knowledge, materials, salvage and restoration; fragments selective rather than universal | Preserves D-005 and D-037; avoids compulsory processing chains and repetitive fragment collection | Fabrication, Print Shop, progression, restoration | 00C.6 Q2 C |
+| D-052 / 11 Dec | Functional infrastructure with bounded operational simulation; legible capacity and limits, simplified or delegated routine processing and distribution | Meaningful engineering without industrial management; reinforces D-028 and D-049 | Engineering, power, life support, automation | 00C.6 Q3 C |
+
+Open: resource density and sustainable supply validation, exact materials and recipes, science sample handling, survival-floor dependencies, fragment/file rules and backups, restore-versus-strip consequences, refunds, storage, extraction and haulers, simulation ownership, machine wear, JOB proposals, advanced energy and fuel. All earlier unresolved issues remain open. Next decision D-053.
+
+
+## D-053–D-055 — Workshop 00C.7
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-053 / 11 Dec | Characterful GAR-Y companion with bounded practical autonomy, reliable basic presence and selected capabilities; player leads meaningful discoveries | Companionship without relationship grinding, compulsory upkeep or autonomous adventure completion | GAR-Y, exploration, recovery, narrative | 00C.7 Q1 C |
+| D-054 / 11 Dec | Visible robotic activity with bounded reliable service automation; player establishes capabilities rather than micromanaging agents | Supports living frontier and reduced routine work without fleet management | Robotics, logistics, engineering, persistence | 00C.7 Q2 C |
+| D-055 / 11 Dec | Reusable robotic encounter framework with selected meaningful restorations; communicate significant consequences and protect mandatory evidence and viable progression | Preserves authored variety and agency without universal recruitment or bespoke mechanics | Encounters, restoration, world, narrative | 00C.7 Q3 C |
+
+Open: GAR-Y origin, personality, power, upgrade and instrument overlap, navigation, rescue, habitat/vehicle presence; scout drone role, service delivery and persistence, Walker availability, restore-versus-strip rules, encounter distribution, animation/dialogue scope and slice 6 runtime validation. Earlier unresolved issues remain open. Next decision D-056; final consolidation pending.
+
+## D-056–D-058 — Workshop 00C final consolidation
+Approved 11 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-056 / 11 Dec | Minimum viable shared foundation with progressive introduction: sustainable habitation, early architectural expression and readiness for an approachable first expedition; introduce further systems through purpose | Avoids both premature exposure and comprehensive compulsory onboarding | Opening, progression, habitation, science | 00C final Q1 C |
+| D-057 / 11 Dec | Distinct player value with selective mechanical depth; prefer shared responsibilities and reusable interactions; existing investment informs but does not justify retention alone | Avoids sunk-cost retention and indiscriminate simplification; no immediate cuts authorised | All systems, scope, production | 00C final Q2 C |
+| D-058 / 11 Dec | Approve consolidated systems architecture, seven contracts, capability dependencies, responsibility boundaries and validation criteria with selected decisions | Establishes design authority while preserving unresolved content and implementation questions | Systems architecture, validation, future workshops | 00C final Q3 A |
+
+All earlier open issues remain open unless explicitly resolved by these decisions. See architecture §6 for consolidated audit queue. Next D-059.
+
+
+## D-059–D-061 — Workshop 00D.1
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-059 / 12 Dec | Compact interconnected frontier: continuous-feeling deliberately composed regional clusters, multiple approaches and a familiar home region; credible physical access constraints | Balances freedom, immersion, authored density and production scope; no commitment to technical streaming, dimensions or fixed atlas | World, atlas, traversal, progression | 00D.1 Q1 C |
+| D-060 / 12 Dec | Shared exploration foundation with selected regional specialities and destination-led differentiation; vary landscape, traversal, science, practical opportunities and environmental pressure as appropriate | Reuse approved systems without uniform experiences or bespoke mechanics for every region | Regions, destinations, science, hazards, scope | 00D.1 Q2 C+D |
+| D-061 / 12 Dec | Deliberate geographical compression with variable density, intentional quiet and decreasing travel friction through familiarity, transport and established footholds | Protects wonder, meaningful expedition scale and earned mobility without empty travel or uniformly dense encounters | World scale, travel, transport, logistics, validation | 00D.1 Q3 C+D |
+
+Open: all previously unresolved issues remain open. No approval of historical site coordinates, region boundaries, counts, map dimensions, encounter spacing, travel times or safe ranges. Audit terrain connectivity, sustainable provisions and early creative access at every offered starting site, first and second expedition locations and dependencies, resource density, mandatory/optional hazard routes, destination distribution and secondary foothold placement. Original atlas referenced in silent-outposts.md §14 is absent from supplied archive; current terrain and runtime unverified. Next D-062 (00D.2).
+
+
+## D-062–D-064 — Workshop 00D.2
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-062 / 12 Dec | Guaranteed sustainable survival floor, early architectural access and approachable first expedition at every offered home site; meaningful differences in convenience, scenery and local opportunities. Validate a smaller viable selection first if necessary; four historical sites remain candidates, not a required release count. | Protects ownership and prevents deceptive starting traps without flattening geographical identity; no unviable site offered merely to preserve count | Opening, habitation, atlas, survival, validation, scope | 00D.2 Q1 C+D |
+| D-063 / 12 Dec | First independent expedition is a connected near-field robotic and geological encounter using approachable shared investigation systems, with meaningful evidence, voluntary departure and safe return or bounded recovery; no compulsory major restoration or vehicle. | Realises D-022 through a coherent small adventure rather than a large outpost or distant equipment gate; exact robot, geology, placement and rewards deferred | Opening, near field, science, encounters, guidance | 00D.2 Q2 C |
+| D-064 / 12 Dec | Early complementary scientific and practical expedition directions as the intended experience; initially prove one representative authored second expedition with meaningful internal choices, then validate the alternative direction before claiming branching proof. | Protects early agency and repeatability while containing prototype scope; second expedition increases ambition, not necessarily distance or danger | Progression, destinations, validation, scope | 00D.2 Q3 C+D |
+
+Open: all earlier unresolved issues remain open. Validate each offered home site's sustainable provisions, early catalogue, route access and recovery; number of sites for proof/release remains undecided. Exact first robotic encounter and geological evidence, its tool requirements, safe route geometry, lead and rewards remain open. Lost drone's reported historical distance is not an approved first-expedition location. Second-expedition scientific/practical candidates, prerequisites, internal choices, rewards and alternative-route validation remain open. No approval of exact destinations, map boundaries, numerical range or timing targets. Next D-065 (00D.3).
+
+
+## D-065–D-067 — Workshop 00D.3
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-065 / 12 Dec | Layered destination hierarchy: selected landmarks, substantial destinations, focused investigations and small discoveries; selectively combine compatible functions into regional complexes where geography, purpose and player value justify it. | Avoids treating every historical outpost as an equally costly major facility; preserves distributed discovery and shared assets; no fixed destination counts or tier assignments. | Atlas, destinations, science, scope | 00D.3 Q1 C+D |
+| D-066 / 12 Dec | Compose shared approved interactions around a distinct primary question or objective at each significant destination; permit selected signature depth only where distinct player value and validation justify the additional cost. | Avoids universal repair sequences and bespoke mechanics at every location; reinforces D-026, D-057 and D-060. | Destinations, engineering, exploration, science, production | 00D.3 Q2 C+D |
+| D-067 / 12 Dec | Purpose-led destination outcomes: investigation, restoration, salvage or revisiting as appropriate; selective consequential choices with credible alternatives and protected essential evidence/progression. Permit progressive restoration at selected substantial facilities when stages deliver meaningful capabilities and net independence, not repeated upkeep or arbitrary upgrade levels. | Preserves player influence and visible world change without universal restore-or-strip choices, irreversible progression traps or industrial management; home survival stays independent. | Restoration, rewards, persistence, logistics, narrative | 00D.3 Q3 C+D |
+
+Open: all earlier unresolved issues remain open. Individual destination tier, inclusion, placement, co-location, signature interaction, exact restoration stages, outcome permanence, compensation, evidence recovery, reward dependencies and operational simulation remain undecided. Eight major outposts and science station counts are historical candidates, not release commitments. Destination contract from 00D.3 is an editorial planning template consistent with 00D_Continuation.md, not a separate feature mandate. No exact narrative convergence or compulsory destination assignments approved. Frontier access routes, optional high-risk alternatives, transport dependencies, retreat/recovery and secondary foothold capabilities/placement remain for 00D.4. Next D-068 (00D.4).
+
+
+## D-068–D-070 — Workshop 00D.4
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-068 / 12 Dec | Frontier access through a network of credible conditions: knowledge, preparation, equipment, transport, geography and infrastructure. Selectively establish routes and earned shortcuts that reduce familiar travel friction; retain physically justified hard prerequisites where appropriate. Essential outcomes require viable access, not multiple entrances to every place. | Replaces a universal linear equipment ladder without eliminating meaningful capability gates; reinforces D-025, D-035, D-059 and D-061. | World, atlas, traversal, progression, logistics | 00D.4 Q1 C+D |
+| D-069 / 12 Dec | Graduated environmental pressure with approachable prepared core routes and optional specialist frontiers. Separate journey distance from environmental intensity; provide legible warnings, preparation, investigation and return margins, targeted assistance and bounded recovery. Core outcomes must not require extreme exposure; advanced capability should increase confidence rather than merely cancel new hazards. | Preserves grounded danger and exceptional challenges without compulsory escalating fear or specialist difficulty; reinforces D-029, D-044–046. | Hazards, accessibility, world, science, narrative, validation | 00D.4 Q2 C+D |
+| D-070 / 12 Dec | Principal home supported by purposeful bounded expedition footholds, complementary transport and selected restored working sites, forming a progressively useful frontier network. Distinguish mobile reach, fixed refuge, industrial services and the principal architectural home. Expansion reduces familiar logistics and does not multiply routine upkeep or require fleet/settlement management. | Refines D-047–049 and D-052/054; rejects unrestricted full-base replication and mandatory infrastructure networks; no specific rover feature, foothold count or placement approved. | Habitation, transport, restoration, automation, atlas, scope | 00D.4 Q3 C+D |
+
+Open: all earlier unresolved issues remain open. Exact terrain connections, equipment acquisition sources and prerequisites, hard gates, shortcut placement/persistence, suit and vehicle ranges, investigation reserves, warning and retreat behaviour, assistance limits, recovery and replacement, charging/fuel, secondary construction and services, shared storage, rover role and release priority, and working-site dependencies remain unresolved. Essential evidence placement, Deep Station/Heart role, Lakebed and Seismic access, and weather-mast alternatives require narrative and dependency review; no historical hazardous location automatically becomes compulsory. Environmental margin categories and frontier diagrams are editorial planning aids, not approved numerical rules or surveyed geography. No current runtime verified. Final atlas framework, validation contract and world architecture approval pending 00D.5; narrative reserved for 00E, release scope for 00F. Next D-071.
+
+
+## D-071–D-073 — Workshop 00D.5 final consolidation
+Approved 12 December 2026. Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-071 / 12 Dec | Two layers of world design: approved architecture and evolving source-grounded candidate atlas. Individual destination inclusion, tier, location, detailed interaction, access and release priority require subsequent justification; no fixed historical counts or coordinates. | Retains useful original design and flexibility; displaces definitive historical atlas and abstract-only planning. | World, atlas, destinations, scope, change control | 00D.5 Q1 C |
+| D-072 / 12 Dec | Evidence-led geographical validation: adopt the world acceptance contract extending the two-loop gates; observe human players and measure routes, operating margins and dependencies before setting numerical targets. Validate the complementary second direction before claiming branching proof. | Avoids arbitrary scale and purely subjective judgements; distinguishes technical success, dependency viability and human enjoyment. | World, validation, travel, survival, scope | 00D.5 Q2 C |
+| D-073 / 12 Dec | Approve World and Destination Architecture V1.0 with D-059–073; preserve candidate atlas, destination register, access architecture, acceptance contract, source provenance and unresolved issues. | Closes world-design workshop, not runtime testing, detailed destination design or release scope; proceed to narrative. | World, destinations, narrative, scope, design governance | 00D.5 Q3 A |
+
+Open: all prior open issues remain live, including all eight contradiction risks and exact item-level dependency/route graph in World and Destination Architecture V1.0 §§6–9. No current executable, terrain or numerical balance verified. Essential evidence, Heart, GAR-Y, crew readiness, restoration consequences and ending reserved for 00E; final content quantities, site selection, vehicle roster and production scope for 00F. Historical coordinates, provisional destination tiers and representative destination assignments remain candidates. User requests simpler workshop language (presentation preference, not a gameplay decision). No implementation changes or full Game Bible drafting. Next D-074, Workshop 00E.
+
+
+## D-074–D-076 — Workshop 00E.1: The mission and the mystery
+Approved 12 December 2026 (creator responses C, C, C+D). Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-074 / 12 Dec | Personal adventure with a larger purpose: establish a sustainable home, explore freely and investigate the silent outposts; discoveries and meaningful readiness milestones enable safe crew landing. No compulsory crew countdown driving ordinary play; preserve freedom after the ending. | Unites personal exploration and authored mission without rigid orders or an irrelevant background story; reinforces D-011–015, D-021 and D-033. Exact convergence conditions deferred. | Narrative, mission, progression, habitation, crew, ending | 00E.1 Q1 C |
+| D-075 / 12 Dec | The Heart remains an extraordinary natural phenomenon grounded in plausible Martian science, with an understandable core explanation and optional deeper geological and biological investigations. Use scientifically inspired fiction transparently; no alien-technology explanation adopted. | Protects grounded identity and scientific wonder without requiring the complete historical mechanism or specialist mastery; reinforces D-010, D-039–040 and D-069. | Heart, science, narrative, evidence, destinations | 00E.1 Q2 C |
+| D-076 / 12 Dec | Gradually unfolding mystery discovered through exploration, with evidence recorded and optional interpretation/guidance from Castle or GAR-Y. Players may infer the truth early; required understanding must not depend on noticing one obscure log, solving an unaided puzzle or entering an extreme environment. | Preserves discovery and recoverable progress without compulsory detective mastery or automatic exposition; reinforces D-038–040 and D-069. | Narrative pacing, clues, journal, navigation, characters, accessibility | 00E.1 Q3 C+D |
+
+Open: all previous unresolved issues remain live. Exact Heart physics, magnetic/seismic/surge mechanism, original ripple chronology, depth and location of discoveries, ancient-life evidence versus confirmation, essential evidence and alternative routes, clue recording and hint triggers, crew count/roster and status, GAR-Y origin/memory/power, Castle role, accommodation, beacon certification versus introductory activation, return fuel, crew-landing requirements and post-ending behaviour remain unresolved. Historic five/six waiting-crew references require reconciliation; latest silent-outposts premise uses six. Missing referenced originals remain missing; no new source replacement or runtime verification. No individual clue placements, map coordinates, compulsory restoration counts, numerical time rules or ending sequence approved. D-077–079 are reserved for proposed 00E.2 questions only, not yet approved. Next D-077.
+
+
+## D-077–D-079 — Workshop 00E.2: The people and robots
+Approved 12 December 2026 (creator responses C, C, C). Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-077 / 12 Dec | GAR-Y is a companion with a past: preserve his Deep Station scout origin and damaged memory. Recover memories through meaningful discoveries rather than compulsory restoration of particular outposts. Companionship remains valuable after the mystery is resolved; player leads discoveries, with bounded practical autonomy. | Adopts the historical origin while replacing restoration-only memory gates; reinforces D-014, D-053–055, D-067 and D-076. | GAR-Y, characters, evidence, restoration, narrative | 00E.2 Q1 C; silent-outposts.md Decided so far, §§8–9 |
+| D-078 / 12 Dec | Castle is the familiar human voice at meaningful discoveries, milestones and occasional quiet moments; player-requested help is available. Preserve solitude, avoid repetitive unsolicited commentary and distinguish guidance from automatic revelation. | Balances human connection, independent discovery and feasible dialogue scope; reinforces D-014, D-038 and D-076. | Castle, radio, guidance, dialogue, accessibility | 00E.2 Q2 C; master-design.md §§3,5,7; silent-outposts.md §§9,14 |
+| D-079 / 12 Dec | A small crew gradually becomes familiar through selective expertise-linked messages, advice and reactions; Castle remains the primary contact. No full relationship simulation, mandatory social activities or individual quest chains required. | Builds emotional investment in the crew's landing without a large ensemble production burden or social-simulation drift; reinforces D-014–018, D-074. | Crew, characters, science, mission, ending, scope | 00E.2 Q3 C; silent-outposts.md Decided so far, §8 (goal teams); master-design.md §7 |
+
+Open: all previous open issues are retained, except the character directions explicitly resolved above. GAR-Y's Deep Station origin and damaged memory are now approved; exact escape circumstances, power source, memory content/order/triggers, evidence recovery, communication style and upgrade/recovery details remain open. Castle's broad role and selective crew characterisation are now approved; final roster/count (historical five/six discrepancy), names, individual roles, whether Castle is counted in the waiting crew, communications availability, dialogue/voice production, orbital logistics, accommodation and post-landing crew behaviour remain unresolved. Historical goal-team names and sites are preserved, not automatically final roster or compulsory content. The examples from 00E.2 do not establish individual missions, dialogue lines or event triggers. All prior source files remain unchanged in the continuation archive. No current runtime verification. Next D-080, Workshop 00E.3 — Discovering the truth; D-080–082 are proposed only until creator approval.
+
+
+## D-080–D-082 — Workshop 00E.3: Discovering the truth
+Approved 12 December 2026 (creator responses C, C, C). Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-080 / 12 Dec | Four ongoing interconnected scientific mysteries: life, climate, geology and preparing for humans. Meaningful questions, discoveries and leads can be pursued across Mars in flexible order; selected findings contribute to the core adventure, with further investigations optional and available after the ending. Shared investigation mechanics and cross-goal discoveries are preferred to four compulsory campaigns or exhaustive collection. | Refines D-039–040 and D-075; preserves scientific purpose and natural exploration without checklist or points-grind dominance. | Science goals, journal, exploration, rewards, narrative, ending | 00E.3 Q1 C; master-design.md §7; pillars.md Pillar 1; silent-outposts.md Decided so far, §8 |
+| D-081 / 12 Dec | Several ways to understand the same mystery: establish essential truths through overlapping, credible evidence and flexible discovery order, while retaining selected meaningful authored revelations. Essential conclusions and progression must remain recoverable and approachable; specialist locations and deeper findings enrich the story rather than exclusively gate it. | Refines D-055, D-067, D-069 and D-075–077; displaces fixed clue chains and exhaustive collection requirements without making every clue interchangeable. | Heart, evidence, clue dependencies, GAR-Y, destinations, accessibility | 00E.3 Q2 C; master-design.md §7; silent-outposts.md §8 |
+| D-082 / 12 Dec | Natural guidance with increasingly specific player-requested help: observations, signals and personal Notes lead exploration; Castle/GAR-Y and journal support progressively clearer assistance when needed, with reliable return navigation and recoverable progress. Preserve discovery as the default; assistance does not diminish access to core outcomes. | Refines D-038, D-046, D-076 and D-078; displaces both compulsory marker-led questing and rigid refusal of explicit help. | Notes, journal, map, signals, Castle, GAR-Y, accessibility, guidance | 00E.3 Q3 C; master-design.md §§3,5; silent-outposts.md §§13–14 |
+
+Open: all earlier unresolved issues remain live except the broad science, clue and guidance directions explicitly resolved above. Exact Heart mechanism, ancient-life conclusion, essential truths and standards of evidence, source credibility and corroboration, alternate evidence placements, discovery order and spoiler handling, GAR-Y memory triggers, recoverability and salvage consequences, science station inclusion/restoration, individual goals and completion tracking, Notes/journal presentation, hint escalation and marker/search-area rules remain unresolved. The six-clue example and four guidance levels in 00E.3 are illustrative, not approved counts, placements, proof thresholds or UI requirements. No single clue is deemed sufficient merely because it belongs to a category; actual evidence dependencies need authoring and validation. Original mars-science-goals.md remains absent; preserved sources are not amended. Crew count, return fuel, Fuel Plant dependencies, beacon activation versus landing readiness, accommodation, Heart revelation and post-ending behaviour remain for 00E.4. No current runtime verification or implementation changes. Next D-083; D-083–085 reserved for 00E.4 proposals pending creator approval.
+
+
+## D-083–D-085 — Workshop 00E.4: Bringing the mission together
+Approved 12 December 2026 (creator responses C, C+A, C+A). Design only; no implementation authorisation. Combined choices are interpreted within the existing authoritative accessibility and continued-play boundaries; exact staging and requirements remain open.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-083 / 12 Dec | Four meaningful crew-landing achievements with flexible solutions: safe landing/navigation readiness, secured return-fuel supply, suitable safe crew accommodation, and an understood Heart with its relevant risks addressed. Judge outcomes rather than prescribe exhaustive restoration or a fixed floor plan; make readiness legible at convergence. | Retains the December four-condition mission, reconciles introductory beacon activation with later landing readiness, and preserves freedom and bounded engineering. Specific facility prerequisites, alternative solutions and safety thresholds are not approved. Reinforces D-033, D-041–043, D-052, D-067, D-074. | Mission, crew, landing, beacon, Fuel Plant, habitation, Heart, dependencies | 00E.4 Q1 C; silent-outposts.md Decided so far, §8; master-design.md §7; playtest-2026-12-05.md step 2 (reported) |
+| D-084 / 12 Dec | Memorable physical core Heart revelation with an optional deeper/specialist expedition; preserve the creator's preference for a dramatic expedition into the deep as a strong candidate for staging the core discovery, provided the required route remains approachable. No extreme exposure or timed escape is required by this decision; D-069 remains authoritative. Exact depth, route and access are not approved. | Combines C and A without silently reversing the approachable-core boundary; avoids both a report-only finale and compulsory specialist survival. Reinforces D-069, D-075–076, D-081. | Heart, Deep Station, narrative climax, exploration, access, accessibility | 00E.4 Q2 C+A; master-design.md §7; silent-outposts.md §8 |
+| D-085 / 12 Dec | Authored, ceremonial crew landing followed by a small persistent human presence with deliberately bounded ongoing activity and optional interactions. Continued exploration, construction and science remain available; the player is not required to manage the crew or a colony. | Combines the emotional significance and production restraint of A with the lasting world change of C, preserving D-014–015, D-018, D-074 and D-079. Exact staging and minimum persistent behaviours remain open. | Ending, crew, postgame, world persistence, habitation, scope | 00E.4 Q3 C+A; master-design.md §7 (historical ending superseded by D-015) |
+
+Open: all earlier unresolved issues are preserved except the broad convergence, revelation and post-ending directions explicitly approved above. Still open: exact crew count and whether Castle is included; orbital logistics and no-countdown plausibility; Heart mechanism, scientific claims and ancient-life confirmation; timeline dates and causes; evidence sufficiency, corroboration, alternatives, spoiler order and salvage protection; GAR-Y power, memory events and communication; required core Heart route (including whether and how it enters the deep), optional specialist access and any storm finale; landing beacon certification, pad, magnetic survey and mitigation rules; Fuel Plant inclusion, water/power dependencies, safe restart and secured reserve, alternative supply viability and no passive waiting grind; crew accommodation capacity and location, functional criteria, continued protection of the principal home; readiness trigger and landing authorisation; ending presentation and minimum credible ongoing human presence, behaviours, dialogue, assets and persistence. Specific facility count, final atlas, release scope and numerical balance remain undecided. Historical sources and earlier approved documents remain unchanged. The five December playtest guide reports early beacon activation and states the build had not been hand-played; no runtime verification undertaken. D-086–088 are proposed slots for 00E.5 only; formal narrative consolidation awaits creator approval. No implementation changes or full Game Bible drafting.
+
+
+## D-086–D-088 — Workshop 00E.5: Narrative consolidation
+Approved 12 December 2026 (creator responses C, C, A). Design only; no implementation authorisation.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-086 / 12 Dec | Approve the story foundation and retain the detailed historical and candidate story plan separately. Major events, character responsibilities, core mystery, four landing outcomes and conclusion are authoritative within D-074–085; exact timeline, science, cast, clue placement and mission details remain candidates until validated. | Protects consistency without prematurely locking unverified detail or treating historical content counts as obligations; parallels D-071. | Narrative, timeline, Heart, characters, evidence, mission, canon | 00E.5 Q1 C |
+| D-087 / 12 Dec | Validate narrative gradually alongside D-034, D-058 and D-072: purpose, curiosity, freedom, recoverability, companionship, accessibility, convergence, payoff and continued freedom. Begin with opening and first robotic/scientific discovery, then prove repeatability, different evidence routes, Heart, readiness and ending. Combine document and technical checks with human observation; no test pass or numeric target implied. | Finds contradictions and experiential problems before broad expansion; technical reachability does not prove understanding or enjoyment. | Narrative, validation, playable spine, evidence, production | 00E.5 Q2 C |
+| D-088 / 12 Dec | Approve Narrative and Mission Architecture V1.0 with D-074–087 and the continuing authority of D-001–073. Close 00E and proceed to 00F scope and production; preserve all unresolved issues, original sources and prior approved documents. | Establishes narrative authority without fixing release content or authorising implementation or full Game Bible drafting. | Narrative architecture, decision register, scope, canon review | 00E.5 Q3 A |
+
+Open: all previous unresolved issues retained, including D-083–085 open list. D-086 approves the two-layer story structure, not the detailed candidate timeline, scientific mechanism, evidence requirements, roster, route, facility list or mission trigger. D-087 approves criteria, not completed validation. Exact Heart science and ancient-life claim; orbital logistics; evidence corroboration and alternatives; salvage recovery; GAR-Y details; Castle/crew count, roles and behaviours; safe landing certification; fuel supply and reserve; accommodation capacity; core/deeper route; authorisation of descent; presentation and persistent crew scope remain open. Refer to Narrative and Mission Architecture §§11–13 and earlier architecture audit queues. Next D-089, Workshop 00F — Scope and production. No code, assets, implementation changes, current runtime verification or full Game Bible drafting.
+
+
+## D-089–D-091 — Workshop 00F.1 (approved 12 December 2026)
+These are approved production-design decisions, not release-content specifications or implementation certification.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-089 / 12 Dec | Maintain three layers: long-term vision, minimum complete adventure and integrated playable proof. Preserve historical candidates without automatically committing to them; distinguish each layer in scope reviews. | Protects ambition while controlling obligations; displaces full historical scope as the default and premature archival of the larger vision. | Scope, atlas, production, validation | 00F.1 Q1 C; 00F_Continuation.md, Production problem |
+| D-090 / 12 Dec | Minimum complete game is a complete adventure with meaningful freedom: exploration, sustainable home, early architectural expression, approachable core, meaningful progression, optional discoveries and specialist challenges, Heart revelation, four flexible crew landing achievements, meaningful ending and continued freedom. Reduce breadth and complexity rather than remove these experiences. | Protects approved identity and both principal audiences; displaces linear story-only or sandbox-only minimum. | Scope, playable spine, systems, world, narrative, ending | 00F.1 Q2 C; D-001–088 |
+| D-091 / 12 Dec | Prove successive playable gates: arrival, viable home and first complete expedition; meaningfully different second expedition; complementary direction before claiming branching proof or expanding broadly. Use isolated tests where needed; review evidence before expansion. Ending remains essential to the minimum complete adventure. | Tests integration and variety before breadth; displaces feature-by-feature completion as proof and premature full miniature campaign as first priority. | Production, validation, playable spine, world, narrative | 00F.1 Q3 C; D-034, D-058, D-064, D-072, D-087 |
+
+Open: all earlier unresolved issues remain live. No exact release roster, destination count, vehicle selection, catalogue, fuel route, cast, asset budget, implementation schedule, numerical target, cut, merge or defer decision newly approved. Prior Creative-mode timing boundary (D-032) remains authoritative. No current executable/repository evidence supplied; historical reports are not new verification. Next D-092, Workshop 00F.2 — What stays and what can wait? 00F.2 candidate allocations are proposals until creator approval; retain originals and prior approved architecture documents unchanged. No implementation or full Game Bible drafting authorised.
+
+
+## D-092–D-094 — Workshop 00F.2 (approved 12 December 2026)
+Creator responses C/C/C; no additional thoughts or reflection supplied. Design only.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-092 / 12 Dec | A varied world with selective consolidation: retain substantial destinations, smaller investigations and discoveries; combine compatible facilities and scientific purposes where appropriate. Select final roster through player-value and dependency checks. | Protects varied exploration without committing to all historical outposts or premature roster cuts; reinforces D-026, D-057, D-071 and D-089–090. | World, atlas, science, engineering, scope | 00F.2 Q1 C; silent-outposts.md §§8,12,14–18; World Architecture §§4–6 |
+| D-093 / 12 Dec | Protect exploration and architectural freedom; retain all seven system contracts, favour shared interactions and add specialist mechanical depth where justified. | Protects complementary experiences rather than making construction an afterthought or every system equally deep; reinforces D-012, D-017, D-027, D-041–043, D-057. | Systems, construction, exploration, scope | 00F.2 Q2 C; Progression and Systems Architecture; print-shop-audit-2026-12-06.md §§2–7 |
+| D-094 / 12 Dec | Maintain evidence-led scope ledger: keep, simplify or merge, defer, cut. Evaluate distinct player value, dependencies, reuse, development effort and ongoing maintenance. Protect approved experiences; review evidence before final content commitments. | Avoids sunk-cost retention, arbitrary numerical limits and unapproved deletion. Design and implementation evidence remain independent. | Scope, production, audit, all content registers | 00F.2 Q3 C; D-057; 00F_Continuation.md, Production problem |
+
+Open: preserve every earlier unresolved issue. See 00F_Scope_Ledger_v0.2.md for the candidate content ledger; its individual recommendations are not blanket approvals. No new specific destination, vehicle, item, character or feature cut, merge, release count, exact catalogue or cost is approved. Keep existing D-032 Creative timing and non-goals. No current runtime inventory or executable supplied. Next D-095, Workshop 00F.3 — Proving the adventure. No implementation changes or full Game Bible drafting authorised.
+
+
+## D-095–D-097 — Workshop 00F.3 (approved 12 December 2026)
+Creator responses C/C/C; no additional thoughts or reflection supplied. Design only.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-095 / 12 Dec | Representative home and expedition: first integrated proof includes arrival, companionship, viable home choice, sustainable habitation, early creative freedom, manageable preparation, meaningful robotic and scientific discovery, recovery and improvement. Then prove a different second expedition and the complementary direction. | Preserves the relationship between home and exploration; rejects exploration-only functional shelter or premature miniature full campaign as the first integrated proof. | Playable spine, habitation, science, world, validation | 00F.3 Q1 C; D-034, D-058, D-064, D-072, D-091, D-093 |
+| D-096 / 12 Dec | Three complementary forms of proof: combine technical testing, progression checks and observed human play. Test different player perspectives where feasible, record evidence and limitations, and use evidence to establish later numerical targets. | Technical operation, dependency viability and player experience are separate questions; neither automated tests nor human enjoyment alone suffice. | Validation, accessibility, progression, production | 00F.3 Q2 C; 00B Validation contract; 00C §5; 00D §8; 00E §11 |
+| D-097 / 12 Dec | Evidence-led readiness gates: review each playable gate, resolve core experience failures and blocking dependencies, record acceptable limitations, permit bounded risky-mechanic experiments and expand broadly only after the first two loops and complementary direction are demonstrated. Review later mission dependencies early without prematurely building the full ending. | Avoids both premature breadth and endless polish; strengthens D-091 while protecting the four landing achievements and complete adventure. | Production, validation, scope, narrative dependencies | 00F.3 Q3 C; D-083–087, D-091; 00F_Continuation.md |
+
+Open: all earlier unresolved issues survive. Candidate integrated proof, scenario, 20-point checklist and inherited acceptance contracts preserved in 00F_Integrated_Playable_Proof_v0.3.md. Exact locations, rewards, equipment, catalogue, thresholds, tester availability, technical effort, implementation inventory, later mission dependencies and final release roster remain open. No gate passed or runtime verified. Scope ledger retained (00F_Scope_Ledger_v0.2.md); no additional content-specific cuts, merges or deferrals approved. Next D-098, Workshop 00F.4 — Building in the right order. No implementation changes or full Game Bible drafting authorised.
+
+
+## D-098–D-100 — Workshop 00F.4 (approved 12 December 2026)
+Creator responses C/C/C. Q2 creator note (verbatim): “Assets will be created via chatgpt using codex and blender..we might improve later with meshy or something”. No other thoughts or reflection supplied. Design only.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-098 / 12 Dec | Audit first, then develop through playable milestones: complete canon review, establish current state and reuse potential, resolve critical foundations, prove first and second expeditions and complementary direction, then expand towards complete adventure. Review later dependencies and investigate difficult mechanics early. | Avoids rebuilding useful work and premature expansion; displaces historical phase order or completing all systems separately as default. | Production, scope, validation, dependencies, narrative | 00F.4 Q1 C; D-091, D-095–097; GAME_BIBLE_KICKOFF.md, Planning sequence and Bringing the plan back to Codex |
+| D-099 / 12 Dec | Representative quality with controlled production budgets: reusable assets and stand-ins where suitable, representative visuals for key experiences, selective bespoke work; estimate effort after auditing reuse, asset needs, testing and available development capacity. Creator intends AI-assisted asset creation via ChatGPT, Codex and Blender, with possible later improvement using Meshy or similar tools. Preserve this as a workflow preference, not a mandatory purchase or proven capability. | Protects wonder and architectural expression while avoiding premature polish or inadequate experience tests; actual AI-assisted effort and quality must be established. | Asset strategy, production, visual identity, construction, narrative, risk | 00F.4 Q2 C and creator note; silent-outposts.md §12; master-design.md §10 |
+| D-100 / 12 Dec | Controlled implementation with review checkpoints: bounded briefs linked to approved decisions, inspect existing work before changes, require evidence and review, return material design changes for approval, maintain scope ledger, risk register and unresolved issues. | Protects canon without freezing legitimate adaptation; displaces broad agent discretion and rigid refusal of evidence-led changes. | Governance, implementation briefs, production, canon, validation | 00F.4 Q3 C; D-094, D-096–097; GAME_BIBLE_KICKOFF.md, Bringing the plan back to Codex |
+
+Open: all earlier unresolved issues survive. Preserve 00F_Production_Roadmap_and_Risks_v0.4.md (M0–M9 candidate roadmap, audit classifications, production dependencies, asset/dialogue approach, qualitative risks and brief template); 00F_Scope_Ledger_v0.2.md and 00F_Integrated_Playable_Proof_v0.3.md unchanged. Detailed roadmap and asset standard await consolidation; no new content-specific cuts, exact roster, budget, asset counts, time estimates, release date, software purchase, AI pipeline verification, or numerical test thresholds approved. Actual repository/executable, reuse evidence, work-in-progress inventory, effort and capacity, asset integration and quality, crew/Heart feasibility, save and migration risks, and all earlier world/system/narrative issues remain open. No gate passed. Next D-101, 00F.5 Scope consolidation; 00G final canon review follows. No implementation changes or full Game Bible drafting authorised.
+
+
+## D-101–D-103 — Workshop 00F.5 (approved 12 December 2026)
+Creator responses C/C/A. No additional thoughts or reflection supplied. Design only.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-101 / 12 Dec | Approve the experience commitments and retain the scope ledger. Protect the minimum complete adventure, all seven system contracts and the ending; individual content treatments remain candidates until evidence supports final inclusion, consolidation or deferral. | Protects complete adventure without fixed unverified content counts or leaving the full game undefined. No new content-specific cuts authorised. | Scope, systems, atlas, production, ending | 00F.5 Q1 C; D-089–094 |
+| D-102 / 12 Dec | Approve the evidence-led roadmap and production contract: M0–M9 planning structure, dependency-led order, controlled asset production, three forms of proof, readiness gates, risk register and bounded implementation briefs. Allow early feasibility investigations and evidence-led revisions. | Establishes production control without rigid scheduling or informal acceptance; preserves the AI-assisted asset preference and early ending dependency review. Detailed criteria and treatments remain subject to review and verification. | Production, dependencies, assets, validation, risks, governance | 00F.5 Q2 C; D-095–100 |
+| D-103 / 12 Dec | Approve Scope and Production Architecture V1.0 with D-089–102 and continuing authority of D-001–088. Close 00F, preserve previous approved documents, original sources, creator responses and unresolved issues, and proceed to 00G final canon review. | Establishes sixth design foundation; does not certify implementation, freeze unresolved detail, authorise implementation or draft the full Game Bible. | Scope architecture, decision register, canon review | 00F.5 Q3 A |
+
+Open: all prior unresolved issues remain live except the scope and production directions expressly approved. Scope ledger individual content treatments, exact home and destination roster, capabilities and recipe graph, equipment and catalogue counts, Heart science and evidence routes, fuel and accommodation solutions, crew details, asset standards and workflow feasibility, actual current state, estimates, risk owners/probability, quantitative targets and Creative mode timing remain open. No current repository/executable supplied, no gate certified, no release date or purchase authorised. See 00F_Scope_and_Production_Architecture_v1.0.md, retained V0.2–0.4 working records, and earlier architecture audit queues. Next D-104, 00G final canon review. No code, assets, implementation changes or full Game Bible drafting authorised by 00F.
+
+
+## D-104–D-106 — Workshop 00G.1 (approved 12 December 2026)
+Creator responses C/C/C; no additional thoughts or reflection supplied. Design only.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-104 / 12 Dec | Approved decisions and six approved foundations govern; retain compatible historical material as detailed candidates, record displaced requirements, and return genuine conflicts between approved decisions for explicit review. | Protects earlier work without accidental canon or arbitrary precedence. | Canon, sources, all architectures | 00G.1 Q1 C; D-001–103 |
+| D-105 / 12 Dec | Prove a credible complete representative solution to essential progression requirements during development; validate alternatives needed to fulfil approved meaningful freedom before accepting the relevant milestone. Genuine physical prerequisites permitted; historical facilities not automatically compulsory. Existing recoverable evidence and accessible core protections unchanged. | Balances feasibility and freedom without pretending alternatives exist or imposing a fixed restoration chain. | Progression, world, mission, acceptance | 00G.1 Q2 C; D-033, D-055, D-067, D-069, D-081, D-083, D-097 |
+| D-106 / 12 Dec | Complete the player journey and design dependency review; resolve experience-level contradictions before canon approval and preserve detailed implementation, balance and production investigations for appropriate evidence-led milestones. | Avoids speculative detail and premature canon approval. | Canon, production, validation, dependencies | 00G.1 Q3 C; D-096–103 |
+
+Open: every prior unresolved issue and acceptance criterion remains live; these decisions approve governance, not a particular mission route, alternative, recipe, location or passed gate. See 00G_Contradiction_Ledger_v0.2.md and 00G_Player_Journey_v0.1.md. D-107 onward unassigned pending creator approval. No implementation changes, code, assets or full Game Bible drafting authorised.
+
+
+## D-107–D-109 — Workshop 00G.2 (approved 12 December 2026)
+Creator responses C/C/C; no additional thoughts or reflection supplied. Design only.
+
+| ID / date | Approved decision | Reason / displaced idea | Affected wiki pages | Authority |
+|---|---|---|---|---|
+| D-107 / 12 Dec | Use the representative adventure as a design and acceptance reference, protecting the required experiences while allowing different routes, priorities and activity orders. | Supports end-to-end review without making the candidate destinations or order a compulsory walkthrough. | Player journey, progression, world, acceptance | 00G.2 Q1 C; D-033, D-095–097, D-105 |
+| D-108 / 12 Dec | Establish the mission purpose early; progressively explain practical crew-landing requirements as they become relevant, and reveal the remaining safety issues as understanding of the Heart grows. Make all four outcomes clear by convergence. | Avoids early spoilers and late arbitrary requirements; no specific UI, trigger or dialogue approved. | Narrative, guidance, mission readiness | 00G.2 Q2 C; D-074, D-076, D-082–084 |
+| D-109 / 12 Dec | Retain meaningful consequences while protecting credible recovery routes for essential capabilities, evidence and mission outcomes, preserving established investments and validating representative adverse player choices. | Avoids permanent progression traps without requiring every choice to be reversible or consequence-free. | Recovery, construction, evidence, progression, acceptance | 00G.2 Q3 C; D-030, D-055, D-067, D-081, D-085, D-105 |
+
+Open: every earlier unresolved issue remains live. The representative journey is now approved as a reference, not a specific route or verified solution. No changes to six approved foundations, scope layers, roadmap or asset preference. See 00G_Player_Journey_v0.2.md, 00G_Contradiction_Ledger_v0.3.md and 00G_Dependency_Review_v0.1.md. D-110 onward unassigned pending creator approval. No runtime verified, no gate certified, no implementation or full Game Bible drafting authorised.
