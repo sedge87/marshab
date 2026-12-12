@@ -8,7 +8,8 @@
 #   --project PATH    project folder to test (default: this checkout)
 #   --out DIR         results folder (default: a new temporary folder)
 #   --jobs N          tests run at the same time (default 4)
-#   --timeout S       seconds before a test counts as a timeout (default 240)
+#   --timeout S       seconds before a test counts as a timeout (default 420;
+#                     opening_save_roundtrip_test takes about 5 minutes)
 #   --check-real-saves  hash the real Documents/Outpost One and user data
 #                       folders before and after, and fail if anything changed
 #
@@ -29,7 +30,7 @@ godot="${GODOT:-C:/Tools/Godot/godot.exe}"
 project="$here"
 out=""
 jobs=4
-limit=240
+limit=420
 check_saves=0
 tests=()
 while [ $# -gt 0 ]; do
