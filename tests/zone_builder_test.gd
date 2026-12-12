@@ -10,6 +10,12 @@ func _initialize() -> void:
 	builder.display_only = true
 	world.add_child(builder)
 	await process_frame
+	# Since A4 (9bc6a9c, 14 Nov) rooms go inside a base's build area. These are
+	# the landing site's rules (its surveyed build area), so build on that base.
+	var landing: Dictionary = (builder.bases as Dictionary).get(builder.active_base, {})
+	landing["centre"] = Vector2(8, 8) * BuildController.CELL
+	landing["landing"] = true
+	builder.bases[builder.active_base] = landing
 	builder.kind = "living"
 	var room := [Vector2i(8,8), Vector2i(8,9), Vector2i(9,8), Vector2i(9,9)]
 	assert(builder._valid(room), "A clear room footprint should be valid.")

@@ -141,7 +141,8 @@ func _initialize() -> void:
 	for i in 60 * 3: await physics_frame
 	var rover_speed: float = rover.speed
 	_key(KEY_W, false)
-	assert(rover_speed > 2.5 and rover_speed <= 3.05, "Slow: about 3 m/s (%.1f; top %.1f, max %.1f, kind %s, boarding %s, driving %s, wheels %.0f)." % [rover_speed, rover.top_speed(), rover._max_speed, rover.kind, rover._boarding, rover.driving, rover.wheels])
+	# 21 Nov (3cd8101): the HabRover's top speed went from 3 to 7.5 m/s.
+	assert(rover_speed > 0.6 * rover.top_speed() and rover_speed <= rover.top_speed() + .05 and is_equal_approx(rover.top_speed(), 7.5), "Up to its 7.5 m/s top speed and no faster (%.1f; top %.1f, max %.1f, kind %s, boarding %s, driving %s, wheels %.0f)." % [rover_speed, rover.top_speed(), rover._max_speed, rover.kind, rover._boarding, rover.driving, rover.wheels])
 	assert(not rover.cabin_ready(), "Moving: not a cabin to sleep in.")
 	rover.speed = 0.0
 	rover._get_out(false)   # straight out beside it (the airlock walk is tests/vehicle_board_test.gd)
@@ -171,10 +172,13 @@ func _initialize() -> void:
 	if sharp == Vector3.INF: sharp = _ground_spot("platy_lava", 2900.0)
 	if sharp != Vector3.INF:
 		rover.global_position = sharp
-		rover.speed = 3.0
+		# At full speed (7.5 m/s since 3cd8101; wear grows with pace, so the old
+		# 3 m/s is no longer full speed).
 		rover.wheels = 100.0
+		var full: float = rover.top_speed()
+		rover.speed = full
 		for i in 40: rover._terrain_effects(.1, 50.0)
-		assert(rover.wheels < 40.0 and rover.top_speed() < 3.0, "Sharp ground wears the wheels and slows it (%d%%, %.1f m/s)." % [roundi(rover.wheels), rover.top_speed()])
+		assert(rover.wheels < 40.0 and rover.top_speed() < full, "Sharp ground wears the wheels and slows it (%d%%, %.1f of %.1f m/s)." % [roundi(rover.wheels), rover.top_speed(), full])
 	else:
 		print("  (no sharp ground found near this landing: wear not checked)")
 	rover.speed = 0.0

@@ -98,14 +98,16 @@ func _initialize() -> void:
 	screen._show_messages("noor")
 	await process_frame
 	assert(link.unread == 0, "Opening the log reads it.")
-	# The settings' audio page has the Mission Control choice.
+	# The settings' audio page: its Mission Control row went on 23 Nov (cdc49b1),
+	# since Earth is silent after touchdown; the Radio section is what's there now.
 	var settings = preload("res://scripts/settings_panel.gd").new()
 	root.add_child(settings)
 	await process_frame
 	var audio: Control = settings._audio()
 	settings.add_child(audio)
 	await process_frame
-	assert(audio.find_children("*", "Label", true, false).any(func(l): return str(l.text) == "Mission Control"), "Settings has the Mission Control row.")
+	var labels: Array = audio.find_children("*", "Label", true, false).map(func(l): return str(l.text))
+	assert(labels.has("Radio") and not labels.has("Mission Control"), "Settings has the Radio section and no Mission Control row (%s)." % ", ".join(labels.slice(0, 8)))
 	settings.queue_free()
 	print("Mission Control test passed: the Earth clock and rota, one beat a shift, the light delay, held while asleep, replies from the person on console, Log only, small talk and saving.")
 	quit(0)

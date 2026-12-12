@@ -2,7 +2,8 @@ extends SceneTree
 
 # Step 4a, the five needs early (scripts/body.gd, scripts/suit.gd,
 # scripts/lifepod.gd, scripts/ration_crate.gd; systems-and-items §14 step 4a):
-# - hunger's stages (peckish 12 h, hungry 24 h, starving 72 h) and eating;
+# - hunger's stages (peckish 8 h, hungry 14 h, starving 72 h; loop slice 2,
+#   21be187, 5 Dec) and eating;
 # - tiredness at 24 h, the doze risk at 48 h, sleep clearing it, well rested;
 # - the hands, walking and suit-oxygen factors;
 # - the ration crate: two packs at the start, pallet 1's ten once home;
@@ -40,14 +41,15 @@ func _initialize() -> void:
 
 	# Hunger.
 	body.fed_hours = 0.0
-	body.tick_needs(11.0, false)
-	_check(not body.peckish(), "not peckish 11 h after eating")
+	var walk_fed: float = body.speed_factor()
+	body.tick_needs(7.0, false)
+	_check(not body.peckish(), "not peckish 7 h after eating")
 	body.tick_needs(2.0, false)
-	_check(body.peckish() and not body.hungry(), "peckish at 13 h")
-	body.tick_needs(12.0, false)
-	_check(body.hungry() and body.hands_factor() < 1.0, "hungry at 25 h, slower hands")
+	_check(body.peckish() and not body.hungry(), "peckish at 9 h")
+	body.tick_needs(6.0, false)
 	var walk_hungry: float = body.speed_factor()
-	body.tick_needs(48.0, false)
+	_check(body.hungry() and walk_hungry < walk_fed and is_equal_approx(body.hands_factor(), 1.0), "hungry at 15 h: walking slower, hands no slower (%.2f → %.2f)" % [walk_fed, walk_hungry])
+	body.tick_needs(58.0, false)
 	_check(body.starving() and body.needs_words().has("weak with hunger"), "starving at 73 h")
 	body.eat()
 	_check(not body.peckish() and body.speed_factor() > walk_hungry, "eating clears hunger")

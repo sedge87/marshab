@@ -23,6 +23,17 @@ func _click(cell: Vector2i) -> void:
 	builder.hover = cell
 	builder._corridor_click()
 
+## Since 21 Nov (ea9997a, docs/habitat-look.md) a room hatch standing open
+## shares air and a shut one keeps it apart. Shuts every room hatch the way a
+## breach alarm does. This bare builder doesn't run the hatches' swing, so the
+## swing is finished here (the swing itself is tests/hatch_breach_test.gd's).
+func _shut_hatches() -> void:
+	for node in (builder.root as Node).get_children():
+		if node is AirlockDoor and (node as AirlockDoor).door_label() == "INTERIOR":
+			node.on_habitat_alert("breach", "critical")
+			node.set("_amount", 0.0)
+	await process_frame
+
 func _corridors() -> Array:
 	return builder.zones.filter(func(z): return str(z.kind) == "corridor")
 
@@ -65,7 +76,10 @@ func _initialize() -> void:
 		for i in range(list.size()):
 			if list[i].zone == zone: return i
 		return -1
-	_check(map[index_of.call(rooms, living)] != map[index_of.call(rooms, storage)], "the hatches keep the two rooms' air apart (%s)" % [map])
+	_check(map[index_of.call(rooms, living)] == map[index_of.call(rooms, storage)], "with the hatches standing open the two rooms share air (%s)" % [map])
+	await _shut_hatches()
+	map = builder.simulation().life.sections(inv)
+	_check(map[index_of.call(rooms, living)] != map[index_of.call(rooms, storage)], "shut, the hatches keep the two rooms' air apart (%s)" % [map])
 
 	# ---- undo, a leg at a time ----
 	builder._undo()
@@ -137,11 +151,12 @@ func _initialize() -> void:
 	_check(_corridors().size() == 3 and not builder.corridor_drawing, "straight on into the stores, which ends it")
 	_check(builder._corridor_end_connects(Vector2i(8, 4), Vector2i(0, -1)) and builder._has_interior_door(Vector2i(8, 6), Vector2i(0, 1)), "joined to the 45° piece, with a hatch at the stores")
 	inv = builder.simulation().inventory()
+	await _shut_hatches()
 	map = builder.simulation().life.sections(inv)
 	rooms = inv.rooms
 	var corridor_sections: Array = _corridors().map(func(z): return map[index_of.call(rooms, z)])
 	_check(corridor_sections[0] == corridor_sections[1] and corridor_sections[1] == corridor_sections[2], "the three legs share one air (%s)" % [map])
-	_check(map[index_of.call(rooms, quarters)] != corridor_sections[0] and map[index_of.call(rooms, stores)] != corridor_sections[0], "the hatches keep both rooms apart")
+	_check(map[index_of.call(rooms, quarters)] != corridor_sections[0] and map[index_of.call(rooms, stores)] != corridor_sections[0], "shut, the hatches keep both rooms apart")
 
 	if failures == 0:
 		print("Corridor drawing test passed: 45° legs, room to room with a bend, R flips it, hatches, walls, air, undo by leg, T's, sealed ends, U-turns, no self-crossing, older saves, side doors, open walls, windows.")

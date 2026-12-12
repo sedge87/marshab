@@ -40,17 +40,21 @@ func _initialize() -> void:
 	builder.place_upgrade("roof", roof)
 	sim.invalidate()
 	var living_index := (sim.inventory().rooms as Array).map(func(r): return str(r.kind)).find("living")
+	var habitat: float = sim.life.habitat_shield(sim.inventory())
+	assert(is_equal_approx(habitat, 5.0 + 1.5 * (8.0 + 16.0) / 3.0), "Habitat-wide: 5 for the hull + 1.5 × (one wall and a 2-square roof) ÷ all 3 squares = 17 (%.1f)." % habitat)
+	# Since 25 Oct (25ce824) a room's own rating (the storm shelter's) counts only its own panels over its own floor.
 	var rating: float = sim.life.shield_rating(sim.inventory(), living_index)
-	assert(is_equal_approx(rating, 5.0 + 1.5 * (8.0 + 16.0) / 3.0), "Habitat-wide: 5 for the hull + 1.5 × (one wall and a 2-square roof) ÷ all 3 squares = 17 (%.1f)." % rating)
-	# Noise: Engineering next door keeps them awake until the shared wall is insulated.
+	assert(is_equal_approx(rating, 5.0 + 1.5 * (8.0 + 16.0) / 2.0), "The room itself: 5 + 1.5 × its wall and roof ÷ its 2 squares = 23 (%.1f)." % rating)
+	# Noise: since A3 (2dde477, 14 Nov: "no noise penalties") a neighbouring room
+	# doesn't cost sleep; sound insulation panels still go on shared walls.
 	var sleep_need := func() -> Dictionary: return (sim.life.needs(sim.inventory(), {1: true, 2: true, 3: true, 4: true}) as Array).filter(func(n): return str(n.id) == "sleep")[0]
-	assert(str(sleep_need.call().missing).contains("noisy"), "Engineering next door is noisy (%s)." % sleep_need.call().missing)
+	assert(not str(sleep_need.call().missing).contains("noisy"), "No noise penalty from Engineering next door (%s)." % sleep_need.call().missing)
 	var shared: Dictionary = builder.upgrade_target_at("acoustic", Vector3(4.45, y + 1.4, 0), Vector3(-1, 0, 0))
 	assert(not shared.is_empty(), "The wall between the rooms takes sound insulation.")
 	assert(builder.upgrade_target_at("regolith", Vector3(4.45, y + 1.4, 0), Vector3(-1, 0, 0)).is_empty(), "But not shielding: it isn't an outside wall.")
 	builder.place_upgrade("acoustic", shared)
 	sim.invalidate()
-	assert(not str(sleep_need.call().missing).contains("noisy"), "Insulated: quiet now (%s)." % sleep_need.call().missing)
+	assert(not str(sleep_need.call().missing).contains("noisy"), "Insulated: still no noise penalty (%s)." % sleep_need.call().missing)
 	# Saved and restored.
 	var state: Dictionary = builder.export_habitat_state()
 	assert((state.wall_upgrades as Array).size() == 4, "Four records saved: a wall, two roof squares and the insulation.")
