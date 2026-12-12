@@ -41,8 +41,9 @@ Usage:
 Default output: <project>/assets/audio/voice. Needs numpy and Windows.
 Old files in the folder are removed first, so renamed lines don't linger.
 With --missing, nothing is removed and only lines without a file are spoken.
-With --only=<prefix> (with --missing, say), only names starting with it, e.g.
---only=mc_theo_ to hear one person's lines again after changing their voice.
+With --only=<prefix>, only names starting with it are spoken (again), e.g.
+--only=mc_theo_ to hear one person's lines again after changing their voice;
+nothing else in the folder is touched.
 """
 
 import json
@@ -227,7 +228,10 @@ def main():
     missing_only = "--missing" in sys.argv
     output = Path(args[0]) if args else ROOT / "assets" / "audio" / "voice"
     ga.OUTPUT = output.parent
-    if not missing_only:
+    only = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")]
+    # 6 Dec: --only once wiped the whole folder and spoke just its prefix,
+    # leaving every other line silent. Only a full run clears the folder.
+    if not missing_only and not only:
         for old in output.glob("*.wav"): old.unlink()
         for old in output.glob("*.wav.import"): old.unlink()
     jobs = []   # (name, speak into a path, treatment)
@@ -272,7 +276,6 @@ def main():
             line_id = tag.strip().rstrip("]").strip()
             jobs.append((f"orb_{line_id}", lambda path, t=text.strip(), p=person: speak_cast(t, path, p),
                          orbiter(person.get("link", {}))))
-    only = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")]
     with tempfile.TemporaryDirectory() as scratch:
         for name, say, treatment in jobs:
             if missing_only and (output / f"{name}.wav").exists(): continue
