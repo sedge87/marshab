@@ -195,6 +195,7 @@ const ZONE_INFO := {
 ## Resources tab) and outdoor props (Surface gear) are placed outside with B.
 const CATEGORIES := [["rooms","Rooms","bed-double"],["structure","Structure","box"]]
 const SURFACE_EQUIPMENT := {
+	"survey_mast": {"label":"Survey Mast", "icon":"satellite", "asset":"res://assets/models/loop/survey_mast.glb", "radius":0.85, "height":6.0, "print_stock":true},
 	"cargo_crate_small": {"label":"Small Cargo Crate", "icon":"package", "asset":"res://assets/equipment/mars_exterior_support_martian_hailmary_v2/cargo_crate_small.tscn", "radius":0.4, "height":0.45, "stackable":true, "top":0.41, "top_radius":0.3},
 	"cargo_crate_large": {"label":"Large Cargo Crate", "icon":"package", "asset":"res://assets/equipment/mars_exterior_support_martian_hailmary_v2/cargo_crate_large.tscn", "radius":0.6, "height":0.7, "stackable":true, "top":0.66, "top_radius":0.45},
 	"equipment_pallet": {"label":"Loaded Cargo Pallet", "icon":"package", "asset":"res://assets/equipment/mars_exterior_support_martian_hailmary_v2/equipment_pallet.tscn", "radius":1.0, "height":1.1, "top":1.05, "top_radius":0.7},
@@ -6572,11 +6573,15 @@ const SURFACE_COST := {
 }
 func surface_cost(id: String) -> Dictionary:
 	if not MHMaterials.on(): return {}
+	if bool(surface_entry(id).get("print_stock", false)): return {} # Chapter One settles printed copies.
 	return SURFACE_COST.get(id, {"metal_kg": 2.0})
 
 func surface_invalid_reason(id: String, position: Vector3) -> String:
 	var entry := surface_entry(id)
 	if entry.is_empty(): return "Unknown surface equipment"
+	if bool(entry.get("print_stock", false)):
+		var stock_reason := MHChapterOne.item_reason(id, self)
+		if not stock_reason.is_empty(): return stock_reason
 	var short := MHMaterials.short_of(surface_cost(id))
 	if not short.is_empty(): return short
 	if is_inside(position): return "Keep surface equipment outside the habitat"
@@ -6647,6 +6652,7 @@ func place_surface_equipment(id: String, position: Vector3, rotation_y: float, v
 	var placement_id := "surface_%d" % Time.get_ticks_usec()
 	placed_surface.append({"placement_id": placement_id, "id": id, "position": position, "rotation_y": rotation_y})
 	MHMaterials.pay(surface_cost(id))
+	if bool(surface_entry(id).get("print_stock", false)): MHChapterOne.settle(self)
 	visual.name = "Surface_%s" % placement_id
 	visual.set_meta("surface_placement_id", placement_id)
 	visual.set_meta("surface_equipment_id", id)
@@ -6668,6 +6674,7 @@ func remove_surface_equipment(placement_id: String) -> bool:
 			if top > 0.0 and other != item and absf(at.y + top - other_at.y) < .05 and Vector2(other_at.x - at.x, other_at.z - at.z).length() <= reach:
 				remove_surface_equipment(str(other.get("placement_id", "")))
 		placed_surface.remove_at(placed_surface.find(item))
+		if bool(surface_entry(str(item.get("id", ""))).get("print_stock", false)): MHChapterOne.settle(self)
 		MHMaterials.pay(surface_cost(str(item.get("id", ""))), -1.0)   # back to the stores
 		for child in surface_furnishing.get_children():
 			if str(child.get_meta("surface_placement_id", "")) == placement_id:

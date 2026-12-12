@@ -20,7 +20,7 @@ var _wheel: Control
 const TABS := [
 	{"id": "cargo", "label": "Cargo", "icon": "package", "ids": ["cargo_crate_small", "cargo_crate_large", "equipment_pallet", "exterior_workbench"]},
 	{"id": "lights", "label": "Lights", "icon": "lightbulb", "ids": ["high_light_post", "portable_work_light", "solar_floodlight", "path_beacon"]},
-	{"id": "masts", "label": "Masts", "icon": "satellite", "ids": ["comms_antenna", "camera_mast"]},
+	{"id": "masts", "label": "Masts", "icon": "satellite", "ids": ["comms_antenna", "camera_mast", "survey_mast"]},
 	{"id": "safety", "label": "Safety", "icon": "shield", "ids": ["safety_barrier", "hazard_bollard"]},
 ]
 
@@ -186,6 +186,9 @@ func _wheel_groups() -> Array:
 			var cost := builder.surface_cost(str(id))
 			var why := MHMaterials.short_of(cost)
 			var cost_line := MHMaterials.cost_line(cost)
+			if bool(entry.get("print_stock", false)):
+				why = MHChapterOne.item_reason(str(id), builder)
+				cost_line = MHChapterOne.card_line(str(id), builder)
 			items.append({"id": str(id), "label": str(entry.get("label", id)), "icon": str(entry.get("icon", "package")), "line": cost_line, "ok": why.is_empty(), "why": why, "picked": str(id) == selected_id and not _remove_mode})
 		out.append({"id": str(tab.id), "label": str(tab.label), "icon": str(tab.icon), "items": items})
 	return out

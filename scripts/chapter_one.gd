@@ -311,6 +311,7 @@ static func label(id: String) -> String:
 ## the free groups don't).
 static func needs_stock(id: String) -> bool:
 	if not on(): return false
+	if id == "survey_mast": return true # Functional upgrade, not a free exterior prop.
 	if ZONE_STOCK_LABELS.has(id): return true
 	var entry := EquipmentCatalog.get_entry(id)
 	if entry.is_empty() or bool(entry.get("printable", false)): return false
@@ -319,6 +320,10 @@ static func needs_stock(id: String) -> bool:
 static func placed_count(id: String, builder: Object) -> int:
 	if builder == null: return 0
 	var count := 0
+	# Survey masts use the same printed-copy accounting as indoor equipment.
+	if id == "survey_mast":
+		for item in builder.get("placed_surface"):
+			if str(item.get("id", "")) == id: count += 1
 	var kind := ""
 	for zone_kind in ZONE_STOCK:
 		if ZONE_STOCK[zone_kind] == id: kind = zone_kind

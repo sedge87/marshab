@@ -1,0 +1,48 @@
+{
+  "dimensions": [
+    1.2,
+    6,
+    1.2
+  ],
+  "minimum": [
+    -0.6000000238418579,
+    0,
+    -0.6000000238418579
+  ],
+  "triangles": 18716,
+  "images": [
+    {
+      "name": "survey_mast_normal",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "survey_mast_orm",
+      "size": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "survey_mast_basecolor",
+      "size": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "materials": [
+    "shell_white_ceramic",
+    "graphite_powdercoat",
+    "metal_satin_alloy",
+    "frame_anodised",
+    "rubber_seal",
+    "regolith_oxide",
+    "dark_glass_optical",
+    "orange_enamel",
+    "solar_glass"
+  ],
+  "applied_transforms": true
+}
