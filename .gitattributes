@@ -1,0 +1,10 @@
+# Git LFS (12 Dec 2026 baseline). Blender sources and everything binary under
+# source_blender/ (finishes, previews, references) live in LFS. Runtime game
+# assets under assets/ stay in plain git, like the hundreds already tracked:
+# moving those to LFS needs a history rewrite and is a separate decision.
+*.blend filter=lfs diff=lfs merge=lfs -text
+source_blender/**/*.png filter=lfs diff=lfs merge=lfs -text
+source_blender/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+source_blender/**/*.exr filter=lfs diff=lfs merge=lfs -text
+source_blender/**/*.glb filter=lfs diff=lfs merge=lfs -text
+source_blender/**/*.fbx filter=lfs diff=lfs merge=lfs -text

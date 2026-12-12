@@ -26,3 +26,21 @@ docs/*.mp4
 # Raw pack zips before import (asset_packs/ keeps the sources).
 _asset_staging/
 artifacts/
+
+# Local only, never in git (12 Dec 2026 baseline): playtest exports, agent
+# scratch, local build tools, review bundles, stray saves, reference books.
+Builds/
+.claude_tmp/
+.build_tools/
+.build_runtime/
+deliverables/
+named/
+Game Design Documents/
+/libterrain.windows.debug.x86_64.dll
+# Blender pipeline intermediates: each model folder's candidate/ and engine*/
+# exports (nested Godot projects) and iteration renders. The .blend, build
+# scripts, finishes, previews and review notes are kept (in Git LFS).
+source_blender/*/candidate/
+source_blender/*/engine*/
+source_blender/*/iteration/
+*.stdout
