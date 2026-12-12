@@ -1,9 +1,10 @@
 extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/site_cells_lander_test.gd
-# Solar arrays, reactors and ice drills sit one to a cell, turned in quarter
-# turns (the regolith intake still goes anywhere); and the crew lander's legs,
-# footpads and hull are solid.
+# Machines go where they're aimed at any angle (6 Dec playtest: no cell snap,
+# no quarter turns; placed outside with B), but never two in one spot; and the
+# crew lander's legs, footpads and hull are solid.
+# 13 Dec: updated from the old one-to-a-cell, quarter-turn rule.
 
 var failures := 0
 
@@ -21,22 +22,21 @@ func _initialize() -> void:
 	var b = world.builder
 	world.player.global_position = Vector3(-40, 5, -40)
 
-	for id in ["solar", "reactor", "ice_extractor"]:
+	_check(b.CELL_SITE_KINDS.is_empty(), "no machine kind snaps to cells")
+	for id in ["solar", "reactor", "ice_extractor", "regolith_intake"]:
 		b._select_kind(id)
-		_check(b._site_spot(Vector2(4.2, 7.9)) == Vector2(3, 9), "%s snaps to the cell's centre (%s)" % [id, b._site_spot(Vector2(4.2, 7.9))])
+		_check(b._site_spot(Vector2(4.2, 7.9)) == Vector2(4.2, 7.9), "%s goes exactly where it's aimed (%s)" % [id, b._site_spot(Vector2(4.2, 7.9))])
 		for turn in 5:
+			var before: float = b.free_yaw
 			b._turn_free_site(PI / 12.0)
-			var steps: float = b.free_yaw / (PI * .5)
-			_check(absf(steps - roundf(steps)) < .001, "%s turns a quarter at a time (%.3f)" % [id, b.free_yaw])
-	b._select_kind("regolith_intake")
-	_check(b._site_spot(Vector2(4.2, 7.9)) == Vector2(4.2, 7.9), "the regolith intake still goes anywhere")
+			_check(absf(angle_difference(before, b.free_yaw) - PI / 12.0) < .001, "%s turns by the step asked, not a quarter (%.3f -> %.3f)" % [id, before, b.free_yaw])
 
-	# One machine to a cell.
+	# Never two machines in one spot.
 	b._select_kind("reactor")
 	b.zones = [{"kind": "solar", "cells": [Vector2i(5, 5)], "at": Vector2(15, 15), "door_direction": Vector2i(0, -1), "cost": 0}]
 	b._rebuild()
 	var reason: String = b._free_site_reason({"at": Vector2(15, 15), "roof": false})
-	_check(not reason.is_empty(), "a reactor can't share a cell with a solar array")
+	_check(not reason.is_empty(), "a reactor can't go on top of a solar array")
 	b.zones = []
 	b._rebuild()
 
@@ -58,5 +58,5 @@ func _initialize() -> void:
 	_check(not space.intersect_ray(PhysicsRayQueryParameters3D.create(lander.to_global(Vector3(7, 4, 0)), lander.to_global(Vector3(0, 4, 0)))).is_empty(), "the hull is solid")
 
 	if failures == 0:
-		print("Site cells and lander test passed: solar, reactors and drills on cells, quarter turns, one to a cell, the intake free, and solid lander legs.")
+		print("Site cells and lander test passed: machines placed freely at any angle, never two in one spot, and solid lander legs.")
 	quit(1 if failures > 0 else 0)
