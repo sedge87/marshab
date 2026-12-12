@@ -108,7 +108,10 @@ func _run() -> void:
 	world.add_child(bay)
 	await process_frame
 	var fits: Array = bench.addon_rows().filter(func(r): return r.vehicle == bay)
-	_check(fits.size() == 3 and fits.all(func(r): return str(r.state) == "locked"), "a parked trike: three add-ons, no plans yet (%s)" % str(fits.map(func(r): return [r.id, r.state])))
+	# Sand tyres joined the trike's add-ons on 6 Dec (11308d0, gear that opens places): four now.
+	var fit_ids: Array = fits.map(func(r): return str(r.id))
+	fit_ids.sort()
+	_check(fit_ids == ["rack_extension", "range_pack", "sand_tyres", "solar_wing"] and fits.all(func(r): return str(r.state) == "locked"), "a parked trike: four add-ons, no plans yet (%s)" % str(fits.map(func(r): return [r.id, r.state])))
 	MHChapterOne.known["range_pack"] = "scanned"
 	MHChapterOne.known["rack_extension"] = "scanned"
 	_check(not bay.fit_addon("range_pack"), "short of finds")
