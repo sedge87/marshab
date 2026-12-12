@@ -161,18 +161,16 @@ func _cave_of(r: Dictionary) -> Dictionary:
 	return c if not c.is_empty() else MHCaves.cave_at((r.bottom as Vector3) + Vector3.UP * .5)
 
 ## What the hammer finds: "solid" (it rings), "loose" (it thuds) or "" (no rock).
+## 6 Dec playtest ("can't place my anchor on anything"): any rock holds now,
+## the pit's walls, yardangs and gravel ridges too. Only dune sand won't.
 func rock_here(at: Vector3) -> String:
 	var pit := _pit()
-	if pit != null:
-		var k := str(pit.rock_at(Vector2(at.x, at.z), at.y))
-		if not k.is_empty(): return k
+	if pit != null and not str(pit.rock_at(Vector2(at.x, at.z), at.y)).is_empty(): return "solid"
 	if not MHCaves.cave_at(at + Vector3.UP * .3).is_empty(): return "solid"   # a tube's basalt walls
 	var zone := MHSiteTerrain.region_zone()
-	if zone.is_empty() or not zone.has("centre"): return ""
-	match str(MHSiteTerrain.RegionTerrain.geology(at.x + float(zone.centre[0]), at.z + float(zone.centre[1]))):
-		"": return ""
-		"dune_sand", "yardang_ash", "river_gravel_ridge": return "loose"
-	return "solid"   # bedrock, caprock, layered rock and ice (ice screws hold)
+	if zone.is_empty() or not zone.has("centre"): return "solid"
+	if str(MHSiteTerrain.RegionTerrain.geology(at.x + float(zone.centre[0]), at.z + float(zone.centre[1]))) == "dune_sand": return "loose"
+	return "solid"   # bedrock, caprock, layered rock, ash, gravel and ice (ice screws hold)
 
 ## Downhill from a point: towards a hole's middle at the pit or a skylight,
 ## else the way the ground falls away most within 3 m.
@@ -382,13 +380,15 @@ func prompt_text() -> String:
 		return ("Launcher · hold to fire (%.0f m up)" % float(lp.drop)) if lp.ok else "Launcher · " + str(lp.why)
 	var heard := str(rung.get(_cell(at), ""))
 	# The hammer only tests; the line kit (key 6) sets anchors (28 Nov playtest).
+	# 6 Dec playtest: no tapping first with the line kit: it reads the rock itself.
+	if _holding_line(): heard = rock_here(at)
 	if not _holding_line():
 		if heard.is_empty(): return "Tap to test the rock"
 		if heard == "loose": return "It thuds: loose rock. No anchor here"
 		return "It rings: solid · the line kit (6) sets an anchor here"
 	var p := plan(at)
 	if heard.is_empty(): return "Tap to test the rock" + (" · hold to set an anchor" if p.ok else "")
-	if heard == "loose": return "It thuds: loose rock. No anchor here"
+	if heard == "loose": return "Sand: an anchor won't bite here. Find rock"
 	if not p.ok: return "It rings: solid · " + str(p.why)
 	if not (p.near as Dictionary).is_empty(): return "It rings · hold to add a second anchor (rescue-rated)"
 	return "It rings: solid · hold to set an anchor (%.0f m down)" % float(p.drop)
@@ -457,17 +457,16 @@ func _dust(at: Vector3) -> void:
 		t.tween_callback(grain.queue_free)
 
 func _set_anchor(at: Vector3) -> void:
-	var heard := str(rung.get(_cell(at), ""))
 	var p := plan(at)
 	if not p.ok:
 		_refuse(str(p.why))
 		return
-	if heard.is_empty(): heard = rock_here(at)
+	var heard := rock_here(at)   # 6 Dec playtest: what the rock is, not an old tap
 	if heard != "solid":
 		rung[_cell(at)] = "loose"
 		MHAudio.sfx_at("land", _player(), -6.0, .7)
 		_dust(at)
-		_refuse("The bolt won't bite: the rock crumbles round it. Find rock that rings.")
+		_refuse("The bolt won't bite in sand. Find rock.")
 		return
 	var near: Dictionary = p.near
 	if (near.is_empty() and (ropes < 1 or anchors < 1)) or (not near.is_empty() and anchors < 1): unpack_kit()

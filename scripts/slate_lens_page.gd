@@ -222,10 +222,7 @@ func _scan(c: Control) -> void:
 	elif done: words = str(target.get_meta("scan_name", "OBJECT")).to_upper() + " · PRINT FILE"
 	elif not scanning: words = str(target.get_meta("scan_name", "OBJECT")).to_upper() + " · E STARTS"
 	else:
-		var missing: Array = []
-		for f in 5:
-			if not lens_node.face_done(id, f): missing.append(f)
-		words = "WALK ROUND IT" if missing.size() > 1 or not missing.has(4) else ("TOP: LOOK DOWN ON IT" if target.global_position.y + lens_node.scan_box(target).end.y < lens_node.world.player.global_position.y + 1.4 else "TOP: GET CLOSE, LOOK UP AT IT")
+		words = "SCANNING · KEEP IT IN VIEW"   # 6 Dec playtest: no walking round it
 	_text(c, Vector2(b.position.x, b.position.y + 38), words, 30, WARN if done else INK)
 	if scanning:
 		var dot := "● REC"

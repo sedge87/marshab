@@ -629,26 +629,6 @@ func scan_box(n: Node3D) -> AABB:
 func scan_centre(n: Node3D) -> Vector3:
 	return n.global_transform * scan_box(n).get_center()
 
-## Which face you see it from: 0–3 the sides (+x, +z, -x, -z in its own
-## space), 4 the top. The top needs you looking down on it from above, or,
-## for one taller than you, looking steeply up at its head from close under.
-func _scan_face(n: Node3D, eye: Camera3D) -> int:
-	var box := scan_box(n)
-	var local := n.global_transform.affine_inverse() * eye.global_position
-	var top_at: Vector3 = n.global_transform * Vector3(box.get_center().x, box.end.y, box.get_center().z)
-	var to_top := top_at - eye.global_position
-	var elevation := rad_to_deg(asin(clampf(to_top.normalized().y, -1.0, 1.0)))
-	var look := -eye.global_basis.z
-	if rad_to_deg(look.angle_to(to_top.normalized())) < 22.0:
-		# Close and looking steeply down on it (2 Dec: at -8° a waist-high
-		# rack only ever gave its top from a standing eye a few metres off).
-		var beside := Vector2(local.x - box.get_center().x, local.z - box.get_center().z).length() < maxf(box.size.x, box.size.z) * .5 + .8
-		if eye.global_position.y > top_at.y + .05 and (elevation < -30.0 or beside): return 4
-		if eye.global_position.y < top_at.y and elevation > 50.0: return 4
-	var rel := Vector2(local.x - box.get_center().x, local.z - box.get_center().z)
-	var a := rel.angle()
-	return posmod(roundi(a / (PI / 2.0)), 4)
-
 func faces(id: String) -> Array:
 	if not coverage.has(id):
 		var zeros: Array = []
@@ -676,8 +656,11 @@ func _scan_tick(delta: float) -> void:
 	if scan_target == null or eye == null: return
 	var id := str(scan_target.get_meta("scan_id", scan_target.name))
 	if scanned.has(id): return
-	var face := _scan_face(scan_target, eye)
+	# 6 Dec playtest: no walking round it. Looking at it is enough: its sides,
+	# then its top, are captured one after another while it stays in view.
 	var have: Array = faces(id)
+	var face := 0
+	while face < have.size() - 1 and float(have[face]) >= SCAN_NEED: face += 1
 	var was := float(have[face]) >= SCAN_NEED
 	have[face] = float(have[face]) + delta
 	if not was and float(have[face]) >= SCAN_NEED:

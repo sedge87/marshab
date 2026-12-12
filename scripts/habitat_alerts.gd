@@ -9,7 +9,7 @@ extends Node
 ##
 ## Every half second (real time) it reads the live simulation and works out
 ## each alert's level: advisory (blue), warning (amber) or critical (red: its
-## icon pulses, the screen edge glows red, a soft chime each minute). A new or
+## icon pulses, a soft chime each minute). A new or
 ## escalated alert doesn't interrupt (playtest feedback, 25 Oct): like
 ## Stellaris's notifications, it adds an icon to a row at the top of the
 ## screen, coloured by level, with a soft chime. Click one (or press N for
@@ -55,7 +55,6 @@ var _dismissed: Dictionary = {}    # id -> the level it was hidden at
 var _mouse_before := -1            # the mouse mode before a card freed the cursor
 var _icons_key := ""               # what the row shows now
 var _shown_words := ""             # what the open card says now
-var _edge: ColorRect
 var _clock := 0.0
 var _explained: Dictionary = {}   # alert ids already explained this session
 ## The last sol of power made, power used and battery charge, every quarter
@@ -78,10 +77,8 @@ func sim() -> RefCounted:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	# Critical: a slow red pulse round the screen edge.
-	var critical := _active.values().any(func(a): return str(a.level) == "critical")
-	_edge.visible = critical
-	if critical: (_edge.material as ShaderMaterial).set_shader_parameter("strength", .16 + .1 * sin(_clock * 3.0))
+	# (6 Dec playtest: no red pulse round the screen edge any more; the
+	# alert's red icon in the row at the top is enough.)
 	_check_in -= delta
 	if _check_in > 0.0: return
 	_check_in = .5
@@ -483,15 +480,6 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = MHStyle.theme()
 	_layer.add_child(root)
-	_edge = ColorRect.new()
-	_edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shader := Shader.new()
-	shader.code = "shader_type canvas_item;\nuniform float strength = 0.4;\nvoid fragment() {\n\tvec2 d = min(UV, 1.0 - UV);\n\tfloat edge = 1.0 - smoothstep(0.0, 0.05, min(d.x * 0.6, d.y));\n\tCOLOR = vec4(0.9, 0.2, 0.2, edge * strength);\n}\n"
-	var material := ShaderMaterial.new(); material.shader = shader
-	_edge.material = material
-	_edge.visible = false
-	root.add_child(_edge)
 	# The notification row: top right, lined up beside the readiness panel
 	# (like buffs beside a minimap), clear of the compass and the sol clock.
 	_icons = MHStyle.hbox(8)
