@@ -11,6 +11,8 @@ extends Control
 ## groups: [{id, label, icon, items: [{id, label, icon, line, ok, why}]}]
 ## on_pick(id) when a thing is clicked (also a greyed one: the caller says why
 ## not), on_close() when you click off the wheel.
+## 6 Dec playtest: Remove is its own button under the box of things, in every
+## category, not a tile among them: on_remove() (set with removal()).
 
 const RADIUS := 330.0
 const HUB := Vector2(560, 300)
@@ -26,6 +28,9 @@ var _hub: PanelContainer
 var _hub_title: Label
 var _hub_items: HFlowContainer
 var _hint: Label
+var on_remove: Callable
+var removing := false
+var _remove: Button
 
 func setup(target_groups: Array, pick: Callable, close: Callable, hint_text := "", start := "") -> Control:
 	groups = target_groups
@@ -33,6 +38,13 @@ func setup(target_groups: Array, pick: Callable, close: Callable, hint_text := "
 	on_close = close
 	hint = hint_text
 	_active = start
+	return self
+
+## The Remove button under the box: on_remove() when it's clicked; `on` shows
+## it lit while you're removing already.
+func removal(remove: Callable, on := false) -> Control:
+	on_remove = remove
+	removing = on
 	return self
 
 func _ready() -> void:
@@ -66,6 +78,13 @@ func _ready() -> void:
 	_hub_items.add_theme_constant_override("h_separation", 8)
 	_hub_items.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(_hub_items)
+	if on_remove.is_valid():
+		_remove = MHStyle.button("Remove   ·   X", "danger" if removing else "secondary", "trash-2", 46)
+		_remove.focus_mode = Control.FOCUS_NONE
+		_remove.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_remove.tooltip_text = "Aim at something you've built and click to take it down. What it cost comes back."
+		_remove.pressed.connect(func() -> void: on_remove.call())
+		add_child(_remove)
 	_hint = MHStyle.mono(hint, 13, MHStyle.TEXT_SECONDARY)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_hint)
@@ -98,6 +117,9 @@ func _layout() -> void:
 		add_child(b)
 	_hub.position = c - HUB * .5
 	_hub.size = HUB
+	if _remove != null:
+		_remove.position = c + Vector2(-HUB.x * .5, HUB.y * .5 + 12)
+		_remove.size = Vector2(HUB.x, 46)
 	_hint.position = Vector2(0, c.y + RADIUS + 70)
 	_hint.size = Vector2(size.x, 24)
 	_render_hub()

@@ -39,7 +39,10 @@ const PRINTABLE_ZONE_EXCLUDES := ["airlock", "solar", "reactor", "ice_extractor"
 const FREE_SITE_KINDS := {"solar": 1.25, "reactor": 1.45, "ice_extractor": 1.25, "regolith_intake": 1.35, "atmosphere_processor": 1.35}
 ## These snap to one cell each, turned in quarter turns (playtest feedback,
 ## 25 Oct); machines placed freely in older saves stay where they were.
-const CELL_SITE_KINDS := ["solar", "reactor", "ice_extractor"]
+## 6 Dec playtest: none now. Every machine goes anywhere at any angle, placed
+## outside in first person (B, scripts/surface_build_controller.gd); older
+## saves' cell machines stay where they were.
+const CELL_SITE_KINDS := []
 const ROOF_TOP := 2.975
 ## Site plan cards that put a wall upgrade on (scripts/wall_upgrades.gd), not a
 ## zone: card id -> upgrade kind. Shielding goes on from here or from inside.
@@ -188,7 +191,9 @@ const ZONE_INFO := {
 }
 # Exterior construction deliberately excludes furnishing. Interior equipment is
 # selected only through the first-person construction controller.
-const CATEGORIES := [["rooms","Rooms","bed-double"],["structure","Structure","box"],["power","Resources","sun"],["surface","Surface gear","package"]]
+## 6 Dec playtest: the site plan is for the hab's shape. Machines (the old
+## Resources tab) and outdoor props (Surface gear) are placed outside with B.
+const CATEGORIES := [["rooms","Rooms","bed-double"],["structure","Structure","box"]]
 const SURFACE_EQUIPMENT := {
 	"cargo_crate_small": {"label":"Small Cargo Crate", "icon":"package", "asset":"res://assets/equipment/mars_exterior_support_martian_hailmary_v2/cargo_crate_small.tscn", "radius":0.4, "height":0.45, "stackable":true, "top":0.41, "top_radius":0.3},
 	"cargo_crate_large": {"label":"Large Cargo Crate", "icon":"package", "asset":"res://assets/equipment/mars_exterior_support_martian_hailmary_v2/cargo_crate_large.tscn", "radius":0.6, "height":0.7, "stackable":true, "top":0.66, "top_radius":0.45},
@@ -4648,6 +4653,9 @@ func _place_free_site() -> void:
 		_flash_notice("invalid", "Can't place here", reason + ".")
 		MHAudio.sfx("invalid")
 		return
+	_place_free_site_at(target)
+
+func _place_free_site_at(target: Dictionary) -> void:
 	var at: Vector2 = target.at
 	var cell := Vector2i(roundi(at.x / CELL), roundi(at.y / CELL))
 	if zones.is_empty(): habitat_base_y = _proposed_base_y([cell])
@@ -4657,6 +4665,138 @@ func _place_free_site() -> void:
 	zones.append(zone); _history.append({"type": "zone", "zone": zone}); _learn(kind)
 	_rebuild()
 	MHAudio.sfx("place")
+
+# ---------- machines placed outside in first person (6 Dec playtest) ----------
+# The site plan is for the hab's shape now; solar arrays, the reactor, the
+# Rodwell, the regolith intake and the atmosphere processor are placed from
+# the outside B wheel (scripts/surface_build_controller.gd), on the ground.
+# These run the site plan's own checks for a machine of `k` turned `yaw`.
+
+func _as_machine(k: String, yaw: float, job: Callable) -> Variant:
+	var was := [kind, free_yaw, _free_yaw_set]
+	kind = k; free_yaw = yaw; _free_yaw_set = true
+	var out: Variant = job.call()
+	kind = was[0]; free_yaw = was[1]; _free_yaw_set = was[2]
+	return out
+
+## Why a machine can't stand here ("" if it can). `roof`: a solar array on a
+## room's roof (you've climbed the ladder and aim at it).
+func machine_reason(k: String, at: Vector2, yaw: float, roof := false) -> String:
+	if roof and k != "solar": return "Only solar arrays go on a roof"
+	return str(_as_machine(k, yaw, func() -> String: return _free_site_reason({"at": at, "roof": roof})))
+
+## Whether an aim point is on a room's roof.
+func roof_at(point: Vector3) -> bool:
+	return _roof_under(Vector2(point.x, point.z)) and point.y > habitat_base_y + ROOF_TOP - .4
+
+## What the ghost says over it: a solar array's noon output, the Rodwell's ice.
+func machine_readout(k: String, at: Vector2, yaw: float, roof := false) -> String:
+	match k:
+		"solar": return "%sSOLAR %d%% AT NOON" % ["ON THE ROOF · " if roof else "", roundi(_solar_efficiency(Vector2(sin(yaw), -cos(yaw)), Vector2(0, 1)) * 100.0)]
+		"ice_extractor":
+			if RODWELL.on():
+				var pure := RODWELL.purity_at(at)
+				if pure <= 0.0: return "NO CORED ICE HERE"
+				var near := not is_inf(RODWELL.hose_end(self, {"at": at, "cells": [Vector2i(roundi(at.x / CELL), roundi(at.y / CELL))]}).x)
+				return "%d%% PURE · ≈ %d L A SOL · %s" % [roundi(pure * 100.0), roundi(RODWELL.LITRES * pure), "HOSE TO THE BASE" if near else "ITS OWN TANK"]
+			var ice := _ice_richness_at_point(at)
+			return "NO DRILLABLE ICE" if ice < .12 else "%d%% ICE · ≈ %d L A SOL" % [roundi(ice * 100.0), _ice_yield_at_point(at)]
+	return ""
+
+## Places it; false (and nothing placed) if it can't go there.
+func place_machine(k: String, at: Vector2, yaw: float, roof := false) -> bool:
+	if not machine_reason(k, at, yaw, roof).is_empty(): return false
+	_as_machine(k, yaw, func() -> bool: _place_free_site_at({"at": at, "roof": roof}); return true)
+	return true
+
+## The machine at this aim point ({} if none): on the ground, or a roof's solar
+## when the point's up on the roof.
+func machine_at(point: Vector2, on_roof := false) -> Dictionary:
+	for zone in zones:
+		if not str(zone.get("kind", "")) in FREE_SITE_KINDS or bool(zone.get("roof", false)) != on_roof: continue
+		if site_point(zone).distance_to(point) <= float(FREE_SITE_KINDS[str(zone.kind)]) + .3: return zone
+	return {}
+
+# The roof ladder from outside (6 Dec playtest): aim at an outside wall, then
+# climb it (E, scripts/roof_ladder.gd) to set solar arrays on the roof. Paid in
+# regolith from the store like the rest of the hab (settle_regolith), so
+# taking it down gives that back.
+func ladder_cost_line() -> String:
+	return "%s regolith" % MHStyle.kg(WALL_UPGRADES.target_cargo("ladder", {})) if MHChapterOne.on() else ""
+
+## The outside wall bay nearest an aim point ({} if none within reach).
+func ladder_target_at(point: Vector3) -> Dictionary:
+	var best := {}
+	var nearest := 1.6
+	for bay in _hull_bays:
+		var gap := (bay.mid as Vector2).distance_to(Vector2(point.x, point.z))
+		if gap < nearest:
+			nearest = gap
+			best = {"mid": bay.mid, "dir": bay.dir, "outward": bay.outward, "length": bay.length, "tangent": bay.tangent}
+	return best
+
+func ladder_reason(target: Dictionary) -> String:
+	if target.is_empty(): return "Aim at an outside wall of a room"
+	var reason := upgrade_invalid_reason("ladder", target)
+	return "Not enough regolith in the store" if reason == "Not enough cargo left" and MHChapterOne.on() else reason
+
+func place_ladder_at(target: Dictionary) -> bool:
+	return ladder_reason(target).is_empty() and place_upgrade("ladder", target)
+
+## The ladder at an aim point, -1 if none.
+func ladder_index_at(point: Vector3) -> int:
+	for index in wall_upgrades.size():
+		var record: Dictionary = wall_upgrades[index]
+		if str(record.kind) == "ladder" and (record.mid as Vector2).distance_to(Vector2(point.x, point.z)) < 1.0: return index
+	return -1
+
+func remove_ladder(index: int) -> void:
+	remove_upgrade(index)
+
+## A ghost of the ladder on that wall bay (world space).
+func ladder_visual(target: Dictionary) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "LadderGhost"
+	var outward: Vector2 = target.outward
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new(); box.size = Vector3(.7, 3.9, .2)
+	mesh.mesh = box
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(mesh)
+	holder.transform = Transform3D(_bay_basis(Vector2(-outward.y, outward.x), outward), Vector3(target.mid.x, habitat_base_y + 1.95, target.mid.y) + Vector3(outward.x, 0, outward.y) * .32)
+	return holder
+
+## Takes a machine down (what it cost comes back through settle: the caller's
+## removed_note says what). False for the crew's pad or one not placed.
+func remove_machine(zone: Dictionary) -> bool:
+	var index := zones.find(zone)
+	if index < 0: return false
+	zones.remove_at(index)
+	_prune_equipment()
+	_rebuild()
+	return true
+
+## A ghost of the machine: its own model, untouched by the world (no scripts,
+## no collision).
+func machine_visual(k: String, yaw: float) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "MachineGhost_%s" % k
+	holder.rotation.y = yaw
+	var model: Node3D = null
+	if k == "solar": model = SHOWCASE_SOLAR.instantiate() as Node3D
+	else:
+		var path := str(EquipmentCatalog.get_entry(str(MHChapterOne.ZONE_STOCK.get(k, k))).get("asset_scene", ""))
+		if not path.is_empty() and ResourceLoader.exists(path): model = (load(path) as PackedScene).instantiate() as Node3D
+	if model == null:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new(); box.size = Vector3(2.0, 1.4, 2.0)
+		mesh.mesh = box; mesh.position.y = .7
+		model = mesh
+	holder.add_child(model)
+	for child in holder.find_children("*", "", true, false):
+		if child.get_script() != null: child.set_script(null)
+		if child is CollisionObject3D: (child as CollisionObject3D).collision_layer = 0
+	return holder
 
 func _roof_under(point: Vector2) -> bool:
 	var under := _zone_at_point(point)
@@ -7199,7 +7339,7 @@ func _update_kit_panel() -> void:
 	if opening!=null and opening.has_method("say_once") and not step.is_empty(): opening.say_once("oo_lesson_"+step)
 
 ## Part 2 of the lesson: your first printed solar array, the next time the
-## plan's open: the Resources tab and its card pulse until one's placed.
+## plan's open: Castle says where it goes (outside, B, Machines).
 func _solar_nudge() -> void:
 	var want:=build_mode and BUILD_RULES.kit_drop(self) and not MHChapterOne.unpacked.has("lesson_solar") and MHChapterOne.placed_count("solar_array", self)==0 and int(MHChapterOne.stock.get("solar_array",0))>0
 	if MHChapterOne.placed_count("solar_array", self)>0: MHChapterOne.unpacked["lesson_solar"]=true
@@ -7209,7 +7349,7 @@ func _solar_nudge() -> void:
 	if not want:
 		_lesson_guide.set_highlight([])
 		return
-	_lesson_guide.set_highlight(["part:solar","tab:power"])
+	_lesson_guide.set_highlight([])   # it's placed outside with B now: Castle says so
 	var opening: Node = world.get("outposts") if world!=null else null
 	if opening!=null and opening.has_method("say_once"): opening.say_once("oo_lesson_solar")
 
@@ -7357,13 +7497,14 @@ func _refresh_catalogue() -> void:
 		# Never leave a retired part selected.
 		if (not zone_offered(kind) or not BUILD_RULES.offered(self, kind)) and equipment_id.is_empty():
 			for id in ZONE_TYPES:
-				if str(ZONE_INFO[id].cat)==category and zone_offered(id) and BUILD_RULES.offered(self, id): kind=id; break
+				if str(ZONE_INFO[id].cat)==category and zone_offered(id) and BUILD_RULES.offered(self, id) and id!="ladder": kind=id; break
 		# Rooms in alphabetical order; the other tabs keep their own order.
 		var ids:=ZONE_TYPES.keys()
 		if category=="rooms": ids.sort_custom(func(a,b): return str(ZONE_TYPES[a].label).naturalnocasecmp_to(str(ZONE_TYPES[b].label))<0)
 		for id in ids:
 			if str(ZONE_INFO[id].cat)!=category: continue
 			if not zone_offered(id) or not BUILD_RULES.offered(self, id): continue
+			if id=="ladder": continue   # 6 Dec playtest: put up from outside with B (surface_build_controller.gd)
 			shown+=1
 			var card:=_part_card(id,id==kind and equipment_id.is_empty(),remaining<earth_cost(cell_cost(id),zone_printable(id)))
 			card.set_meta("pick_index",shown)

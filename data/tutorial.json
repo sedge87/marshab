@@ -230,7 +230,7 @@
       "id": "solar",
       "goal": "module",
       "text": "Place a solar array",
-      "how": "Resources tab: pick Solar Array and click a cell near the base. R turns it: the label shows its output, so turn it to the highest.",
+      "how": "Outside, press B: pick Solar Array under Machines and set it down near the base. R turns it: the label shows its output, so turn it to the highest.",
       "keys": [
         [
           [

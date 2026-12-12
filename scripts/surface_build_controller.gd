@@ -28,6 +28,12 @@ var builder: BuildController
 var player: CharacterBody3D
 var active := false
 var selected_id := ""
+## 6 Dec playtest: a machine picked on the wheel (its site kind: "solar",
+## "regolith_intake"...), placed here in first person like the props; "" for a prop.
+var _machine := ""
+## 6 Dec playtest: the roof ladder picked: aim at an outside wall.
+var _ladder := false
+var _ladder_target := {}
 var rotation_offset := 0.0
 ## Hold R to keep turning (a tap still turns 15°); Shift+R turns the other way.
 const HOLD_DELAY := .25
@@ -166,19 +172,33 @@ func _wheel_groups() -> Array:
 	for id in MACHINE_KINDS:
 		if not ready.has(id): continue
 		var why := MHChapterOne.item_reason(id, builder)
-		machines.append({"id": "machine:" + id, "label": str(MHChapterOne.ZONE_STOCK_LABELS.get(id, id)), "icon": "sun" if id == "solar_array" else ("atom" if id == "surface_reactor" else "zap"), "line": MHChapterOne.card_line(id, builder), "ok": why.is_empty(), "why": why})
+		machines.append({"id": "machine:" + id, "label": str(MHChapterOne.ZONE_STOCK_LABELS.get(id, id)), "icon": "sun" if id == "solar_array" else ("atom" if id == "surface_reactor" else "zap"), "line": MHChapterOne.card_line(id, builder), "ok": why.is_empty(), "why": why, "picked": _machine == str(MACHINE_KINDS[id]) and not _remove_mode})
 	var out: Array = [{"id": "Outside", "label": "Machines", "icon": "zap", "items": machines, "empty": "No machines printed yet. Solar arrays and the rest come from the Print Shop, then they're here."}]
+	# The roof ladder, up an outside wall: climb it to put solar on the roof.
+	var hab: Array = []
+	if builder.zone_offered("ladder") and builder.BUILD_RULES.offered(builder, "ladder"):
+		hab.append({"id": "ladder", "label": "Roof ladder", "icon": "arrow-up", "line": builder.ladder_cost_line(), "ok": true, "why": "", "picked": _ladder and not _remove_mode})
+	out.append({"id": "hab", "label": "On the hab", "icon": "arrow-up", "items": hab, "empty": "Build a room first: a ladder goes up its outside wall."})
 	for tab in TABS:
 		var items: Array = []
 		for id in _ids_in(str(tab.id)):
 			var entry := builder.surface_entry(str(id))
 			var cost := builder.surface_cost(str(id))
 			var why := MHMaterials.short_of(cost)
-			items.append({"id": str(id), "label": str(entry.get("label", id)), "icon": str(entry.get("icon", "package")), "line": MHMaterials.cost_line(cost), "ok": why.is_empty(), "why": why, "picked": str(id) == selected_id and not _remove_mode})
+			var cost_line := MHMaterials.cost_line(cost)
+			items.append({"id": str(id), "label": str(entry.get("label", id)), "icon": str(entry.get("icon", "package")), "line": cost_line, "ok": why.is_empty(), "why": why, "picked": str(id) == selected_id and not _remove_mode})
 		out.append({"id": str(tab.id), "label": str(tab.label), "icon": str(tab.icon), "items": items})
 	return out
 
 func _wheel_pick(id: String) -> void:
+	if id == "ladder":
+		_ladder = true
+		_machine = ""
+		_remove_mode = false
+		MHAudio.sfx("ui_click", -6.0)
+		_set_selector_open(false)
+		_refresh_preview(true)
+		return
 	if id.begins_with("machine:"):
 		var stock_id := id.trim_prefix("machine:")
 		var why := MHChapterOne.item_reason(stock_id, builder)
@@ -186,10 +206,14 @@ func _wheel_pick(id: String) -> void:
 			MHAudio.sfx("invalid")
 			builder._flash_notice("info", str(MHChapterOne.ZONE_STOCK_LABELS.get(stock_id, stock_id)), why)
 			return
-		# Machines stand on the site grid: the site plan's ghost places them.
-		exit()
-		if not builder.build_mode: builder._toggle()
-		builder._select_kind(str(MACHINE_KINDS[stock_id]))
+		# 6 Dec playtest: placed here like the props, anywhere at any angle.
+		_machine = str(MACHINE_KINDS[stock_id])
+		_ladder = false
+		_remove_mode = false
+		rotation_offset = 0.0
+		MHAudio.sfx("ui_click", -6.0)
+		_set_selector_open(false)
+		_refresh_preview(true)
 		return
 	_pick(id)
 
@@ -212,6 +236,8 @@ func _ids_in(tab_id: String) -> Array:
 
 func _select_tab(tab_id: String) -> void:
 	_tab = tab_id
+	_machine = ""
+	_ladder = false
 	var ids := _ids_in(tab_id)
 	if not ids.is_empty() and not ids.has(selected_id): selected_id = str(ids[0])
 	_remove_mode = false
@@ -222,6 +248,8 @@ func _select_tab(tab_id: String) -> void:
 
 func _pick(id: String) -> void:
 	selected_id = id
+	_machine = ""
+	_ladder = false
 	_tab = _tab_of(id)
 	_remove_mode = false
 	rotation_offset = 0.0
@@ -238,11 +266,18 @@ func _set_selector_open(open: bool) -> void:
 		_wheel.queue_free()
 		_wheel = null
 	if open and active and _hud != null:
-		_wheel = BUILD_WHEEL.new().setup(_wheel_groups(), _wheel_pick, func() -> void: _set_selector_open(false), "click a thing to place it   ·   click off the wheel to go back   ·   R turn   ·   RMB take back   ·   B / Esc leave building", "Outside")
+		_wheel = BUILD_WHEEL.new().setup(_wheel_groups(), _wheel_pick, func() -> void: _set_selector_open(false), "click a thing to place it   ·   click off the wheel to go back   ·   R turn   ·   RMB take back   ·   B / Esc leave building", "Outside").removal(_start_removing, _remove_mode)
 		_hud.add_child(_wheel)
 	if _details != null: _details.visible = not open
 	if active: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 	_update_hud()
+
+## The wheel's Remove button: the same as X.
+func _start_removing() -> void:
+	_remove_mode = true
+	_set_selector_open(false)
+	_render_bar()
+	_refresh_preview(true)
 
 ## The cards need a free cursor (back from the pause screen).
 func wants_cursor() -> bool:
@@ -285,6 +320,9 @@ func _refresh_preview(force_rebuild: bool) -> void:
 		_valid_reason = ""
 		_update_hud()
 		return
+	if _ladder:
+		_ladder_preview(force_rebuild)
+		return
 	if _hit.is_empty() or float((_hit.get("normal", Vector3.UP) as Vector3).y) < .72:
 		_valid_reason = "Look at level outdoor ground"
 		if preview != null: preview.visible = false
@@ -297,6 +335,9 @@ func _refresh_preview(force_rebuild: bool) -> void:
 		# Hold Shift: a 25 cm grid and right angles, so rows line up.
 		point.x = snappedf(point.x, .25)
 		point.z = snappedf(point.z, .25)
+	if not _machine.is_empty():
+		_machine_preview(point, force_rebuild)
+		return
 	_valid_reason = builder.surface_invalid_reason(selected_id, point)
 	if force_rebuild or preview == null:
 		if preview != null: preview.queue_free()
@@ -321,9 +362,59 @@ func _refresh_preview(force_rebuild: bool) -> void:
 	preview.visible = true
 	_update_hud()
 
+## A machine's ghost at the crosshair, turned with you (R turns it, Shift
+## snaps to right angles), with the site plan's checks and its readout.
+var _readout := ""
+var _on_roof := false
+func _machine_preview(point: Vector3, force_rebuild: bool) -> void:
+	var at := Vector2(point.x, point.z)
+	_on_roof = _machine == "solar" and builder.roof_at(point)   # up the ladder, aiming at the roof
+	_valid_reason = builder.machine_reason(_machine, at, _yaw(), _on_roof)
+	_readout = builder.machine_readout(_machine, at, _yaw(), _on_roof)
+	if force_rebuild or preview == null or str(preview.get_meta("machine", "")) != _machine:
+		if preview != null: preview.queue_free()
+		preview = builder.machine_visual(_machine, _yaw())
+		preview.name = "SurfaceBuildPreview"
+		preview.set_meta("machine", _machine)
+		add_child(preview)
+		_set_preview(preview, _valid_reason.is_empty())
+		_valid_visual = _valid_reason.is_empty()
+	elif _valid_visual != _valid_reason.is_empty():
+		_set_preview(preview, _valid_reason.is_empty())
+		_valid_visual = _valid_reason.is_empty()
+	preview.global_position = point + Vector3.UP * .01
+	preview.rotation.y = _yaw()
+	preview.visible = true
+	_update_hud()
+
+## The roof ladder's ghost on the outside wall you're aiming at.
+func _ladder_preview(force_rebuild: bool) -> void:
+	_ladder_target = builder.ladder_target_at(_hit.position) if not _hit.is_empty() else {}
+	_valid_reason = builder.ladder_reason(_ladder_target)
+	_readout = ""
+	var key := str(_ladder_target.get("mid", ""))
+	if _ladder_target.is_empty():
+		if preview != null: preview.visible = false
+		_update_hud()
+		return
+	if force_rebuild or preview == null or str(preview.get_meta("ladder", "")) != key:
+		if preview != null: preview.queue_free()
+		preview = builder.ladder_visual(_ladder_target)
+		preview.name = "SurfaceBuildPreview"
+		preview.set_meta("ladder", key)
+		add_child(preview)
+		_set_preview(preview, _valid_reason.is_empty())
+		_valid_visual = _valid_reason.is_empty()
+	elif _valid_visual != _valid_reason.is_empty():
+		_set_preview(preview, _valid_reason.is_empty())
+		_valid_visual = _valid_reason.is_empty()
+	preview.visible = true
+	_update_hud()
+
 ## Aiming at a pallet, workbench or crate with a crate: the spot on its top
 ## under the crosshair. Vector3.INF when that doesn't apply.
 func _stack_point() -> Vector3:
+	if not _machine.is_empty(): return Vector3.INF
 	if not bool(builder.surface_entry(selected_id).get("stackable", false)):
 		return Vector3.INF
 	var node := _hit.get("collider") as Node
@@ -351,8 +442,21 @@ func _set_preview(node: Node, valid: bool) -> void:
 	MHPlacementGhost.apply(node, valid)
 
 func _place_preview() -> void:
+	if _ladder:
+		if not _ladder_target.is_empty() and builder.place_ladder_at(_ladder_target):
+			MHAudio.sfx("place")
+			_refresh_preview(true)
+		else: MHAudio.sfx("invalid")
+		return
 	if preview == null or not _valid_reason.is_empty() or _hit.is_empty():
 		if not _valid_reason.is_empty(): MHAudio.sfx("invalid")
+		return
+	if not _machine.is_empty():
+		var p := preview.global_position
+		if builder.place_machine(_machine, Vector2(p.x, p.z), preview.rotation.y, _on_roof):
+			MHAudio.sfx("place")
+			_refresh_preview(true)
+		else: MHAudio.sfx("invalid")
 		return
 	var final_visual := builder.surface_visual(selected_id, preview.global_position, preview.rotation.y)
 	if builder.place_surface_equipment(selected_id, preview.global_position, preview.rotation.y, final_visual):
@@ -375,6 +479,21 @@ func _remove_target() -> void:
 	if node != null and builder.remove_surface_equipment(str(node.get_meta("surface_placement_id"))):
 		MHAudio.sfx("remove")
 		builder.removed_note(str(builder.surface_entry(id).get("label", id)), before, id)
+		return
+	# 6 Dec playtest: a roof ladder comes down here too, its iron back.
+	var ladder := builder.ladder_index_at(hit.position) if not hit.is_empty() else -1
+	if ladder >= 0:
+		builder.remove_ladder(ladder)
+		MHAudio.sfx("remove")
+		builder.removed_note("Roof ladder", before)
+		return
+	# Machines too (their stock copy back on the wheel); a roof's solar from up there.
+	var machine: Dictionary = builder.machine_at(Vector2((hit.position as Vector3).x, (hit.position as Vector3).z), builder.roof_at(hit.position)) if not hit.is_empty() else {}
+	if not machine.is_empty() and str(machine.kind) == "landing_pad": machine = {}
+	var stock_id := str(MHChapterOne.ZONE_STOCK.get(str(machine.get("kind", "")), ""))
+	if not machine.is_empty() and builder.remove_machine(machine):
+		MHAudio.sfx("remove")
+		builder.removed_note(str(MHChapterOne.ZONE_STOCK_LABELS.get(stock_id, machine.kind)), before, stock_id)
 	else:
 		MHAudio.sfx("invalid")
 
@@ -558,7 +677,8 @@ func _update_hud() -> void:
 	var tone := MHStyle.WARN if _remove_mode else (MHStyle.VALID if ok else MHStyle.DANGER)
 	_tag_icon.texture = MHIcons.texture("trash-2" if _remove_mode else ("circle-check" if ok else "circle-x"), 18)
 	_tag_icon.modulate = tone
-	if _remove_mode: _tag_label.text = "AIM AT OUTDOOR GEAR   ·   LMB REMOVE   ·   X BACK TO PLACING"
+	if _remove_mode: _tag_label.text = "AIM AT OUTDOOR GEAR OR A MACHINE   ·   LMB REMOVE   ·   X BACK TO PLACING"
+	elif ok and not _machine.is_empty() and not _readout.is_empty(): _tag_label.text = _readout + "   ·   LMB PLACE   ·   R TURN"
 	elif ok: _tag_label.text = "FITS HERE   ·   LMB PLACE   ·   R TURN   ·   " + ("SNAPPING" if Input.is_key_pressed(KEY_SHIFT) else "HOLD SHIFT TO SNAP")
 	else: _tag_label.text = _valid_reason.to_upper()
 	_tag_label.add_theme_color_override("font_color", tone if not ok or _remove_mode else MHStyle.TEXT_PRIMARY)
@@ -572,6 +692,21 @@ func _update_hud() -> void:
 		else: rows = [[["LMB"], "Place", "accent"], [["R"], "Turn"], [["Shift"], "Hold: snap"], [["X"], "Remove"], [["Q", "E"], "Tabs"], [["1-9"], "Pick"], [["Tab"], "Cursor"], [["B"], "Done"]]
 		get_tree().call_group("explore_hud", "set_key_strip", rows)
 	# The details panel follows the selection.
+	if _ladder:
+		if _details_title.text != "Roof ladder":
+			_details_group.text = "OUTDOOR · ON THE HAB"
+			_details_title.text = "Roof ladder"
+			_details_text.text = "A steel ladder up an outside wall. E climbs it; up on the roof, B puts solar arrays there."
+		return
+	if not _machine.is_empty():
+		var stock_id := str(MHChapterOne.ZONE_STOCK.get(_machine, _machine))
+		var machine_label := str(MHChapterOne.ZONE_STOCK_LABELS.get(stock_id, stock_id))
+		if _details_title.text != machine_label:
+			_preview_3d.show_item(stock_id)
+			_details_group.text = "OUTDOOR · MACHINES"
+			_details_title.text = machine_label
+			_details_text.text = str(EquipmentCatalog.get_entry(stock_id).get("description", "A base machine: it stands on the ground near the hab."))
+		return
 	var entry := builder.surface_entry(selected_id)
 	var label := str(entry.get("label", selected_id))
 	if _details_title.text != label:

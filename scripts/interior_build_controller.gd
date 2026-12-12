@@ -918,7 +918,7 @@ func _set_selector_open(open: bool) -> void:
 		_wheel.queue_free()
 		_wheel = null
 	if open and active and _hud != null:
-		_wheel = BUILD_WHEEL.new().setup(_wheel_groups(), _wheel_pick, func() -> void: _set_selector_open(false), "click a thing to place it   ·   click off the wheel to go back   ·   R turn   ·   RMB take back   ·   B / Esc leave building", _wheel_start())
+		_wheel = BUILD_WHEEL.new().setup(_wheel_groups(), _wheel_pick, func() -> void: _set_selector_open(false), "click a thing to place it   ·   click off the wheel to go back   ·   R turn   ·   RMB take back   ·   B / Esc leave building", _wheel_start()).removal(func() -> void: _set_remove_mode(true), _remove_mode)
 		_hud.add_child(_wheel)
 	if _details != null: _details.visible = not open
 	if active:
@@ -948,6 +948,7 @@ func _wheel_groups() -> Array:
 		out.append({"id": r, "label": r, "icon": str(FAB_SCREEN.RAIL_ICONS[r]), "items": items})
 	var tools: Array = []
 	for tool in STRUCTURE_TOOLS:
+		if str(tool.id) == "remove": continue   # its own button under the box (build_wheel.gd removal())
 		tools.append({"id": "structure:" + str(tool.id), "label": str(tool.label), "icon": str(tool.icon), "line": "", "ok": true, "picked": (str(tool.id) == "remove" and _remove_mode) or (not _remove_mode and _selected_structure == str(tool.id))})
 	out.append({"id": "_structure", "label": "Walls & doors", "icon": "door-closed", "items": tools})
 	return out
