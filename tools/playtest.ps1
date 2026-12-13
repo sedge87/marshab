@@ -38,5 +38,7 @@ Write-Host "Copied $count save files. Your own saves are not used."
 # keeps settings, the migration flag and logs out of your real profile.
 $env:APPDATA = $roaming
 $env:LOCALAPPDATA = $local
-& $Godot @GodotArgs --path $project -- "--playtest-profile=$docs"
+# Start-Process -Wait: godot.exe is a windowed program, so a plain call returns at once.
+$arguments = @($GodotArgs | ForEach-Object { $_ -split "," } | Where-Object { $_ }) + @("--path", "`"$project`"", "--", "`"--playtest-profile=$docs`"")
+Start-Process -FilePath $Godot -ArgumentList $arguments -Wait -NoNewWindow
 Write-Host "Game closed. The playtest folder is still at $profileDir - delete it when you're done."
