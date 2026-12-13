@@ -836,6 +836,9 @@ static func tick(hours: float, builder: Object) -> Array:
 	# A base runs on its core's power module (the new survival core), which
 	# the old habitat sim doesn't see: either has power, the printer runs.
 	powered = powered or cores_powered(builder)
+	# M2.2a: where a core runs it is the only supply (the old sim's
+	# generation and battery count no longer decide anything there).
+	if sim.has_method("core_mode") and bool(sim.call("core_mode")): powered = cores_powered(builder)
 	# The Print Shops' jobs.
 	if powered: out.append_array(_run_printers(hours, builder, sim))
 	# A5: the Workshop's smelters turn stored rock (or spare regolith) into metal.
@@ -867,7 +870,9 @@ static func _count(builder: Object, kind: String) -> int:
 
 static func _check_steps(builder: Object, sim: Object, last: Dictionary, hours: float, now: float) -> Array:
 	var out: Array = []
-	var crew := float(last.get("crew", 0))
+	# M2.2a (D-124): the people the steps measure for (habitat_sim.step_people):
+	# before landing in a core habitat, you once there's a bunk, as before.
+	var crew := float(last.get("step_crew", last.get("crew", 0)))
 	# 1. Feedstock: the first running regolith intake (tutorial step "intake").
 	var intakes := int(sim.inventory().get("intakes", 0))
 	if intakes > 0 and not steps.has("feedstock") and float(last.get("generation_kw", 0.0)) > 0.0:

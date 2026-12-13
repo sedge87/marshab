@@ -217,7 +217,7 @@ func _fill_flows() -> void:
 	var made := float(snap.generation_kw)
 	var used := float(snap.load_kw)
 	var power := "Power: %.1f kW made, %.1f kW used · battery %d%%" % [made, used, roundi(float(snap.battery_pct))]
-	if used > made and float(s.battery_kwh) > 0.0: power += " · empty in %s" % _hours(float(s.battery_kwh) / (used - made))
+	if used > made and float(snap.battery_kwh) > 0.0: power += " · empty in %s" % _hours(float(snap.battery_kwh) / (used - made))   # M2.2a: the core's battery where one runs
 	_flows_panel.add_child(_line(power, MHStyle.TEXT_PRIMARY if made >= used or float(snap.battery_pct) > 20.0 else MHStyle.WARN, 15))
 	_flows_panel.add_child(_line("Temperature: %d °C %s (comfortable 18–24 °C)" % [roundi(float(s.habitat_temp)), _trend("temp", float(s.habitat_temp))],
 		MHStyle.TEXT_PRIMARY if float(s.habitat_temp) >= 18.0 else (MHStyle.WARN if float(s.habitat_temp) >= 12.0 else MHStyle.DANGER), 15))

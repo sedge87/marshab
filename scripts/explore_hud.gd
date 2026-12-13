@@ -319,13 +319,15 @@ func _compute_rows(sim: RefCounted, inv: Dictionary) -> void:
 	var last: Dictionary = sim.last
 	var flows: Dictionary = sim.daily_flows(false)
 	# Battery: charge and whether it is filling or draining.
-	var capacity := float(inv.capacity.kwh)
-	var rate := float(last.get("battery_rate_kw", 0.0))
+	# M2.2a: the core's battery where one runs (habitat_sim.battery_view).
+	var bank: Dictionary = sim.call("battery_view")
+	var capacity := float(bank.cap)
+	var rate := float(bank.rate_kw)
 	if capacity <= 0.0:
 		_set_system_row("battery", "No battery bank", 0.0, MHStyle.WARN)
 	else:
-		var pct := float(sim.battery_kwh) / capacity
-		var trend := "charging +%.1f kW" % rate if rate > .05 else ("−%.1f kW · empty ~%s" % [-rate, _clock_after(float(sim.battery_kwh) / -rate)] if rate < -.05 else "steady")
+		var pct := float(bank.kwh) / capacity
+		var trend := "charging +%.1f kW" % rate if rate > .05 else ("−%.1f kW · empty ~%s" % [-rate, _clock_after(float(bank.kwh) / -rate)] if rate < -.05 else "steady")
 		_set_system_row("battery", "%d%% · %s" % [roundi(pct * 100.0), trend], pct, MHStyle.VALID if pct > .3 else (MHStyle.WARN if pct > .1 else MHStyle.DANGER))
 	# Water and food: stored amount and how many sols it lasts.
 	var water_net := float(flows.water_made) - float(flows.water_used)

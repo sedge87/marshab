@@ -12,6 +12,7 @@ extends RefCounted
 const MHChapterOne_ := preload("res://scripts/chapter_one.gd")
 const MHRepairKit_ := preload("res://scripts/repair_kit.gd")
 const MHResources_ := preload("res://scripts/mh_resources.gd")
+const CORE_AUTHORITY := preload("res://scripts/core_authority.gd")
 
 ## Peak kW of one built solar array, facing the sun.
 const ARRAY_KW := 2.0
@@ -39,7 +40,7 @@ const VEHICLE_KW := 1.5
 static func ledger(builder: Node, base_id: String) -> Dictionary:
 	var makers: Array = []
 	var users: Array = []
-	if builder == null: return {"makers": makers, "users": users, "ua": 0.0}
+	if builder == null: return {"makers": makers, "users": users, "ua": 0.0, "outdoor": 0.0}
 	var core_cells := 0
 	var room_cells := 0
 	var arrays := 0.0
@@ -72,11 +73,20 @@ static func ledger(builder: Node, base_id: String) -> Dictionary:
 		var spec: Array = WORKING[id]
 		working[spec[0]] = float(working.get(spec[0], 0.0)) + float(spec[1])
 	for label in working: users.append([label, working[label]])
+	# M2.2a: the old habitat sim's services that are running on this core's
+	# power (water processor, regolith intake: scripts/core_authority.gd).
+	# Kit outside (the intake) draws without warming the cabin: "outdoor" kW.
+	var outdoor := 0.0
+	var sim: Variant = builder.call("simulation") if builder.has_method("simulation") else null
+	if sim != null:
+		for row in (sim.get("core_charged") as Dictionary).get(base_id, []):
+			users.append([str(row[0]), float(row[1])])
+			if CORE_AUTHORITY.OUTDOOR.has(str(row[0])): outdoor += float(row[1])
 	# Gear on charge.
 	if MHRepairKit_.charging and str(builder.get("active_base")) == base_id: users.append(["Jump pack, charging", JUMP_PACK_KW])
 	for v in builder.get_tree().get_nodes_in_group("vehicle"):
 		if str(v.get("_charging")) == "garage" and str(builder.get("active_base")) == base_id: users.append(["%s, charging" % str(v.call("label")) if v.has_method("label") else "Vehicle, charging", VEHICLE_KW])
-	return {"makers": makers, "users": users, "ua": ua}
+	return {"makers": makers, "users": users, "ua": ua, "outdoor": outdoor}
 
 static func _base_of(builder: Node, item: Dictionary) -> String:
 	var cell: Variant = item.get("zone_cell", null)

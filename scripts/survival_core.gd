@@ -99,6 +99,9 @@ var extra_sun_kw := 0.0
 var extra_steady_kw := 0.0
 var extra_draw_kw := 0.0
 var extra_ua := 0.0
+## M2.2a: kit outside the cabin on this battery (the regolith intake, an ice
+## drill): it draws power but, unlike the machines indoors, does not warm the cabin.
+var extra_outdoor_kw := 0.0
 var self_sufficient := false     # the lander: power cell, oxygen remade, water recycled
 
 func _init(room := "cabin") -> void:
@@ -206,6 +209,7 @@ func step(dt: float, outside: float, sun: float) -> void:
 		if lights_on: draw += m("cabin_lights_kw", .15)
 		if life: draw += m("cabin_scrubber_kw", .25)
 		draw += extra_draw_kw
+	var outdoor := extra_outdoor_kw if on else 0.0   # M2.2a: drawn, not heat indoors
 	# Slow wear on the seams (none on the lander: it's the lifepod).
 	if not vented: hull_pct = maxf(0.0, hull_pct - m("cabin_hull_wear_pct_per_h", 0.0) * dt)
 	var body := people * n("body_heat_kw", .1)
@@ -222,15 +226,15 @@ func step(dt: float, outside: float, sun: float) -> void:
 	if self_sufficient: solar += n("cabin_rtg_kw", .7)   # the power cell, day and night
 	# Nearly flat: the heater only spends half what the sun brings in, so the
 	# battery climbs back instead of flicking on and off all morning.
-	if life and battery_kwh < LOW_RESERVE_KWH: heater = minf(heater, maxf(0.0, solar - draw) * .5)
+	if life and battery_kwh < LOW_RESERVE_KWH: heater = minf(heater, maxf(0.0, solar - draw - outdoor) * .5)
 	draw += heater
-	battery_kwh = clampf(battery_kwh + (solar - draw) * dt, 0.0, battery_cap)
+	battery_kwh = clampf(battery_kwh + (solar - draw - outdoor) * dt, 0.0, battery_cap)
 	if battery_kwh <= .0005: _flat = true
 	elif battery_kwh > FLAT_BACK_KWH: _flat = false
 	temp_c += (draw + body - loss) * dt / heat_cap
 	# Air (none while the cabin is open to Mars: the suit breathes for you).
 	if vented:
-		last = {"solar": solar, "draw": draw, "heater": heater, "loss": loss, "sun": sun}
+		last = {"solar": solar, "draw": draw + outdoor, "heater": heater, "loss": loss, "sun": sun}
 		return
 	if life or people <= 0.0: still_co2_pct = maxf(0.0, still_co2_pct - n("still_air_clear_pct_per_h", 10.0) * dt)
 	else: still_co2_pct = minf(8.0, still_co2_pct + people * n("still_air_co2_pct_per_h", .25) * dt)
@@ -251,7 +255,7 @@ func step(dt: float, outside: float, sun: float) -> void:
 			o2_kg += feed
 			battery_kwh = maxf(0.0, battery_kwh - feed * cost)
 			draw += feed * cost / maxf(dt, .0001)
-	last = {"solar": solar, "draw": draw, "heater": heater, "loss": loss, "sun": sun}
+	last = {"solar": solar, "draw": draw + outdoor, "heater": heater, "loss": loss, "sun": sun}
 
 ## Outside temperature at an hour of the sol (the day/night clock's own curve).
 static func outside_at(hour: float) -> float:

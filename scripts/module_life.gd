@@ -136,7 +136,9 @@ func _feed_ledger() -> void:
 		else: steady += float(r[1])
 	core.extra_sun_kw = sun
 	core.extra_steady_kw = steady
-	core.extra_draw_kw = BASE_POWER.total(ledger.users)
+	# M2.2a: outdoor kit (the regolith intake) is paid for but warms nothing inside.
+	core.extra_outdoor_kw = float(ledger.get("outdoor", 0.0))
+	core.extra_draw_kw = BASE_POWER.total(ledger.users) - core.extra_outdoor_kw
 	core.extra_ua = float(ledger.ua)
 
 # ---------- the hull (power + hull, 21 Nov) ----------

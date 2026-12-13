@@ -16,6 +16,8 @@ const HABITAT_LIFE := preload("res://scripts/habitat_life.gd")
 const HABITAT_FOOD := preload("res://scripts/habitat_food.gd")
 const HABITAT_WASTE := preload("res://scripts/habitat_waste.gd")
 const HABITAT_WEAR := preload("res://scripts/habitat_wear.gd")
+## M2.2a (D-129): where a base's survival core runs, it owns air, heat and power.
+const CORE := preload("res://scripts/core_authority.gd")
 
 const STEP_HOURS := 0.1
 ## Shedding order when power runs short: 1 survives longest.
@@ -77,6 +79,10 @@ var printed_kg := 0.0
 ## The fast-forward Test may take bigger steps for long runs (100 sols).
 var run_step := STEP_HOURS
 var crew_evacuated := false
+## M2.2a: old-sim services charged to each base's core battery right now:
+## base id -> [[label, kW]] (scripts/core_authority.gd, read by base_power.gd).
+## Derived each step, not saved.
+var core_charged := {}
 var storm_hours_left := 0.0
 ## How much sunlight this storm blocks (0-1); -1 uses the site's usual storm.
 ## Mission 5's planet-wide storm blocks far more than a regional one.
@@ -456,12 +462,58 @@ func crew_count_for(capacity: Dictionary) -> int:
 	# Chapter rules: you (once you've a bunk) plus Earth's landed crew, bunks or not
 	# (crew_plan.gd); older chapter saves keep the bunk rule.
 	var chapter_crew := MHChapterOne.on() and MHCrewPlan.solo
+	# M2.2a (D-124): before Earth's crew land, a bunk in a core-equipped
+	# habitat is a bed, not a crew member. You live on the core (your drink,
+	# breath and warmth are counted there), so the old sim has nobody aboard:
+	# no landed stores, no crew water, no freezing or evacuation.
+	if chapter_crew and solo_before_landing(): return 0
+	return _bunk_crew(capacity, chapter_crew)
+
+## The old count: you once you've a bunk (chapter rules), plus landed crew.
+func _bunk_crew(capacity: Dictionary, chapter_crew: bool) -> int:
 	var most := 1 if chapter_crew else int(MHResources.setting("crew", 6.0))
 	var crew := mini(most, int(capacity.berths)) + (MHCrewPlan.landed().size() if chapter_crew else 0)
 	return mini(crew, crew_cap) if crew_cap >= 0 else crew
 
 func crew_count() -> int:
 	return crew_count_for(inventory().capacity)
+
+## M2.2a: is a base's survival core running (so it owns air, heat and power)?
+func core_mode() -> bool:
+	return CORE.on(builder)
+
+## M2.2a (D-124): playing alone in a core-equipped habitat, Earth's crew not landed.
+func solo_before_landing() -> bool:
+	return MHChapterOne.on() and MHCrewPlan.solo and MHCrewPlan.landed().is_empty() and core_mode()
+
+## The people the chapter's oxygen and food steps measure for. Before M2.2a
+## the first bunk made you count as one crew member; now that a bunk is only a
+## bed, the steps keep that same prerequisite (one person once there's a bunk)
+## without a crew member to feed or keep alive. Otherwise the crew aboard.
+func step_people(capacity: Dictionary) -> int:
+	if solo_before_landing(): return _bunk_crew(capacity, true)
+	return crew_count_for(capacity)
+
+## The battery the screens should show: the core's where one runs, else the
+## old bank. {kwh, cap, rate_kw}.
+func battery_view() -> Dictionary:
+	var lives := CORE.lives(builder)
+	if not lives.is_empty(): return CORE.battery(lives)
+	return {"kwh": battery_kwh, "cap": float(inventory().capacity.kwh), "rate_kw": float(last.get("battery_rate_kw", 0.0))}
+
+## M2.2a save repair, run each step (condition-based, so repeat-safe): before
+## M2.2a the first bunk in a core habitat made you a hidden crew member who
+## froze in the old sim's unheated rooms and was "evacuated" within two sols,
+## which would also have kept Earth's real crew at zero when they land. With
+## nobody landed, playing alone at a running core, that evacuation can only
+## have been the hidden crew member: undo it. Stores, store caps, the landed
+## flag and every unlock are kept (nothing is taken back).
+func _repair_hidden_crew() -> bool:
+	if not crew_evacuated or not solo_before_landing(): return false
+	crew_evacuated = false
+	crew_health = 100.0
+	invalidate()
+	return true
 
 # ---------- time ----------
 
@@ -525,8 +577,11 @@ func forecast_storm(hours := -1.0) -> void:
 # ---------- one step ----------
 
 func step(dt: float, hour: float) -> void:
+	_repair_hidden_crew()
 	var inv := inventory()
 	var rooms: Array = inv.rooms
+	var lives := CORE.lives(builder)
+	var core_mode := not lives.is_empty()
 	var crew := crew_count_for(inv.capacity)
 	var outside := outside_temp_at(hour)
 	var u := MHResources.setting("hull_u", 0.25)
@@ -581,12 +636,23 @@ func step(dt: float, hour: float) -> void:
 	tiers[TIER_OTHER] += int(inv.intakes) * MHResources.item_value("regolith_intake", "power_kw", 1.5)
 	tiers[TIER_LIFE] += int(inv.processors) * MHResources.item_value("atmosphere_processor", "power_kw", 2.5)
 	var generation := 0.0
-	var storm_factor := 1.0 - solar_cut()
-	generation += _solar_kw(inv.solar, hour, inv.get("solar_keys", []), inv.get("solar_boost", [])) * storm_factor
-	generation += inv.reactors * MHResources.setting("reactor_kw", 10.0)
-	if MHGame.debug_free_power: generation = 1.0e6
-	if inv.isolated: generation = 0.0
-	var powered := _power(dt, generation, tiers, float(inv.capacity.kwh), inv.isolated)
+	var powered: Dictionary
+	if core_mode:
+		# M2.2a: the core's supply runs the services; the old battery and solar
+		# count gate nothing (scripts/core_authority.gd).
+		var shared := CORE.allocate(lives, CORE.services(builder, inv, working), core_charged, inv.isolated)
+		core_charged = shared.charged
+		tiers = shared.tier_kw
+		generation = float(shared.generation_kw)
+		powered = {"tiers": shared.tiers, "load_kw": float(shared.load_kw), "battery_kw": generation - float(shared.load_kw)}
+	else:
+		core_charged = {}
+		var storm_factor := 1.0 - solar_cut()
+		generation += _solar_kw(inv.solar, hour, inv.get("solar_keys", []), inv.get("solar_boost", [])) * storm_factor
+		generation += inv.reactors * MHResources.setting("reactor_kw", 10.0)
+		if MHGame.debug_free_power: generation = 1.0e6
+		if inv.isolated: generation = 0.0
+		powered = _power(dt, generation, tiers, float(inv.capacity.kwh), inv.isolated)
 	# --- heat with the power actually available ---
 	heat = _heat_coverage(rooms, working, people, room_base_kw, room_light_kw, powered.tiers, loss, tcu_kw)
 	# One habitat temperature: the heat that actually reaches the heated rooms
@@ -607,6 +673,7 @@ func step(dt: float, hour: float) -> void:
 			habitat_temp = balance + (habitat_temp - balance) * exp(-hull_g * dt / mass)
 	cold_spots = heat.cold_spots
 	_sync_room_temps(rooms, outside)
+	if core_mode: _mirror_core(lives, rooms)
 	# --- air, water, food ---
 	var per_sol := dt / 24.0
 	var air_kg := maxf(1.0, float(inv.cells) * CELL_VOLUME * AIR_DENSITY)
@@ -687,7 +754,8 @@ func step(dt: float, hour: float) -> void:
 	# Chapter rules: a running regolith intake sifts and sinters Mars dirt
 	# into Print Shop feedstock (playtest, 2 Nov).
 	if MHChapterOne.on() and powered.tiers[TIER_OTHER]: MHChapterOne.feedstock_kg += MHStores.fit("regolith", feedstock_rate(inv) * per_sol)   # pauses when the store's full
-	if inv.cells > 0:
+	# M2.2a: at a running core the cabin air is the core's (mirrored above).
+	if inv.cells > 0 and not core_mode:
 		var o2_breathed := crew * MHResources.setting("o2_per_person", .84) * per_sol
 		var co2_out := crew * MHResources.setting("co2_per_person", 1.0) * per_sol
 		o2_pct += (o2_made - o2_breathed) / 32.0 / (air_kg / 29.0) * 100.0
@@ -708,7 +776,8 @@ func step(dt: float, hour: float) -> void:
 	var effects: Dictionary = life.post_step(dt, inv, powered.tiers, crew, research)
 	_crew_condition(dt, crew, rooms, people, effects)
 	last = {"hour": hour, "generation_kw": generation, "load_kw": powered.load_kw, "demand_kw": tiers[1] + tiers[2] + tiers[3] + tiers[4],
-		"tiers": powered.tiers, "tier_kw": tiers, "battery_rate_kw": powered.battery_kw, "heat_pump_kw": heat.electric_kw, "outside_c": outside, "heat_wasted_kw": heat.wasted,
+		"tiers": powered.tiers, "tier_kw": tiers, "battery_rate_kw": powered.battery_kw, "heat_pump_kw": 0.0 if core_mode else heat.electric_kw, "outside_c": outside, "heat_wasted_kw": 0.0 if core_mode else heat.wasted,
+		"core": core_mode, "step_crew": step_people(inv.capacity),
 		"storm": storm_hours_left > 0.0, "storm_hours_left": storm_hours_left, "storm_eta": storm_eta_hours, "crew": crew, "people": people, "water_in": (water_made + water_recovered) / per_sol, "raw_in": drill_water / per_sol,
 		"water_out": water_used / per_sol, "food_in": food_grown / per_sol, "o2_in": o2_made / per_sol, "co2_out": co2_removed / per_sol,
 		"heat_capacity_short": heat.short, "night": night, "free_power": MHGame.debug_free_power, "vented": vented.duplicate(), "reclaimers": reclaim_capacity > 0.0,
@@ -779,6 +848,24 @@ static func shield_insulation(room: Dictionary) -> float:
 
 static func _heated(room: Dictionary) -> bool:
 	return not str(room.kind) in UNHEATED
+
+## M2.2a: every room of a base with a running core reads that core's
+## temperature (one reading per base, as the body and the core feel it; no
+## heat per room is implied), and the cabin air is the core's. The habitat
+## reading is the coldest core while every heated room has one.
+func _mirror_core(lives: Dictionary, rooms: Array) -> void:
+	var read := CORE.air_and_heat(lives)
+	var by_base: Dictionary = read.by_base
+	var all_core := true
+	for room in rooms:
+		var base := str((room.zone as Dictionary).get("base", "w1"))
+		if by_base.has(base): room_temp[room.key] = float(by_base[base])
+		elif _heated(room): all_core = false
+	if all_core:
+		habitat_temp = float(read.temp_c)
+		cold_spots = []
+	o2_pct = float(read.o2_pct)
+	co2_pct = float(read.co2_pct)
 
 ## Each room's reading: the habitat temperature, or (airlocks, unheated by
 ## design) halfway between it and outside.
@@ -949,6 +1036,13 @@ func step_power_only(hour: float) -> void:
 	for richness in inv.drills: tiers[4] += MHResources.item_value("ice_drill", "power_kw", 3.0)
 	tiers[4] += int(inv.get("intakes", 0)) * MHResources.item_value("regolith_intake", "power_kw", 1.5)
 	tiers[1] += int(inv.get("processors", 0)) * MHResources.item_value("atmosphere_processor", "power_kw", 2.5)
+	var lives := CORE.lives(builder)
+	if not lives.is_empty():
+		# M2.2a: the core's supply decides (as in step()).
+		var shared := CORE.allocate(lives, CORE.services(builder, inv, (inv.items as Array).filter(func(i): return not life.is_broken(i))), core_charged, inv.isolated)
+		core_charged = shared.charged
+		last.merge({"hour": hour, "generation_kw": float(shared.generation_kw), "load_kw": float(shared.load_kw), "demand_kw": shared.tier_kw[1] + shared.tier_kw[2] + shared.tier_kw[3] + shared.tier_kw[4], "tiers": shared.tiers, "tier_kw": shared.tier_kw, "free_power": MHGame.debug_free_power, "core": true}, true)
+		return
 	var generation := 0.0
 	generation += _solar_kw(inv.solar, hour, inv.get("solar_keys", []), inv.get("solar_boost", [])) * (1.0 - solar_cut())
 	generation += inv.reactors * MHResources.setting("reactor_kw", 10.0)
@@ -1047,8 +1141,9 @@ func snapshot(hour: float) -> Dictionary:
 	var inv := inventory()
 	# "coldest_c" (kept as the key for saved versions) is now the habitat temperature.
 	var coldest := habitat_temp if not crewed_rooms().is_empty() else 99.0
-	return {"hours": hours_run, "hour": hour, "battery_pct": 100.0 * battery_kwh / maxf(.001, float(inv.capacity.kwh)) if float(inv.capacity.kwh) > 0.0 else 0.0,
-		"battery_kwh": battery_kwh, "generation_kw": float(last.get("generation_kw", 0.0)), "load_kw": float(last.get("load_kw", 0.0)),
+	var bank := battery_view()   # M2.2a: the core's battery where one runs
+	return {"hours": hours_run, "hour": hour, "battery_pct": 100.0 * float(bank.kwh) / maxf(.001, float(bank.cap)) if float(bank.cap) > 0.0 else 0.0,
+		"battery_kwh": float(bank.kwh), "generation_kw": float(last.get("generation_kw", 0.0)), "load_kw": float(last.get("load_kw", 0.0)),
 		"water_l": water_l, "food_kg": food_kg, "o2_pct": o2_pct, "co2_pct": co2_pct, "coldest_c": coldest if coldest < 98.0 else 0.0,
 		"crew_health": crew_health, "storm": storm_hours_left > 0.0, "all_powered": bool((last.get("tiers", {}) as Dictionary).get(4, false)),
 		"life_support": bool((last.get("tiers", {}) as Dictionary).get(1, true))}.merged(stores).merged(life.sample(inv))
@@ -1067,6 +1162,8 @@ func warnings() -> Array:
 		for tier in [4, 3, 2, 1]:
 			if not tiers.get(tier, true): off.append(TIER_NAMES[tier])
 		var why := "a dust storm is blocking the sun" if storm_hours_left > 0.0 else ("the batteries are empty" if float(inv.capacity.kwh) > 0.0 else "there are no batteries to store power")
+		# M2.2a: at a core they run on what the core makes beyond its own use.
+		if bool(last.get("core", false)): why = "the core has no power to spare right now (they run on the sun's surplus, not its battery)"
 		out.append({"level": "danger" if not tiers.get(1, true) else "warn", "text": "Not enough power: %s switched off, because %s." % [", ".join(off), why]})
 	if co2_pct > .5:
 		var recyclers: Array = (inv.items as Array).filter(func(i): return i.id == "air_recycler")
