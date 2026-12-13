@@ -1,9 +1,9 @@
 # Production roadmap — 13 December 2026
-M0 closed; M1 closed D-117; M2.1 closed D-119 and consolidated into main under D-120. M2.2 and later implementation not authorised; Q7 relocation approved for a future authorised brief only (D-121). Original [roadmap](sources/00F_Production_Roadmap_and_Risks_v0.4.md), [scope contract](06_Scope_and_Production.md), [integrated proof](sources/00F_Integrated_Playable_Proof_v0.3.md) remain binding. Subpackages are production proposals, not new mechanics or dates.
+M0 closed; M1 closed D-117; M2.1 closed D-119 and consolidated into main under D-120. M2.2 investigation accepted for direction (D-122) and M2.2a authorised conditionally (D-129); M2.2b–d and later implementation not authorised; Q7 relocation approved for a future authorised brief only (D-121). Original [roadmap](sources/00F_Production_Roadmap_and_Risks_v0.4.md), [scope contract](06_Scope_and_Production.md), [integrated proof](sources/00F_Integrated_Playable_Proof_v0.3.md) remain binding. Subpackages are production proposals, not new mechanics or dates.
 | Stage | Outcome | Status |
 |---|---|---|
 | M2.1 | Safe saves, reliable test triage, genuine stability fixes | Closed D-119; consolidated D-120 |
-| M2.2 | Consistent survival and resource ownership | Proposed |
+| M2.2 | Consistent survival and resource ownership | Investigation accepted for direction D-122. M2.2a survival ownership authorised D-129 (review branch m2.2a/survival-ownership, not accepted); M2.2b heating/storms/power, M2.2c economy incl. M2.2-INV-01, M2.2d recovery/guidance pending |
 | M2.3 | First home freedom, equipment clarity and access | Proposed |
 | M2.4 | GAR-Y, Walker, opening guidance | Proposed |
 | M2.5 | Meaningful travel, discoveries, accessible science | Proposed |

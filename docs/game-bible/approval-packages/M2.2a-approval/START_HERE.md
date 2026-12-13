@@ -1,0 +1,3 @@
+# M2.2a approval package
+
+Read the decision delta, original investigation and implementation brief. This is an incremental package for the existing GitHub living Game Bible, not a replacement Bible or full backup. Claude must preserve the complete repository records and append the decisions to V11 on the review branch. The original raw probe scripts/logs are on the creator's local machine and are not included here; preserve and inspect them during mandatory preflight. No code or GitHub changes were made by ChatGPT. The new construction economy investigation is open, not an approved redesign. Next decision D-130.

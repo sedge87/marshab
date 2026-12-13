@@ -17,5 +17,9 @@
 | M2.1 creator play | d223f26 via tools/playtest.ps1 (isolated profiles) | Initial six pass, first print pending; final first print, in-session save/reload and same-profile restart all pass; exact feedback in reports/M2.1-creator-feedback.md |
 | M2.1 acceptance | D-119 | Closed; no later gameplay gate accepted; exported build checks outstanding |
 | Consolidation | D-120 | main fast-forwarded fdf8428 → 39a43ba (reviewed tip; no merge commit, no history rewrite), then one docs-only closure commit; tree outside docs/ identical to d223f26. Final main SHA and remote/LFS checks are recorded in the consolidation report (a commit cannot name its own SHA) |
+| M2.2 investigation probes | 5dfa199 (disposable copy) | Measurements only, no assertions; four sites 72 h clear weather; preserved with hashes (reports/M2.2-evidence) |
+| M2.2a targeted test | m2.2a/survival-ownership | core_authority_test 57/57 (isolated) |
+| M2.2a four-site probe | 5dfa199 vs branch | 72 h clear weather; branch margins ≥ baseline; first allocation rejected (night flat up to 7.2 h) and replaced; short runs, not long-duration proof (report §5) |
+| M2.2a full suite | branch | 148 tests: 114/34/0, 0 isolation; same 34 failures as M2.1 (113/34/0 + new core_authority_test); real saves 915 files unchanged; 27 relevant tests identical before/after (report §6) |
 
 Do not interpret pass count as game quality. Full reports retain test method and caveats. M3–5 and all later contracts unchanged.

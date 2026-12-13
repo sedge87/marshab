@@ -1,0 +1,101 @@
+PROBE site A: hab down true, module_life true, cells 6
+PROBE site A START: regolith 400 kg, metal 60 kg, salvage 60 kg, lander rations 14, carried rations 0, carried items []
+PROBE site A START: base tank 20.0 L (cap 100), legacy food 0.0 kg, legacy o2 reserve 0.0 kg, stores_landed false, legacy battery 0.0 kWh (cap 0.0), core battery 22.0/28.0 kWh, core pack_kw 2.5, heater warm, lander tank 12.0 L
+PROBE site A START: crew (legacy) 0, berths 0, plans known solar true intake true processor true dispenser true bunk true grow_tray true planter false washer false heater false
+PROBE site A COST solar_array: metal 10 salvage 25 items {  } hours 0.14 source brought after ; site-plan regolith 120.0
+PROBE site A COST regolith_intake: metal 20 salvage 15 items {  } hours 0.18 source brought after ; site-plan regolith 250.0
+PROBE site A COST water_reclaimer: metal 15 salvage 10 items { "silica": 2.0 } hours 0.16 source brought after ; site-plan regolith 150.0
+PROBE site A COST potable_water_dispenser: metal 4 salvage 2 items {  } hours 0.07 source brought after ; site-plan regolith -
+PROBE site A COST crew_bunk: metal 3 salvage 0 items {  } hours 0.09 source brought after ; site-plan regolith -
+PROBE site A COST grow_tray: metal 5 salvage 0 items { "gypsum": 1.0 } hours 0.10 source discovered after food; site-plan regolith 60.0
+PROBE site A COST galley_kitchenette: metal 12 salvage 6 items {  } hours 0.10 source discovered after water; site-plan regolith -
+PROBE site A COST planter: metal 2 salvage 0 items {  } hours 0.08 source ? after ; site-plan regolith -
+PROBE site A COST hull_patch_kit: metal 2 salvage 0 items {  } hours 0.08 source brought after ; site-plan regolith -
+PROBE site A COST portable_utility_heater: metal 2 salvage 0 items {  } hours 0.07 source ? after ; site-plan regolith -
+PROBE site A COST surface_reactor: metal 120 salvage 80 items {  } hours 0.27 source found after ; site-plan regolith 600.0
+PROBE site A COST oxygen_generator: metal 20 salvage 20 items { "clay": 2.0, "copper": 2.0 } hours 0.16 source discovered after oxygen; site-plan regolith 150.0
+PROBE site A COST ice_drill: metal 40 salvage 10 items { "magnetite": 1.0 } hours 0.18 source discovered after scan:kit_rodwell; site-plan regolith 200.0
+PROBE site A clock at hab down: 9.21 h; outside now -22.0 C
+PROBE site A 72h CORE ONLY (warm, inside): battery min 10.8 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 0.0 h, tier4 on 0.0 h, base water 20.0 -> 11.0 L, regolith 400 -> 400 kg
+PROBE site A ledger with array+intake: makers [["Solar arrays", 0.3823125898838, "sun"]] users [["Rooms (1 cells)", 0.03]]
+PROBE site A 72h + ARRAY + INTAKE: battery min 10.9 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 40.5 h, tier4 on 10.6 h, base water 11.0 -> 2.0 L, regolith 400 -> 466 kg
+PROBE site A Q3 heater High: core-ledger extra draw 0.03 -> 0.03 kW; core temp 20.3 -> 20.0 C (heater mode warm); legacy tier2 kW 0.60, legacy habitat_temp -29.9 C
+PROBE site A T4 first bunk: base tank 0.5 -> 900.5 L (cap 1000), legacy food 0.0 -> 162.0 kg, o2 reserve 0.0 -> 75.6 kg, stores_landed true, legacy crew 1
+PROBE site A 24h WITH BUNK: battery min 10.9 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 13.5 h, tier4 on 2.9 h, base water 900.5 -> 890.5 L, regolith 466 -> 484 kg; legacy water_out 7.0 L/sol
+PROBE site A T5 base tank emptied: ["Stores: Water for under a sol", "Stores: Water for under a sol", "Contingency reserve opened"]; reserve_used true, emergency_eta 252.2; tank now 100.0 L
+PROBE site B: hab down true, module_life true, cells 6
+PROBE site B START: regolith 400 kg, metal 60 kg, salvage 60 kg, lander rations 14, carried rations 0, carried items []
+PROBE site B START: base tank 20.0 L (cap 100), legacy food 0.0 kg, legacy o2 reserve 0.0 kg, stores_landed false, legacy battery 0.0 kWh (cap 0.0), core battery 22.0/28.0 kWh, core pack_kw 2.5, heater warm, lander tank 12.0 L
+PROBE site B START: crew (legacy) 0, berths 0, plans known solar true intake true processor true dispenser true bunk true grow_tray true planter false washer false heater false
+PROBE site B COST solar_array: metal 10 salvage 25 items {  } hours 0.14 source brought after ; site-plan regolith 120.0
+PROBE site B COST regolith_intake: metal 20 salvage 15 items {  } hours 0.18 source brought after ; site-plan regolith 250.0
+PROBE site B COST water_reclaimer: metal 15 salvage 10 items { "silica": 2.0 } hours 0.16 source brought after ; site-plan regolith 150.0
+PROBE site B COST potable_water_dispenser: metal 4 salvage 2 items {  } hours 0.07 source brought after ; site-plan regolith -
+PROBE site B COST crew_bunk: metal 3 salvage 0 items {  } hours 0.09 source brought after ; site-plan regolith -
+PROBE site B COST grow_tray: metal 5 salvage 0 items { "gypsum": 1.0 } hours 0.10 source discovered after food; site-plan regolith 60.0
+PROBE site B COST galley_kitchenette: metal 12 salvage 6 items {  } hours 0.10 source discovered after water; site-plan regolith -
+PROBE site B COST planter: metal 2 salvage 0 items {  } hours 0.08 source ? after ; site-plan regolith -
+PROBE site B COST hull_patch_kit: metal 2 salvage 0 items {  } hours 0.08 source brought after ; site-plan regolith -
+PROBE site B COST portable_utility_heater: metal 2 salvage 0 items {  } hours 0.07 source ? after ; site-plan regolith -
+PROBE site B COST surface_reactor: metal 120 salvage 80 items {  } hours 0.27 source found after ; site-plan regolith 600.0
+PROBE site B COST oxygen_generator: metal 20 salvage 20 items { "clay": 2.0, "copper": 2.0 } hours 0.16 source discovered after oxygen; site-plan regolith 150.0
+PROBE site B COST ice_drill: metal 40 salvage 10 items { "magnetite": 1.0 } hours 0.18 source discovered after scan:kit_rodwell; site-plan regolith 200.0
+PROBE site B clock at hab down: 9.29 h; outside now -22.0 C
+PROBE site B 72h CORE ONLY (warm, inside): battery min 10.7 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 0.0 h, tier4 on 0.0 h, base water 20.0 -> 11.0 L, regolith 400 -> 400 kg
+PROBE site B ledger with array+intake: makers [["Solar arrays", 0.37341430783272, "sun"]] users [["Rooms (1 cells)", 0.03]]
+PROBE site B 72h + ARRAY + INTAKE: battery min 10.9 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 40.5 h, tier4 on 10.8 h, base water 11.0 -> 2.0 L, regolith 400 -> 468 kg
+PROBE site B Q3 heater High: core-ledger extra draw 0.03 -> 0.03 kW; core temp 20.3 -> 20.0 C (heater mode warm); legacy tier2 kW 0.60, legacy habitat_temp -30.3 C
+PROBE site B T4 first bunk: base tank 0.5 -> 900.5 L (cap 1000), legacy food 0.0 -> 162.0 kg, o2 reserve 0.0 -> 75.6 kg, stores_landed true, legacy crew 1
+PROBE site B 24h WITH BUNK: battery min 10.9 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 13.5 h, tier4 on 2.8 h, base water 900.5 -> 890.5 L, regolith 468 -> 485 kg; legacy water_out 7.0 L/sol
+PROBE site B T5 base tank emptied: ["Stores: Water for under a sol", "Stores: Water for under a sol", "Contingency reserve opened"]; reserve_used true, emergency_eta 252.2; tank now 100.0 L
+PROBE site C: hab down true, module_life true, cells 6
+PROBE site C START: regolith 400 kg, metal 60 kg, salvage 60 kg, lander rations 14, carried rations 0, carried items []
+PROBE site C START: base tank 20.0 L (cap 100), legacy food 0.0 kg, legacy o2 reserve 0.0 kg, stores_landed false, legacy battery 0.0 kWh (cap 0.0), core battery 22.0/28.0 kWh, core pack_kw 2.5, heater warm, lander tank 12.0 L
+PROBE site C START: crew (legacy) 0, berths 0, plans known solar true intake true processor true dispenser true bunk true grow_tray true planter false washer false heater false
+PROBE site C COST solar_array: metal 10 salvage 25 items {  } hours 0.14 source brought after ; site-plan regolith 120.0
+PROBE site C COST regolith_intake: metal 20 salvage 15 items {  } hours 0.18 source brought after ; site-plan regolith 250.0
+PROBE site C COST water_reclaimer: metal 15 salvage 10 items { "silica": 2.0 } hours 0.16 source brought after ; site-plan regolith 150.0
+PROBE site C COST potable_water_dispenser: metal 4 salvage 2 items {  } hours 0.07 source brought after ; site-plan regolith -
+PROBE site C COST crew_bunk: metal 3 salvage 0 items {  } hours 0.09 source brought after ; site-plan regolith -
+PROBE site C COST grow_tray: metal 5 salvage 0 items { "gypsum": 1.0 } hours 0.10 source discovered after food; site-plan regolith 60.0
+PROBE site C COST galley_kitchenette: metal 12 salvage 6 items {  } hours 0.10 source discovered after water; site-plan regolith -
+PROBE site C COST planter: metal 2 salvage 0 items {  } hours 0.08 source ? after ; site-plan regolith -
+PROBE site C COST hull_patch_kit: metal 2 salvage 0 items {  } hours 0.08 source brought after ; site-plan regolith -
+PROBE site C COST portable_utility_heater: metal 2 salvage 0 items {  } hours 0.07 source ? after ; site-plan regolith -
+PROBE site C COST surface_reactor: metal 120 salvage 80 items {  } hours 0.27 source found after ; site-plan regolith 600.0
+PROBE site C COST oxygen_generator: metal 20 salvage 20 items { "clay": 2.0, "copper": 2.0 } hours 0.16 source discovered after oxygen; site-plan regolith 150.0
+PROBE site C COST ice_drill: metal 40 salvage 10 items { "magnetite": 1.0 } hours 0.18 source discovered after scan:kit_rodwell; site-plan regolith 200.0
+PROBE site C clock at hab down: 9.21 h; outside now -22.0 C
+PROBE site C 72h CORE ONLY (warm, inside): battery min 10.7 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 0.0 h, tier4 on 0.0 h, base water 20.0 -> 11.0 L, regolith 400 -> 400 kg
+PROBE site C ledger with array+intake: makers [["Solar arrays", 0.38322024941444, "sun"]] users [["Rooms (1 cells)", 0.03]]
+PROBE site C 72h + ARRAY + INTAKE: battery min 10.9 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 40.5 h, tier4 on 10.2 h, base water 11.0 -> 2.0 L, regolith 400 -> 464 kg
+PROBE site C Q3 heater High: core-ledger extra draw 0.03 -> 0.03 kW; core temp 20.3 -> 20.0 C (heater mode warm); legacy tier2 kW 0.60, legacy habitat_temp -29.8 C
+PROBE site C T4 first bunk: base tank 0.5 -> 900.5 L (cap 1000), legacy food 0.0 -> 162.0 kg, o2 reserve 0.0 -> 75.6 kg, stores_landed true, legacy crew 1
+PROBE site C 24h WITH BUNK: battery min 10.9 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 13.5 h, tier4 on 2.2 h, base water 900.5 -> 890.5 L, regolith 464 -> 478 kg; legacy water_out 7.0 L/sol
+PROBE site C T5 base tank emptied: ["Stores: Water for under a sol", "Stores: Water for under a sol", "Contingency reserve opened"]; reserve_used true, emergency_eta 252.2; tank now 100.0 L
+PROBE site D: hab down true, module_life true, cells 6
+PROBE site D START: regolith 400 kg, metal 60 kg, salvage 60 kg, lander rations 14, carried rations 0, carried items []
+PROBE site D START: base tank 20.0 L (cap 100), legacy food 0.0 kg, legacy o2 reserve 0.0 kg, stores_landed false, legacy battery 0.0 kWh (cap 0.0), core battery 22.0/28.0 kWh, core pack_kw 2.5, heater warm, lander tank 12.0 L
+PROBE site D START: crew (legacy) 0, berths 0, plans known solar true intake true processor true dispenser true bunk true grow_tray true planter false washer false heater false
+PROBE site D COST solar_array: metal 10 salvage 25 items {  } hours 0.14 source brought after ; site-plan regolith 120.0
+PROBE site D COST regolith_intake: metal 20 salvage 15 items {  } hours 0.18 source brought after ; site-plan regolith 250.0
+PROBE site D COST water_reclaimer: metal 15 salvage 10 items { "silica": 2.0 } hours 0.16 source brought after ; site-plan regolith 150.0
+PROBE site D COST potable_water_dispenser: metal 4 salvage 2 items {  } hours 0.07 source brought after ; site-plan regolith -
+PROBE site D COST crew_bunk: metal 3 salvage 0 items {  } hours 0.09 source brought after ; site-plan regolith -
+PROBE site D COST grow_tray: metal 5 salvage 0 items { "gypsum": 1.0 } hours 0.10 source discovered after food; site-plan regolith 60.0
+PROBE site D COST galley_kitchenette: metal 12 salvage 6 items {  } hours 0.10 source discovered after water; site-plan regolith -
+PROBE site D COST planter: metal 2 salvage 0 items {  } hours 0.08 source ? after ; site-plan regolith -
+PROBE site D COST hull_patch_kit: metal 2 salvage 0 items {  } hours 0.08 source brought after ; site-plan regolith -
+PROBE site D COST portable_utility_heater: metal 2 salvage 0 items {  } hours 0.07 source ? after ; site-plan regolith -
+PROBE site D COST surface_reactor: metal 120 salvage 80 items {  } hours 0.27 source found after ; site-plan regolith 600.0
+PROBE site D COST oxygen_generator: metal 20 salvage 20 items { "clay": 2.0, "copper": 2.0 } hours 0.16 source discovered after oxygen; site-plan regolith 150.0
+PROBE site D COST ice_drill: metal 40 salvage 10 items { "magnetite": 1.0 } hours 0.18 source discovered after scan:kit_rodwell; site-plan regolith 200.0
+PROBE site D clock at hab down: 9.30 h; outside now -22.0 C
+PROBE site D 72h CORE ONLY (warm, inside): battery min 10.7 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 0.0 h, tier4 on 0.0 h, base water 20.0 -> 11.0 L, regolith 400 -> 400 kg
+PROBE site D ledger with array+intake: makers [["Solar arrays", 0.37167296409607, "sun"]] users [["Rooms (1 cells)", 0.03]]
+PROBE site D 72h + ARRAY + INTAKE: battery min 10.9 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 40.5 h, tier4 on 10.7 h, base water 11.0 -> 2.0 L, regolith 400 -> 467 kg
+PROBE site D Q3 heater High: core-ledger extra draw 0.03 -> 0.03 kW; core temp 20.3 -> 20.0 C (heater mode warm); legacy tier2 kW 0.60, legacy habitat_temp -30.3 C
+PROBE site D T4 first bunk: base tank 0.5 -> 900.5 L (cap 1000), legacy food 0.0 -> 162.0 kg, o2 reserve 0.0 -> 75.6 kg, stores_landed true, legacy crew 1
+PROBE site D 24h WITH BUNK: battery min 10.9 kWh, flat 0.0 h, coldest 20.0 C, worst CO2 0.04%, legacy tier1 on 13.5 h, tier4 on 2.9 h, base water 900.5 -> 890.5 L, regolith 468 -> 486 kg; legacy water_out 7.0 L/sol
+PROBE site D T5 base tank emptied: ["Stores: Water for under a sol", "Stores: Water for under a sol", "Contingency reserve opened"]; reserve_used true, emergency_eta 252.3; tank now 100.0 L
+PROBE done

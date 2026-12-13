@@ -1,0 +1,9 @@
+PROBE site A: hab down true, module_life true, cells 6
+PROBE B1 inside walker core: HUD climate_at { "temperature": -0.88182795911894, "radiation": "Sheltered", "context": "Core · -1 °C", "state": "unheated" }; core temp 20.2 C; body surroundings { "temp_c": 20.1719226417424, "o2_pct": 20.9, "co2_pct": 0.04, "powered": true, "lit": true }
+PROBE B1 alerts now: []
+PROBE B2 bunk sol 1: legacy crew 1, crew_health 28.0, evacuated false, causes ["the habitat is freezing"], legacy habitat_temp -27.3 C, legacy o2 20.65% co2 0.34%, o2 reserve 75.6 kg, base tank 909.2 L, legacy food 162.0 kg; core temp 20.3 C; alerts []
+PROBE B2 bunk sol 2: legacy crew 0, crew_health 0.0, evacuated true, causes [], legacy habitat_temp -30.9 C, legacy o2 20.52% co2 0.46%, o2 reserve 75.6 kg, base tank 903.5 L, legacy food 162.0 kg; core temp 20.3 C; alerts []
+PROBE B2 bunk sol 3: legacy crew 0, crew_health 0.0, evacuated true, causes [], legacy habitat_temp -31.4 C, legacy o2 20.52% co2 0.46%, o2 reserve 75.6 kg, base tank 900.5 L, legacy food 162.0 kg; core temp 20.3 C; alerts []
+PROBE B2 bunk sol 4: legacy crew 0, crew_health 0.0, evacuated true, causes [], legacy habitat_temp -31.5 C, legacy o2 20.52% co2 0.46%, o2 reserve 75.6 kg, base tank 897.5 L, legacy food 162.0 kg; core temp 20.3 C; alerts []
+PROBE B3 chapter steps {  }, known washer false, soil_due false
+PROBE done

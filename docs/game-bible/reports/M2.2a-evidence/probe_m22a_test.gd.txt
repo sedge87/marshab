@@ -1,0 +1,87 @@
+extends "res://tests/probe_m22_test.gd"
+
+# M2.2a validation probe (disposable copies only; never in the repo). The same
+# procedure runs on the baseline (5dfa199) and the M2.2a branch: the real v5
+# opening to hab down at each home site, you inside, heater warm, clear weather
+# in the code's sense (the core's solar ignores storms). Per site:
+#  R1 72 h core only; R2 72 h with one solar array, one regolith intake and one
+#  water processor; R3 a first bunk, 48 h; then the base tank emptied (soft net).
+# Prints measurements only (no assertions).
+
+func _run2(world: Node, hours: float, start: float) -> Dictionary:
+	var b = world.builder
+	var sim = b.simulation()
+	var core = world.module_life.core
+	var dt := .1
+	var hour := start
+	var out := {"min_kwh": 999.0, "flat_h": 0.0, "min_c": 99.0, "max_c": -99.0, "max_co2": 0.0, "t4_h": 0.0, "t1_h": 0.0, "charged_h": 0.0, "legacy_kwh_moved": 0.0,
+		"water0": float(sim.water_l), "reg0": MHStores.amount("regolith"), "kwh0": float(core.battery_kwh), "legacy0": float(sim.battery_kwh), "raw0": float(sim.stores.get("raw_l", 0.0))}
+	var t := 0.0
+	while t < hours - .0001:
+		MHGame.sol_hour = hour
+		b.advance_simulation(dt, hour)
+		get_root().get_tree().call_group("survival_core", "advance", dt, hour)
+		MHChapterOne.tick(dt, b)
+		if BW.on(): BW.drink(world, dt)
+		out.min_kwh = minf(out.min_kwh, float(core.battery_kwh))
+		if not core.powered(): out.flat_h += dt
+		out.min_c = minf(out.min_c, float(core.temp_c))
+		out.max_c = maxf(out.max_c, float(core.temp_c))
+		out.max_co2 = maxf(out.max_co2, float(core.co2_pct()) + float(core.still_co2_pct))
+		var tiers: Dictionary = (sim.last.get("tiers", {}) as Dictionary)
+		if bool(tiers.get(4, false)): out.t4_h += dt
+		if bool(tiers.get(1, false)): out.t1_h += dt
+		var charged: Variant = sim.get("core_charged")
+		if charged is Dictionary and not (charged as Dictionary).is_empty(): out.charged_h += dt
+		out.legacy_kwh_moved = maxf(out.legacy_kwh_moved, absf(float(sim.battery_kwh) - float(out.legacy0)))
+		hour = wrapf(hour + dt, 0.0, 24.0)
+		t += dt
+	out["water1"] = float(sim.water_l)
+	out["reg1"] = MHStores.amount("regolith")
+	out["kwh1"] = float(core.battery_kwh)
+	out["raw1"] = float(sim.stores.get("raw_l", 0.0))
+	out["end_hour"] = hour
+	return out
+
+func _fmt2(r: Dictionary) -> String:
+	return "core battery %.1f -> %.1f kWh (min %.1f), flat %.1f h, core temp %.1f..%.1f C, worst CO2 %.2f%%, legacy tier1 on %.1f h, tier4 on %.1f h, services charged to core %.1f h, legacy battery moved %.2f kWh, base water %.1f -> %.1f L, raw %.1f -> %.1f L, regolith %.0f -> %.0f kg" % [r.kwh0, r.kwh1, r.min_kwh, r.flat_h, r.min_c, r.max_c, r.max_co2, r.t1_h, r.t4_h, r.charged_h, r.legacy_kwh_moved, r.water0, r.water1, r.raw0, r.raw1, r.reg0, r.reg1]
+
+func _site_report(site: String) -> void:
+	var world = await _hab_down(site)
+	if world.module_life == null:
+		world.queue_free(); for i in 5: await process_frame
+		return
+	var b = world.builder
+	var sim = b.simulation()
+	var core = world.module_life.core
+	_inside(world)
+	var hour: float = float(world.day_night.hour) if world.get("day_night") != null else 12.0
+	p("site %s START hour %.2f: core %.1f/%.1f kWh, base tank %.1f L, legacy crew %d, core_mode %s" % [site, hour, float(core.battery_kwh), float(core.battery_cap), float(sim.water_l), int(sim.crew_count()), str(sim.call("core_mode")) if sim.has_method("core_mode") else "n/a (baseline)"])
+	var r1 := _run2(world, 72.0, hour)
+	p("site %s R1 72h CORE ONLY: %s" % [site, _fmt2(r1)])
+	hour = float(r1.end_hour)
+	var mc: Dictionary = BUILD_RULES.module_zone(b, "w1")
+	var c0: Vector2i = (mc.cells as Array)[0]
+	var c1: Vector2i = (mc.cells as Array)[1]
+	b.zones.append({"kind": "solar", "cells": [c0 + Vector2i(-4, 0)], "base": "w1"})
+	b.zones.append({"kind": "regolith_intake", "cells": [c0 + Vector2i(-4, 2)], "base": "w1", "state": {"intake": true}})
+	b.placed_interior.append({"id": "water_reclaimer", "zone_cell": c1, "position": Vector3(c1.x * b.CELL, 0, c1.y * b.CELL), "state": {}, "placement_id": "probe_processor"})
+	sim.invalidate()
+	var r2 := _run2(world, 72.0, hour)
+	var led: Dictionary = preload("res://scripts/base_power.gd").ledger(b, "w1")
+	p("site %s R2 72h + ARRAY + INTAKE + PROCESSOR: %s; ledger users now %s" % [site, _fmt2(r2), str(led.users)])
+	hour = float(r2.end_hour)
+	var w_before := float(sim.water_l)
+	var cellb: Vector2i = (mc.cells as Array)[2]
+	b.placed_interior.append({"id": "crew_bunk", "zone_cell": cellb, "position": Vector3(cellb.x * b.CELL, 0, cellb.y * b.CELL), "state": {}, "placement_id": "probe_bunk"})
+	sim.invalidate()
+	sim.inventory()
+	p("site %s R3 first bunk: base tank %.1f -> %.1f L, stores_landed %s, legacy crew %d" % [site, w_before, float(sim.water_l), str(MHChapterOne.stores_landed), int(sim.crew_count())])
+	var r3 := _run2(world, 48.0, hour)
+	p("site %s R3 48h WITH BUNK: %s; legacy crew %d, evacuated %s, health %.0f, water_out %.1f L/sol, step_crew %s" % [site, _fmt2(r3), int(sim.crew_count()), str(sim.crew_evacuated), float(sim.crew_health), float(sim.last.get("water_out", -1.0)), str(sim.last.get("step_crew", "n/a"))])
+	MHChapterOne.said = {}
+	sim.water_l = 0.0
+	var msgs: Array = MHChapterOne._check_stores(sim, int(sim.crew_count()), float(sim.hours_run))
+	p("site %s NET base tank emptied: %s; reserve_used %s, emergency_eta %.1f" % [site, str(msgs.map(func(m): return str(m.title))), str(MHChapterOne.reserve_used), float(MHChapterOne.emergency_eta)])
+	world.queue_free()
+	for i in 10: await process_frame

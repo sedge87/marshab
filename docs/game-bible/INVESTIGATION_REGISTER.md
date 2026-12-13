@@ -3,7 +3,8 @@ All original investigations remain open: [complete index](sources/00G_Investigat
 | Investigation | Route |
 |---|---|
 | Safe saves, stale vs real regressions | M2.1 |
-| Sustainable home, early resource access, survival ownership | M2.2 |
+| Sustainable home, early resource access, survival ownership | M2.2 (investigation accepted for direction only, D-122; M2.2a survival ownership authorised conditionally, D-129; M2.2b–d pending) |
+| M2.2-INV-01 Construction material economy: passive regolith intake vs active gathering/direct construction vs active gathering with optional later bounded automation; regolith as building ingredient, gathered materials and salvage, storage/hauling, sustainable supply, early creative freedom, costs/refunds, assets, save compatibility; compact vs expressive homes; 1st/5th/20th gathering cycles; waiting vs exploring; adverse spending order; specialist rewards (creator question 13 Dec, see Decision Register V11.0) | Open for M2.2c. No decision inferred; current recipes, intake availability, rates, costs and material definitions retained; M2.2a independent of it |
 | Architectural freedom, Walker delivery alternatives, viable sites | M2.3/4 |
 | GAR-Y purposeful introduction | M2.4 |
 | Early science, meaningful destinations, evidence recovery, travel | M2.5 |

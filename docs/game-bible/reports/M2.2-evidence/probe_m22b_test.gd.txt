@@ -1,0 +1,31 @@
+extends "res://tests/probe_m22_test.gd"
+
+# Second disposable probe: what the HUD's room readout and the legacy crew
+# record show in a walker base, and the legacy record with a bunk over time.
+
+func _go() -> void:
+	var world = await _hab_down("A")
+	var b = world.builder
+	var sim = b.simulation()
+	var core = world.module_life.core
+	_inside(world)
+	var hour: float = float(world.day_night.hour)
+	var r := _run(world, 6.0, hour)
+	hour = float(r.end_hour)
+	var climate: Dictionary = b.climate_at(world.player.global_position)
+	p("B1 inside walker core: HUD climate_at %s; core temp %.1f C; body surroundings %s" % [str(climate), float(core.temp_c), str(world.body.surroundings()) if world.get("body") != null else "n/a"])
+	p("B1 alerts now: %s" % str(world.alerts.evaluate().map(func(a): return str(a.title))) if world.get("alerts") != null else "B1 no alerts node")
+	var mc: Dictionary = BUILD_RULES.module_zone(b, "w1")
+	var cellb: Vector2i = (mc.cells as Array)[2]
+	b.placed_interior.append({"id": "crew_bunk", "zone_cell": cellb, "position": Vector3(cellb.x * b.CELL, 0, cellb.y * b.CELL), "state": {}, "placement_id": "probe_bunk"})
+	sim.invalidate(); sim.inventory()
+	for i in 4:
+		r = _run(world, 24.0, hour)
+		hour = float(r.end_hour)
+		p("B2 bunk sol %d: legacy crew %d, crew_health %.1f, evacuated %s, causes %s, legacy habitat_temp %.1f C, legacy o2 %.2f%% co2 %.2f%%, o2 reserve %.1f kg, base tank %.1f L, legacy food %.1f kg; core temp %.1f C; alerts %s" % [i + 1, int(sim.crew_count()), float(sim.crew_health), str(sim.crew_evacuated), str(sim.health_causes), float(sim.habitat_temp), float(sim.o2_pct), float(sim.co2_pct), float(sim.o2_reserve_kg), float(sim.water_l), float(sim.food_kg), float(core.temp_c), str(world.alerts.evaluate().map(func(a): return str(a.title)))])
+	# Without the bunk's reserve: the T5 soft net in the walker base, o2 path.
+	p("B3 chapter steps %s, known washer %s, soil_due %s" % [str(MHChapterOne.steps), str(MHChapterOne.known.has("regolith_washer")), str(MHChapterOne.soil_due())])
+	world.queue_free()
+	for i in 10: await process_frame
+	p("done")
+	quit(0)
