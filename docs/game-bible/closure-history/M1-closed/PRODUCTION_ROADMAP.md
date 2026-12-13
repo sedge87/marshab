@@ -1,0 +1,19 @@
+# Production roadmap — 13 December 2026
+M0 closed; M1 closed D-117; M2.1 authorised only. Original [roadmap](sources/00F_Production_Roadmap_and_Risks_v0.4.md), [scope contract](06_Scope_and_Production.md), [integrated proof](sources/00F_Integrated_Playable_Proof_v0.3.md) remain binding. Subpackages are production proposals, not new mechanics or dates.
+| Stage | Outcome | Status |
+|---|---|---|
+| M2.1 | Safe saves, reliable test triage, genuine stability fixes | Authorised |
+| M2.2 | Consistent survival and resource ownership | Proposed |
+| M2.3 | First home freedom, equipment clarity and access | Proposed |
+| M2.4 | GAR-Y, Walker, opening guidance | Proposed |
+| M2.5 | Meaningful travel, discoveries, accessible science | Proposed |
+| M2.6 | Integrated foundations and credible mission route | Proposed |
+| M3 | First satisfying integrated loop | Pending |
+| M4 | Meaningfully different second expedition | Pending |
+| M5 | Complementary direction and viable alternative order | Pending |
+| M6 | Broad expansion after all three gates | Pending |
+| M7 | Mission convergence | Pending |
+| M8 | Complete adventure and post-ending freedom | Pending |
+| M9 | Release readiness | Pending |
+
+Early author-side Heart explanation and mission feasibility must not wait until M2.6. No implementation of later packages until explicitly authorised. No percentage claimed for game completion. Preserve original risk register and scope boundaries.

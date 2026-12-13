@@ -12,7 +12,7 @@ Status is evidence-limited, not acceptance. References T = technical audit secti
 | Exploration/world | T §4 resource locations, P boring route and disconnected robot/terminal | Adapt M2.5; candidate atlas not final |
 | Science/evidence | Earlier mars_world.gd science gate inspection at old main; field science accessibility unverified; T §6 thermal clues | Investigate M2.5, D-021/022/039/040 |
 | Vehicles | T §2 mixed tests; F accepted trike. M2.1: vehicles_test and vehicle_bench_test pass after obsolete expectations were updated (7.5 m/s HabRover, four trike add-ons). Q4 route grade open | Reuse; range gates later; Q4 to M2.5 |
-| Saves/recovery | T §9 S1–S5. M2.1 branch: repeat-safe migration (marks survive later saves), automation guard and isolated runner, live v5 opening round trip at three points, playtest-profile launch option. Awaiting review, not merged | M2.1 review gate; adverse recovery later |
+| Saves/recovery | T §9 S1–S5. M2.1 accepted D-119 and consolidated into main (D-120): repeat-safe migration (marks survive later saves), automation guard and isolated runner, live v5 opening round trip at three points, playtest-profile launch option; creator manual save and same-profile restart pass | Accepted; adverse recovery later |
 | Heart | T §6 marker, thermal clues, no reveal found | Investigate early D-111; build later |
 | Return fuel | T §6 stale methane text, no target/consumer | Build later; early feasibility D-083/111 |
 | Crew landing | T §6 held in orbit; pad unavailable, no release found | Build later; four outcomes D-083 |
