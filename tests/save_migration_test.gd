@@ -100,6 +100,24 @@ func _initialize() -> void:
 		if not str(e.get("migrated_from", "")).is_empty(): any_import = str(e.path)
 	_check(not any_import.is_empty() and not SAVES.read_state(any_import).is_empty(), "an imported old base reads back as a full state")
 
+	# 8. An imported base played on and saved in place (its state changes), then
+	# renamed, keeps its mark: a later run still knows that old base is here.
+	_wipe(saves_dir)
+	DirAccess.make_dir_recursive_absolute(saves_dir)
+	var brought := SAVES.migrate_legacy(PackedStringArray([lib_a]), names)
+	var played_path := str((brought.imported as Array)[0])
+	var mark := str(SAVES.read_header(played_path).get("migrated_from", ""))
+	SAVES.current_path = played_path
+	var played := ridge_a.duplicate(true)
+	played["sol"] = 30
+	SAVES.save_current(played)
+	_check(str(SAVES.read_header(played_path).get("migrated_from", "")) == mark and int(SAVES.read_state(played_path).get("sol", 0)) == 30, "played on and saved in place, it keeps its mark")
+	var renamed := SAVES.rename(played_path, "Ridge, sol 30")
+	_check(str(SAVES.read_header(renamed).get("migrated_from", "")) == mark, "renamed, it keeps its mark")
+	var after_play := SAVES.migrate_legacy(PackedStringArray([lib_a]), names)
+	_check((after_play.imported as Array).is_empty() and SAVES.entries().size() == 1, "a later run doesn't bring that old base in again (%d saves)" % SAVES.entries().size())
+	SAVES.current_path = ""
+
 	# 7. The real one-time migration never runs here.
 	var flag := "user://saves_v2_migrated"
 	if FileAccess.file_exists(flag): DirAccess.remove_absolute(ProjectSettings.globalize_path(flag))

@@ -140,6 +140,9 @@ static func save_current(state: Dictionary, picture: Image = null, extra := {}) 
 	var id := str(old.get("id", "")) if not old.is_empty() else _new_tag()
 	var name := str(old.get("name", state.get("colony_name", "Habitat"))) if not old.is_empty() else str(state.get("colony_name", "Habitat"))
 	var header := make_header(name, state, id, extra)
+	# M2.1 (S1): an imported old base keeps the mark of where it came from
+	# through every later save, so a fresh profile never brings it in again.
+	if old.has("migrated_from"): header["migrated_from"] = old.migrated_from
 	var bytes := _picture_bytes(picture)
 	if not bytes.is_empty(): header["thumbnail"] = bytes
 	elif old.has("thumbnail"): header["thumbnail"] = old.thumbnail
