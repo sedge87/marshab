@@ -56,13 +56,24 @@ static var current_path := ""
 static var playlist: Array = []
 static var playlist_index := 0
 
+## Where the player's saves folder and old habitat library live:
+## Documents/Outpost One, or for a creator playtest the folder given as
+## `-- --playtest-profile=<folder>` (M2.1: tools/playtest.ps1 launches the
+## game that way, with copies of the saves, so the real ones are never used).
+static func documents_root() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if str(arg).begins_with("--playtest-profile="):
+			var folder := str(arg).trim_prefix("--playtest-profile=").strip_edges()
+			if not folder.is_empty(): return folder.replace("\\", "/")
+	return OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Outpost One")
+
 static func directory() -> String:
 	var path := directory_override
 	# Tests set MHGame.save_directory to a folder of their own; saves follow it.
 	if path.is_empty() and MHGame.save_directory != MHGame.SAVE_DIRECTORY: path = ProjectSettings.globalize_path(MHGame.save_directory).path_join("named")
 	# Fail closed: an automated run never reaches the real saves folder.
 	if path.is_empty() and (automated_run or is_test_process()): path = ProjectSettings.globalize_path("user://automated_run_saves")
-	if path.is_empty(): path = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Outpost One").path_join("Saves")
+	if path.is_empty(): path = documents_root().path_join("Saves")
 	DirAccess.make_dir_recursive_absolute(path)
 	return path
 
@@ -367,7 +378,7 @@ static func legacy_sources() -> Dictionary:
 			var payload := MHGame.load_habitat(slot, save_set)
 			paths.append(path)
 			names[path] = str((payload.get("state", {}) as Dictionary).get("colony_name", "Habitat"))
-	var library := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS).path_join("Outpost One").path_join("Habitats")
+	var library := documents_root().path_join("Habitats")
 	if DirAccess.dir_exists_absolute(library):
 		for file_name in DirAccess.get_files_at(library):
 			if file_name.get_extension() == "habitat": paths.append(library.path_join(file_name))
