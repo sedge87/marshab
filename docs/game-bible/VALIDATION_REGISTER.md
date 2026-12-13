@@ -21,5 +21,8 @@
 | M2.2a targeted test | m2.2a/survival-ownership | core_authority_test 57/57 (isolated) |
 | M2.2a four-site probe | 5dfa199 vs branch | 72 h clear weather; branch margins ≥ baseline; first allocation rejected (night flat up to 7.2 h) and replaced; short runs, not long-duration proof (report §5) |
 | M2.2a full suite | branch | 148 tests: 114/34/0, 0 isolation; same 34 failures as M2.1 (113/34/0 + new core_authority_test); real saves 915 files unchanged; 27 relevant tests identical before/after (report §6) |
+| M2.2a rendered smoke | 5dfa199 vs 3b1c5a9 | Windowed, isolated, scripted (not hand-played). Branch: slate room 20 °C = core, power bar = monitor (3.7 kW made, 2.9 kW used, 100%), first bunk adds nothing, no evacuation. Baseline: room 12 °C and later −23 °C vs core 20 °C, monitor battery 0%, bunk +900 L, evacuation (evidence-completion §4.2) |
+| M2.2a D-125 comparison probe | 5dfa199 vs 3b1c5a9 | Cases A–H incl. baseline states loaded on the branch; measurements only. Baseline window reserve existed, lander never landed; branch neither; stores kept on load (evidence-completion §3) |
+| M2.2a playtest launcher | branch | tools/playtest.ps1 -NoCopy, headless quit-after 900: starts in a throwaway profile. Creator playtest not yet done |
 
 Do not interpret pass count as game quality. Full reports retain test method and caveats. M3–5 and all later contracts unchanged.

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Rendered smoke in a throwaway profile: run_smoke.sh <project copy> <out dir>
+project="$1"; out="$2"
+prof="$(mktemp -d "${TMPDIR:-/tmp}/m22a_smoke_profile.XXXXXX")"
+mkdir -p "$prof/AppData/Roaming" "$prof/AppData/Local" "$out"
+cp "$(dirname "$0")/m22a_smoke.gd" "$project/tests/m22a_smoke.gd"
+[ -f "$project/tests/core_authority_test.gd" ] || cp "$(dirname "$0")/core_authority_test.gd" "$project/tests/"
+OUTPOST_ONE_TEST_ROOT="$(cygpath -m "$prof")" APPDATA="$(cygpath -w "$prof/AppData/Roaming")" LOCALAPPDATA="$(cygpath -w "$prof/AppData/Local")" \
+	timeout 900 C:/Tools/Godot/godot.exe --path "$project" --resolution 1600x900 --script res://tests/m22a_smoke.gd -- "$(cygpath -m "$out")" > "$out/smoke.log" 2>&1
+echo "exit $?  profile $prof"
+rm -f "$project/tests/m22a_smoke.gd"

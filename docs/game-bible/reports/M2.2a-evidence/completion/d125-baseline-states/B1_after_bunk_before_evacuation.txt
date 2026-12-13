@@ -1,0 +1,178 @@
+{
+"ch": {
+"cores": [],
+"crates": false,
+"crew_plan": {
+"final_size": 6,
+"held": true,
+"roster": [],
+"settled_hours": 0.0,
+"solo": true
+},
+"emergency_eta": -1.0,
+"feedstock_kg": 400.0,
+"finished_at": -1.0,
+"glazing_paid": 0,
+"greenhouse": {
+"picked_by_hand": {},
+"soil_kg": 0.0,
+"washed_by_hand": false
+},
+"has_corer": true,
+"has_hammer": true,
+"jobs": {
+"interior_66000417": {
+"current": {},
+"queue": []
+}
+},
+"known": {},
+"lander_spots": [],
+"made": {},
+"materials": {
+"carried": {},
+"metal_kg": 60.0,
+"ore": {},
+"pulled": {},
+"salvage_kg": 60.0,
+"smelted_by_hand": false,
+"stripped": {},
+"told": {}
+},
+"older_rules": false,
+"paid": {},
+"parts": {},
+"regolith_paid": 0,
+"reserve_used": false,
+"rooms": {
+"fitted": {}
+},
+"said": {},
+"shell_kg": 0,
+"soil": "",
+"soil_potted_at": -1.0,
+"steps": {},
+"stock": {
+"fabricator": 1,
+"site_plan_terminal": 1
+},
+"stores_landed": true,
+"tiers": {
+"known": []
+},
+"tray": {},
+"unpacked": {
+"eva_station": true,
+"kit_box": true,
+"kit_drop": true,
+"print_shop": true,
+"starter_feedstock": true
+},
+"water_hours": 0.0
+},
+"crew": {
+"final_size": 6,
+"held": true,
+"roster": [],
+"settled_hours": 0.0,
+"solo": true
+},
+"hour": 11.214242424242597,
+"sim": {
+"battery_kwh": 0.0,
+"co2_pct": 0.04250521083854417,
+"crew_evacuated": false,
+"crew_health": 100.0,
+"extra_store_l": 0.0,
+"extra_store_o2": 0.0,
+"food": {
+"algae": {},
+"batches": [],
+"fresh_share": 0.3,
+"harvested": {},
+"nutrients_delivered": false,
+"seeds": {},
+"trays": {}
+},
+"food_delivered": true,
+"food_kg": 162.0,
+"habitat_temp": 10.954750760203904,
+"hours_run": 2.2000000000000006,
+"hull_dust": 0.0,
+"known_capacity": {
+"kwh": 0.0,
+"o2": 75.6,
+"water": 1000.0
+},
+"life": {
+"air_reserve_kg": 0.0,
+"blackout_hours_left": 0.0,
+"breach": {},
+"broken": {},
+"crew": [{
+"favourite": "photo_frame",
+"fitness": 99.99000000000001,
+"injured_h": 0.0,
+"name": "Ada Okafor",
+"recovered_h": 0.0,
+"role": "commander",
+"wellbeing": 79.96772178819444
+}],
+"dose_msv": 0.004,
+"event_dose_msv": 0.0,
+"known": {
+"air": 0.0,
+"spares": 0
+},
+"repair_left": 0.0,
+"repairing": "",
+"research_done": 0.0,
+"section_pressure": {},
+"spare_progress": 0.0,
+"spares": 8,
+"spe_eta": -1.0,
+"spe_hours_left": 0.0,
+"worst_event_msv": 0.0
+},
+"light_overrides": {},
+"o2_pct": 20.99710648148148,
+"o2_reserve_kg": 75.6,
+"panel_dust": {},
+"printed_kg": 0.0,
+"research_boost_hours": 0.0,
+"stores": {
+"brine_l": 0.0,
+"ch4_kg": 0.0,
+"co2_kg": 0.0,
+"compost_kg": 0.0,
+"grey_l": 0.03333333333333334,
+"h2_kg": 0.0,
+"metals_kg": 0.0,
+"nutrients_kg": 0.0,
+"organics_kg": 0.0,
+"plastics_kg": 0.0,
+"produce_kg": 0.0,
+"raw_l": 0.0,
+"spares": 0.0,
+"urine_l": 0.0125,
+"waste_kg": 0.0035
+},
+"storm_eta_hours": -1.0,
+"storm_hours_left": 0.0,
+"waste": {
+"recycled_kg": 0.0,
+"unsorted": {
+"metal": 0.00025,
+"organic": 0.002,
+"plastic": 0.00125
+}
+},
+"water_l": 919.9416666666666,
+"wear": {
+"by_hand": {},
+"kits_landed": true,
+"wear": {},
+"worn_h": {}
+}
+}
+}

@@ -1,0 +1,145 @@
+extends "res://tests/core_authority_test.gd"
+
+## M2.2a evidence completion (D-125 reconciliation). Disposable copies only,
+## never in the repository. Measurements only: no assertions. Runs unchanged
+## on the baseline (5dfa199) and the branch (3b1c5a9), headless, isolated.
+##   godot --headless --path <copy> --script res://tests/d125_probe.gd -- <write|read> <states_dir>
+## write (baseline): also saves the baseline's own sim/chapter/crew states
+## from cases B1-B3 to <states_dir>. read (branch): loads those states.
+
+var mode := "write"
+var states_dir := ""
+var msgs_seen: Array = []
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	mode = args[0]; states_dir = args[1]
+	DirAccess.make_dir_recursive_absolute(states_dir)
+	SAVES.directory_override = ProjectSettings.globalize_path("user://d125_saves")
+	load("res://scripts/mars_world.gd").new_game_opening = 5
+	_probe.call_deferred()
+
+func p(line: String) -> void: print("D125 ", line)
+
+## Game time as the clock runs it, keeping every chapter message.
+func _tick(world: Node, hours: float) -> void:
+	var b = world.builder
+	var dt := .1
+	var t := 0.0
+	while t < hours - .0001:
+		MHGame.sol_hour = hour
+		b.advance_simulation(dt, hour)
+		get_root().get_tree().call_group("survival_core", "advance", dt, hour)
+		for m in MHChapterOne.tick(dt, b): msgs_seen.append("%.1fh %s" % [float(b.simulation().hours_run), str(m.get("id", m.get("title", "?")))])
+		hour = wrapf(hour + dt, 0.0, 24.0)
+		t += dt
+
+func _state(world: Node, tag: String) -> void:
+	var sim = world.builder.simulation()
+	var core = world.module_life.core
+	var step_crew: Variant = sim.last.get("step_crew", null)
+	p("%s | t %.1f h | crew %d (step_crew %s) | evacuated %s, health %.0f | stores_landed %s | tank %.1f L, food %.1f kg, O2 reserve %.1f kg, o2 %.1f%%, co2 %.2f%% | legacy room %.1f C, core %.1f C, core battery %.1f kWh | reserve_used %s, emergency_eta %.1f | lander water %.1f L | messages %s" % [
+		tag, float(sim.hours_run), int(sim.crew_count()), str(step_crew), str(sim.crew_evacuated), float(sim.crew_health), str(MHChapterOne.stores_landed),
+		float(sim.water_l), float(sim.food_kg), float(sim.o2_reserve_kg), float(sim.o2_pct), float(sim.co2_pct), float(sim.habitat_temp), float(core.temp_c), float(core.battery_kwh),
+		str(MHChapterOne.reserve_used), float(MHChapterOne.emergency_eta), _lander_water(world), str(msgs_seen)])
+	msgs_seen.clear()
+
+func _lander_water(world: Node) -> float:
+	var cabin: Node = world.get("cabin_life")
+	return float(cabin.core.water_l) if cabin != null and cabin.get("core") != null else -1.0
+
+var S0 := {}
+func _snap(world: Node) -> Dictionary:
+	var sim = world.builder.simulation()
+	return {"sim": sim.save(), "ch": MHChapterOne.export_state(), "crew": MHCrewPlan.export_state(), "hour": hour, "interior": (world.builder.placed_interior as Array).size(), "zones": (world.builder.zones as Array).size()}
+
+func _restore(world: Node, s: Dictionary) -> void:
+	var b = world.builder
+	while (b.placed_interior as Array).size() > int(s.interior): (b.placed_interior as Array).pop_back()
+	while (b.zones as Array).size() > int(s.zones): (b.zones as Array).pop_back()
+	b._rebuild()
+	var sim = b.simulation()
+	sim.load(s.sim)
+	MHChapterOne.load_state(s.ch, true)
+	MHCrewPlan.load_state(s.crew)
+	hour = float(s.hour)
+	sim.invalidate()
+	msgs_seen.clear()
+	for i in 3: await process_frame
+
+func _bunk(world: Node, idx := 2) -> void:
+	var b = world.builder
+	var cells := _cells(world)
+	var y := float(BUILD_RULES.module_zone(b, "w1").get("y", b.habitat_base_y))
+	var c: Vector2i = cells[idx]
+	var at := Vector3(c.x * b.CELL, y, c.y * b.CELL)
+	b.place_free_interior_equipment("crew_bunk", at, 0.0, c, b.free_interior_visual("crew_bunk", at, 0.0))
+	b.simulation().invalidate()
+	await process_frame
+
+func _save_state(world: Node, name: String) -> void:
+	if mode != "write": return
+	var f := FileAccess.open(states_dir.path_join(name + ".txt"), FileAccess.WRITE)
+	f.store_string(var_to_str({"sim": world.builder.simulation().save(), "ch": MHChapterOne.export_state(), "crew": MHCrewPlan.export_state(), "hour": hour}))
+	f.close()
+	p("saved baseline state %s" % name)
+
+func _probe() -> void:
+	var world = await _world()
+	var down: bool = await _hab_down(world, "A")
+	p("hab down at site A: %s; commit has core_authority: %s" % [str(down), str(ResourceLoader.exists("res://scripts/core_authority.gd"))])
+	if not down:
+		quit(1); return
+	if world.get("day_night") != null: world.day_night.frozen = true
+	_inside(world)
+	hour = float(world.day_night.hour)
+	_tick(world, wrapf(11.0 - hour, 0.0, 24.0))
+	var sim = world.builder.simulation()
+	p("solo %s, chapter on %s, core_mode %s" % [str(MHCrewPlan.solo), str(MHChapterOne.on()), str(sim.call("core_mode")) if sim.has_method("core_mode") else "n/a (baseline)"])
+	_state(world, "A0 hab down, no bunk")
+	S0 = _snap(world)
+
+	# G. Intake with no array (the core's own power only), 48 h from 11:00.
+	await _restore(world, S0)
+	var b = world.builder
+	var c0: Vector2i = _cells(world)[0]
+	b.zones.append({"kind": "regolith_intake", "cells": [c0 + Vector2i(-4, 2)], "base": "w1", "state": {"intake": true}, "cost": 0})
+	b._rebuild(); sim.invalidate()
+	for i in 3: await process_frame
+	var reg0 := MHStores.amount("regolith")
+	var on_h := 0.0
+	var min_kwh := 999.0
+	for i in 480:
+		_tick(world, .1)
+		var tiers: Dictionary = sim.last.get("tiers", {})
+		if bool(tiers.get(4, false)): on_h += .1
+		var core = world.module_life.core
+		if i % 10 == 0: p("dbg h %.1f bat %.1f solar %.2f draw %.2f outdoor %.2f extra %.2f tiers %s charged %s users %s" % [hour, float(core.battery_kwh), float(core.last.get("solar", 0.0)), float(core.last.get("draw", 0.0)), float(core.get("extra_outdoor_kw")), float(core.get("extra_draw_kw")), str(tiers), str(sim.get("core_charged")), str(world.module_life.ledger.get("users", []))])
+		min_kwh = minf(min_kwh, float(world.module_life.core.battery_kwh))
+	p("G intake, no array, 48 h: regolith %.0f -> %.0f kg, tier 4 on %.1f h, core battery min %.1f kWh, feedstock step %s" % [reg0, MHStores.amount("regolith"), on_h, min_kwh, str(MHChapterOne.steps.has("feedstock"))])
+	_state(world, "G end")
+
+	p("DONE"); quit(0); return
+	# H. A battery bank (old-sim 50 kWh; 'later' plan, Creative/older saves) with array + intake, 48 h.
+	await _restore(world, S0)
+	b.zones.append({"kind": "solar", "cells": [c0 + Vector2i(-4, 0)], "base": "w1", "cost": 0})
+	b.zones.append({"kind": "regolith_intake", "cells": [c0 + Vector2i(-4, 2)], "base": "w1", "state": {"intake": true}, "cost": 0})
+	var cells := _cells(world)
+	var y := float(BUILD_RULES.module_zone(b, "w1").get("y", b.habitat_base_y))
+	var cb: Vector2i = cells[3] if cells.size() > 3 else cells[1]
+	var at := Vector3(cb.x * b.CELL, y, cb.y * b.CELL)
+	b.place_free_interior_equipment("battery_bank", at, 0.0, cb, b.free_interior_visual("battery_bank", at, 0.0))
+	b._rebuild(); sim.invalidate()
+	for i in 3: await process_frame
+	reg0 = MHStores.amount("regolith")
+	var lb_max := 0.0
+	var night_on := 0.0
+	for i in 480:
+		_tick(world, .1)
+		lb_max = maxf(lb_max, float(sim.battery_kwh))
+		if MHGame.solar_irradiance(hour) < .01 and bool((sim.last.get("tiers", {}) as Dictionary).get(4, false)): night_on += .1
+	p("H battery bank + array + intake, 48 h: legacy capacity %.0f kWh, legacy battery max %.1f kWh, regolith %.0f -> %.0f kg, tier 4 on at night %.1f h, core battery %.1f kWh" % [float(sim.inventory().capacity.kwh), lb_max, reg0, MHStores.amount("regolith"), night_on, float(world.module_life.core.battery_kwh)])
+	p("DONE")
+	world.queue_free()
+	for i in 10: await process_frame
+	quit(0)

@@ -1,0 +1,133 @@
+extends "res://tests/core_authority_test.gd"
+
+## M2.2a rendered smoke (disposable copies only; never in the repo). Windowed,
+## isolated profile (OUTPOST_ONE_TEST_ROOT/APPDATA set by the caller).
+## The real v5 opening to hab down at site A, then screenshots of: the HUD
+## room readout inside the core, the habitat monitor, the slate's Base page
+## (power), the outside machines, and the first bunk; with the numbers behind
+## each printed as SMOKE lines. Runs on the baseline too (core_mode n/a there).
+##   godot --path <copy> --script res://tests/m22a_smoke.gd -- <out_dir>
+
+var out_dir := ""
+
+func _initialize() -> void:
+	out_dir = OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	SAVES.directory_override = ProjectSettings.globalize_path("user://smoke_saves")
+	load("res://scripts/mars_world.gd").new_game_opening = 5
+	_smoke.call_deferred()
+
+func s(line: String) -> void: print("SMOKE ", line)
+
+func _shot(name: String) -> void:
+	for i in 4: await process_frame
+	for card in root.get_tree().get_nodes_in_group("how_it_works_viewer"): card._close()   # first-time help cards, closed the way the button does
+	await create_timer(1.2).timeout   # the power bar and HUD refresh on real time (0.5 s)
+	await RenderingServer.frame_post_draw
+	root.get_viewport().get_texture().get_image().save_png(out_dir.path_join(name + ".png"))
+	s("SHOT " + name)
+
+func _face(world: Node, target: Vector3) -> void:
+	var p: Node3D = world.player
+	var flat := Vector3(target.x, p.global_position.y, target.z)
+	if flat.distance_to(p.global_position) > .1: p.look_at(flat, Vector3.UP)
+	var cam := p.get_viewport().get_camera_3d()
+	if cam != null:
+		var aim := (target - cam.global_position).normalized()
+		cam.rotation.x = clampf(asin(aim.y), -1.2, 1.2)
+
+func _slate(world: Node, app: String, name: String) -> void:
+	if world.get("pda") == null: return
+	for card in root.get_tree().get_nodes_in_group("how_it_works_viewer"): card._close()
+	for i in 5: await process_frame
+	world.pda.open(app)
+	for i in 20: await process_frame
+	s("slate %s: is_open %s, raised %.2f, paused %s, ui_freeze %s, driving %s" % [app, str(world.pda.is_open), float(world.pda.raised), str(paused), str(world.player.get_meta("ui_freeze", false)), str(world.player.get_meta("driving", false))])
+	await _shot(name)
+	if world.pda.has_method("close"): world.pda.close()
+	for i in 10: await process_frame
+
+func _status(world: Node, tag: String) -> void:
+	var b = world.builder
+	var sim = b.simulation()
+	var core = world.module_life.core
+	var climate: Dictionary = b.climate_at(world.player.global_position)
+	var snap: Dictionary = sim.snapshot(hour)
+	var charged: Variant = sim.get("core_charged")
+	s("%s: hour %.1f; HUD room readout '%s' (%.1f C); core %.1f C, battery %.1f/%.1f kWh (%.0f%%), solar %.2f kW, draw %.2f kW; monitor habitat %.1f C, battery %.0f%%, made %.2f kW, used %.2f kW; legacy tiers %s; charged to core %s; ledger users %s; crew %d, stores_landed %s, base tank %.1f L, evacuated %s" % [
+		tag, hour, str(climate.get("context", "")), float(climate.get("temperature", 0.0)), float(core.temp_c), float(core.battery_kwh), float(core.battery_cap), float(core.battery_pct()), float(core.last.get("solar", 0.0)), float(core.last.get("draw", 0.0)),
+		float(sim.habitat_temp), float(snap.battery_pct), float(snap.generation_kw), float(snap.load_kw), str(sim.last.get("tiers", {})), str(charged) if charged != null else "n/a (baseline)", str(world.module_life.ledger.get("users", [])),
+		int(sim.crew_count()), str(MHChapterOne.stores_landed), float(sim.water_l), str(sim.crew_evacuated)])
+
+func _smoke() -> void:
+	var world = await _world()
+	var down: bool = await _hab_down(world, "A")
+	s("hab down at site A: %s" % str(down))
+	if not down:
+		quit(1); return
+	var b = world.builder
+	var sim = b.simulation()
+	if world.get("day_night") != null: world.day_night.frozen = true
+	_inside(world)
+	hour = float(world.day_night.hour)
+	_run_to(world, 11.0)
+	var cells := _cells(world)
+	# Look across the core's floor.
+	var far: Vector2i = cells[cells.size() - 1]
+	_face(world, Vector3(far.x * b.CELL, float(BUILD_RULES.module_zone(b, "w1").get("y", b.habitat_base_y)) + 1.0, far.y * b.CELL))
+	_status(world, "inside core, core only")
+	await _shot("01_inside_core")
+	await _slate(world, "site", "01b_slate_site_room_temp")
+	# Machines: an array and an intake outside, a water processor inside.
+	var c0: Vector2i = cells[0]
+	b.zones.append({"kind": "solar", "cells": [c0 + Vector2i(-4, 0)], "base": "w1", "cost": 0})
+	b.zones.append({"kind": "regolith_intake", "cells": [c0 + Vector2i(-4, 2)], "base": "w1", "state": {"intake": true}, "cost": 0})
+	var cell1: Vector2i = cells[1]
+	var y := float(BUILD_RULES.module_zone(b, "w1").get("y", b.habitat_base_y))
+	var proc_at := Vector3(cell1.x * b.CELL, y, cell1.y * b.CELL)
+	b.place_free_interior_equipment("water_reclaimer", proc_at, 0.0, cell1, b.free_interior_visual("water_reclaimer", proc_at, 0.0))
+	b._rebuild()
+	sim.invalidate()
+	for i in 10: await process_frame
+	_inside(world)
+	_run(world, 1.5)
+	_status(world, "noon, array + intake + processor")
+	await _shot("02_hud_with_machines")
+	# The slate's Base page: power made and used, the services on the core.
+	await _slate(world, "base", "03_slate_base_power")
+	await _slate(world, "site", "03b_slate_site_room_temp")
+	# The habitat monitor (console view).
+	if world.has_method("open_monitor"):
+		world.open_monitor()
+		for i in 20: await process_frame
+		await _shot("04_habitat_monitor")
+		if world.get("monitor") != null and is_instance_valid(world.monitor): world.monitor.queue_free()
+		world.monitor = null
+		for i in 10: await process_frame
+	# The machines outside, from beside the hab.
+	var p: Node3D = world.player
+	var pad := Vector3(c0.x * b.CELL, y, c0.y * b.CELL)
+	p.global_position = pad + Vector3(-1.5 * b.CELL, 1.0, 5.0)
+	_face(world, Vector3((c0.x - 4) * b.CELL, y + .5, (c0.y + 1) * b.CELL))
+	_status(world, "outside, machines")
+	await _shot("05_machines_outside")
+	# The first bunk.
+	_inside(world)
+	var cellb: Vector2i = cells[2]
+	var bunk_at := Vector3(cellb.x * b.CELL, y, cellb.y * b.CELL)
+	var w0 := float(sim.water_l)
+	b.place_free_interior_equipment("crew_bunk", bunk_at, 0.0, cellb, b.free_interior_visual("crew_bunk", bunk_at, 0.0))
+	sim.invalidate()
+	for i in 10: await process_frame
+	_run(world, .3)
+	s("first bunk placed: base tank %.1f -> %.1f L, berths %d" % [w0, float(sim.water_l), int(sim.inventory().capacity.berths)])
+	_face(world, bunk_at + Vector3(0, .6, 0))
+	_status(world, "first bunk placed")
+	await _shot("06_first_bunk")
+	_run(world, 48.0)
+	_inside(world)
+	_face(world, Vector3(far.x * b.CELL, y + 1.0, far.y * b.CELL))
+	_status(world, "two sols after the bunk")
+	await _shot("07_two_sols_after_bunk")
+	s("DONE")
+	quit(0)

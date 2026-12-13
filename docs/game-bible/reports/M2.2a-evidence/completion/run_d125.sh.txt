@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# D-125 probe in a throwaway profile, headless: run_d125.sh <project copy> <write|read> <states dir> <log>
+project="$1"; mode="$2"; states="$3"; log="$4"
+prof="$(mktemp -d "${TMPDIR:-/tmp}/d125_profile.XXXXXX")"
+mkdir -p "$prof/AppData/Roaming" "$prof/AppData/Local" "$states"
+here="$(cd "$(dirname "$0")" && pwd)"
+cp "$here/d125_probe.gd" "$project/tests/d125_probe.gd"
+added=""
+[ -f "$project/tests/core_authority_test.gd" ] || { cp "$here/core_authority_test.gd" "$project/tests/"; added=1; }
+OUTPOST_ONE_TEST_ROOT="$(cygpath -m "$prof")" APPDATA="$(cygpath -w "$prof/AppData/Roaming")" LOCALAPPDATA="$(cygpath -w "$prof/AppData/Local")" \
+	timeout 1500 C:/Tools/Godot/godot.exe --headless --path "$project" --script res://tests/d125_probe.gd -- "$mode" "$(cygpath -m "$states")" > "$log" 2>&1
+echo "exit $?  profile $prof"
+rm -f "$project/tests/d125_probe.gd"
+[ -n "$added" ] && rm -f "$project/tests/core_authority_test.gd"
