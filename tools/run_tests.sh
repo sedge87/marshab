@@ -91,6 +91,18 @@ run_one() {
 export -f run_one
 export out work godot project limit
 
+# A fresh checkout has no class cache yet, and scripts that name global classes
+# won't compile without it: import the project once first, in a throwaway profile.
+if [ ! -f "$project/.godot/global_script_class_cache.cfg" ]; then
+	echo "No class cache in $project: importing the project first (this can take a while)."
+	mkdir -p "$work/_import/AppData/Roaming" "$work/_import/AppData/Local"
+	APPDATA="$(cygpath -w "$work/_import/AppData/Roaming" 2>/dev/null || echo "$work/_import/AppData/Roaming")" \
+	LOCALAPPDATA="$(cygpath -w "$work/_import/AppData/Local" 2>/dev/null || echo "$work/_import/AppData/Local")" \
+	XDG_DATA_HOME="$work/_import/AppData/Roaming" \
+		"$godot" --headless --path "$project" --import > "$out/_import.log" 2>&1
+	[ -f "$project/.godot/global_script_class_cache.cfg" ] && echo "Imported." || echo "Import did not build a class cache; see $out/_import.log"
+fi
+
 printf "test\tverdict\texit\tfail_lines\tseconds\n" > "$out/_summary.tsv"
 printf "%s\n" "${tests[@]}" | xargs -P "$jobs" -I{} bash -c 'run_one "$@"' _ {}
 
