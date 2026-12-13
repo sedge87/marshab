@@ -1,0 +1,21 @@
+# Real saves compared with the 12 Dec 2026 backup hash lists (read-only, 13 Dec 2026, after all M2.1 work and test runs)
+
+Documents/Outpost One          81 files listed in the backup: all 81 match (sha256sum -c, no mismatches, none missing). No new files.
+AppData/Roaming/Outpost One   834 files listed in the backup: all 834 match. This includes how_it_works.cfg (see below).
+
+Files present now that are not in the backup lists (the backup hashes left out logs, the terrain cache and thumbnails by design):
+  thumbnails/*.png              last written 24 Oct - 7 Dec 2026 (before the backup)
+  terrain_cache/*.res           last written 24 Oct - 7 Dec 2026 (before the backup)
+  logs/godot2026-12-11T11.01.03.log   11 Dec (before the backup)
+  logs/godot2026-12-13T09.57.32.log   13 Dec 09:57  } engine logs written by the disclosed unisolated
+  logs/godot2026-12-13T09.58.08.log   13 Dec 09:58  } development launches (guard failed to compile).
+  logs/godot2026-12-13T09.58.25.log   13 Dec 09:58  } Godot writes these before any script runs.
+  logs/godot.log                      13 Dec 09:58  }
+
+how_it_works.cfg: rewritten by the disclosed unisolated how_it_works_test launch on 13 Dec with byte-identical
+content (SHA-256 b4600a75..., equal to the backup's). Its modified time was set back to the backup copy's
+(1 Dec 2026 12:03) with touch -r. It is the only real file whose timestamp was restored.
+
+Every isolated suite and test run since the fix used tools/run_tests.sh --check-real-saves: 915 files hashed
+before and after, unchanged each time (full suites at b0db0cf, 013f492 and the final code commit; the
+baseline timing rounds). The playtest launcher check hashed the same 915 files before and after: unchanged.

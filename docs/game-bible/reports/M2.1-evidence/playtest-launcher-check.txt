@@ -1,0 +1,28 @@
+# Creator playtest launcher check on fixtures (tools/playtest.ps1 from the branch copy, -Source = made-up fixture folder)
+real files hashed: 915; unchanged: True
+Playtest profile: <scratch>\pt_root\2026-12-13_112049
+Copied 1 save files. Your own saves are not used.
+Game closed. The playtest folder is still at <scratch>\pt_root\2026-12-13_112049 - delete it when you're done.
+<profile>\AppData\Roaming\Outpost One\migrated_from_mars_habitat
+<profile>\AppData\Roaming\Outpost One\saves_v2_migrated
+<profile>\AppData\Roaming\Outpost One\terrain_cache\plains_ground_1982531446.res
+<profile>\AppData\Roaming\Outpost One\terrain_cache\plains_ground_shape_1982531446.res
+<profile>\AppData\Roaming\Outpost One\terrain_cache\plains_horizon_1982531446.res
+<profile>\AppData\Roaming\Outpost One\vulkan\pipelines.forward_plus.intel(r)_arc(tm)_130v_gpu_(16gb).cache
+<profile>\Documents\Habitats\Fixture Ridge.habitat
+<profile>\Documents\Saves\Fixture Ridge · CYVZ.save
+fixture source hash now: a90ea9a7158272f6
+
+[exited with code 0]
+
+# second launch after the wait fix (12 s, quit on its own)
+Playtest profile: <home>\AppData\Local\Temp\<scratch>\pt_root2\2026-12-13_112708
+Copied 1 save files. Your own saves are not used.
+<profile>/AppData/Roaming/Outpost One/logs/godot.log
+<profile>/AppData/Roaming/Outpost One/migrated_from_mars_habitat
+<profile>/AppData/Roaming/Outpost One/saves_v2_migrated
+<profile>/AppData/Roaming/Outpost One/terrain_cache/plains_ground_1982531446.res
+<profile>/AppData/Roaming/Outpost One/terrain_cache/plains_ground_shape_1982531446.res
+<profile>/AppData/Roaming/Outpost One/terrain_cache/plains_horizon_1982531446.res
+<profile>/Documents/Habitats/Fixture Ridge.habitat
+<profile>/Documents/Saves/Fixture Ridge · 8TPM.save

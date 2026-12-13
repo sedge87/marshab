@@ -1,0 +1,18 @@
+# Rendered scripted smoke, branch copy at 013f492, windowed 1600x900, Intel Arc 130V Vulkan Forward+, guarded throwaway profile
+SHOT 01_main_menu
+SMOKE OK   the world loads with its lander
+SHOT 02_new_game_start
+SMOKE OK   site plan bar: Rooms and Structure only
+SMOKE OK   open ground for a machine near the lander
+SMOKE OK   solar array placed on the ground at an angle
+SMOKE OK   roof ladder up the room's outside wall
+SMOKE OK   the roof is reachable as a roof
+SMOKE OK   solar array placed on the roof
+SMOKE OK   9 of 9 new models load and instance
+SHOT 03_machines_room_ladder_roof_solar
+SHOT 04_new_models
+SMOKE OK   a scannable object exists in the world
+SMOKE OK   scanned habrover_wreck from one spot in 3.5 s of looking
+SMOKE OK   a save from the rendered game goes to the isolated folder (<home>/AppData/Local/Temp/<scratch>/m21_smoke_profile/AppData/Roaming/Outpost One/automated_run_saves/Habitat One · A3D6.save)
+SMOKE OK   and reads back with the opening in it
+SMOKE DONE

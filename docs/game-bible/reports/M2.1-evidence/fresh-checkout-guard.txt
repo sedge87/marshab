@@ -1,0 +1,26 @@
+# Guard on a fresh checkout (git archive of 02e8860 scripts/tests/data/tools, no .godot folder), throwaway APPDATA in every run
+
+## 1. Guard as it stood from b0db0cf to 02e8860, unisolated launch: guard failed to compile, run hung (exit 124 from outer timeout)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Identifier "MHGame" not declared in the current scope.
+   at: GDScript::reload (res://scripts/saves.gd:62)
+SCRIPT ERROR: Parse Error: Identifier "MHGame" not declared in the current scope.
+   at: GDScript::reload (res://scripts/saves.gd:62)
+SCRIPT ERROR: Parse Error: Identifier "MHGame" not declared in the current scope.
+   at: GDScript::reload (res://scripts/saves.gd:62)
+SCRIPT ERROR: Parse Error: Identifier "MHGame" not declared in the current scope.
+   at: GDScript::reload (res://scripts/saves.gd:114)
+SCRIPT ERROR: Parse Error: Identifier "MHGame" not declared in the current scope.
+   at: GDScript::reload (res://scripts/saves.gd:192)
+...
+
+## 2. Fixed guard (7a539bc), unisolated launch, no cache: exit 132
+ISOLATION FAILED: this test run's user data folder (<home>/AppData/Local/Temp/<scratch>/clean_unisolated2/Roaming/Outpost One) is not inside a throwaway folder named by OUTPOST_ONE_TEST_ROOT. Run tests with tools/run_tests.sh. Stopping before any game code runs.
+
+## 3. Fixed guard, isolated but no cache and no runner: exit 132
+ISOLATION FAILED: res://scripts/saves.gd did not compile, so saves can't be redirected (a fresh checkout needs its class cache: tools/run_tests.sh imports the project first). Stopping before any game code runs.
+
+## 4. Runner on the fresh copy: imports first, then the test passes
+No class cache: importing the project first / Imported. / save_migration_test: pass (exit 0, 3 s), 21 ok lines
+AUTOMATION GUARD: user data <home>/AppData/Local/Temp/<scratch>/outpost_test_profiles_uv7xFO/save_migratio

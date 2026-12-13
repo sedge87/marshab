@@ -1,0 +1,265 @@
+diff --git a/tests/corridor_drawing_test.gd b/tests/corridor_drawing_test.gd
+index ea92e8e..f9e71bf 100644
+--- a/tests/corridor_drawing_test.gd
++++ b/tests/corridor_drawing_test.gd
+@@ -23,6 +23,17 @@ func _click(cell: Vector2i) -> void:
+ 	builder.hover = cell
+ 	builder._corridor_click()
+ 
++## Since 21 Nov (ea9997a, docs/habitat-look.md) a room hatch standing open
++## shares air and a shut one keeps it apart. Shuts every room hatch the way a
++## breach alarm does. This bare builder doesn't run the hatches' swing, so the
++## swing is finished here (the swing itself is tests/hatch_breach_test.gd's).
++func _shut_hatches() -> void:
++	for node in (builder.root as Node).get_children():
++		if node is AirlockDoor and (node as AirlockDoor).door_label() == "INTERIOR":
++			node.on_habitat_alert("breach", "critical")
++			node.set("_amount", 0.0)
++	await process_frame
++
+ func _corridors() -> Array:
+ 	return builder.zones.filter(func(z): return str(z.kind) == "corridor")
+ 
+@@ -65,7 +76,10 @@ func _initialize() -> void:
+ 		for i in range(list.size()):
+ 			if list[i].zone == zone: return i
+ 		return -1
+-	_check(map[index_of.call(rooms, living)] != map[index_of.call(rooms, storage)], "the hatches keep the two rooms' air apart (%s)" % [map])
++	_check(map[index_of.call(rooms, living)] == map[index_of.call(rooms, storage)], "with the hatches standing open the two rooms share air (%s)" % [map])
++	await _shut_hatches()
++	map = builder.simulation().life.sections(inv)
++	_check(map[index_of.call(rooms, living)] != map[index_of.call(rooms, storage)], "shut, the hatches keep the two rooms' air apart (%s)" % [map])
+ 
+ 	# ---- undo, a leg at a time ----
+ 	builder._undo()
+@@ -137,11 +151,12 @@ func _initialize() -> void:
+ 	_check(_corridors().size() == 3 and not builder.corridor_drawing, "straight on into the stores, which ends it")
+ 	_check(builder._corridor_end_connects(Vector2i(8, 4), Vector2i(0, -1)) and builder._has_interior_door(Vector2i(8, 6), Vector2i(0, 1)), "joined to the 45° piece, with a hatch at the stores")
+ 	inv = builder.simulation().inventory()
++	await _shut_hatches()
+ 	map = builder.simulation().life.sections(inv)
+ 	rooms = inv.rooms
+ 	var corridor_sections: Array = _corridors().map(func(z): return map[index_of.call(rooms, z)])
+ 	_check(corridor_sections[0] == corridor_sections[1] and corridor_sections[1] == corridor_sections[2], "the three legs share one air (%s)" % [map])
+-	_check(map[index_of.call(rooms, quarters)] != corridor_sections[0] and map[index_of.call(rooms, stores)] != corridor_sections[0], "the hatches keep both rooms apart")
++	_check(map[index_of.call(rooms, quarters)] != corridor_sections[0] and map[index_of.call(rooms, stores)] != corridor_sections[0], "shut, the hatches keep both rooms apart")
+ 
+ 	if failures == 0:
+ 		print("Corridor drawing test passed: 45° legs, room to room with a bend, R flips it, hatches, walls, air, undo by leg, T's, sealed ends, U-turns, no self-crossing, older saves, side doors, open walls, windows.")
+diff --git a/tests/final_assets_test.gd b/tests/final_assets_test.gd
+index ffb7909..56897d2 100644
+--- a/tests/final_assets_test.gd
++++ b/tests/final_assets_test.gd
+@@ -19,6 +19,8 @@ func _parts_found(id: String, rig: Node) -> void:
+ 	for index in range((rig.get("_actions") as Array).size()):
+ 		var action: Dictionary = rig.get("_actions")[index]
+ 		var found := not (rig.get("_pivots").get(index, []) as Array).is_empty() or (rig.get("_lights") as Dictionary).has(index) or not (action.get("observations", []) as Array).is_empty() or not (rig.get("_spinners").get(index, []) as Array).is_empty()
++		# A camera action (camera masts, 72576c5, 23 Oct) moves its pan-tilt head, kept apart in _cam.
++		if str(action.get("type", "")) == "camera": found = (rig.get("_cam") as Dictionary).has("yaw") and (rig.get("_cam") as Dictionary).has("tilt")
+ 		_check(found, "%s action %d (%s) found its parts" % [id, index, str(action.get("type", ""))])
+ 
+ func _initialize() -> void:
+@@ -57,6 +59,13 @@ func _initialize() -> void:
+ 	var cold: float = sim.room_temperature(room)
+ 	var draw_off := int(builder._systems().draw)
+ 	var heater: Node = rigs.portable_utility_heater
++	# Heaters are placed on Low since 9cfa9fc (2 Nov): switch it off first.
++	_check(str(heater.interaction_prompt().primary).begins_with("Heater LOW"), "placed on Low: %s" % heater.interaction_prompt().primary)
++	heater.interact()
++	heater.interact()
++	sim.run_hours(12.0, 20.0)
++	cold = sim.room_temperature(room)
++	draw_off = int(builder._systems().draw)
+ 	heater.interact()
+ 	_check(str(heater.interaction_prompt().primary).begins_with("Heater LOW"), "one press sets Low: %s" % heater.interaction_prompt().primary)
+ 	var draw_low := int(builder._systems().draw)
+@@ -85,7 +94,12 @@ func _initialize() -> void:
+ 	# Outdoor props: each loads the new model with its rig.
+ 	for id in BuildController.SURFACE_EQUIPMENT:
+ 		var path := str(BuildController.SURFACE_EQUIPMENT[id].asset)
+-		_check(path.contains("mars_exterior"), "%s uses the new exterior model" % id)
++		# Until 23 Oct every outdoor prop came from the mars_exterior pack, and this
++		# checked the folder. The camera mast (mars_observation_v1, 72576c5) and the
++		# survey mast (assets/models/loop, rig approved 13 Dec, c3b8c12) have their
++		# own models elsewhere, so: its model is there, and (below) it carries the
++		# interaction rig with its parts.
++		_check(ResourceLoader.exists(path), "%s has its own model (%s)" % [id, path])
+ 		var at := Vector3(40.0 + x, 0, 30.0)
+ 		x += 4.0
+ 		var visual := builder.surface_visual(id, at, 0.0)
+@@ -95,6 +109,9 @@ func _initialize() -> void:
+ 		_parts_found(id, rig)
+ 		var body := visual.get_node_or_null("SurfaceCollision")
+ 		_check(body != null and body.get_meta("interaction_target", null) == rig, "%s can be interacted with" % id)
++	# M2.1 (Q2): the survey mast's card is its own, not the camera mast's.
++	var mast_note := str(EquipmentCatalog.get_entry("survey_mast").get("system_note", ""))
++	_check(mast_note.contains("Survey console") and mast_note.contains("1.5 km") and mast_note != str(EquipmentCatalog.get_entry("camera_mast").get("system_note", "")), "the survey mast's About card describes the survey mast (%s)" % mast_note)
+ 	var crate: Node = (builder.surface_furnishing.get_children().filter(func(n): return str(n.get_meta("surface_equipment_id", "")) == "cargo_crate_large")[0] as Node).get_node("Model")
+ 	crate.interact()
+ 	_check(bool(crate.call("_state_on", "lid")), "outdoor crate opens")
+diff --git a/tests/mc_threads_test.gd b/tests/mc_threads_test.gd
+index e0991c1..d6b3c93 100644
+--- a/tests/mc_threads_test.gd
++++ b/tests/mc_threads_test.gd
+@@ -98,14 +98,16 @@ func _initialize() -> void:
+ 	screen._show_messages("noor")
+ 	await process_frame
+ 	assert(link.unread == 0, "Opening the log reads it.")
+-	# The settings' audio page has the Mission Control choice.
++	# The settings' audio page: its Mission Control row went on 23 Nov (cdc49b1),
++	# since Earth is silent after touchdown; the Radio section is what's there now.
+ 	var settings = preload("res://scripts/settings_panel.gd").new()
+ 	root.add_child(settings)
+ 	await process_frame
+ 	var audio: Control = settings._audio()
+ 	settings.add_child(audio)
+ 	await process_frame
+-	assert(audio.find_children("*", "Label", true, false).any(func(l): return str(l.text) == "Mission Control"), "Settings has the Mission Control row.")
++	var labels: Array = audio.find_children("*", "Label", true, false).map(func(l): return str(l.text))
++	assert(labels.has("Radio") and not labels.has("Mission Control"), "Settings has the Radio section and no Mission Control row (%s)." % ", ".join(labels.slice(0, 8)))
+ 	settings.queue_free()
+ 	print("Mission Control test passed: the Earth clock and rota, one beat a shift, the light delay, held while asleep, replies from the person on console, Log only, small talk and saving.")
+ 	quit(0)
+diff --git a/tests/needs_test.gd b/tests/needs_test.gd
+index f50b81c..b0cbca2 100644
+--- a/tests/needs_test.gd
++++ b/tests/needs_test.gd
+@@ -2,7 +2,8 @@ extends SceneTree
+ 
+ # Step 4a, the five needs early (scripts/body.gd, scripts/suit.gd,
+ # scripts/lifepod.gd, scripts/ration_crate.gd; systems-and-items §14 step 4a):
+-# - hunger's stages (peckish 12 h, hungry 24 h, starving 72 h) and eating;
++# - hunger's stages (peckish 8 h, hungry 14 h, starving 72 h; loop slice 2,
++#   21be187, 5 Dec) and eating;
+ # - tiredness at 24 h, the doze risk at 48 h, sleep clearing it, well rested;
+ # - the hands, walking and suit-oxygen factors;
+ # - the ration crate: two packs at the start, pallet 1's ten once home;
+@@ -40,14 +41,15 @@ func _initialize() -> void:
+ 
+ 	# Hunger.
+ 	body.fed_hours = 0.0
+-	body.tick_needs(11.0, false)
+-	_check(not body.peckish(), "not peckish 11 h after eating")
++	var walk_fed: float = body.speed_factor()
++	body.tick_needs(7.0, false)
++	_check(not body.peckish(), "not peckish 7 h after eating")
+ 	body.tick_needs(2.0, false)
+-	_check(body.peckish() and not body.hungry(), "peckish at 13 h")
+-	body.tick_needs(12.0, false)
+-	_check(body.hungry() and body.hands_factor() < 1.0, "hungry at 25 h, slower hands")
++	_check(body.peckish() and not body.hungry(), "peckish at 9 h")
++	body.tick_needs(6.0, false)
+ 	var walk_hungry: float = body.speed_factor()
+-	body.tick_needs(48.0, false)
++	_check(body.hungry() and walk_hungry < walk_fed and is_equal_approx(body.hands_factor(), 1.0), "hungry at 15 h: walking slower, hands no slower (%.2f → %.2f)" % [walk_fed, walk_hungry])
++	body.tick_needs(58.0, false)
+ 	_check(body.starving() and body.needs_words().has("weak with hunger"), "starving at 73 h")
+ 	body.eat()
+ 	_check(not body.peckish() and body.speed_factor() > walk_hungry, "eating clears hunger")
+diff --git a/tests/outline_airlock_attachment_test.gd b/tests/outline_airlock_attachment_test.gd
+index 0fe715c..e7ad043 100644
+--- a/tests/outline_airlock_attachment_test.gd
++++ b/tests/outline_airlock_attachment_test.gd
+@@ -2,6 +2,9 @@ extends SceneTree
+ 
+ func _initialize() -> void:
+ 	var controller := BuildController.new()
++	# Since A4 (9bc6a9c, 14 Nov) anything built must be in a base's build area
++	# (60 m of its core); the self-tests' rooms sit near the origin.
++	controller.bases[controller.active_base] = {"centre": Vector2(3, 3), "y": 0.0}
+ 	var passed := controller.run_outline_airlock_attachment_self_test() and controller.run_outline_grid_door_self_test() and controller.run_angled_outline_connector_self_test()
+ 	controller.free()
+ 	quit(0 if passed else 1)
+diff --git a/tests/vehicle_bench_test.gd b/tests/vehicle_bench_test.gd
+index 22f6494..44b8590 100644
+--- a/tests/vehicle_bench_test.gd
++++ b/tests/vehicle_bench_test.gd
+@@ -108,7 +108,10 @@ func _run() -> void:
+ 	world.add_child(bay)
+ 	await process_frame
+ 	var fits: Array = bench.addon_rows().filter(func(r): return r.vehicle == bay)
+-	_check(fits.size() == 3 and fits.all(func(r): return str(r.state) == "locked"), "a parked trike: three add-ons, no plans yet (%s)" % str(fits.map(func(r): return [r.id, r.state])))
++	# Sand tyres joined the trike's add-ons on 6 Dec (11308d0, gear that opens places): four now.
++	var fit_ids: Array = fits.map(func(r): return str(r.id))
++	fit_ids.sort()
++	_check(fit_ids == ["rack_extension", "range_pack", "sand_tyres", "solar_wing"] and fits.all(func(r): return str(r.state) == "locked"), "a parked trike: four add-ons, no plans yet (%s)" % str(fits.map(func(r): return [r.id, r.state])))
+ 	MHChapterOne.known["range_pack"] = "scanned"
+ 	MHChapterOne.known["rack_extension"] = "scanned"
+ 	_check(not bay.fit_addon("range_pack"), "short of finds")
+diff --git a/tests/vehicles_test.gd b/tests/vehicles_test.gd
+index 43a5697..ec32941 100644
+--- a/tests/vehicles_test.gd
++++ b/tests/vehicles_test.gd
+@@ -141,7 +141,8 @@ func _initialize() -> void:
+ 	for i in 60 * 3: await physics_frame
+ 	var rover_speed: float = rover.speed
+ 	_key(KEY_W, false)
+-	assert(rover_speed > 2.5 and rover_speed <= 3.05, "Slow: about 3 m/s (%.1f; top %.1f, max %.1f, kind %s, boarding %s, driving %s, wheels %.0f)." % [rover_speed, rover.top_speed(), rover._max_speed, rover.kind, rover._boarding, rover.driving, rover.wheels])
++	# 21 Nov (3cd8101): the HabRover's top speed went from 3 to 7.5 m/s.
++	assert(rover_speed > 0.6 * rover.top_speed() and rover_speed <= rover.top_speed() + .05 and is_equal_approx(rover.top_speed(), 7.5), "Up to its 7.5 m/s top speed and no faster (%.1f; top %.1f, max %.1f, kind %s, boarding %s, driving %s, wheels %.0f)." % [rover_speed, rover.top_speed(), rover._max_speed, rover.kind, rover._boarding, rover.driving, rover.wheels])
+ 	assert(not rover.cabin_ready(), "Moving: not a cabin to sleep in.")
+ 	rover.speed = 0.0
+ 	rover._get_out(false)   # straight out beside it (the airlock walk is tests/vehicle_board_test.gd)
+@@ -171,10 +172,13 @@ func _initialize() -> void:
+ 	if sharp == Vector3.INF: sharp = _ground_spot("platy_lava", 2900.0)
+ 	if sharp != Vector3.INF:
+ 		rover.global_position = sharp
+-		rover.speed = 3.0
++		# At full speed (7.5 m/s since 3cd8101; wear grows with pace, so the old
++		# 3 m/s is no longer full speed).
+ 		rover.wheels = 100.0
++		var full: float = rover.top_speed()
++		rover.speed = full
+ 		for i in 40: rover._terrain_effects(.1, 50.0)
+-		assert(rover.wheels < 40.0 and rover.top_speed() < 3.0, "Sharp ground wears the wheels and slows it (%d%%, %.1f m/s)." % [roundi(rover.wheels), rover.top_speed()])
++		assert(rover.wheels < 40.0 and rover.top_speed() < full, "Sharp ground wears the wheels and slows it (%d%%, %.1f of %.1f m/s)." % [roundi(rover.wheels), rover.top_speed(), full])
+ 	else:
+ 		print("  (no sharp ground found near this landing: wear not checked)")
+ 	rover.speed = 0.0
+diff --git a/tests/wall_upgrades_test.gd b/tests/wall_upgrades_test.gd
+index 3a69251..cf0eb0b 100644
+--- a/tests/wall_upgrades_test.gd
++++ b/tests/wall_upgrades_test.gd
+@@ -40,17 +40,21 @@ func _initialize() -> void:
+ 	builder.place_upgrade("roof", roof)
+ 	sim.invalidate()
+ 	var living_index := (sim.inventory().rooms as Array).map(func(r): return str(r.kind)).find("living")
++	var habitat: float = sim.life.habitat_shield(sim.inventory())
++	assert(is_equal_approx(habitat, 5.0 + 1.5 * (8.0 + 16.0) / 3.0), "Habitat-wide: 5 for the hull + 1.5 × (one wall and a 2-square roof) ÷ all 3 squares = 17 (%.1f)." % habitat)
++	# Since 25 Oct (25ce824) a room's own rating (the storm shelter's) counts only its own panels over its own floor.
+ 	var rating: float = sim.life.shield_rating(sim.inventory(), living_index)
+-	assert(is_equal_approx(rating, 5.0 + 1.5 * (8.0 + 16.0) / 3.0), "Habitat-wide: 5 for the hull + 1.5 × (one wall and a 2-square roof) ÷ all 3 squares = 17 (%.1f)." % rating)
+-	# Noise: Engineering next door keeps them awake until the shared wall is insulated.
++	assert(is_equal_approx(rating, 5.0 + 1.5 * (8.0 + 16.0) / 2.0), "The room itself: 5 + 1.5 × its wall and roof ÷ its 2 squares = 23 (%.1f)." % rating)
++	# Noise: since A3 (2dde477, 14 Nov: "no noise penalties") a neighbouring room
++	# doesn't cost sleep; sound insulation panels still go on shared walls.
+ 	var sleep_need := func() -> Dictionary: return (sim.life.needs(sim.inventory(), {1: true, 2: true, 3: true, 4: true}) as Array).filter(func(n): return str(n.id) == "sleep")[0]
+-	assert(str(sleep_need.call().missing).contains("noisy"), "Engineering next door is noisy (%s)." % sleep_need.call().missing)
++	assert(not str(sleep_need.call().missing).contains("noisy"), "No noise penalty from Engineering next door (%s)." % sleep_need.call().missing)
+ 	var shared: Dictionary = builder.upgrade_target_at("acoustic", Vector3(4.45, y + 1.4, 0), Vector3(-1, 0, 0))
+ 	assert(not shared.is_empty(), "The wall between the rooms takes sound insulation.")
+ 	assert(builder.upgrade_target_at("regolith", Vector3(4.45, y + 1.4, 0), Vector3(-1, 0, 0)).is_empty(), "But not shielding: it isn't an outside wall.")
+ 	builder.place_upgrade("acoustic", shared)
+ 	sim.invalidate()
+-	assert(not str(sleep_need.call().missing).contains("noisy"), "Insulated: quiet now (%s)." % sleep_need.call().missing)
++	assert(not str(sleep_need.call().missing).contains("noisy"), "Insulated: still no noise penalty (%s)." % sleep_need.call().missing)
+ 	# Saved and restored.
+ 	var state: Dictionary = builder.export_habitat_state()
+ 	assert((state.wall_upgrades as Array).size() == 4, "Four records saved: a wall, two roof squares and the insulation.")
+diff --git a/tests/zone_builder_test.gd b/tests/zone_builder_test.gd
+index 3552644..27da820 100644
+--- a/tests/zone_builder_test.gd
++++ b/tests/zone_builder_test.gd
+@@ -10,6 +10,12 @@ func _initialize() -> void:
+ 	builder.display_only = true
+ 	world.add_child(builder)
+ 	await process_frame
++	# Since A4 (9bc6a9c, 14 Nov) rooms go inside a base's build area. These are
++	# the landing site's rules (its surveyed build area), so build on that base.
++	var landing: Dictionary = (builder.bases as Dictionary).get(builder.active_base, {})
++	landing["centre"] = Vector2(8, 8) * BuildController.CELL
++	landing["landing"] = true
++	builder.bases[builder.active_base] = landing
+ 	builder.kind = "living"
+ 	var room := [Vector2i(8,8), Vector2i(8,9), Vector2i(9,8), Vector2i(9,9)]
+ 	assert(builder._valid(room), "A clear room footprint should be valid.")

@@ -1,0 +1,9 @@
+# T1 reproduction probe (outposts_opening_test up to the first print, without forcing far_walked), branch 013f492
+T1 far_walked=false (needs 300.0 m from the lander)
+T1 holding copper=2 basalt=1
+T1 Castle's ask section: oo_ask_print
+T1 stakes recipe known: true
+T1 stakes on the printer's list: false
+T1 open plans: []
+T1 print_plan(beacon) without the walk: false
+T1 print_plan(beacon) after the 300 m walk: true

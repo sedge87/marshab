@@ -1,12 +1,17 @@
 # Issue register — open unless explicitly verified
 | ID | Finding | Route |
 |---|---|---|
-| S1 | Duplicate legacy save migration when user:// flag absent; observed | M2.1 P0 |
-| S2 | Tests can write real saves | M2.1 P0 |
-| S3–S5 | Compatibility surface, missing v5 mid-opening roundtrip, save shortcuts | M2.1 targeted coverage; preserve compatibility |
-| Q1 | 33 failures + 9 timeout tests; 11 originally unclassified, phase3 now passes | M2.1 triage remaining; full original lists in audit §2 |
-| Q2 | Survey mast wrong About text; final_assets path expectation; heater/camera actions; vehicle bench failure | M2.1 investigate, correct clear data defect |
-| T1 | First print guidance contradicts 300m gate | M2.4; test reproduction M2.1 |
+| S1 | Duplicate legacy save migration when user:// flag absent; observed | M2.1 P0. **Implemented, awaiting review** (branch m2.1/technical-stability): fingerprint marks carried through later saves and renames; fixture tests and a copy probe pass. Creator check outstanding. |
+| S2 | Tests can write real saves | M2.1 P0. **Implemented, awaiting review**: automation guard fails closed, runner isolates each test, real-save hashes unchanged on every run. One unisolated probe during development rewrote how_it_works.cfg with identical bytes (disclosed, M2.1 report §2). |
+| S3–S5 | Compatibility surface, missing v5 mid-opening roundtrip, save shortcuts | S4 **covered, awaiting review** (opening_save_roundtrip_test, three points). S3 and S5 unchanged; compatibility preserved. |
+| Q1 | 33 failures + 9 timeout tests; 11 originally unclassified, phase3 now passes | M2.1: all 42 classified individually (M2.1 report §4). 8 obsolete tests updated with citations and now pass; 34 remain failing, each routed (final_assets updated, still fails on Q3). No timeouts remain. |
+| Q2 | Survey mast wrong About text; final_assets path expectation; heater/camera actions; vehicle bench failure | M2.1: mast text **corrected, awaiting review**. Path check, camera check and vehicle bench were obsolete tests (updated). The heater finding became Q3. |
+| T1 | First print guidance contradicts 300m gate | M2.4; **reproduced in M2.1** (report §5): guidance only, nothing blocks progress. |
+| Q3 | Heaters draw +2/+3 kW, and their card promises +8/+14 °C, but no code reads heat_levels_c; room temperatures follow the single habitat temperature. Reproduction: final_assets_test "the room warms with the setting" | M2.2 (survival authority); design decision needed, not fixed |
+| Q4 | Planned rover route to the west mesa (−2050, 1650) meets a 2.2 m rise over 2 m (grade 1.10) at about (−1360, 1376), plus 0.8–0.93 grades at about (−1670, 1660). Known since the 1 Dec triage. Reproduction: region_terrain_test:56 | M2.5 (exploration/terrain); not fixed |
+| Q5 | trench_test: a room up top is no longer refused while the base is in the trench (`_invalid_reason` returns ""). Possible lost rule, intent uncertain | M2.3; not fixed |
+| Q6 | Intermittent tests: tube_test (wall-clock waits) and outposts_opening_test (Walker set-down). tube_test fails 2/4 on both 165adcf and the branch (pre-existing); outposts_opening_test failed twice on the branch under load and not on the baseline in 7 runs, with identical walk timing (30 s wall-clock budget for a ~20 s walk; M2.1 report §6) | M2.1 note; stabilise when their systems are next touched |
+| Q7 | tests/interior_asset_gallery.gd is a render tool, not a test; it fails headless (save_png on a null image) | Creator call: move out of the test set or keep |
 | T2 | 400 kg kit minus 250 intake and 120 solar leaves 30; spending trap | M2.2/3 |
 | T3 | Greenhouse planter legacy dependency possible block | M2.2 |
 | T4 | First bunk may add 1800 L water and other stores | M2.2 |
