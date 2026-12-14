@@ -1,5 +1,5 @@
 # Fresh-chat handover — M2.2a accepted and consolidated; next: Habitation and Construction Review
-Use [approval-packages/M2.2a-closure/HABITATION_REVIEW_HANDOVER.md](approval-packages/M2.2a-closure/HABITATION_REVIEW_HANDOVER.md) with the verified final main SHA from [reports/M2.2a-consolidation-report.md](reports/M2.2a-consolidation-report.md) (the filled-in copy is in that report). D-001–D-139 authoritative (Decision Register V13.0); next D-140. M0, M1, M2.1 and M2.2a accepted; M2.2a consolidated into main, to be verified independently by ChatGPT. Design review only; no implementation until explicit creator approval. No Q7 relocation.
+Use [approval-packages/M2.2a-closure/HABITATION_REVIEW_HANDOVER.md](approval-packages/M2.2a-closure/HABITATION_REVIEW_HANDOVER.md) with the verified final main SHA from [reports/M2.2a-consolidation-report.md](reports/M2.2a-consolidation-report.md) (the filled-in copy is in that report). D-001–D-140 authoritative (Decision Register V13.0); next D-141. M0, M1, M2.1 and M2.2a accepted; M2.2a consolidated into main, to be verified independently by ChatGPT. Design review only; no implementation until explicit creator approval. No Q7 relocation.
 
 *Earlier handover (kept, historical):*
 

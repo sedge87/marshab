@@ -1,0 +1,1 @@
+Real saves unchanged after stop: 915 files hashed read-only; before and after lists identical.

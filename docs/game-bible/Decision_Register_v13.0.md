@@ -1,5 +1,5 @@
 # Complete Decision Register V13.0 — 14 December 2026
-M0, M1, M2.1 closed; **M2.2a accepted with documented outstanding requirements (D-135)** and consolidated into main subject to verification (D-137, D-139). D-136: temporary removal of the emergency reserve accepted; credible replacement recovery mandatory in M2.2d. D-137: proportionate testing. D-138: Slate redesign kept as a deferred investigation (M2.2-INV-04). D-139: consolidation and preparation of the Habitation and Construction Review (D-134); no implementation authorised, Q7 not moved. D-001–D-139 authoritative; next D-140. D-001–D-134 below are unchanged from V12.0. Earlier status notes are historical.
+M0, M1, M2.1 closed; **M2.2a accepted with documented outstanding requirements (D-135)** and consolidated into main subject to verification (D-137, D-139). D-136: temporary removal of the emergency reserve accepted; credible replacement recovery mandatory in M2.2d. D-137: proportionate testing. D-138: Slate redesign kept as a deferred investigation (M2.2-INV-04). D-139: consolidation and preparation of the Habitation and Construction Review (D-134); no implementation authorised, Q7 not moved. D-001–D-140 authoritative; next D-141 (D-140 appended 14 Dec, below). D-001–D-134 below are unchanged from V12.0. Earlier status notes are historical.
 
 # Complete Decision Register V12.0 — 14 December 2026
 M0, M1 and M2.1 closed. D-130–D-134 approved 14 December 2026: M2.2a corrective work authorised (intake power correction D-130, accurate production information D-131, optional playtest tutorial retention D-132, tutorial rewriting deferred D-133, Habitation and Construction Review brought forward after M2.2a closure D-134). M2.2a remains open and not accepted; M2.2b–d, M2.3, Q7 relocation and merge to main not authorised. D-001–D-134 authoritative; next D-135. D-001–D-129 below are unchanged from V11.0. Earlier status notes are historical.
@@ -533,3 +533,29 @@ im going to add that i'd really like to revamp the slate or recosnider the slate
 The creator asked that testing be proportionate: "do a targeted one now and run the slate related tests for this. and then ask chat to really consider if we need to do the full suite or targeted depending on the type of change we do." (Answered by D-137.)
 
 Additional thoughts: None. Next D-140. M2.2a accepted with outstanding requirements; D-136 is a temporary exception only. No implementation authorised; Q7 not moved; the Habitation and Construction Review is the next design stage.
+
+
+## D-140 — exception to the consolidation full suite; proportionate testing going forward (14 December 2026)
+Appended to V13.0 after D-135–D-139. Those entries and the text above are unchanged. Next available decision D-141.
+
+| ID | Approved decision | Scope and limits |
+|---|---|---|
+| D-140 | Explicit creator exception to D-137's consolidation full suite for M2.2a. M2.2a is consolidated on the existing automated results, targeted Slate regression tests, rendered evidence and creator playtesting, with their documented limitations. Going forward: proportionate, risk-based testing; full regression suites only for major architectural changes, substantial integrated milestones and release candidates. | The running full suite was stopped safely; its partial results are kept (49/150 tests, all verdicts matching the corrective run; real saves unchanged). Not acceptance of any gameplay gate; no issue closed by it. No additional gameplay implementation or Q7 relocation. |
+
+### Exact creator instruction (verbatim)
+
+Change of production direction.
+
+Do not require another full regression suite for M2.2a consolidation. I accept the existing automated results, targeted Slate regression tests, rendered evidence and creator playtesting, with their documented limitations.
+
+If the full suite is currently running, stop it safely and preserve the partial results.
+
+Complete the remaining documentation, preservation, repository and backup checks, then consolidate M2.2a into main, provided no new material blocker has been identified.
+
+Record my explicit exception to the full-suite consolidation requirement under D-140.
+
+Going forward, use proportionate, risk-based testing. Reserve full regression suites for major architectural changes, substantial integrated milestones and release candidates.
+
+I want to prioritise actual game development, particularly habitation and construction, rather than repeatedly spending an hour on regression testing.
+
+No additional gameplay implementation or Q7 relocation. Return a concise consolidation confirmation.

@@ -1,0 +1,16 @@
+ERROR: Blender path is invalid or not set, check your Editor Settings. Cannot configure blender path in headless mode.
+SCRIPT ERROR: Parse Error: Preload file "res://addons/terrain_3d/icons/terrain3d.svg" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/showcase_modules/mh_airlock_surround.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/showcase_modules/mh_corner_post.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/showcase_modules/mh_corridor_bay.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/showcase_modules/mh_solar_array.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/showcase_modules/mh_wall_bay.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_communications_array.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_day_room.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_engineering_radiator.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_hydroponics_vent_bank.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_life_support_exhaust.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_living_comms_mast.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_science_dish.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_sleeping_quarters.glb" has no resource loaders (unrecognized file extension).
+SCRIPT ERROR: Parse Error: Preload file "res://assets/structural_kit/roof_storage_recycling.glb" has no resource loaders (unrecognized file extension).

@@ -1,0 +1,7 @@
+test	verdict	exit	fail_lines	seconds
+airlock_interlock_test	fail	1	1	11
+audio_test	fail	1	0	11
+base_finds_test	pass	0	0	6
+base_site_test	fail	1	1	7
+base_power_test	fail	1	1	95
+base_site_world_test	fail	1	1	100
