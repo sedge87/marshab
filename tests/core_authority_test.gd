@@ -6,7 +6,8 @@ extends SceneTree
 # The real version-5 opening to "hab down" at home site A, then:
 # - power: the old sim's services run on the core's spare power (battery
 #   full, sun up) and are charged once, to the core's ledger; none at night;
-#   none while the core is flat or refilling; back once it is full; the old
+#   none while the core is flat; while it refills only if the night stays
+#   safe (D-130, 14 Dec: three assertions changed, marked below); the old
 #   battery is never touched;
 # - screens: room readout, habitat temperature, air and battery agree with
 #   the core and the body;
@@ -20,6 +21,14 @@ const BUILD_RULES := preload("res://scripts/build_rules.gd")
 const BASE_POWER := preload("res://scripts/base_power.gd")
 const HABITAT_SIM := preload("res://scripts/habitat_sim.gd")
 const SAVES := preload("res://scripts/saves.gd")
+const CORE_AUTH := preload("res://scripts/core_authority.gd")
+
+## D-130 (14 Dec): services may share the sun's surplus while the battery is
+## still filling if the core, run forward, keeps its night reserve. Is that
+## the case for what is charged at w1 now?
+func _night_ok(life: Node, sim: RefCounted) -> bool:
+	var rows: Array = (sim.core_charged as Dictionary).get("w1", [])
+	return CORE_AUTH.night_safe(life, CORE_AUTH.total(rows), CORE_AUTH._outdoor(rows), rows)
 
 var failures := 0
 
@@ -150,7 +159,9 @@ func _go() -> void:
 	print("noon: core solar %.2f kW, draw %.2f kW, battery %.1f/%.1f; tiers %s; charged %s; ledger users %s" % [float(core.last.solar), float(core.last.draw), float(core.battery_kwh), float(core.battery_cap), str(tiers), str(charged), str(ledger)])
 	_check(bool(sim.last.get("core", false)), "the old sim reports it is following the core")
 	_check(absf(float(sim.last.generation_kw) - float(core.last.solar)) < .01, "power made is the core's own figure (%.2f vs %.2f kW)" % [float(sim.last.generation_kw), float(core.last.solar)])
-	_check(float(core.battery_kwh) >= float(core.battery_cap) - 1.0, "by noon the core's battery is full (%.1f/%.1f kWh)" % [float(core.battery_kwh), float(core.battery_cap)])
+	# D-130 assertion change: was "by noon the core's battery is full". The
+	# services no longer wait for a full battery; they run while the night stays safe.
+	_check(float(core.battery_kwh) >= float(core.battery_cap) - 1.0 or _night_ok(life, sim), "by noon the core's battery is full or keeps its night reserve with the services on (%.1f/%.1f kWh)" % [float(core.battery_kwh), float(core.battery_cap)])
 	_check(bool(tiers.get(4, false)) and bool(tiers.get(1, false)), "so the sun's spare power runs the processor and the intake")
 	_check(is_equal_approx(float(charged.get("Regolith intake", 0.0)), MHResources_.item_value("regolith_intake", "power_kw", 1.5)), "the intake is charged at its nominal kW (%s)" % str(charged))
 	_check(float(charged.get("Water processor", 0.0)) > 0.0, "the water processor is charged too (%s)" % str(charged))
@@ -176,13 +187,15 @@ func _go() -> void:
 	_run_to(world, 12.0)
 	_run(world, .3)
 	_check(bool(core.powered()), "by noon the sun brings the core back (battery %.1f kWh)" % float(core.battery_kwh))
-	_check(float(core.battery_kwh) >= float(core.battery_cap) - 1.0 or not bool((sim.last.tiers as Dictionary).get(4, true)), "while the battery refills, the services leave it the sun (tiers %s)" % str(sim.last.tiers))
+	# D-130 assertion change: was "full, or the services rest"; now also "or the night stays safe with them".
+	_check(float(core.battery_kwh) >= float(core.battery_cap) - 1.0 or not bool((sim.last.tiers as Dictionary).get(4, true)) or _night_ok(life, sim), "while the battery refills, the services leave it the sun unless the night stays safe (tiers %s)" % str(sim.last.tiers))
 	# Sols later, with the battery full again in the sun, they run again.
 	var resumed := false
 	for i in 30:
 		_run(world, 4.0)
 		if bool((sim.last.tiers as Dictionary).get(4, false)) and MHGame.solar_irradiance(hour) > .3: resumed = true; break
-	_check(resumed and float(core.battery_kwh) >= float(core.battery_cap) - 1.0, "once the battery is full again in the sun the services run again (battery %.1f/%.1f kWh)" % [float(core.battery_kwh), float(core.battery_cap)])
+	# D-130 assertion change: was "once the battery is full again"; now "once it is full or the night is safe".
+	_check(resumed and (float(core.battery_kwh) >= float(core.battery_cap) - 1.0 or _night_ok(life, sim)), "once the battery is full again, or holds the night's reserve, the services run again in the sun (battery %.1f/%.1f kWh)" % [float(core.battery_kwh), float(core.battery_cap)])
 
 	# ---- screens agree with the core ----
 	var climate: Dictionary = b.climate_at(world.player.global_position)

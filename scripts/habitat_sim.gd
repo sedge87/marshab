@@ -83,6 +83,17 @@ var crew_evacuated := false
 ## base id -> [[label, kW]] (scripts/core_authority.gd, read by base_power.gd).
 ## Derived each step, not saved.
 var core_charged := {}
+## D-130: the last allocation at a core, per base (core_authority.allocate's
+## base_tiers and why). Derived each step, not saved.
+var core_alloc := {}
+## D-131: regolith the intakes actually put in the store this sol (from
+## midnight on the sol clock) and the sol before, and each intake base's
+## state: {base: {state: running|paused|off|full, why: words}}. The two
+## totals are saved; the state is derived each step.
+var intake_today_kg := 0.0
+var intake_yesterday_kg := 0.0
+var intake_status := {}
+var _intake_hour := -1.0
 var storm_hours_left := 0.0
 ## How much sunlight this storm blocks (0-1); -1 uses the site's usual storm.
 ## Mission 5's planet-wide storm blocks far more than a regional one.
@@ -195,7 +206,8 @@ func invalidate() -> void:
 func save() -> Dictionary:
 	return {"battery_kwh": battery_kwh, "water_l": water_l, "food_kg": food_kg, "o2_reserve_kg": o2_reserve_kg, "o2_pct": o2_pct, "co2_pct": co2_pct,
 		"habitat_temp": habitat_temp, "crew_health": crew_health, "crew_evacuated": crew_evacuated, "storm_hours_left": storm_hours_left, "storm_eta_hours": storm_eta_hours,
-		"hours_run": hours_run, "known_capacity": _known_capacity.duplicate(), "food_delivered": _food_delivered, "extra_store_l": extra_store_l, "extra_store_o2": extra_store_o2, "printed_kg": printed_kg, "light_overrides": light_overrides.duplicate(), "research_boost_hours": research_boost_hours, "life": life.save(), "food": food.save(), "waste": waste.save(), "wear": wear.save(), "panel_dust": panel_dust.duplicate(), "hull_dust": hull_dust, "stores": stores.duplicate()}
+		"hours_run": hours_run, "known_capacity": _known_capacity.duplicate(), "food_delivered": _food_delivered, "extra_store_l": extra_store_l, "extra_store_o2": extra_store_o2, "printed_kg": printed_kg, "light_overrides": light_overrides.duplicate(), "research_boost_hours": research_boost_hours, "life": life.save(), "food": food.save(), "waste": waste.save(), "wear": wear.save(), "panel_dust": panel_dust.duplicate(), "hull_dust": hull_dust, "stores": stores.duplicate(),
+		"intake_today_kg": intake_today_kg, "intake_yesterday_kg": intake_yesterday_kg, "intake_hour": _intake_hour}
 
 func load(state: Dictionary) -> void:
 	if state.is_empty(): return
@@ -213,6 +225,8 @@ func load(state: Dictionary) -> void:
 	_food_delivered = bool(state.get("food_delivered", false))
 	extra_store_l = float(state.get("extra_store_l", 0.0)); extra_store_o2 = float(state.get("extra_store_o2", 0.0))
 	printed_kg = float(state.get("printed_kg", 0.0))
+	# D-131 (older saves: nothing counted yet).
+	intake_today_kg = float(state.get("intake_today_kg", 0.0)); intake_yesterday_kg = float(state.get("intake_yesterday_kg", 0.0)); _intake_hour = float(state.get("intake_hour", -1.0))
 	panel_dust = (state.get("panel_dust", {}) as Dictionary).duplicate()
 	hull_dust = float(state.get("hull_dust", 0.0))
 	# Older saves have no chain stores: everything is in the main stores.
@@ -515,6 +529,52 @@ func _repair_hidden_crew() -> bool:
 	invalidate()
 	return true
 
+# ---------- the regolith intake (D-130, D-131) ----------
+
+## Intakes running at a core on their base's own power decision now.
+func core_intakes_running() -> int:
+	var n := 0
+	var by_base: Dictionary = CORE.intakes_by_base(builder)
+	var allowed: Dictionary = core_alloc.get("base_tiers", {})
+	for base in by_base:
+		if bool((allowed.get(base, {}) as Dictionary).get(TIER_OTHER, false)): n += int(by_base[base])
+	return n
+
+## Count what the intakes made, start a new sol at midnight, and say what
+## each intake base is doing and why.
+func _count_intake(kg: float, hour: float, core_mode: bool, tiers_on: Dictionary) -> void:
+	if _intake_hour >= 0.0 and hour < _intake_hour - 12.0:
+		intake_yesterday_kg = intake_today_kg
+		intake_today_kg = 0.0
+	_intake_hour = hour
+	intake_today_kg += kg
+	intake_status = {}
+	if builder == null: return
+	var allowed: Dictionary = core_alloc.get("base_tiers", {})
+	var why: Dictionary = core_alloc.get("why", {})
+	for zone in builder.zones:
+		if str(zone.get("kind", "")) != "regolith_intake": continue
+		var base := str(zone.get("base", "w1"))
+		var row := {"state": "running", "why": ""}
+		if not builder._zone_running(zone): row = {"state": "off", "why": "switched off"}
+		elif MHStores.is_full("regolith"): row = {"state": "full", "why": "the regolith store is full: Storage holds more"}
+		elif core_mode:
+			if not allowed.has(base): row = {"state": "paused", "why": str(CORE.WHY.no_core)}
+			elif not bool((allowed[base] as Dictionary).get(TIER_OTHER, false)): row = {"state": "paused", "why": str(CORE.WHY.get(str(why.get(base, "short")), CORE.WHY.short))}
+		elif not bool(tiers_on.get(TIER_OTHER, false)): row = {"state": "paused", "why": "not enough power"}
+		var have: Dictionary = intake_status.get(base, {})
+		# Several intakes at one base: a running one speaks for the base.
+		if have.is_empty() or str(have.get("state")) != "running": intake_status[base] = row
+
+## The intakes in a few words for the screens: "running", "paused: why", ...
+func intake_words() -> String:
+	if intake_status.is_empty(): return ""
+	var running := intake_status.values().filter(func(r): return str(r.state) == "running").size()
+	if running == intake_status.size(): return "running"
+	var other: Dictionary = intake_status.values().filter(func(r): return str(r.state) != "running")[0]
+	var words := "paused: %s" % str(other.why) if str(other.state) != "off" else "switched off"
+	return words if running == 0 else "%d running, one %s" % [running, words]
+
 # ---------- time ----------
 
 ## Outside temperature at a game hour, matching the sky (site_day_night.gd).
@@ -642,11 +702,13 @@ func step(dt: float, hour: float) -> void:
 		# count gate nothing (scripts/core_authority.gd).
 		var shared := CORE.allocate(lives, CORE.services(builder, inv, working), core_charged, inv.isolated)
 		core_charged = shared.charged
+		core_alloc = shared
 		tiers = shared.tier_kw
 		generation = float(shared.generation_kw)
 		powered = {"tiers": shared.tiers, "load_kw": float(shared.load_kw), "battery_kw": generation - float(shared.load_kw)}
 	else:
 		core_charged = {}
+		core_alloc = {}
 		var storm_factor := 1.0 - solar_cut()
 		generation += _solar_kw(inv.solar, hour, inv.get("solar_keys", []), inv.get("solar_boost", [])) * storm_factor
 		generation += inv.reactors * MHResources.setting("reactor_kw", 10.0)
@@ -753,7 +815,15 @@ func step(dt: float, hour: float) -> void:
 	if powered.tiers[TIER_OTHER]: printed_kg += print_rate(inv) * per_sol
 	# Chapter rules: a running regolith intake sifts and sinters Mars dirt
 	# into Print Shop feedstock (playtest, 2 Nov).
-	if MHChapterOne.on() and powered.tiers[TIER_OTHER]: MHChapterOne.feedstock_kg += MHStores.fit("regolith", feedstock_rate(inv) * per_sol)   # pauses when the store's full
+	# D-130: at a core each base's intakes run on that base's own decision.
+	var regolith_in := 0.0
+	if MHChapterOne.on():
+		var want := 0.0
+		if core_mode: want = float(core_intakes_running()) * MHResources.setting("intake_feedstock_kg_per_sol", 150.0) * per_sol
+		elif powered.tiers[TIER_OTHER]: want = feedstock_rate(inv) * per_sol
+		regolith_in = MHStores.fit("regolith", want)   # pauses when the store's full
+		MHChapterOne.feedstock_kg += regolith_in
+	_count_intake(regolith_in, hour, core_mode, powered.tiers)
 	# M2.2a: at a running core the cabin air is the core's (mirrored above).
 	if inv.cells > 0 and not core_mode:
 		var o2_breathed := crew * MHResources.setting("o2_per_person", .84) * per_sol
@@ -777,7 +847,7 @@ func step(dt: float, hour: float) -> void:
 	_crew_condition(dt, crew, rooms, people, effects)
 	last = {"hour": hour, "generation_kw": generation, "load_kw": powered.load_kw, "demand_kw": tiers[1] + tiers[2] + tiers[3] + tiers[4],
 		"tiers": powered.tiers, "tier_kw": tiers, "battery_rate_kw": powered.battery_kw, "heat_pump_kw": 0.0 if core_mode else heat.electric_kw, "outside_c": outside, "heat_wasted_kw": 0.0 if core_mode else heat.wasted,
-		"core": core_mode, "step_crew": step_people(inv.capacity),
+		"core": core_mode, "step_crew": step_people(inv.capacity), "regolith_in": regolith_in / per_sol,
 		"storm": storm_hours_left > 0.0, "storm_hours_left": storm_hours_left, "storm_eta": storm_eta_hours, "crew": crew, "people": people, "water_in": (water_made + water_recovered) / per_sol, "raw_in": drill_water / per_sol,
 		"water_out": water_used / per_sol, "food_in": food_grown / per_sol, "o2_in": o2_made / per_sol, "co2_out": co2_removed / per_sol,
 		"heat_capacity_short": heat.short, "night": night, "free_power": MHGame.debug_free_power, "vented": vented.duplicate(), "reclaimers": reclaim_capacity > 0.0,
@@ -1041,6 +1111,7 @@ func step_power_only(hour: float) -> void:
 		# M2.2a: the core's supply decides (as in step()).
 		var shared := CORE.allocate(lives, CORE.services(builder, inv, (inv.items as Array).filter(func(i): return not life.is_broken(i))), core_charged, inv.isolated)
 		core_charged = shared.charged
+		core_alloc = shared
 		last.merge({"hour": hour, "generation_kw": float(shared.generation_kw), "load_kw": float(shared.load_kw), "demand_kw": shared.tier_kw[1] + shared.tier_kw[2] + shared.tier_kw[3] + shared.tier_kw[4], "tiers": shared.tiers, "tier_kw": shared.tier_kw, "free_power": MHGame.debug_free_power, "core": true}, true)
 		return
 	var generation := 0.0

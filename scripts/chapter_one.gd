@@ -873,11 +873,12 @@ static func _check_steps(builder: Object, sim: Object, last: Dictionary, hours: 
 	# M2.2a (D-124): the people the steps measure for (habitat_sim.step_people):
 	# before landing in a core habitat, you once there's a bunk, as before.
 	var crew := float(last.get("step_crew", last.get("crew", 0)))
-	# 1. Feedstock: the first running regolith intake (tutorial step "intake").
+	# 1. Feedstock: the first regolith the intake actually makes (tutorial step
+	# "intake"; D-131: before, any power made at all set it off).
 	var intakes := int(sim.inventory().get("intakes", 0))
-	if intakes > 0 and not steps.has("feedstock") and float(last.get("generation_kw", 0.0)) > 0.0:
+	if intakes > 0 and not steps.has("feedstock") and float(last.get("regolith_in", 0.0)) > 0.0:
 		steps["feedstock"] = now
-		out.append({"id": "step", "title": "Regolith is coming in", "text": ("The intake sifts Mars dirt into %d kg of regolith a sol: it builds rooms, corridors and airlocks. Build more and it multiplies. While it fills, go exploring." if preload("res://scripts/base_water.gd").on() else "The intake sifts Mars dirt into %d kg of regolith a sol: it builds rooms, corridors and airlocks. Build more and it multiplies. While the crate refills, go exploring: on your slate's Map, radar shows where ice might be, and GAR-Y can survey it for you.") % roundi(sim.feedstock_rate(sim.inventory())), "tone": "valid"})
+		out.append({"id": "step", "title": "Regolith is coming in", "text": ("The intake is sifting Mars dirt into regolith: up to %d kg a sol on spare daytime power (the slate shows what it made today). It builds rooms, corridors and airlocks. Build more and it multiplies. While it fills, go exploring." if preload("res://scripts/base_water.gd").on() else "The intake is sifting Mars dirt into regolith: up to %d kg a sol on spare daytime power (the slate shows what it made today). It builds rooms, corridors and airlocks. Build more and it multiplies. While the crate refills, go exploring: on your slate's Map, radar shows where ice might be, and GAR-Y can survey it for you.") % roundi(sim.feedstock_rate(sim.inventory())), "tone": "valid"})
 	# 2. Water, the water loop (6 Dec, docs/water-loop.md): a base tank with
 	# water in it and a processor sending used water round again.
 	if preload("res://scripts/base_water.gd").on() and not steps.has("water") and placed_count("water_reclaimer", builder) > 0 and float(sim.get("water_l")) >= 30.0:

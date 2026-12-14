@@ -722,6 +722,8 @@ func _base_page() -> Control:
 		left.add_child(_power_flow(module))
 		left.add_child(_water_line())
 		left.add_child(_food_line())
+		# D-131: the regolith store and what the intakes really made, at a core base too.
+		if MHChapterOne.on() and sim != null: left.add_child(_feedstock_block(sim))
 		if cabin != null and cabin.running():
 			left.add_child(_heading("Lander", "Your lifepod: it looks after itself."))
 			for entry in READINGS: left.add_child(_gauge(str(entry[1]), str(entry[2]), _cabin_rows(cabin)[entry[0]]))
@@ -816,10 +818,13 @@ func _chains_words() -> String:
 ".join(lines)
 
 func _feedstock_words(sim: RefCounted) -> String:
-	var intakes := int(sim.inventory().get("intakes", 0))
-	var intake := float(sim.feedstock_rate(sim.inventory()))
 	var recycled := float((sim.waste.last as Dictionary).get("recycled", 0.0))
-	var made := "%s kg a sol from %d regolith intake%s" % [str(snappedf(intake, .1)), intakes, "" if intakes == 1 else "s"] if intakes > 0 else "no regolith intake yet"
+	# D-131: what the intakes really made, and whether they run, apart from
+	# what an intake can make at best (only with spare power, by day).
+	var status: Dictionary = sim.intake_status
+	var made := "no regolith intake yet"
+	if not status.is_empty():
+		made = "Made today %s (yesterday %s) · intake %s\nUp to %s kg a sol per intake (%d placed), only on spare daytime power" % [MHStyle.kg(floori(float(sim.intake_today_kg))), MHStyle.kg(floori(float(sim.intake_yesterday_kg))), str(sim.intake_words()), str(roundi(preload("res://scripts/mh_resources.gd").setting("intake_feedstock_kg_per_sol", 150.0))), (sim.builder.zones as Array).filter(func(z): return str(z.get("kind", "")) == "regolith_intake").size()]
 	var held := "%s of %s in store" % [MHStyle.kg(floori(MHChapterOne.feedstock_kg)), MHStyle.kg(roundi(MHStores.cap("regolith")))]
 	if MHStores.is_full("regolith"): held += " · FULL: the intake's paused. Build Storage to hold more"
 	elif MHStores.storage_cells == 0: held += " · Storage rooms hold more"

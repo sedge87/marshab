@@ -391,7 +391,10 @@ class MonitorMap extends Control:
 				draw_rect(r, Color(MHStyle.BEACON_YELLOW if kind == "solar" else MHStyle.INFO, .25 if running else .08))
 			var first: Vector2i = (zone.get("cells", [Vector2i.ZERO]) as Array)[0]
 			var label: String = {"solar": "SOLAR", "ice_extractor": "DRILL", "reactor": "REACTOR", "regolith_intake": "INTAKE", "atmosphere_processor": "AIR O₂"}.get(kind, kind.to_upper())
-			draw_string(small, _origin + (Vector2(first) + Vector2(-.42, .1)) * _unit, label + ("" if running else " · OFF"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, MHStyle.TEXT_MUTED)
+			var state := "" if running else " · OFF"
+			# D-131: switched on but not making anything (no spare power, store full).
+			if running and kind == "regolith_intake" and str((monitor.sim().intake_status.get(str(zone.get("base", "w1")), {}) as Dictionary).get("state", "running")) != "running": state = " · PAUSED"
+			draw_string(small, _origin + (Vector2(first) + Vector2(-.42, .1)) * _unit, label + state, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, MHStyle.TEXT_MUTED)
 		# Rooms, tinted by state.
 		for index in range(rooms.size()):
 			var room: Dictionary = rooms[index]

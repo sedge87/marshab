@@ -185,7 +185,7 @@ const ZONE_INFO := {
 	"solar":{"cat":"power","icon":"sun","rule":"One cell, or a roof · R turns","desc":"Cabled to the grid wherever it stands. Facing north gives full output."},
 	"reactor":{"cat":"power","icon":"atom","rule":"One cell · R turns","desc":"A compact fission reactor, cabled to the grid. High output, day and night, but a high cargo cost."},
 	"ice_extractor":{"cat":"power","icon":"drill","rule":"On ice you've cored · R turns","desc":"Melts a pool down in buried ice and pumps it up. Near the base a heated hose runs it into the base tank; further out it fills its own tank for the HabRover."},
-	"regolith_intake":{"cat":"power","icon":"mountain-snow","rule":"Anywhere · R turns","desc":"Digs Martian soil: it fills the regolith store while it runs (about 150 kg a sol). Regolith builds the site plan: rooms, corridors, airlocks and the pad."},
+	"regolith_intake":{"cat":"power","icon":"mountain-snow","rule":"Anywhere · R turns","desc":"Digs Martian soil: it fills the regolith store while it runs: up to about 150 kg a sol, only on spare daytime power (it pauses to keep the base's battery for the night, and when the store is full; the slate shows what it made today). Regolith builds the site plan: rooms, corridors, airlocks and the pad."},
 	"atmosphere_processor":{"cat":"power","icon":"wind","rule":"Anywhere · R turns","desc":"Splits oxygen out of the Mars air, like NASA's MOXIE scaled up. No water needed, but 2.5 kW."},
 	"landing_pad":{"cat":"structure","icon":"rocket","rule":"18 m square · one only","desc":"A printed pad for the crew's lander, with edge lights and a beacon mast. The base you build it at becomes the main base, where the crew will land. Once it's down it stays, and that base can't be refolded."}
 }
