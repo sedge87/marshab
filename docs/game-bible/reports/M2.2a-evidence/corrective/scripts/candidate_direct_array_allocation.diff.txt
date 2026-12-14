@@ -1,0 +1,21 @@
+--- core_authority_reserve.gd	2026-12-14 12:58:25.387308000 +1100
++++ core_authority_arrays.gd	2026-12-14 12:58:25.502891400 +1100
+@@ -162,6 +162,18 @@
+ 			for tier in [1, 2, 3, 4]:
+ 				var rows: Array = (loads.get(base, {}) as Dictionary).get(tier, [])
+ 				var kw := total(rows)
++				# CANDIDATE (comparison only, not shipped): placed arrays feed the
++				# outdoor kit directly by day, before the core, whatever the battery.
++				var arrays_now := 0.0
++				for mk in (life.get("ledger") if life.get("ledger") != null else {}).get("makers", []):
++					if str(mk[0]) == "Solar arrays": arrays_now += float(mk[1]) * sun
++				if tier == 4 and _outdoor(rows) > 0.0 and _outdoor(rows) >= kw - .0001:
++					if bool(core.call("powered")) and arrays_now >= kw - .0001:
++						used += kw
++						used_out += _outdoor(rows)
++						continue
++					ok = false
++					why[base] = "short"
+ 				if ok and kw > 0.0:
+ 					if used + kw > available + .0001:
+ 						ok = false

@@ -1,0 +1,14 @@
+[settings]
+volume=0.3
+player_name="Someone"
+
+[seen]
+
+card_one=true
+card_two=true
+not_seen=false
+bad key=true
+weird="true"
+
+[other]
+card_three=true

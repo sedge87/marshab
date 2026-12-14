@@ -1,0 +1,156 @@
+extends "res://tests/core_authority_test.gd"
+
+## M2.2a corrective rendered smoke (D-130, D-131; disposable copy only).
+## Windowed, isolated profile. Six-cell walker base at site A with an intake
+## (and an array); screenshots of the intake running, paused for the night's
+## reserve, paused at night and with the store full: the slate's Base page,
+## the habitat monitor and the first-production notice. SMOKE lines print the
+## numbers behind each shot (store, made today, status, core battery, charge).
+
+var out_dir := ""
+
+func _initialize() -> void:
+	out_dir = OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	SAVES.directory_override = ProjectSettings.globalize_path("user://smoke_saves")
+	load("res://scripts/mars_world.gd").new_game_opening = 5
+	_smoke.call_deferred()
+
+func s(line: String) -> void: print("SMOKE ", line)
+
+func _shot(name: String, close_cards := true) -> void:
+	for i in 4: await process_frame
+	if close_cards:
+		for card in root.get_tree().get_nodes_in_group("how_it_works_viewer"): card._close()
+	await create_timer(1.2).timeout
+	await RenderingServer.frame_post_draw
+	root.get_viewport().get_texture().get_image().save_png(out_dir.path_join(name + ".png"))
+	s("SHOT " + name)
+
+func _slate(world: Node, app: String, name: String) -> void:
+	for n in 5:   # first-time help cards (they pause the game; the slate can't come up under one)
+		for card in root.get_tree().get_nodes_in_group("how_it_works_viewer"): card._close()
+		for i in 5: await process_frame
+	world.pda.open(app)
+	for i in 20: await process_frame
+	await create_timer(1.2).timeout   # settle (HUD refresh) before scrolling
+	# The Base page scrolls: bring the regolith block into view.
+	var found := false
+	var texts: Array = []
+	for l in world.pda.find_children("*", "Label", true, false):
+		if (l as Label).text.to_lower().contains("regolith") or (l as Label).text.contains("Made today"): texts.append((l as Label).text.substr(0, 60))
+	s("labels mentioning regolith: %s" % str(texts))
+	for sc in world.pda.find_children("*", "ScrollContainer", true, false):
+		for l in (sc as Node).find_children("*", "Label", true, false):
+			if (l as Label).text == "Regolith":
+				var box: Control = (l as Node).get_parent().get_parent()
+				(sc as ScrollContainer).ensure_control_visible(box)
+				for i in 3: await process_frame
+				(sc as ScrollContainer).scroll_vertical += 120
+				found = true
+	s("slate %s open %s, regolith block found %s" % [app, str(world.pda.is_open), str(found)])
+	for card in root.get_tree().get_nodes_in_group("how_it_works_viewer"): card._close()
+	for i in 3: await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_viewport().get_texture().get_image().save_png(out_dir.path_join(name + ".png"))
+	s("SHOT " + name)
+	world.pda.close()
+	for i in 10: await process_frame
+
+func _monitor(world: Node, name: String) -> void:
+	world.open_monitor()
+	for i in 20: await process_frame
+	await _shot(name)
+	if world.get("monitor") != null and is_instance_valid(world.monitor):
+		var mon: Control = world.monitor
+		mon.closed.emit()   # as its Close button: the world unfreezes you
+		mon.queue_free()
+	for i in 10: await process_frame
+
+func _status(world: Node, tag: String) -> void:
+	var sim = world.builder.simulation()
+	var core = world.module_life.core
+	s("%s: hour %.2f; store %.1f/%.0f kg; made today %.2f kg, yesterday %.2f kg; intake %s; regolith_in %.1f kg/sol; core battery %.1f/%.1f kWh, solar %.2f kW, draw %.2f kW, %.1f C; charged %s; notice %s" % [tag, hour,
+		MHChapterOne.feedstock_kg, MHStores.cap("regolith"), float(sim.intake_today_kg), float(sim.intake_yesterday_kg), sim.intake_words(), float(sim.last.get("regolith_in", 0.0)),
+		float(core.battery_kwh), float(core.battery_cap), float(core.last.get("solar", 0.0)), float(core.last.get("draw", 0.0)), float(core.temp_c), str(sim.core_charged), str(MHChapterOne.steps.get("feedstock", "not yet"))])
+
+func _smoke() -> void:
+	var world = await _world()
+	var down: bool = await _hab_down(world, "A")
+	s("hab down at site A: %s" % str(down))
+	if not down:
+		quit(1); return
+	# Throwaway profile: every help card counted as seen from here, so none
+	# covers a screenshot (the opening's own cards above came up as usual).
+	var hiw := load("res://scripts/how_it_works.gd")
+	hiw.mark_seen(hiw.cards().map(func(c): return str(c.get("id", ""))))
+	var b = world.builder
+	var sim = b.simulation()
+	if world.get("day_night") != null: world.day_night.frozen = true
+	_inside(world)
+	hour = float(world.day_night.hour)
+	_run_to(world, 10.5)
+	var cells := _cells(world)
+	var c0: Vector2i = cells[0]
+	b.zones.append({"kind": "solar", "cells": [c0 + Vector2i(-4, 0)], "base": "w1", "cost": 0})
+	b.zones.append({"kind": "regolith_intake", "cells": [c0 + Vector2i(-4, 2)], "base": "w1", "state": {"intake": true}, "cost": 0})
+	b._rebuild()
+	MHChapterOne.feedstock_kg = 0.0
+	MHChapterOne.steps.erase("feedstock")
+	sim.invalidate()
+	for i in 10: await process_frame
+	_inside(world)
+	s("build card: " + str(BuildController.ZONE_INFO.regolith_intake.desc))
+	# The first regolith: the notice comes with it.
+	# Step the sim and the core (not the chapter clock) until the first
+	# regolith, then let the chapter's own step check speak through the
+	# world's own notice line.
+	var t := 0.0
+	while float(sim.last.get("regolith_in", 0.0)) <= 0.0 and t < 6.0:
+		MHGame.sol_hour = hour
+		b.advance_simulation(.1, hour)
+		get_root().get_tree().call_group("survival_core", "advance", .1, hour)
+		hour = wrapf(hour + .1, 0.0, 24.0)
+		t += .1
+	var msgs: Array = MHChapterOne._check_steps(b, sim, sim.last, .1, float(sim.hours_run))
+	s("step messages at first regolith: %s" % str(msgs))
+	world.show_chapter_messages(msgs)
+	# Wait (real time) for the notice line to reach it, behind the opening's own.
+	var until := Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < until:
+		var line = MHNotices._line
+		if line != null and str((line._shown_entry as Dictionary).get("heading", "")) == "Regolith is coming in": break
+		await process_frame
+	s("notice on screen: %s; in history: %s" % [str(MHNotices._line._shown_entry.get("heading", "")) if MHNotices._line != null else "?", str(MHNotices.history.any(func(e): return str(e.get("heading", "")) == "Regolith is coming in"))])
+	for i in 20: await process_frame
+	_status(world, "first regolith")
+	await _shot("01_first_production_notice", false)
+	_run_to(world, 12.5)
+	_status(world, "noon, running")
+	await _slate(world, "base", "02_slate_base_running")
+	await _monitor(world, "03_monitor_running")
+	# Store full (then put back): nothing made, nothing charged.
+	var kept := MHChapterOne.feedstock_kg
+	var today := float(sim.intake_today_kg)
+	MHChapterOne.feedstock_kg = MHStores.cap("regolith")
+	_run(world, .3)
+	_status(world, "store full")
+	await _slate(world, "base", "08_slate_base_store_full")
+	s("store full: made today unchanged %s (%.2f -> %.2f)" % [str(is_equal_approx(today, float(sim.intake_today_kg))), today, float(sim.intake_today_kg)])
+	MHChapterOne.feedstock_kg = kept
+	# Late afternoon with too little in the battery for the night.
+	_run_to(world, 16.0)
+	world.module_life.core.battery_kwh = 3.0
+	_run(world, .3)
+	_status(world, "16:00, battery 3 kWh")
+	await _slate(world, "base", "04_slate_base_paused_reserve")
+	await _monitor(world, "05_monitor_paused_reserve")
+	_run_to(world, 22.0)
+	_status(world, "night")
+	await _slate(world, "base", "06_slate_base_paused_night")
+	# Past midnight: today starts again, yesterday kept.
+	_run_to(world, 1.0)
+	_status(world, "after midnight")
+	await _slate(world, "base", "07_slate_base_after_midnight")
+	s("DONE")
+	quit(0)

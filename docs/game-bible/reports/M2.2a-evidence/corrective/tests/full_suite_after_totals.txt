@@ -1,0 +1,6 @@
+Results in <scratch>/corr/full_after
+pass       114
+fail       35
+timeout    0
+isolation  0
+Real saves unchanged (915 files hashed).

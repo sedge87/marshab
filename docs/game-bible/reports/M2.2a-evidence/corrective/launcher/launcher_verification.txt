@@ -1,0 +1,32 @@
+M2.2a corrective, D-132 playtest launcher verification (14 Dec 2026)
+tools/playtest.ps1 run three times from a child PowerShell, each with -NoCopy,
+-Root <scratch>\profiles\<mode> and -GodotArgs "--headless,--quit-after,300"
+(the game starts in the throwaway profile and quits). Paths redacted.
+
+mode default (no switch)
+  launcher: "Copied 0 save files. Your own saves are not used."
+            "Fresh tutorial profile: every first-time card shows again (-KeepSeenCards keeps the ones you've seen)."
+  profile how_it_works.cfg: none written by the launcher
+  game check (HowItWorks.seen over every card, same profile): 0 of 26 seen
+
+mode -KeepSeenCards -SeenFrom <scratch>\fake_how_it_works.cfg  (made_up_source_how_it_works.cfg.txt)
+  source holds a [settings] section (volume, a player name), [seen] with
+  card_one=true, card_two=true, not_seen=false, "bad key=true", weird="true",
+  and an [other] section with card_three=true
+  launcher: "Kept 2 seen tutorial cards (read from your settings, not changed)."
+  profile how_it_works.cfg: section [seen] only, 2 keys (card_one, card_two),
+  every value true; settings, false values, malformed keys and other sections left behind
+
+mode -KeepSeenCards (default source: the creator's own how_it_works.cfg, read only)
+  launcher: "Kept 20 seen tutorial cards (read from your settings, not changed)."
+  profile how_it_works.cfg: section [seen] only, 20 keys, every value true
+  game check: 16 of 26 current cards seen; the other 4 kept ids name cards no
+  longer in the card list (harmless, ignored by the game)
+
+Profile folders after each run hold only: how_it_works.cfg (keep modes),
+migrated_from_mars_habitat, saves_v2_migrated, logs/godot.log (and engine caches).
+
+Real files (Documents\Outpost One and AppData\Roaming\Outpost One), SHA-256 +
+size + write time of every file before the three runs and after:
+  1448 files fingerprinted; identical after: True
+  real how_it_works.cfg: 20 lines ending =true before and after (count only; contents not copied here)
