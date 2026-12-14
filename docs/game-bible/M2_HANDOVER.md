@@ -1,3 +1,8 @@
+# Fresh-chat handover — M2.2a accepted and consolidated; next: Habitation and Construction Review
+Use [approval-packages/M2.2a-closure/HABITATION_REVIEW_HANDOVER.md](approval-packages/M2.2a-closure/HABITATION_REVIEW_HANDOVER.md) with the verified final main SHA from [reports/M2.2a-consolidation-report.md](reports/M2.2a-consolidation-report.md) (the filled-in copy is in that report). D-001–D-139 authoritative (Decision Register V13.0); next D-140. M0, M1, M2.1 and M2.2a accepted; M2.2a consolidated into main, to be verified independently by ChatGPT. Design review only; no implementation until explicit creator approval. No Q7 relocation.
+
+*Earlier handover (kept, historical):*
+
 # Fresh-chat handover — M2.2a prepared for closure
 Continue Outpost One: Mars. Read M2_START_HERE.md, M2.2a_APPROVAL.md, reports/M2.2a-implementation-report.md, reports/M2.2a-evidence-completion.md and reports/M2.2a-creator-playtest-findings.md and reports/M2.2a-corrective-implementation-report.md and reports/M2.2a-closure-report.md (14 Dec: creator passed all six corrective checks; Slate scroll reset F-17 corrected on the branch; D-135 available for the closure decision; corrective work D-130–D-133 delivered for review; F-15 conflict reported) first. D-001–D-134 authoritative (Decision Register V12.0); next D-135. After M2.2a closure the Habitation and Construction Review comes next (D-134); not started. Game Bible V1.1 and all earlier design authority unchanged. Claude implements; ChatGPT reviews and prepares direction; creator approves.
 
