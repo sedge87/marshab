@@ -1,0 +1,74 @@
+extends "res://tests/core_authority_test.gd"
+## F-17 rendered check (disposable copy, windowed, throwaway profile): the
+## slate's Base page scrolled down, then redrawn by live changes; a shot of
+## the first frame drawn after each redraw, with the scroll value it drew.
+var out_dir := ""
+func _initialize() -> void:
+	out_dir = OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	SAVES.directory_override = ProjectSettings.globalize_path("user://smoke_saves")
+	load("res://scripts/mars_world.gd").new_game_opening = 5
+	_go2.call_deferred()
+func s(line: String) -> void: print("SMOKE ", line)
+func _outer(screen: Node) -> ScrollContainer:
+	for i in range(screen._page.get_child_count() - 1, -1, -1):
+		var c: Node = screen._page.get_child(i)
+		if c.is_queued_for_deletion(): continue
+		var f := c.find_children("*", "ScrollContainer", true, false)
+		return f[0] if not f.is_empty() else null
+	return null
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_viewport().get_texture().get_image().save_png(out_dir.path_join(name + ".png"))
+func _go2() -> void:
+	var world = await _world()
+	var down: bool = await _hab_down(world, "A")
+	s("hab down %s" % str(down))
+	var hiw := load("res://scripts/how_it_works.gd")
+	hiw.mark_seen(hiw.cards().map(func(c): return str(c.get("id", ""))))
+	for card in root.get_tree().get_nodes_in_group("how_it_works_viewer"): card._close()
+	var b = world.builder
+	var sim = b.simulation()
+	world.day_night.frozen = true
+	_inside(world)
+	hour = float(world.day_night.hour)
+	_run_to(world, 10.5)
+	var c0: Vector2i = _cells(world)[0]
+	b.zones.append({"kind": "solar", "cells": [c0 + Vector2i(-4, 0)], "base": "w1", "cost": 0})
+	var intake := {"kind": "regolith_intake", "cells": [c0 + Vector2i(-4, 2)], "base": "w1", "state": {"intake": true}, "cost": 0}
+	b.zones.append(intake)
+	b._rebuild()
+	MHChapterOne.feedstock_kg = 0.0
+	sim.invalidate()
+	_run(world, .3)
+	for i in 5:
+		for card in root.get_tree().get_nodes_in_group("how_it_works_viewer"): card._close()
+		for j in 5: await process_frame
+	var screen: Node = world.pda.screen
+	world.pda.open("base")
+	for i in 20: await process_frame
+	await create_timer(1.0).timeout
+	var sc := _outer(screen)
+	var bar := sc.get_v_scroll_bar()
+	var want := int(bar.max_value - bar.page) - 40
+	sc.scroll_vertical = want
+	for i in 4: await process_frame
+	s("scrolled to %d" % sc.scroll_vertical)
+	await _shot("01_scrolled_before_update")
+	var steps := [["02_after_production_update", func(): _run(world, .4)], ["03_after_intake_off", func(): intake.state.intake = false; sim.invalidate(); _run(world, .1)], ["04_after_intake_on", func(): intake.state.intake = true; sim.invalidate(); _run(world, .1)]]
+	for step in steps:
+		(step[1] as Callable).call()
+		var id0: int = screen._page.get_child(screen._page.get_child_count() - 1).get_instance_id()
+		var t := 0
+		while screen._page.get_child(screen._page.get_child_count() - 1).get_instance_id() == id0 and t < 200:
+			await process_frame
+			t += 1
+		# The first frame drawn after the redraw:
+		await RenderingServer.frame_post_draw
+		var first := _outer(screen).scroll_vertical
+		root.get_viewport().get_texture().get_image().save_png(out_dir.path_join(str(step[0]) + "_first_frame.png"))
+		for i in 10: await process_frame
+		await _shot(str(step[0]))
+		s("%s: redrawn after %d frames; first drawn frame scroll %d, settled %d (wanted %d); words: %s" % [step[0], t, first, _outer(screen).scroll_vertical, want, sim.intake_words()])
+	s("DONE")
+	quit(0)

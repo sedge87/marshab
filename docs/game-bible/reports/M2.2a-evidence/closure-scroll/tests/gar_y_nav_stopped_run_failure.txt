@@ -1,0 +1,4 @@
+      1    at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2733)
+    227    at: _step_gary (res://scripts/footprints.gd:254)
+      5    at: check (res://scripts/rescue_reach.gd:89)
+      1    at: cleanup (core/object/object.cpp:2536)
