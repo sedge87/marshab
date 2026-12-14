@@ -322,7 +322,35 @@ func _process(delta: float) -> void:
 		"map": stale = tab == "site" and _site_signature() != _shown_site
 		"base": stale = tab != "kit" and _base_signature() != _shown_base
 		"today": stale = (_notes_signature() != _shown_notes) if world.get("tutorial") == null else (_goals_signature() != _shown_goals)
-	if stale: _rebuild()
+	if stale: _refresh()
+
+## F-17 (creator playtest, 14 Dec): the open page drawn again because what it
+## shows changed, keeping where each of its scrolls was (a tab, another page
+## or raising the slate still open at the top: they call _rebuild). The new
+## page's length is only known once it's laid out, so each scroll takes its
+## old place as its bar learns its size, never past the end.
+func _refresh() -> void:
+	var kept: Array = _scrolls().map(func(s: ScrollContainer) -> int: return s.scroll_vertical)
+	_rebuild()
+	var fresh := _scrolls()
+	for i in mini(kept.size(), fresh.size()):
+		if int(kept[i]) <= 0: continue
+		var scroll: ScrollContainer = fresh[i]
+		var want := int(kept[i])
+		var bar := scroll.get_v_scroll_bar()
+		var keep := func() -> void: scroll.scroll_vertical = clampi(want, 0, maxi(0, int(bar.max_value - bar.page)))
+		bar.changed.connect(keep)
+		keep.call()
+		# Laid out within a frame or two; then the bar is the player's again.
+		get_tree().create_timer(.25, true).timeout.connect(func() -> void:
+			if is_instance_valid(bar) and bar.changed.is_connected(keep): bar.changed.disconnect(keep))
+
+## The scrolls on the newest page, in tree order (the page's own first).
+func _scrolls() -> Array:
+	for i in range(_page.get_child_count() - 1, -1, -1):
+		var child := _page.get_child(i)
+		if not child.is_queued_for_deletion(): return child.find_children("*", "ScrollContainer", true, false)
+	return []
 
 func _update_status() -> void:
 	var daytime := MHGame.sunlight_fraction > .08
