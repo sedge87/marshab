@@ -1,0 +1,35 @@
+ABLATION removed 2 room zones
+LOADED variant=no_rooms inside=true zones=["general", "airlock", "regolith_intake", "solar"]
+STEP feedstock seen at 20.3
+START h=07.47 regolith=400.0 tier4=true intake_zone_running=true core_mode=false gen_kw=5.08 core_bat=0.6/28.0 core_temp=8.6 sun 3.17 draw 2.03 heater 1.19 charged=n/a
+SLATE 400 kg of 500 kg in store · Storage rooms hold more | 150.0 kg a sol from 1 regolith intake | 0.0 kg a sol recycled from waste
+HOUR h=08.00 regolith=403.1 tier4=true intake_zone_running=true core_mode=false gen_kw=6.07 core_bat=1.0/28.0 core_temp=10.5 sun 3.70 draw 4.25 heater 3.42 charged=n/a
+HOUR h=09.01 regolith=409.4 tier4=true intake_zone_running=true core_mode=false gen_kw=7.87 core_bat=1.1/28.0 core_temp=16.2 sun 4.55 draw 4.25 heater 3.42 charged=n/a
+HOUR h=10.05 regolith=416.3 tier4=true intake_zone_running=true core_mode=false gen_kw=9.26 core_bat=3.4/28.0 core_temp=19.5 sun 5.12 draw 1.42 heater 0.58 charged=n/a
+HOUR h=11.02 regolith=421.9 tier4=true intake_zone_running=true core_mode=false gen_kw=9.84 core_bat=7.5/28.0 core_temp=19.9 sun 5.42 draw 0.89 heater 0.06 charged=n/a
+HOUR h=12.02 regolith=428.1 tier4=true intake_zone_running=true core_mode=false gen_kw=9.92 core_bat=12.1/28.0 core_temp=20.0 sun 5.49 draw 0.83 heater 0.00 charged=n/a
+HOUR h=13.01 regolith=434.4 tier4=true intake_zone_running=true core_mode=false gen_kw=9.49 core_bat=16.6/28.0 core_temp=20.0 sun 5.36 draw 0.83 heater 0.00 charged=n/a
+HOUR h=14.03 regolith=440.6 tier4=true intake_zone_running=true core_mode=false gen_kw=8.56 core_bat=21.1/28.0 core_temp=20.1 sun 5.01 draw 0.83 heater 0.00 charged=n/a
+HOUR h=15.01 regolith=446.9 tier4=true intake_zone_running=true core_mode=false gen_kw=7.18 core_bat=24.9/28.0 core_temp=20.1 sun 4.43 draw 0.83 heater 0.00 charged=n/a
+WOKE for=rested slept=8.01 summary=No alerts while you slept.
+HOUR h=16.09 regolith=453.8 tier4=true intake_zone_running=true core_mode=false gen_kw=5.36 core_bat=28.0/28.0 core_temp=20.1 sun 3.53 draw 0.83 heater 0.00 charged=n/a
+HOUR h=17.02 regolith=459.4 tier4=true intake_zone_running=true core_mode=false gen_kw=3.44 core_bat=28.0/28.0 core_temp=20.1 sun 2.51 draw 0.83 heater 0.00 charged=n/a
+HOUR h=18.00 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=1.33 core_bat=28.0/28.0 core_temp=20.2 sun 1.24 draw 0.83 heater 0.00 charged=n/a
+HOUR h=19.00 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=27.4/28.0 core_temp=20.2 sun 0.00 draw 0.83 heater 0.00 charged=n/a
+HOUR h=20.10 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=26.0/28.0 core_temp=20.0 sun 0.00 draw 1.67 heater 0.84 charged=n/a
+HOUR h=21.01 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=24.5/28.0 core_temp=20.0 sun 0.00 draw 1.71 heater 0.87 charged=n/a
+HOUR h=22.04 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=22.7/28.0 core_temp=20.0 sun 0.00 draw 1.71 heater 0.88 charged=n/a
+HOUR h=23.04 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=21.0/28.0 core_temp=20.0 sun 0.00 draw 1.71 heater 0.88 charged=n/a
+WOKE for=rested slept=8.01 summary=No alerts while you slept.
+HOUR h=00.06 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=19.3/28.0 core_temp=20.0 sun 0.00 draw 1.71 heater 0.88 charged=n/a
+HOUR h=01.12 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=17.4/28.0 core_temp=20.0 sun 0.00 draw 1.71 heater 0.88 charged=n/a
+HOUR h=02.03 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=15.9/28.0 core_temp=20.0 sun 0.00 draw 1.71 heater 0.88 charged=n/a
+HOUR h=03.03 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=14.2/28.0 core_temp=20.0 sun 0.00 draw 1.71 heater 0.88 charged=n/a
+HOUR h=04.05 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=12.4/28.0 core_temp=20.0 sun 0.00 draw 1.71 heater 0.87 charged=n/a
+HOUR h=05.01 regolith=464.4 tier4=false intake_zone_running=true core_mode=false gen_kw=0.00 core_bat=11.2/28.0 core_temp=20.0 sun 0.00 draw 0.83 heater 0.00 charged=n/a
+HOUR h=06.00 regolith=465.0 tier4=true intake_zone_running=true core_mode=false gen_kw=1.86 core_bat=11.0/28.0 core_temp=20.0 sun 1.29 draw 0.83 heater 0.00 charged=n/a
+HOUR h=07.01 regolith=471.3 tier4=true intake_zone_running=true core_mode=false gen_kw=3.94 core_bat=12.1/28.0 core_temp=20.1 sun 2.60 draw 0.83 heater 0.00 charged=n/a
+WOKE for=rested slept=8.00 summary=No alerts while you slept.
+END h=07.52 regolith=474.4 tier4=true intake_zone_running=true core_mode=false gen_kw=4.99 core_bat=13.2/28.0 core_temp=20.1 sun 3.22 draw 0.83 heater 0.00 charged=n/a
+SLATE 474 kg of 500 kg in store · Storage rooms hold more | 150.0 kg a sol from 1 regolith intake | 0.0 kg a sol recycled from waste
+RESULT variant=no_rooms regolith 400.0 -> 474.4 (made 74.4 kg in 24.0 h slept)

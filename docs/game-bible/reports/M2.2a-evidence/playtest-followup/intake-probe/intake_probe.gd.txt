@@ -1,0 +1,114 @@
+extends SceneTree
+## M2.2a creator-playtest follow-up: the regolith intake overnight.
+## Loads the creator's playtest save (a copy), sleeps with the game's own
+## sleep (scripts/sleep.gd, its real clock speed), and logs each game hour:
+## regolith held, intake tier on/off, the core battery, the old-sim generation,
+## and the slate's own regolith words. Read-only: never saves.
+## Args: -- <save path> <variant: as_saved|no_rooms|full_battery> <sleep hours>
+
+const SAVES := preload("res://scripts/saves.gd")
+const BUILD_RULES := preload("res://scripts/build_rules.gd")
+
+var world: Node
+var variant := "as_saved"
+
+func _initialize() -> void:
+	SAVES.directory_override = ProjectSettings.globalize_path("user://intake_probe_saves")
+	_go.call_deferred()
+
+func _state(path: String) -> Dictionary:
+	var f := FileAccess.open(path, FileAccess.READ)
+	f.get_var()
+	return f.get_var()
+
+func _close_cards() -> void:
+	for card in root.get_tree().get_nodes_in_group("how_it_works_viewer"): card._close()
+
+func _row(tag: String) -> String:
+	var b = world.builder
+	var sim = b.simulation()
+	var last: Dictionary = sim.last
+	var tiers: Dictionary = last.get("tiers", {})
+	var life = world.module_life
+	var core = life.core if life != null else null
+	var bat := "-"
+	var flow := "-"
+	if core != null:
+		bat = "%.1f/%.1f" % [float(core.battery_kwh), float(core.battery_cap)]
+		flow = "sun %.2f draw %.2f heater %.2f" % [float(core.last.get("solar", 0.0)), float(core.last.get("draw", 0.0)), float(core.last.get("heater", 0.0))]
+	var intake_running := false
+	for z in b.zones:
+		if str(z.kind) == "regolith_intake": intake_running = bool(b._zone_running(z))
+	var core_mode := bool(last.get("core", false))
+	return "%s h=%05.2f regolith=%.1f tier4=%s intake_zone_running=%s core_mode=%s gen_kw=%.2f core_bat=%s core_temp=%s %s charged=%s" % [
+		tag, MHGame.sol_hour, MHChapterOne.feedstock_kg, str(tiers.get(4, "?")), str(intake_running), str(core_mode),
+		float(last.get("generation_kw", 0.0)), bat, ("%.1f" % float(core.temp_c)) if core != null else "-", flow, str(sim.get("core_charged") if sim.get("core_charged") != null else "n/a")]
+
+func _slate_words() -> String:
+	var pda = world.get("pda")
+	if pda == null: return "(no slate)"
+	var screen: Variant = null
+	for n in root.find_children("*", "", true, false):
+		if n.has_method("_feedstock_words"):
+			screen = n
+			break
+	if screen == null: return "(slate screen not found)"
+	return str(screen._feedstock_words(world.builder.simulation())).replace("\n", " | ")
+
+func _go() -> void:
+	var args := OS.get_cmdline_user_args()
+	var path := args[0]
+	variant = args[1] if args.size() > 1 else "as_saved"
+	var sleep_hours := float(args[2]) if args.size() > 2 else 24.0
+	var state := _state(path)
+	if variant == "no_rooms":
+		# Ablation: the two rooms the creator added (hab, Quarters) and the bunks in them taken out.
+		var zones: Array = state.builder.zones
+		state.builder.zones = zones.filter(func(z): return not str(z.kind) in ["hab", "living"])
+		print("ABLATION removed ", zones.size() - (state.builder.zones as Array).size(), " room zones")
+	MHGame.prepare_state_load(state)
+	world = load("res://scenes/mars_world.tscn").instantiate()
+	root.add_child(world)
+	for i in 90: await process_frame
+	_close_cards()
+	for i in 10: await process_frame
+	var b = world.builder
+	if variant == "full_battery" and world.module_life != null:
+		world.module_life.core.battery_kwh = world.module_life.core.battery_cap
+		print("VARIANT core battery set full")
+	var inside: bool = b.is_inside(world.player.global_position)
+	if not inside:
+		var z: Dictionary = BUILD_RULES.module_zone(b, "w1")
+		var c: Vector2i = (z.get("cells", [Vector2i.ZERO]) as Array)[0]
+		world.player.global_position = Vector3(c.x * b.CELL, float(z.get("y", b.habitat_base_y)) + 1.0, c.y * b.CELL)
+		for i in 5: await process_frame
+	print("LOADED variant=", variant, " inside=", b.is_inside(world.player.global_position), " zones=", b.zones.map(func(z): return str(z.kind)))
+	print("STEP feedstock seen at ", MHChapterOne.steps.get("feedstock", "never"))
+	print(_row("START"))
+	print("SLATE ", _slate_words())
+	var sleep_node = world.sleep
+	var t0 := Time.get_ticks_msec()
+	var slept_total := 0.0
+	var start_regolith := MHChapterOne.feedstock_kg
+	while slept_total < sleep_hours - .01:
+		var chunk := minf(8.0, sleep_hours - slept_total)
+		var reason: String = sleep_node.blocked_reason()
+		if reason != "":
+			print("SLEEP BLOCKED: ", reason)
+			break
+		sleep_node.sleep(chunk)
+		var last_whole := floori(MHGame.sol_hour)
+		while bool(sleep_node.asleep) or sleep_node.get("_dark") != null and Time.get_ticks_msec() - t0 < 600000:
+			await process_frame
+			_close_cards()
+			if floori(MHGame.sol_hour) != last_whole:
+				last_whole = floori(MHGame.sol_hour)
+				print(_row("HOUR"))
+			if not bool(sleep_node.asleep): break
+		print("WOKE for=", sleep_node.woke_for, " slept=", "%.2f" % float(sleep_node._slept), " summary=", sleep_node.summary())
+		slept_total += float(sleep_node._slept)
+		for i in 30: await process_frame
+	print(_row("END"))
+	print("SLATE ", _slate_words())
+	print("RESULT variant=%s regolith %.1f -> %.1f (made %.1f kg in %.1f h slept)" % [variant, start_regolith, MHChapterOne.feedstock_kg, MHChapterOne.feedstock_kg - start_regolith, slept_total])
+	quit()

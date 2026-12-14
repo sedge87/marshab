@@ -24,5 +24,7 @@
 | M2.2a rendered smoke | 5dfa199 vs 3b1c5a9 | Windowed, isolated, scripted (not hand-played). Branch: slate room 20 °C = core, power bar = monitor (3.7 kW made, 2.9 kW used, 100%), first bunk adds nothing, no evacuation. Baseline: room 12 °C and later −23 °C vs core 20 °C, monitor battery 0%, bunk +900 L, evacuation (evidence-completion §4.2) |
 | M2.2a D-125 comparison probe | 5dfa199 vs 3b1c5a9 | Cases A–H incl. baseline states loaded on the branch; measurements only. Baseline window reserve existed, lander never landed; branch neither; stores kept on load (evidence-completion §3) |
 | M2.2a playtest launcher | branch | tools/playtest.ps1 -NoCopy, headless quit-after 900: starts in a throwaway profile. Creator playtest not yet done |
+| M2.2a creator playtest (hand-played) | branch 3b1c5a9 | Creator, 14 Dec, isolated launcher, new Survival game, about 2 sols. Feedback verbatim (`reports/M2.2a-creator-playtest-feedback.md`); power system understandable; intake made 0 kg; tutorials reappeared |
+| M2.2a intake overnight probe | 5dfa199 vs 3b1c5a9 | The creator's save loaded in a throwaway profile, slept 24 h with the game's own sleep. As saved: baseline +63.1 kg, branch 0.0 kg; added rooms removed: baseline +74.4 kg, branch +9.4 kg; both commits flat battery 23:00 and module cold as saved (`reports/M2.2a-creator-playtest-findings.md` §1.2, §2) |
 
 Do not interpret pass count as game quality. Full reports retain test method and caveats. M3–5 and all later contracts unchanged.

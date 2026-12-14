@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# run_probe.sh <project copy> <save> <variant> <hours> <log>  -- headless, throwaway profile
+project="$1"; save="$2"; variant="$3"; hours="$4"; log="$5"
+prof="$(mktemp -d "${TMPDIR:-/tmp}/intake_profile.XXXXXX")"
+mkdir -p "$prof/AppData/Roaming" "$prof/AppData/Local"
+here="$(cd "$(dirname "$0")" && pwd)"
+cp "$here/intake_probe.gd" "$project/tests/intake_probe.gd"
+OUTPOST_ONE_TEST_ROOT="$(cygpath -m "$prof")" APPDATA="$(cygpath -w "$prof/AppData/Roaming")" LOCALAPPDATA="$(cygpath -w "$prof/AppData/Local")" \
+	timeout 900 C:/Tools/Godot/godot.exe --headless --path "$project" --script res://tests/intake_probe.gd -- "$(cygpath -m "$save")" "$variant" "$hours" > "$log" 2>&1
+echo "exit $?  profile $prof"
+rm -f "$project/tests/intake_probe.gd"
