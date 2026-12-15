@@ -1,6 +1,6 @@
 extends Node
 
-## Notes: your inner voice (docs/master-design.md §5, "Steer, don't tell").
+## Notes: your inner voice (docs/archive/design-notes/master-design.md §5, "Steer, don't tell").
 ## The slate's Notes app is a notebook page of your own thoughts: three to
 ## five at a time, first person and hedged, never a quest list (no ticks,
 ## counts or markers). A thought changes when you act, even out of order, and

@@ -3,7 +3,7 @@ const MHPack := preload("res://scripts/pack.gd")
 const MHLocker := preload("res://scripts/locker.gd")
 const MHItems := preload("res://scripts/items.gd")
 
-## The slate's Pack page (docs/inventory.md, 5 Dec): the suit pack's grid,
+## The slate's Pack page (docs/archive/design-notes/inventory.md, 5 Dec): the suit pack's grid,
 ## packed by hand. Drag a thing to move it, R turns the one you hold (or the
 ## one under the mouse), Q leaves it behind, a right click shows its card.
 ## The model is scripts/pack.gd.

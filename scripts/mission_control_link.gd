@@ -2,7 +2,7 @@ extends Node
 
 ## Mission Control on the radio from Earth: a room of people on a weekly rota,
 ## each with a story you overhear a piece at a time (the canon is
-## docs/mission-control-voice.md; who they are is data/mc_cast.json, what
+## docs/archive/design-notes/mission-control-voice.md; who they are is data/mc_cast.json, what
 ## they say is data/mc_threads.json). Not alerts (the habitat handles those:
 ## Earth is too far away to help in the moment) but their own lives, replies
 ## to what you've done, and small talk.

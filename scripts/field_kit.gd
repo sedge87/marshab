@@ -1,6 +1,6 @@
 extends Node
 
-## The field kit's four slots (opening slice, docs/opening-slice.md §4a
+## The field kit's four slots (opening slice, docs/archive/design-notes/opening-slice.md §4a
 ## Scene 3): what's in your hand is what you chose, with 1–5, never guessed
 ## from what you're looking at. 1 the hand corer, 2 the rock hammer, 3 the
 ## sample scoop, 4 the survey stakes (chunk 2). The same key again puts it

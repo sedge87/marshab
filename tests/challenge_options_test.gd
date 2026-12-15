@@ -3,7 +3,7 @@ extends SceneTree
 const HABITAT_LIFE := preload("res://scripts/habitat_life.gd")
 const CHALLENGE_UI := preload("res://scripts/challenge_options_ui.gd")
 
-# Challenge options (docs/new-game-options.md): defaults, the one-way rule in
+# Challenge options (docs/archive/design-notes/new-game-options.md): defaults, the one-way rule in
 # a game, which modes offer what, old saves loading as they played, saving
 # and loading, the debug mark, and the sim following surprises and radiation.
 # Run with: godot --headless --path . --script res://tests/challenge_options_test.gd

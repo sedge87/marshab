@@ -174,7 +174,7 @@ var _stop := 2.4             # how close it stops to the current point
 var _door_timer := 0.0
 var _opened: Array = []      # doors it opened, to close behind it
 var _door_wait := 0.0
-## GAR-Y cycles an empty airlock by itself (21 Nov, docs/habitat-look.md):
+## GAR-Y cycles an empty airlock by itself (21 Nov, docs/archive/design-notes/habitat-look.md):
 ## one hatch at a time, through the 1.2 m bulkhead hatches, so it goes out and
 ## comes in on its own. It waits while you're in or by the airlock.
 const LOCK_CYCLE := 2.6        # s it waits in the chamber while it pumps
@@ -191,7 +191,7 @@ var _apart := 0.0              # s it's been on the other side of the hull from 
 # ---- movement (as before) ----
 var _roam_goal := Vector3.INF
 var _roam_timer := 0.0
-# Outdoors (docs/pit-prototype.md §1): he keeps 3-6 m off your shoulder and
+# Outdoors (docs/archive/design-notes/pit-prototype.md §1): he keeps 3-6 m off your shoulder and
 # drives a planned path over the ground (scripts/gar_y_route.gd).
 const GAR_Y_ROUTE := preload("res://scripts/gar_y_route.gd")
 const GAR_Y_LOOK := preload("res://scripts/gar_y_look.gd")
@@ -1330,9 +1330,9 @@ func end_rescue() -> void:
 func available_orders() -> Array:
 	if _self_indoors(): return ["come", "stay", "home", "fetch", "patrol"]
 	var out := ["investigate", "come", "stay", "home", "survey", "find_ice", "core"]
-	# 6 Dec (docs/water-loop.md): you find ice yourself, with the counter and the corer.
+	# 6 Dec (docs/archive/design-notes/water-loop.md): you find ice yourself, with the counter and the corer.
 	if preload("res://scripts/base_water.gd").on(): out = ["investigate", "come", "stay", "home"]
-	# 6 Dec (docs/unlock-map.md): the rock survey once you've broken into your first outcrop.
+	# 6 Dec (docs/archive/design-notes/unlock-map.md): the rock survey once you've broken into your first outcrop.
 	var outcrops := get_tree().get_first_node_in_group("outcrops")
 	if outcrops != null and (not MHChapterOne.on() or not (outcrops.get("state") as Dictionary).is_empty()): out.insert(1, "rock_survey")
 	var pod := get_tree().get_first_node_in_group("lifepod")
@@ -1496,7 +1496,7 @@ func order(kind: String, point := Vector3.INF, item := "") -> String:
 				# Up on the plain with no rope down: he looks from the rim instead
 				# (28 Nov playtest: he held at the edge and said nothing).
 				var ropes := get_tree().get_first_node_in_group("rope_routes")
-				# The full pit's ramp (docs/pit-prototype.md §12) is his way down: no rope needed.
+				# The full pit's ramp (docs/archive/design-notes/pit-prototype.md §12) is his way down: no rope needed.
 				no_way = not bool(pit.get("has_ramp")) and absf(global_position.y - mouth.y) > 2.5 and (ropes == null or (ropes.route_between(global_position, mouth) as Dictionary).is_empty())
 			if no_way: pass
 			elif pit != null and str(pit.zone_at(Vector2(point.x, point.z), point.y)) == "tube":
@@ -2036,7 +2036,7 @@ func _gap_to_you() -> float:
 
 ## The habitat's rooms, with room for his body, are walls to the planner.
 func _hull_blocks(p: Vector2) -> bool:
-	# The Collapse pit's rubble slope (docs/pit-prototype.md §5): loose, too
+	# The Collapse pit's rubble slope (docs/archive/design-notes/pit-prototype.md §5): loose, too
 	# steep for his wheels, so he needs the rope (it's your way out, not his).
 	var pit := get_tree().get_first_node_in_group("pit_site") if is_inside_tree() else null
 	if pit != null and (pit.centre as Vector2).distance_to(p) < 40.0 and pit.zone_at(p) == "slope": return true
@@ -2114,7 +2114,7 @@ func _update_link(delta: float) -> void:
 		var suit := target.global_position + Vector3.UP * SUIT_HEIGHT
 		linked = line_of_sight(mast, suit)
 		# In a cave the rock over you blocks the sky: only down the passage itself,
-		# or from a relay at the opening a little way in (docs/pit-prototype.md §9).
+		# or from a relay at the opening a little way in (docs/archive/design-notes/pit-prototype.md §9).
 		# Near a mouth or under a skylight the sky still counts; deeper, never.
 		var cave := MHCaves.cave_at(suit)
 		if not cave.is_empty() and (not linked or MHCaves.darkness(suit) > .3):

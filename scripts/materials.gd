@@ -2,7 +2,7 @@ class_name MHMaterials
 extends RefCounted
 const MHPack := preload("res://scripts/pack.gd")
 
-## The four materials (docs/pillars.md, master-design §4; built in A5, 15 Nov):
+## The four materials (docs/archive/design-notes/pillars.md, master-design §4; built in A5, 15 Nov):
 ##   - regolith: MHChapterOne.feedstock_kg, from the intake: bulk print stock;
 ##   - water ice: the habitat's water, from the extractor and the melter;
 ##   - metal: smelted at a Workshop's smelter from iron-rich rock you bring

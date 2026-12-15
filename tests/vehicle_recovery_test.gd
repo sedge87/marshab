@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/vehicle_recovery_test.gd
-# docs/vehicle-recovery.md (24 Nov): a crashed buggy with no Garage and no
+# docs/archive/design-notes/vehicle-recovery.md (24 Nov): a crashed buggy with no Garage and no
 # spares kits still has a way home. Its field repair kit splints it (it limps
 # at reduced speed); spares kits fix it for good; G radios GAR-Y to tow it
 # beside the lander when there's no Garage; left far off for hours, GAR-Y

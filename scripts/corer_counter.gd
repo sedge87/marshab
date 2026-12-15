@@ -1,6 +1,6 @@
 extends Node
 
-## The corer's neutron counter (docs/silent-outposts.md §16, phase 3): a
+## The corer's neutron counter (docs/archive/design-notes/silent-outposts.md §16, phase 3): a
 ## small detector in the MC-01's probe, from the crew field kit on the last
 ## drop's pallet. Hold the corer out (key 1) and it counts neutrons coming up
 ## out of the ground: cosmic rays knock them loose, and hydrogen (buried ice)

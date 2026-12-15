@@ -4,7 +4,7 @@ extends RefCounted
 ## oxygen reserve, cabin air, each room's temperature, crew health) and the
 ## flows that fill and drain them. It steps through game hours, so real-time
 ## play and fast-forward tests behave the same. Numbers come from
-## data/resources.json (docs/MarsHabitat_Balance.xlsx); docs/resource-model.md
+## data/resources.json (docs/MarsHabitat_Balance.xlsx); docs/archive/design-notes/resource-model.md
 ## explains the rules.
 const RODWELL := preload("res://scripts/rodwell.gd")
 const WEATHER_WEAR := preload("res://scripts/weather_wear.gd")
@@ -49,7 +49,7 @@ var battery_kwh := 0.0
 var water_l := 0.0
 var food_kg := 0.0
 var o2_reserve_kg := 0.0
-# The chains' own stores (docs/survival-systems.md §9 phase 1, §12.1): water_l
+# The chains' own stores (docs/archive/design-notes/survival-systems.md §9 phase 1, §12.1): water_l
 # is the clean tank and food_kg all the food, produce_kg the grown part of it.
 # A store that's full vents overboard (lost), noted per sol in `vented`.
 const STORE_KEYS := ["grey_l", "urine_l", "raw_l", "brine_l", "co2_kg", "h2_kg", "ch4_kg", "produce_kg", "compost_kg", "nutrients_kg", "spares", "waste_kg", "plastics_kg", "metals_kg", "organics_kg"]
@@ -626,7 +626,7 @@ func solar_cut() -> float:
 
 ## Forecasts a storm to arrive in this many hours (the HUD warns until then).
 ## Chapter one: no storm reaches a new base before sol 15, so the landed kit
-## has time to become a home (docs/start-and-chapter-one.md §13.7).
+## has time to become a home (docs/archive/design-notes/start-and-chapter-one.md §13.7).
 const STORM_GRACE_SOLS := 14.0
 func _storm_grace() -> bool:
 	return MHChapterOne.on() and hours_run < STORM_GRACE_SOLS * 24.0

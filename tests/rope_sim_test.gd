@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The rope as a real rope (docs/pit-prototype.md §13, built 30 Nov): rigged on
+# The rope as a real rope (docs/archive/design-notes/pit-prototype.md §13, built 30 Nov): rigged on
 # the full pit's west lip, it hangs from the anchor, lies on the rock and never
 # through it, reaches the foot and coils the rest; you go down it hanging, push
 # off the wall with Space and swing back to rest against it; the rope stays out

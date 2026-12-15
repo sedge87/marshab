@@ -5,7 +5,7 @@ const MHLocker := preload("res://scripts/locker.gd")
 const ROVER := preload("res://scripts/crew_rover.gd")
 const BENCH := preload("res://scripts/vehicle_bench.gd")
 
-# Loop slice 4 (docs/subnautica-loop-gap.md): the buggy wreck scanned, then
+# Loop slice 4 (docs/archive/design-notes/subnautica-loop-gap.md): the buggy wreck scanned, then
 # stripped for magnetite; the Garage plan from the scan; the cargo trike and
 # its rack; the Garage's vehicle bench building from the pack.
 # Run with: godot --headless --path . --script res://tests/vehicle_bench_test.gd
@@ -59,7 +59,7 @@ func _run() -> void:
 	_check(wreck.is_in_group("scannable") and str(wreck.get_meta("scan_id")) == "buggy_wreck", "the buggy wreck is scannable")
 	_check(str(wreck.interaction_prompt().get("primary", "")).contains("Strip"), "its prompt: strip its motors (%s)" % str(wreck.interaction_prompt()))
 	_check(not wreck.interact() and str(wreck.repair) == "part", "not before it's scanned")
-	# 6 Dec: the Garage's dock is scanned by hauler s01 (docs/timed-plans-pass.md), not a gift once the base runs.
+	# 6 Dec: the Garage's dock is scanned by hauler s01 (docs/archive/design-notes/timed-plans-pass.md), not a gift once the base runs.
 	_check(MHChapterOne.learn_after("loop_free").is_empty(), "the Garage dock is not sent")
 	var dock: Array = MHChapterOne.learn_after("scan:kit_rover_charger")
 	_check(dock.has("rover_charger") and int(MHChapterOne.stock.get("rover_charger", 0)) == 0, "scanning the haulers' dock teaches it, with no free copy (%s)" % str(dock))

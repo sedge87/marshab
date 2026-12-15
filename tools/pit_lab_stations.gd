@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Puts the Lab's four stations and the display case into the Pit prototype's
-## start (data/pit_start.state), along the Lab's walls (docs/lab-minigames.md
+## start (data/pit_start.state), along the Lab's walls (docs/archive/design-notes/lab-minigames.md
 ## §6). Run again to move them: it replaces its own records.
 ##   godot --headless --path . --script res://tools/pit_lab_stations.gd
 

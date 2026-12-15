@@ -1,6 +1,6 @@
 extends Node3D
 
-## A Garage's drone dock (A7, docs/bases-and-vehicles.md "As built (A7)"):
+## A Garage's drone dock (A7, docs/archive/design-notes/bases-and-vehicles.md "As built (A7)"):
 ## a printed pad beside the hangar door, with a charging cradle, a windsock
 ## and a pilot's console. The scout drone (scripts/scout_drone.gd) lives
 ## here: it charges on the cradle, and you fly it from the console. Stand at

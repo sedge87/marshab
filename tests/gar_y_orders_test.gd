@@ -77,7 +77,7 @@ func _initialize() -> void:
 	# Go home without a dock: a reason.
 	_check(g.order("home").contains("Dock"), "Go home with no dock says to build one")
 
-	# The airlock rule (21 Nov, docs/habitat-look.md): from inside, a survey
+	# The airlock rule (21 Nov, docs/archive/design-notes/habitat-look.md): from inside, a survey
 	# outside is fine when there's an airlock GAR-Y can cycle by itself, and
 	# refused with a reason when there isn't one.
 	var outside := Vector3(4.0, 0, 18.0)

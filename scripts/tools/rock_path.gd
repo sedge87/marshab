@@ -1,7 +1,7 @@
 @tool
 extends Path3D
 
-## Rocks laid along a line (B5 step 7, docs/terrain-design.md §13): draw a
+## Rocks laid along a line (B5 step 7, docs/archive/design-notes/terrain-design.md §13): draw a
 ## Path3D along a scarp's foot, a moraine or a riverbed's caprock, press
 ## Regenerate in the Inspector, and rocks are scattered along it: snapped to
 ## the ground, tilted part of the way to its slope, big ones solid, small ones

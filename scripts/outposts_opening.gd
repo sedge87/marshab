@@ -1,6 +1,6 @@
 extends Node3D
 
-## The silent-outposts opening (opening version 5; docs/silent-outposts.md
+## The silent-outposts opening (opening version 5; docs/archive/design-notes/silent-outposts.md
 ## §14, rounds 7 and 8, and §17, 2 Dec): you land beside the robots' landing
 ## pad, dark since sol -707. Wake it with the repair kit (scripts/machine.gd,
 ## machine_piece.gd): the jump pack on its service post, the loose cable joint
@@ -247,7 +247,7 @@ func _relevel_home() -> void:
 func _walker() -> Node3D:
 	return world.get("walker") as Node3D
 
-## Loop slice 3 (docs/subnautica-loop-gap.md): the first print, beacon stakes
+## Loop slice 3 (docs/archive/design-notes/subnautica-loop-gap.md): the first print, beacon stakes
 ## from a copper scrap and a basalt chip by the hatch (scripts/lifepod.gd).
 func first_print() -> void:
 	if first_printed: return
@@ -267,7 +267,7 @@ func call_walker(watch := true) -> void:
 	w.home = depot_walker_spot()
 	w.state = "walking"
 	MHAudio.sfx_at("mode_build", w, -2.0, .5)
-	# 5 Dec (docs/first-base-kit.md): no held look any more; a thought and Castle.
+	# 5 Dec (docs/archive/design-notes/first-base-kit.md): no held look any more; a thought and Castle.
 	_ring("oo_walker_coming")
 	_refresh_marks()
 	var notes: Node = world.get("notes")
@@ -592,7 +592,7 @@ func wreck_scanned() -> void:
 	vehicle_said["scan"] = true
 	_ring("oo_wreck_scanned")
 
-## The Garage (6 Dec: Mission Control sends nothing, docs/timed-plans-pass.md):
+## The Garage (6 Dec: Mission Control sends nothing, docs/archive/design-notes/timed-plans-pass.md):
 ## the Garage's GAR-Y Dock is found at hauler s01, the first stop,
 ## east of the pad and away from the Vehicle Yard, so the trike comes first.
 ## Now a dock standing by it that you scan (scripts/slate_lens.gd calls this).
@@ -999,7 +999,7 @@ func _pre_install() -> void:
 		var at: Vector3 = spot.position
 		builder.place_free_interior_equipment(id, at, float(spot.yaw), Vector2i(roundi(at.x / builder.CELL), roundi(at.z / builder.CELL)), builder.free_interior_visual(id, at, float(spot.yaw)))
 
-## The kit drop's stores (5 Dec, docs/item-review-2026-12-05.md): no crate.
+## The kit drop's stores (5 Dec, docs/archive/design-notes/item-review-2026-12-05.md): no crate.
 ## The Print Shop comes with its feedstock, the rations go on the lander's
 ## shelf; the rest is printed or found (the crew jump pack and the neutron
 ## counter at robot stops). Old saves keep their crate.
@@ -1214,7 +1214,7 @@ func buggy_woken() -> void:
 
 var _silhouettes: Array = []
 
-## 6 Dec (docs/timed-plans-pass.md): the robots' own machines, left where they
+## 6 Dec (docs/archive/design-notes/timed-plans-pass.md): the robots' own machines, left where they
 ## worked: each a room's key machine, learned by walking round it with the
 ## Scan lens (data/outposts.json kit_finds, data/scannables.json).
 func _build_kit_finds() -> void:
@@ -1225,7 +1225,7 @@ func _build_kit_finds() -> void:
 		world.add_child(holder)
 		holder.global_position = to_world(k.at)
 		holder.rotation.y = deg_to_rad(float(k.get("yaw", 0.0)))
-		# The outdoor, weathered version from Codex (docs/asset-brief-kit-finds.md),
+		# The outdoor, weathered version from Codex (docs/archive/design-notes/asset-brief-kit-finds.md),
 		# else the indoor model as a stand-in.
 		var path := "res://assets/models/outposts/kit_%s.glb" % str(k.model)
 		if not ResourceLoader.exists(path): path = str(k.get("scene", entry.get("asset_scene", "")))
@@ -1246,7 +1246,7 @@ func _build_kit_finds() -> void:
 		holder.set_meta("scan_id", str(k.scan))
 		holder.set_meta("scan_name", str((preload("res://scripts/slate_lens.gd").scannables_data().get(str(k.scan), {}) as Dictionary).get("name", "Machine")))
 
-## F1 (docs/food-loop-rundown.md): a crew food locker at each hab outpost.
+## F1 (docs/archive/design-notes/food-loop-rundown.md): a crew food locker at each hab outpost.
 func _build_food_lockers() -> void:
 	for f in (data.get("food_lockers", {}) as Dictionary).get("list", []):
 		var id := str(f.id)
@@ -1516,7 +1516,7 @@ func _home_tick(you: Vector3, notes: Node) -> void:
 		MHAudio.sfx("place", -6.0)
 	var hour := MHGame.sol_hour
 	if inside and (hour >= 19.0 or hour < 5.0): notes.think("first_night")
-	# 6 Dec: the Lab comes once you're holding samples you can't test (docs/timed-plans-pass.md).
+	# 6 Dec: the Lab comes once you're holding samples you can't test (docs/archive/design-notes/timed-plans-pass.md).
 	if (not MHSamples.case_items.is_empty() or not MHSamples.store.is_empty()) and not MHChapterOne.plan_known("science_workbench"):
 		notes.think("lab_idea")
 	# Sol 2: you wake at home, free. GAR-Y waits outside.

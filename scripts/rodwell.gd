@@ -1,6 +1,6 @@
 extends RefCounted
 
-## The Rodwell (6 Dec playtest, docs/water-loop.md, W4). In the water loop it
+## The Rodwell (6 Dec playtest, docs/archive/design-notes/water-loop.md, W4). In the water loop it
 ## takes the ice extractor's place on the site (same zone kind,
 ## "ice_extractor", and stock id "ice_drill", so saves and the site plan's
 ## ghost carry over). Real Rodwells (NASA's M-WIP study, the South Pole's

@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The slate and the wrist pad, introduced in the world (docs/pda.md §8):
+# The slate and the wrist pad, introduced in the world (docs/archive/design-notes/pda.md §8):
 # - a new game's slate lies on the cabin console, not yet yours;
 # - nine seconds in it lights up; E picks it up and it rises in your hands;
 # - its screen shows the keys the first few times, then stops;

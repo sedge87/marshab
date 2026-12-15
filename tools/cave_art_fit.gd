@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Fit check for the cave art models (docs/pit-art-handoff): boots the Pit
+# Fit check for the cave art models (docs/archive/pit-art-handoff): boots the Pit
 # prototype, places each GLB at its cave's first point (as caves.gd does) with
 # its own collision on a private layer, and compares the model's floor, roof
 # and walls with the generated tunnel along the centreline.

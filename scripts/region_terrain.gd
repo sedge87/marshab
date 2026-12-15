@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## A region: one large heightmap shared by several landing zones (gameplay
-## loop prototype, docs/gameplay-loop-brief.md §5.1). Made by
+## loop prototype, docs/archive/design-notes/gameplay-loop-brief.md §5.1). Made by
 ## tools/generate_region.py into assets/terrain/<id>/. A site whose terrain
 ## shape is "region" names the region and its landing zone; the world is
 ## centred on that zone, with its level pad at height 0.

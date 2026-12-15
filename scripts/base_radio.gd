@@ -1,6 +1,6 @@
 extends Node3D
 
-## The base radio (chunk 3, docs/assets-chunk3-review.md §4): dressing, and a
+## The base radio (chunk 3, docs/archive/design-notes/assets-chunk3-review.md §4): dressing, and a
 ## second way to call orbit from inside. The calls themselves come over
 ## suit comms anywhere (scripts/radio.gd); this set's lamp pulses while a
 ## call's on air and idles otherwise. (E made the old opening's ready call;

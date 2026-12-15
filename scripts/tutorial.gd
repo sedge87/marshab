@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-## ARDEN's getting-started tutorial (docs/tutorial-design.md), for Survival,
+## ARDEN's getting-started tutorial (docs/archive/design-notes/tutorial-design.md), for Survival,
 ## Freedom and Creative when the player chose Tutorial: Full.
 ##
 ## A checklist of goals (2 Nov): each goal ("Set up camp", "Your first

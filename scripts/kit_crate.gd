@@ -1,7 +1,7 @@
 extends StaticBody3D
 
 ## The core's fit-out kit: one big case on the core's floor (opening slice,
-## docs/opening-slice.md §4a Scene 7). 23 Nov: one box, not a crate a piece.
+## docs/archive/design-notes/opening-slice.md §4a Scene 7). 23 Nov: one box, not a crate a piece.
 ## E opens it: the lid lifts, the packed kit shows, and from then on B
 ## furnishes (scripts/build_rules.gd kit_open), with the whole kit on the
 ## list: bunk, rack, table, chair and the Site plan terminal.

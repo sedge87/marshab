@@ -4,7 +4,7 @@ const WALL_UPGRADES := preload("res://scripts/wall_upgrades.gd")
 
 # Act 2 (Missions 7-10): radiation shelters, the crew as people (fitness,
 # wellbeing, injuries), hull breaches and sections, breakdowns and spares.
-# docs/missions-7-10-design.md section 7.
+# docs/archive/design-notes/missions-7-10-design.md section 7.
 # A small base in a row: Living Quarters - corridor - Galley - Science Lab.
 # Run with: godot --headless --path . --script res://tests/living_on_mars_test.gd
 var failures := 0

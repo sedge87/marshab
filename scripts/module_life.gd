@@ -1,7 +1,7 @@
 extends Node
 
 ## The General Module's own life support (step 3c, "Keeping it alive",
-## docs/systems-and-items.md §14): built into its walls, run by the same
+## docs/archive/design-notes/systems-and-items.md §14): built into its walls, run by the same
 ## survival core as the lander cabin (scripts/survival_core.gd, prefix
 ## "module"). Life support (the air and the heat: power + hull, 21 Nov) and
 ## lights, on a battery with a strip of roof solar: enough for the days, not a
@@ -58,7 +58,7 @@ func setup(target_world: Node, state: Dictionary = {}) -> void:
 		# Only Walker 1's comes down cold, in the opening; a later walker's core
 		# arrives commissioned (its kit's been through this once).
 		if int(world.get("opening_version")) >= 3 and base_id == "w1":
-			# The opening slice (docs/opening-slice.md §4a Scene 7): the power
+			# The opening slice (docs/archive/design-notes/opening-slice.md §4a Scene 7): the power
 			# module rode home inside the walker and runs it from the fold.
 			# Sealed and breathing, but bare, cold and dim: the vents warm it.
 			# 22 Nov playtest: it ran flat the first night and beeped all morning.
@@ -379,7 +379,7 @@ func _hook_rack() -> void:
 # ---------- commissioning (version 2, day 4) ----------
 
 ## Air and power both in: it fills and comes alive. The A6 rewrite (15 Nov,
-## docs/opening-days.md) cut the leaking seam; an older save mid-leak keeps it.
+## docs/archive/design-notes/opening-days.md) cut the leaking seam; an older save mid-leak keeps it.
 func pressurise_try() -> void:
 	if commissioned or leak_found or not has_cartridge() or not has_blanket(): return
 	patched()

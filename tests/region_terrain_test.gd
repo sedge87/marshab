@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/region_terrain_test.gd
-# The region after the terrain overhaul (docs/terrain-overhaul.md): every
+# The region after the terrain overhaul (docs/archive/design-notes/terrain-overhaul.md): every
 # landing pad is level and its ground sane, the geology and rock maps answer,
 # rock placements keep their shape, and every landing zone has a rover route
 # to every major destination (checked by the generator, and planned here

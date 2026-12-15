@@ -54,7 +54,7 @@ func setup(target_drop: Node, is_open: bool, pallet_label := "Pallet 1") -> void
 
 ## The opening slice (version 3): opening a pallet no longer pays its
 ## salvage; once it's empty, holding E strips its frame and packing for
-## Earth-made parts (Tamsin's lesson, docs/opening-slice.md scene 16), and
+## Earth-made parts (Tamsin's lesson, docs/archive/design-notes/opening-slice.md scene 16), and
 ## its lid comes off. Other games pay on opening, as before.
 func _slice() -> bool:
 	var world: Node = drop.get("world") if drop != null else null

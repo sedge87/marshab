@@ -1,6 +1,6 @@
 extends Node
 
-## Slice 6 (docs/subnautica-loop-gap.md): the robots' stalled units out on the
+## Slice 6 (docs/archive/design-notes/subnautica-loop-gap.md): the robots' stalled units out on the
 ## plain (data/outposts.json "stops"), the pull outward between the outposts.
 ## Each one: a log to read (E), which lights the locators of the units it
 ## names on the Signal lens (the chain); maybe a data drive to pull (E again):
@@ -255,7 +255,7 @@ func strip(id: String) -> bool:
 	return true
 
 ## Kit that used to come in the hab's crate, found on a stop now (5 Dec,
-## docs/item-review-2026-12-05.md). Returns the words for the notice.
+## docs/archive/design-notes/item-review-2026-12-05.md). Returns the words for the notice.
 func _give(what: String) -> String:
 	var world: Node = opening.get("world")
 	match what:

@@ -1,4 +1,4 @@
-"""The land editor (docs/terrain-design.md §13): a small local server for editing data/region_layout.json in the
+"""The land editor (docs/archive/design-notes/terrain-design.md §13): a small local server for editing data/region_layout.json in the
 browser. It listens on 127.0.0.1 only, so nothing but this PC can reach it. Start it with tools/edit_land.bat.
 
   GET  /                  the page (tools/region_editor/index.html)

@@ -2,7 +2,7 @@
 extends Node3D
 
 ## Sculpt the region by hand in the Godot editor (B5 step 6,
-## docs/terrain-design.md §13). Open tools/sculpt_region.tscn, press "Load
+## docs/archive/design-notes/terrain-design.md §13). Open tools/sculpt_region.tscn, press "Load
 ## generated land" in the Inspector, then sculpt the Terrain3D node it makes
 ## with Terrain3D's own brushes (raise, lower, smooth, flatten). Press "Save
 ## sculpt": the difference from the generated land goes into

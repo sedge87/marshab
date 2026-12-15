@@ -1,7 +1,7 @@
 extends SceneTree
 
 # The lander cabin on the new survival core, in the game world
-# (scripts/lander_cabin_life.gd, body.gd; docs/systems-and-items.md §14 step 1):
+# (scripts/lander_cabin_life.gd, body.gd; docs/archive/design-notes/systems-and-items.md §14 step 1):
 # - the three wall switches and what they do to the cabin's lights;
 # - the clock runs the cabin, with you breathing in it;
 # - the alerts engine shows the cabin's alerts, and the slate's Base app shows

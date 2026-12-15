@@ -1,6 +1,6 @@
 extends Node3D
 
-## Plain code-built models for A7 (docs/bases-and-vehicles.md, "As built
+## Plain code-built models for A7 (docs/archive/design-notes/bases-and-vehicles.md, "As built
 ## (A7)"), until a Blender pass: the scout buggy, the scout drone, the drone
 ## dock and the scattered debris of a cargo wreck. Boxes and cylinders whose
 ## material names carry the house roles (docs/house-style.md), so MHPalette

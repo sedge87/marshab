@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-## One crate of the precursor cargo (docs/start-and-chapter-one.md §2),
+## One crate of the precursor cargo (docs/archive/design-notes/start-and-chapter-one.md §2),
 ## standing by its cargo lander. E unpacks it onto the build bar's Unpacked
 ## tab; I shows its manifest. No lettering: crates differ only by size.
 

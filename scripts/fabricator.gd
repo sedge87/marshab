@@ -1,10 +1,10 @@
 extends Node3D
 
-## The fabricator, the Print Shop (docs/start-and-chapter-one.md §4): a
+## The fabricator, the Print Shop (docs/archive/design-notes/start-and-chapter-one.md §4): a
 ## bench-sized machine with a build chamber behind a window, a feed hopper
 ## and a small working display. E opens its screen (fabricator_screen.gd).
 ##
-## Chunk 3 (24 Nov, docs/assets-chunk3-review.md): the model is the chunk 3
+## Chunk 3 (24 Nov, docs/archive/design-notes/assets-chunk3-review.md): the model is the chunk 3
 ## printer (assets/models/chunk3/print_shop_printer.glb, 1.58 x 1.46 x 0.60 m).
 ## While it prints, the chamber lamp is lit and the head works across the
 ## plate. A hand-sized part (MHChapterOne.HAND) comes out in the output

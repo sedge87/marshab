@@ -1,6 +1,6 @@
 extends RefCounted
 
-## GAR-Y's "look there" (docs/pit-prototype.md §2): you aim and tap G, he
+## GAR-Y's "look there" (docs/archive/design-notes/pit-prototype.md §2): you aim and tap G, he
 ## drives to somewhere safe to look from, swings his lamp and mast at it and
 ## drops an observation pin on your map with what his sensors saw: an edge, a
 ## drop, a slope, loose ground, an opening, a pale layer, a radar return.

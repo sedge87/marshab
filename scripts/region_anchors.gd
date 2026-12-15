@@ -1,7 +1,7 @@
 class_name MHRegion
 extends RefCounted
 
-## Named anchors on the land (docs/terrain-design.md §13): points the generator
+## Named anchors on the land (docs/archive/design-notes/terrain-design.md §13): points the generator
 ## (tools/generate_region.py) writes into region.json "anchors", one or more for
 ## every landform, e.g. "far_mesa.top", "east_front.pass_2", "tube.mouth".
 ## Story things and placed objects name an anchor, never raw coordinates, so

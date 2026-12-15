@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-## Day 4 (docs/opening-days.md): the General Module won't hold pressure.
+## Day 4 (docs/archive/design-notes/opening-days.md): the General Module won't hold pressure.
 ## A seam on one inside wall has opened on the walk home. It hisses (a
 ## soft noise made here, louder as you close in) and breathes a faint puff
 ## of frost, so you can find it by ear or by eye. Pallet 3's patch kit

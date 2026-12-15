@@ -66,7 +66,7 @@ static func ground(x: float, z: float) -> float:
 ## `tints`: [{"y": Vector2(from, to), "test": Callable(offset from centre) -> bool, "colour": Color}],
 ## layers painted into the face (the pit's ice band, the skylight's clean ice).
 ## gaps: [[angle, half-width]] (radians, as atan2(z, x)) left open, e.g. where a
-## tube runs off the floor (the skylight tube, docs/pit-prototype.md §9).
+## tube runs off the floor (the skylight tube, docs/archive/design-notes/pit-prototype.md §9).
 static func build(centre: Vector2, radius: Vector2, rim_y: float, floor_y: float, seed_value: int, steps := 96, tints: Array = [], gaps: Array = []) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value

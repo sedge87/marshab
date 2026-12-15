@@ -5,7 +5,7 @@ extends RefCounted
 ## pre_step and post_step every step. Everything you monitor stays whole-habitat
 ## (one radiation dose, one air pressure); rooms add properties (a shield
 ## rating, a section) and events (a breach here). Numbers: data/hazards.json.
-## Rules: docs/missions-7-10-design.md section 7.
+## Rules: docs/archive/design-notes/missions-7-10-design.md section 7.
 const PATH := "res://data/hazards.json"
 const MHResources := preload("res://scripts/mh_resources.gd")
 
@@ -37,7 +37,7 @@ var breakdowns_on := false
 var breakdown_scale := 1.0
 ## Hazards that can happen on their own in normal play: "spe", "breach", "breakdowns".
 var live_kinds: Array = []
-## Surprises level (docs/new-game-options.md): scales the live hazard rates.
+## Surprises level (docs/archive/design-notes/new-game-options.md): scales the live hazard rates.
 var live_scale := 1.0
 ## Challenge options: whether solar events give the crew a dose, and whether
 ## live hazards (a breach) can injure someone. Missions keep both on.
@@ -239,7 +239,7 @@ func sleep_shield(inv: Dictionary) -> float:
 		rooms += 1
 	return total / rooms if rooms > 0 else habitat_shield(inv)
 
-## The everyday dose inside, mSv a sol (docs/survival-systems.md §7): the
+## The everyday dose inside, mSv a sol (docs/archive/design-notes/survival-systems.md §7): the
 ## surface rate under the hull, cut by the habitat's shielding by day and the
 ## bedroom's own by night. Shielding the sleeping quarters pays most.
 func indoor_msv_per_sol(inv: Dictionary) -> float:
@@ -345,7 +345,7 @@ func needs(inv: Dictionary, tiers: Dictionary) -> Array:
 		if rooms.any(func(room): return str(room.kind) == str(r.room)): have_room += 1
 		elif general:
 			# The core gives everyone somewhere to work. Rooms only ever help
-			# (docs/rooms-and-equipment.md): no slower speed here.
+			# (docs/archive/design-notes/rooms-and-equipment.md): no slower speed here.
 			have_room += 1
 		else: no_room.append("%s (%s)" % [str(r.label), str(BuildController.ZONE_TYPES.get(str(r.room), {}).get("label", r.room))])
 	var work := float(have_room) / n
@@ -361,7 +361,7 @@ func needs(inv: Dictionary, tiers: Dictionary) -> Array:
 	if not antenna: why = "No powered Communications Mast outside"
 	elif not station: why = "No communications station indoors"
 	out.append({"id": "contact", "label": "Contact with Earth", "score": contact, "missing": "" if contact > 0.0 else why})
-	# 7. Washing and the toilet (docs/survival-systems.md §4): a toilet, and a
+	# 7. Washing and the toilet (docs/archive/design-notes/survival-systems.md §4): a toilet, and a
 	# shower with water in the tank. Without one the crew make do, unhappily.
 	var toilet := _has(inv, "hygiene_toilet")
 	var shower := _has(inv, "hygiene_shower") and float(sim.water_l) > 0.0

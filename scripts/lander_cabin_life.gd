@@ -1,7 +1,7 @@
 extends Node
 
 ## The lander cabin, run by the new survival core (scripts/survival_core.gd;
-## docs/systems-and-items.md §14 step 1). It's the first "base": a small
+## docs/archive/design-notes/systems-and-items.md §14 step 1). It's the first "base": a small
 ## battery charged by the lander's panels and its power cell, and two wall
 ## switches: life support (off, low or warm: the air and the heat, power +
 ## hull, 21 Nov) and the lights. The oxygen port's dial shows the air.

@@ -1,6 +1,6 @@
 extends Node
 
-## Step 5's field kit (docs/samples-lab-journal.md §3–4): the scoop, rock
+## Step 5's field kit (docs/archive/design-notes/samples-lab-journal.md §3–4): the scoop, rock
 ## chips and the six-slot sample case, with the hand corer from step 4.
 ## Outside, with nothing else in view:
 ##   - aim at a rock and hold E: chip a sample (one per rock);
@@ -334,7 +334,7 @@ func claim(target: Node, method_name: String) -> bool:
 	world.call("open_lab", str(found[1]))
 	return true
 
-# ---------- the Lab's instruments (docs/lab-minigames.md) ----------
+# ---------- the Lab's instruments (docs/archive/design-notes/lab-minigames.md) ----------
 
 const LAB_READS := preload("res://scripts/lab_reads.gd")
 const LAB_VIEW := preload("res://scripts/lab_station_view.gd")

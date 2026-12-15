@@ -23,7 +23,7 @@ func _click(cell: Vector2i) -> void:
 	builder.hover = cell
 	builder._corridor_click()
 
-## Since 21 Nov (ea9997a, docs/habitat-look.md) a room hatch standing open
+## Since 21 Nov (ea9997a, docs/archive/design-notes/habitat-look.md) a room hatch standing open
 ## shares air and a shut one keeps it apart. Shuts every room hatch the way a
 ## breach alarm does. This bare builder doesn't run the hatches' swing, so the
 ## swing is finished here (the swing itself is tests/hatch_breach_test.gd's).

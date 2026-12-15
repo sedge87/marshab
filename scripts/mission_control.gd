@@ -63,7 +63,7 @@ func _ready() -> void:
 	cameras_button.tooltip_text = "Look through your outside camera masts"
 	cameras_button.pressed.connect(func() -> void: get_tree().call_group("habitat_world", "open_cameras", null))
 	header.add_child(cameras_button)
-	# Messages, Discoveries and the alert log live on the slate (docs/pda.md §6).
+	# Messages, Discoveries and the alert log live on the slate (docs/archive/design-notes/pda.md §6).
 	var close := MHStyle.button("Close", "secondary", "x")
 	close.tooltip_text = "Esc"
 	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -102,7 +102,7 @@ static func _wrap(text: String, size := 15, colour := MHStyle.TEXT_SECONDARY) ->
 ## What each kind of sample hints at while a discovery is still unknown.
 const UNKNOWN_HINTS := {"rock": "Something in the rocks?", "regolith": "Something in the soil?", "ice_core": "Something in the ice?", "reading": "Something underground?"}
 
-## Mission Control's record (docs/samples-lab-journal.md §6): the four
+## Mission Control's record (docs/archive/design-notes/samples-lab-journal.md §6): the four
 ## sections, each discovery a card (what, where and when, what it unlocked),
 ## leads in progress, and outlines for what's still to find.
 func _show_discoveries() -> void:
@@ -168,7 +168,7 @@ static func _discovery_card(entry: Dictionary) -> Control:
 	words.add_child(MHStyle.label(str(entry.label), 16, MHStyle.TEXT_PRIMARY, 600))
 	words.add_child(preload("res://scripts/know_bar.gd").make(MHSamples.proof_segments(id), false, 6.0))   # proven: all green
 	words.add_child(_wrap(str(entry.get("text", "")), 13))
-	# The water story's three parts (docs/silent-outposts.md §16): what it is
+	# The water story's three parts (docs/archive/design-notes/silent-outposts.md §16): what it is
 	# (above), what it means, and what it leaves you wondering.
 	if entry.has("means"):
 		words.add_child(MHStyle.eyebrow("WHAT IT MEANS", MHStyle.VALID, 10))

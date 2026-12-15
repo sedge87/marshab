@@ -1,4 +1,4 @@
-"""The region's layout file, data/region_layout.json (docs/terrain-design.md §13): load, save, look up.
+"""The region's layout file, data/region_layout.json (docs/archive/design-notes/terrain-design.md §13): load, save, look up.
 
 Shared by tools/generate_region.py (which builds the land from it) and tools/region_editor.py (which edits it).
 Each landform is {id, kind, label, ...its place and numbers}. A landform's random seed is its `seed` if it has

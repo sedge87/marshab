@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-## The first step on Mars (16 Nov playtest; docs/opening-days.md, "After the
+## The first step on Mars (16 Nov playtest; docs/archive/design-notes/opening-days.md, "After the
 ## 15 Nov playtest, part 2"). Armed for a new story game. The hatch's first
 ## opening whites the view out into daylight. Then, the first time your boot
 ## is on the regolith (outside, on the ground, off the ramp), you stop: the

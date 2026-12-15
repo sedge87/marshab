@@ -1,6 +1,6 @@
 extends Node3D
 
-## The lifepod days (step 3b of docs/systems-and-items.md §14; master-design
+## The lifepod days (step 3b of docs/archive/design-notes/systems-and-items.md §14; master-design
 ## §10): after night one, building waits. You live out of the lander and get
 ## to know the land round it.
 ## - Water: the lander's tank (scripts/survival_core.gd) runs low by the dawn
@@ -35,7 +35,7 @@ const PALLET_RATIONS := 10      # pallet 1's: about five sols, two a sol
 # The ice wall first: it is a fixed landform (B5), the iron goes where there is room.
 const THREADS := [["ice_wall", 1000.0, 1500.0, "low"], ["iron", 1000.0, 1400.0, "rough"]]
 const PLANS := [["hitch", "the sled hitch", "print_hitch_parts", 3.0], ["pick", "an ice pick head", "print_pick_parts", 2.0], ["bladder", "a water bladder", "print_bladder_parts", 2.0], ["seal", "a wheel seal for Walker 1", "print_seal_parts", 3.0], ["battery", "a spare suit battery", "print_battery_parts", 3.0], ["heater", "a suit heater pack", "print_heater_parts", 3.0], ["air_pack", "a spare air bottle", "print_air_pack_parts", 4.0], ["lamp", "a helmet lamp+", "print_lamp_parts", 2.0], ["boots", "lope boots", "print_boots_parts", 3.0], ["beacon", "two beacon stakes", "print_beacon_parts", 2.0], ["big_bottle", "a big air bottle", "print_big_bottle_parts", 4.0], ["scrubber", "a CO2 scrubber", "print_scrubber_parts", 3.0], ["cape", "a storm cape", "print_cape_parts", 3.0], ["fertiliser", "a bag of fertiliser", "print_fertiliser_parts", 1.0], ["filter", "a water filter", "print_filter_parts", 2.0]]
-## Loop slice 1 (docs/subnautica-loop-gap.md, 5 Dec): the suit printer works by
+## Loop slice 1 (docs/archive/design-notes/subnautica-loop-gap.md, 5 Dec): the suit printer works by
 ## recipe from what's in your pack ("ore" is a 10 kg lump of iron-rich rock).
 const RECIPES := {
 	"air_pack": {"ore": 1, "copper": 1}, "lamp": {"copper": 1, "silica": 1}, "boots": {"basalt": 2, "ore": 1},
@@ -51,7 +51,7 @@ const FILTER_RECOVERS := .4
 ## Printed again whenever you like (gear can be lost or left in a locker).
 const AGAIN := ["air_pack", "lamp", "boots", "heater", "battery", "beacon", "big_bottle", "scrubber", "cape", "fertiliser"]
 ## Suit add-ons (scripts/suit.gd): printable once you hold the plan's
-## cartridge (docs/pillars.md: plans are things you find).
+## cartridge (docs/archive/design-notes/pillars.md: plans are things you find).
 const ADDON_PLANS := ["battery", "heater", "air_pack", "lamp", "boots", "big_bottle", "scrubber", "cape"]
 ## Plans that need their cartridge found first (15 Nov playtest: the printer
 ## offered all of these on day 1, with no reason to want them yet).
@@ -65,7 +65,7 @@ const PRINT_SECONDS := 6.0
 ## Slice 8 (6 Dec): the later suit gear is made at the Workshop's equipment
 ## bench now (scripts/equipment_bench.gd), not here. Printed ones you have keep.
 const AT_BENCH := ["lamp", "big_bottle", "scrubber", "cape"]
-## GAR-Y's day (docs/opening-days.md): the hitch printed, the module's cargo
+## GAR-Y's day (docs/archive/design-notes/opening-days.md): the hitch printed, the module's cargo
 ## staged by the lander, a survey or core by GAR-Y, a sample on the bench.
 const JOBS := ["print", "tow", "scout", "sample"]
 const STAGE_REACH := 30.0       # cargo this near the lander is staged for the module
@@ -106,7 +106,7 @@ func setup(target_world: Node, saved: Dictionary) -> void:
 	for id in saved.get("jobs", []): jobs[str(id)] = true
 	for id in saved.get("studied", []): studied[str(id)] = true
 	for key in saved.get("stripped", []): stripped_keys[str(key)] = true
-	# 6 Dec: the material rule (docs/unlock-map.md). A save from before it knows them all.
+	# 6 Dec: the material rule (docs/archive/design-notes/unlock-map.md). A save from before it knows them all.
 	far_walked = bool(saved.get("far_walked", not saved.is_empty() and not saved.has("held")))
 	if saved.has("held"):
 		for kind in saved.get("held", []): held[str(kind)] = true
@@ -489,7 +489,7 @@ func _plan_cost(index: int) -> int:
 func recipe(id: String) -> Dictionary:
 	return RECIPES.get(id, {})
 
-# ---------- the material rule (6 Dec, docs/unlock-map.md) ----------
+# ---------- the material rule (6 Dec, docs/archive/design-notes/unlock-map.md) ----------
 # Subnautica's: a recipe shows once you've held every material in it. Picking
 # up a new kind of rock is how the printer grows.
 var held := {}            # material kinds you've ever had in your pack

@@ -88,7 +88,7 @@ def main() -> None:
         for site_id, cell in zip(ids, row[1:1 + len(ids)]):
             sites.setdefault(str(site_id), {})[field] = number(cell.value)
 
-    # The revamp's first numbers (docs/systems-and-items.md); step 1 reads them.
+    # The revamp's first numbers (docs/archive/design-notes/systems-and-items.md); step 1 reads them.
     revamp = {}
     for row in wb["New numbers"].iter_rows(min_row=2):
         key, value = row[1].value, number(row[2].value)

@@ -2,7 +2,7 @@ extends RefCounted
 
 # Loaded with preload() (const MHFragments), like scripts/finds.gd.
 
-## Slice 6 (docs/subnautica-loop-gap.md): plans found in the world. Broken
+## Slice 6 (docs/archive/design-notes/subnautica-loop-gap.md): plans found in the world. Broken
 ## pieces lie by the robots' stalled units (scripts/robot_stops.gd); each scan
 ## with the slate's Scan lens is one piece of a plan (scan id
 ## "frag:<plan>:<stop>"). Enough different pieces (data/fragments.json "need")

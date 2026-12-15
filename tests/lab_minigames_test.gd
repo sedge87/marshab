@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The Lab's instrument games (docs/lab-minigames.md): each one played well
+# The Lab's instrument games (docs/archive/design-notes/lab-minigames.md): each one played well
 # gives a sharp read and played badly a rough one, never a fail, with tries
 # unlimited; a cracked block reads noisier; the stations' own reads are
 # rough; and a hand run's reads come out as words that change play (an

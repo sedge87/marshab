@@ -4,7 +4,7 @@ const MHLocker := preload("res://scripts/locker.gd")
 const MHItems := preload("res://scripts/items.gd")
 const ITEM_FIELD := preload("res://scripts/item_field.gd")
 
-# Loop slice 1 (scripts/items.gd, docs/subnautica-loop-gap.md): materials and
+# Loop slice 1 (scripts/items.gd, docs/archive/design-notes/subnautica-loop-gap.md): materials and
 # gear as pack things with shapes, recipes counted and taken (a 10 kg lump of
 # iron-rich rock is the "iron"), items into a locker and back, and the item
 # field's spots (the same every time; silica far out on one patch).

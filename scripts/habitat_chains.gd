@@ -1,6 +1,6 @@
 extends RefCounted
 
-## The four chains (docs/survival-systems.md §8, §12.1, phase 7): air, water,
+## The four chains (docs/archive/design-notes/survival-systems.md §8, §12.1, phase 7): air, water,
 ## food and waste, each a loop of parts. One core part keeps the crew alive
 ## by itself, wastefully; every other part closes some of the leak. This
 ## reads the habitat simulation (habitat_sim.gd `last`, `stores`) and says,

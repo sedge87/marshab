@@ -2,7 +2,7 @@ extends SceneTree
 const SUIT := preload("res://scripts/suit.gd")
 const LIFEPOD := preload("res://scripts/lifepod.gd")
 
-# 5 Dec, a weaker start (docs/subnautica-loop-gap.md): bare air 3 h, tanks keep
+# 5 Dec, a weaker start (docs/archive/design-notes/subnautica-loop-gap.md): bare air 3 h, tanks keep
 # their totals; the helmet lamp is built in (5 Dec playtest), not printed.
 # Run with: godot --headless --path . --script res://tests/weak_start_test.gd
 func _init() -> void:

@@ -1,6 +1,6 @@
 extends Control
 
-## Base for the Lab's instrument games (docs/lab-minigames.md): the core
+## Base for the Lab's instrument games (docs/archive/design-notes/lab-minigames.md): the core
 ## reader, the thin-section microscope, the spectrometer and the bake-out
 ## oven. Each is drawn on its station's screen (scripts/lab_station_view.gd)
 ## at SIZE. A try gives a read quality 0–1 and a result; there's no fail and

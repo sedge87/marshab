@@ -1,6 +1,6 @@
 extends SceneTree
 
-# GAR-Y's radio link (docs/pit-prototype.md §1, built 28 Nov): line of sight
+# GAR-Y's radio link (docs/archive/design-notes/pit-prototype.md §1, built 28 Nov): line of sight
 # over the ground between his mast and your suit, broken from the Collapse
 # pit's floor; orders need the link; out of it he finishes his errand, drives
 # back to where he last had a link (a Go there doesn't leave him waiting out

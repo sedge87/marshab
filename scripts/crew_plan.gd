@@ -4,9 +4,9 @@ extends RefCounted
 ## Earth's crew plan. **7 Nov:** the crew size choice is gone. A new game's
 ## crew are always the story's five (IN_ORBIT), held in the orbiter until the
 ## buried heart is explained and the way down is safe: they land only in the
-## one ending (docs/master-design.md §7). `held` stops the waves below.
+## one ending (docs/archive/design-notes/master-design.md §7). `held` stops the waves below.
 ##
-## Older saves keep the 2 Nov wave plan (docs/survival-systems.md §12.2):
+## Older saves keep the 2 Nov wave plan (docs/archive/design-notes/survival-systems.md §12.2):
 ## you landed alone with a chosen crew size; Earth sent them in waves;
 ## each is announced with its manifest and lands crew_trip_sols later, and the
 ## base needs bunks, every chain and stores for them by then.

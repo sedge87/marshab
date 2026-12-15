@@ -1,6 +1,6 @@
 extends Node3D
 
-## Rope routes (docs/pit-prototype.md §4).
+## Rope routes (docs/archive/design-notes/pit-prototype.md §4).
 ## - The field hammer in hand, aim at the ground near an edge: a tap of E
 ##   tests the rock. It rings on solid rock (an anchor holds) and thuds on
 ##   loose (no). Hold E on rock that rang to set an anchor. The preview shows

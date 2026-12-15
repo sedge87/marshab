@@ -119,7 +119,7 @@ func _sheet_head(col: VBoxContainer, title: String, note: String) -> void:
 	head.add_child(kind)
 	col.add_child(head)
 
-# ---------- rules (docs/game-modes.md) ----------
+# ---------- rules (docs/archive/design-notes/game-modes.md) ----------
 
 func _build_challenge() -> Control:
 	var sheet := _sheet()

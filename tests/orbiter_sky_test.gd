@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The 15 Nov playtest fixes that stand alone (docs/opening-days.md, "After the
+# The 15 Nov playtest fixes that stand alone (docs/archive/design-notes/opening-days.md, "After the
 # 15 Nov playtest"):
 # - the ship in its one-sol orbit: a dive at every dusk, fading into shadow
 #   before it goes behind Mars, then a faint high star till dawn (scripts/orbiter_sky.gd);

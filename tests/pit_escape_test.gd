@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Falling into the pit never traps you (docs/pit-prototype.md §5): the north
+# Falling into the pit never traps you (docs/archive/design-notes/pit-prototype.md §5): the north
 # rubble slope can be walked out of. Profiles the pit's edge all round, then
 # walks a player up the gentlest way out.
 # Run with: godot --headless --path . --script res://tests/pit_escape_test.gd
@@ -71,7 +71,7 @@ func _initialize() -> void:
 	print("pit escape test: %s" % ("PASS" if failures == 0 else "%d FAILED" % failures))
 	quit(failures)
 
-## The full pit (docs/pit-prototype.md §12): from the floor up its switchback
+## The full pit (docs/archive/design-notes/pit-prototype.md §12): from the floor up its switchback
 ## ramp to the rim, with the real controller, along the model's own markers.
 func _walk_the_ramp(world: Node, pit: Node) -> void:
 	var p: CharacterBody3D = world.player

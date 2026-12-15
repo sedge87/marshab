@@ -29,7 +29,7 @@ The checkpoint commit includes pre-existing local rover/corridor/audio work that
 
 ## Completed source and exports
 
-The procedural generator is [generate_interior_first_batch.py](../blender/generate_interior_first_batch.py). It is compatible with the installed Blender 5.2.2 LTS and creates isolated collection `MH_InteriorFirstBatch`.
+The procedural generator is [generate_interior_first_batch.py](../../../blender/generate_interior_first_batch.py). It is compatible with the installed Blender 5.2.2 LTS and creates isolated collection `MH_InteriorFirstBatch`.
 
 Editable Blender source:
 

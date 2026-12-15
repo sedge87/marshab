@@ -4,7 +4,7 @@ const MHItems := preload("res://scripts/items.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const OUTCROPS := preload("res://scripts/outcrops.gd")
 
-## Loop slice 1 (docs/subnautica-loop-gap.md, 5 Dec): Mars materials lying
+## Loop slice 1 (docs/archive/design-notes/subnautica-loop-gap.md, 5 Dec): Mars materials lying
 ## round the lander, to pick up for the lander's suit printer, and beacon
 ## stakes you plant.
 ##
@@ -46,7 +46,7 @@ const FAR := [
 ## (added after the others, so older saves' spot numbers still match).
 const BY_HATCH := [["copper", "copper_scrap"], ["basalt", "basalt_chip"], ["copper", "copper_scrap"], ["basalt", "basalt_chip"]]
 const PLACES := {"gypsum": "in the dry channel's walls", "clay": "on the raised riverbeds", "magnetite": "on the dark dune sea"}
-## 6 Dec resources pass (docs/resource-density-2026-12-06.md): patches near
+## 6 Dec resources pass (docs/archive/design-notes/resource-density-2026-12-06.md): patches near
 ## home, so one find leads to the next (Subnautica's Safe Shallows).
 ## kind, model, patches, least, most per patch, nearest, furthest (m), patch radius.
 ## Added after the others, so older saves' spot numbers still match.

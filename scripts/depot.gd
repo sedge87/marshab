@@ -1,6 +1,6 @@
 extends Node3D
 
-## The landing pad (docs/silent-outposts.md §17, 2 Dec; §18, 3 Dec): the
+## The landing pad (docs/archive/design-notes/silent-outposts.md §17, 2 Dec; §18, 3 Dec): the
 ## robots' pad you land beside, dark since sol -707, and the only thing here.
 ## The machine you fix is the pad itself: its beacon mast's squat base holds
 ## its batteries and a small sealed power unit. The power unit's cable joint

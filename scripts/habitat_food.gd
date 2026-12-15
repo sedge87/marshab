@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Food (docs/survival-systems.md §5, phase 4): crops that grow over sols,
+## Food (docs/archive/design-notes/survival-systems.md §5, phase 4): crops that grow over sols,
 ## harvests, produce that spoils, nutrients, and what the crew eat. Owned by
 ## the habitat simulation (habitat_sim.gd `food`), which calls step() every
 ## step. sim.food_kg stays all the food; sim.stores.produce_kg is the fresh
@@ -19,7 +19,7 @@ const MHResources := preload("res://scripts/mh_resources.gd")
 const BASE_WATER := preload("res://scripts/base_water.gd")   # on(): the water and food loop
 const MHItems := preload("res://scripts/items.gd")
 const MHPack := preload("res://scripts/pack.gd")
-## F2 (docs/food-loop-rundown.md): in the loop you eat by hand at the galley
+## F2 (docs/archive/design-notes/food-loop-rundown.md): in the loop you eat by hand at the galley
 ## (scripts/carry_food.gd cook), so the sim doesn't feed you from the store,
 ## and potatoes need seed tubers from the Greenhouse's frozen store.
 const SEED_ITEM := {"potatoes": "seed_tubers"}

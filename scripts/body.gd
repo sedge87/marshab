@@ -1,6 +1,6 @@
 extends Node
 
-## Your body (docs/systems-and-items.md §2, §14 step 1): the place you're in
+## Your body (docs/archive/design-notes/systems-and-items.md §2, §14 step 1): the place you're in
 ## acts on you, shown, not told. Step 1 reads the lander cabin (the new core,
 ## scripts/lander_cabin_life.gd) and the habitat (the old sim's temperature
 ## and air until its rooms move across). Outside, the suit has its own cues.
@@ -24,8 +24,8 @@ const COMFORT := {"full": 1.0, "soft": .6, "low": .3}
 const COLLAPSE_HOURS := 4.0
 const WAKE_HEALTH := 25.0
 const SPEED := 120.0             # clock speed while you're out (as when asleep)
-## Step 4a, the needs (docs/systems-and-items.md §1.5, §1.6), in game hours.
-## Loop slice 2 (docs/subnautica-loop-gap.md, 5 Dec): a gentle push. Peckish
+## Step 4a, the needs (docs/archive/design-notes/systems-and-items.md §1.5, §1.6), in game hours.
+## Loop slice 2 (docs/archive/design-notes/subnautica-loop-gap.md, 5 Dec): a gentle push. Peckish
 ## inside a long trip, hungry on the way back from a long one.
 const PECKISH_H := 8.0
 const HUNGRY_H := 14.0
@@ -222,7 +222,7 @@ func _process(delta: float) -> void:
 	if starving():
 		harm = {"rate": maxf(float(harm.rate), 0.0) + STARVING_HARM, "causes": (harm.causes as Array) + ["hunger"]}
 	# Radiation only hurts in a solar storm, and only out in the open
-	# (docs/hab-supply.md): the lander, the module, the base and the rover all shelter you.
+	# (docs/archive/design-notes/hab-supply.md): the lander, the module, the base and the rover all shelter you.
 	if solar_storm() and air.is_empty() and not suited_indoors():
 		harm = {"rate": maxf(float(harm.rate), 0.0) + STORM_HARM, "causes": (harm.causes as Array) + ["solar storm"]}
 	causes = harm.causes
@@ -495,7 +495,7 @@ func _muffle(amount: float) -> void:
 
 func _collapse() -> void:
 	# One rule for being down, the same as running out of air
-	# (docs/pit-prototype.md §6): GAR-Y's rescue, if he can reach you.
+	# (docs/archive/design-notes/pit-prototype.md §6): GAR-Y's rescue, if he can reach you.
 	var suit: Node = world.get("suit")
 	if suit != null and suit.has_method("pass_out"):
 		health = maxf(health, WAKE_HEALTH)

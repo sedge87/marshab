@@ -10,15 +10,15 @@ Start with the active chapters, then follow links to the complete binding contra
 Approved = binding design; candidate = possible solution; historical = prior plan; reported implementation = dated claim; verified evidence = evidence limited to its recorded test conditions. No current runtime or gate certified.
 
 ## Chapters
-- [Creative constitution](01_Creative_Constitution.md) — D-001–018
-- [Player experience](02_Player_Experience.md) — D-019–034, D-107–109
-- [Seven systems and progression](03_Systems_and_Progression.md) — D-035–058, D-105, D-110
-- [World and destinations](04_World_and_Destinations.md) — D-059–073, D-105
-- [Narrative and mission](05_Narrative_and_Mission.md) — D-074–088, D-108–111
-- [Scope, production and validation](06_Scope_and_Production.md) — D-089–103, D-112–115
-- [Canon, dependencies and investigations](07_Canon_and_Investigations.md) — D-104–115
+- [Creative constitution](../../game-bible/01_Creative_Constitution.md) — D-001–018
+- [Player experience](../../game-bible/02_Player_Experience.md) — D-019–034, D-107–109
+- [Seven systems and progression](../../game-bible/03_Systems_and_Progression.md) — D-035–058, D-105, D-110
+- [World and destinations](../../game-bible/04_World_and_Destinations.md) — D-059–073, D-105
+- [Narrative and mission](../../game-bible/05_Narrative_and_Mission.md) — D-074–088, D-108–111
+- [Scope, production and validation](../../game-bible/06_Scope_and_Production.md) — D-089–103, D-112–115
+- [Canon, dependencies and investigations](../../game-bible/07_Canon_and_Investigations.md) — D-104–115
 - [Complete Decision Register V8.0](Decision_Register_v8.0.md)
-- [Source archive and design history](Source_Index.md)
+- [Source archive and design history](../../game-bible/Source_Index.md)
 - [Review and next-stage handover](REVIEW_AND_HANDOVER.md)
 
 ## Quick production reference

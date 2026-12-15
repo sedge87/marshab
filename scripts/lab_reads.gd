@@ -1,6 +1,6 @@
 extends RefCounted
 
-## What the Lab's instruments read in a sample (docs/lab-minigames.md):
+## What the Lab's instruments read in a sample (docs/archive/design-notes/lab-minigames.md):
 ## each sample's truth (its bands, grains, spectrum and gases, from what it
 ## is and where it came from), which instrument games each station runs, the
 ## rough read a station gives by itself, and what a read means: words, and
@@ -77,7 +77,7 @@ static func truth(record: Dictionary) -> Dictionary:
 		"clay", "mudstone": out.minerals = {"clay": .65, "plagioclase": .2, "pyroxene": .15}; out.origin = "rock altered by water, long ago"
 		"magnetic_vein": out.minerals = {"glass": .5, "pyroxene": .3, "plagioclase": .2}; out.origin = "glassy lava thick with magnetite, and still faintly warm: nothing in it explains the warmth"
 		"regolith": out.minerals = {"plagioclase": .3, "pyroxene": .3, "glass": .2, "olivine": .1, "clay": .1}; out.origin = "broken-down basalt and ash, with a little clay from old water"
-		# Phase 3, the water story: each teaches one idea (docs/minerals-and-finds.md §7).
+		# Phase 3, the water story: each teaches one idea (docs/archive/design-notes/minerals-and-finds.md §7).
 		"gypsum": out.minerals = {"clay": .2, "glass": .5, "plagioclase": .3}; out.origin = "a white mineral left by water moving through cracks, after the rock had formed"
 		"jarosite": out.minerals = {"clay": .3, "glass": .4, "plagioclase": .3}; out.origin = "sand cemented by a yellow mineral that only forms in acid water"
 		"fe_clay": out.minerals = {"clay": .7, "plagioclase": .15, "pyroxene": .15}; out.origin = "mud altered by gentle, neutral water, like a pond's"

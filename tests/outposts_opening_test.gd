@@ -2,7 +2,7 @@ extends SceneTree
 const MHItems_ := preload("res://scripts/items.gd")
 
 # The silent-outposts opening end to end (opening version 5;
-# docs/silent-outposts.md §14, §17, §18): a new game by the dark landing pad,
+# docs/archive/design-notes/silent-outposts.md §14, §17, §18): a new game by the dark landing pad,
 # four lander rations; GAR-Y comes over a rise and finds you (the held look); the
 # home-site posts and site B's changed ground on a survey line; the pad's
 # screen woken by the jump pack, the mast's loose cable joint reseated, the
@@ -103,7 +103,7 @@ func _initialize() -> void:
 		if str(s.kind) in ["copper", "basalt"] and Vector2(s.at.x - home_at.x, s.at.z - home_at.z).length() < 40.0 and not by_hatch.has(str(s.kind)): by_hatch[str(s.kind)] = i
 	_check(by_hatch.has("copper") and by_hatch.has("basalt"), "copper and basalt lie within 40 m of the hatch")
 	for k in by_hatch: hatch_field.pick_up(int(by_hatch[k]))
-	world.lifepod.far_walked = true   # 6 Dec: stakes wait for your first long walk (docs/unlock-map.md)
+	world.lifepod.far_walked = true   # 6 Dec: stakes wait for your first long walk (docs/archive/design-notes/unlock-map.md)
 	_check(bool(world.lifepod.print_plan("beacon")), "beacon stakes print from basalt and copper")
 	world.lifepod._printed()
 	_check(op.first_printed and MHItems_.carried.count("beacon") == 2, "the first print: two stakes")

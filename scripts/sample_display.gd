@@ -1,6 +1,6 @@
 extends Node3D
 
-## The Lab's display case (docs/lab-minigames.md §6): every analysed sample
+## The Lab's display case (docs/archive/design-notes/lab-minigames.md §6): every analysed sample
 ## stands on a small lit plinth, the ones that proved a discovery on the top
 ## shelf. The shelves fill as you play. E at the case opens a close look
 ## (scripts/sample_display_view.gd); the slate's Samples log lists the same.

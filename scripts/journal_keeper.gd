@@ -1,6 +1,6 @@
 extends Node
 
-## The journal in the world (docs/samples-lab-journal.md §7): J opens the
+## The journal in the world (docs/archive/design-notes/samples-lab-journal.md §7): J opens the
 ## book anywhere except mid-EVA ("You can't write in the suit"), and E on a
 ## crew bunk opens it too (the notebook on its shelf). When MHJournal asks for
 ## a sketch, it waits for a quiet moment outside (standing, nothing open) and

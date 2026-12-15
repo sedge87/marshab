@@ -1,8 +1,8 @@
 extends Node3D
 
-## The crew's ship, seen from the ground (15 Nov playtest; docs/opening-days.md,
+## The crew's ship, seen from the ground (15 Nov playtest; docs/archive/design-notes/opening-days.md,
 ## "After the 15 Nov playtest"). It's in a one-sol elliptical parking orbit
-## (docs/master-design.md; scripts/radio.gd los_window): high over the Reach
+## (docs/archive/design-notes/master-design.md; scripts/radio.gd los_window): high over the Reach
 ## most of the sol, one close pass a sol, and behind the planet from an hour
 ## after sunset for two hours. Seen only as reflected sunlight against a dark
 ## sky, so:

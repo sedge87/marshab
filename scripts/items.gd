@@ -2,7 +2,7 @@ extends RefCounted
 
 # Loaded with preload() (const MHItems) like scripts/pack.gd, not a global class.
 
-## Loop slice 1 (docs/subnautica-loop-gap.md, 5 Dec): Mars materials you pick
+## Loop slice 1 (docs/archive/design-notes/subnautica-loop-gap.md, 5 Dec): Mars materials you pick
 ## up and the gear the lander's printer makes from them, as things in the
 ## pack. Iron-rich rock stays in MHMaterials.carried (one 10 kg lump is the
 ## "iron" of a recipe). Worn gear lives on the suit (scripts/suit.gd addons);

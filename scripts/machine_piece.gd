@@ -2,7 +2,7 @@ extends StaticBody3D
 const MHPack := preload("res://scripts/pack.gd")
 
 ## One piece of a broken machine you can put your hands on (the repair kit,
-## docs/silent-outposts.md §13): its display, its cabinet and breakers, a
+## docs/archive/design-notes/silent-outposts.md §13): its display, its cabinet and breakers, a
 ## junction box and its lamp, a dusty array, a cracked or loose connector,
 ## a frozen joint, an access panel, a part in its socket. Its stand-in shape is built
 ## here from its kind (real-look models come later and keep these pieces as

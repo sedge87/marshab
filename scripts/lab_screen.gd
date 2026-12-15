@@ -1,6 +1,6 @@
 extends Control
 
-## The lab's screen (E on a Science Workbench; docs/samples-lab-journal.md §5).
+## The lab's screen (E on a Science Workbench; docs/archive/design-notes/samples-lab-journal.md §5).
 ## The samples waiting in the store on the left, the one you pick on the
 ## right, with Analyse. One job per bench, on the clock and on power; a
 ## Microscope Station in the same room makes rock and regolith faster.
@@ -202,7 +202,7 @@ func _render_detail() -> void:
 				_tell_in_hand())
 		_detail.add_child(by_hand)
 		return
-	# By hand at the instruments is always the sharper read (docs/lab-minigames.md).
+	# By hand at the instruments is always the sharper read (docs/archive/design-notes/lab-minigames.md).
 	var sharper := MHStyle.button("Do it by hand at the instruments (sharper read)", "primary", "play", 48)
 	sharper.disabled = not MHSamples.hand.is_empty()
 	sharper.pressed.connect(func() -> void:

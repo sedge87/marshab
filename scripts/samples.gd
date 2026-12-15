@@ -3,7 +3,7 @@ extends RefCounted
 const MHPack := preload("res://scripts/pack.gd")
 const MHItems := preload("res://scripts/items.gd")
 
-## Samples, the lab and discoveries (core-loop step 5, docs/samples-lab-journal.md).
+## Samples, the lab and discoveries (core-loop step 5, docs/archive/design-notes/samples-lab-journal.md).
 ## You take regolith, rock and ice-core samples outside into a six-slot case,
 ## unload them at base, and analyse them at a Science Workbench (lab only: a
 ## workshop bench would contaminate them). A first result is a lead; matching
@@ -15,7 +15,7 @@ const MHItems := preload("res://scripts/items.gd")
 
 const MHResources := preload("res://scripts/mh_resources.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
-const LAB_READS := preload("res://scripts/lab_reads.gd")   # the instrument games' reads (docs/lab-minigames.md)
+const LAB_READS := preload("res://scripts/lab_reads.gd")   # the instrument games' reads (docs/archive/design-notes/lab-minigames.md)
 const DATA_PATH := "res://data/discoveries.json"
 const CASE_SLOTS := 6
 ## Evidence only counts from a new spot this far from the earlier ones (m).
@@ -28,7 +28,7 @@ const MICROSCOPE_SPEED := 1.0 / .6
 ## plus a team reading it).
 const REPLY_HOURS := .5
 const KIND_LABELS := {"regolith": "regolith", "rock": "rock", "ice_core": "ice core"}
-## The Lab's chain (A5, docs/rooms-and-equipment.md "Workflows"): a find
+## The Lab's chain (A5, docs/archive/design-notes/rooms-and-equipment.md "Workflows"): a find
 ## goes saw, then microscope, then spectrometer, in the workbench's room.
 ## Each discovery needs the stations it lists ("stations" in discoveries.json,
 ## else STATION_NEEDS by kind); with fewer you get a partial read, and the
@@ -379,7 +379,7 @@ static func benches(builder: Object) -> Array:
 			if id in CHAIN and _same_room(builder, room, Vector2i(other.get("zone_cell", Vector2i.ZERO))): here[id] = true
 		var placed_here: Array = CHAIN.filter(func(s): return here.has(s))
 		# A Lab with no stations standing yet falls back to the instruments
-		# built into the bench (docs/lab-minigames.md).
+		# built into the bench (docs/archive/design-notes/lab-minigames.md).
 		var stations: Array = CHAIN.duplicate() if placed_here.is_empty() else placed_here
 		out.append({"key": str(item.placement_id), "microscope": stations.has("microscope_station"), "stations": stations, "placed": placed_here})
 	return out
@@ -618,7 +618,7 @@ static func discover(id: String, hours: float, sample_id := -1) -> Array:
 	var first := found.is_empty()
 	found[id] = {"hours": hours, "sol": floori(hours / 24.0) + 1, "sample": sample_id, "replied": false}
 	leads.erase(id)
-	# 6 Dec (docs/unlock-map.md): your first discovery is something to show: the display case.
+	# 6 Dec (docs/archive/design-notes/unlock-map.md): your first discovery is something to show: the display case.
 	if first:
 		for plan in MHChapterOne.learn_after("first_discovery"): MHNotices.post("valid", "New plan: %s" % MHChapterOne.label(str(plan)), "Something worth keeping. Print one at the Print Shop.", "log")
 	replies.append({"id": id, "due": hours + REPLY_HOURS})

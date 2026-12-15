@@ -1,4 +1,4 @@
-"""Generates the dynamic score's stems (docs/music-and-ambience.md) as 16-bit
+"""Generates the dynamic score's stems (docs/archive/design-notes/music-and-ambience.md) as 16-bit
 mono WAVs beside today's music in assets/audio:
 
   music/<mood>_<chord>.wav   pads for dawn, dusk, starlight and danger (day keeps pad_*)

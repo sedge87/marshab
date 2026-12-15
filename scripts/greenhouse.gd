@@ -1,7 +1,7 @@
 class_name MHGreenhouse
 extends RefCounted
 
-## The Greenhouse's chain (A5, docs/rooms-and-equipment.md "Workflows"):
+## The Greenhouse's chain (A5, docs/archive/design-notes/rooms-and-equipment.md "Workflows"):
 ## regolith washer, then planters, then harvest to the Galley.
 ##   - Planters grow in washed soil: a new planter waits for a fill (FILL_KG)
 ##     of it. Grow trays are hydroponic and need none.

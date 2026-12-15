@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Screenshots of R3's staged drop (docs/intro-rework.md §2), windowed: the
+## Screenshots of R3's staged drop (docs/archive/design-notes/intro-rework.md §2), windowed: the
 ## buggy's split shell, the drone's capsule and the HabRover's heavy lander,
 ## each from two sides, and the lander's glint from home at a low sun.
 ##   godot --path . --script res://tools/drop_shell_look.gd -- [out_dir]

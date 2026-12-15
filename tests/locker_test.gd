@@ -2,7 +2,7 @@ extends SceneTree
 const MHPack := preload("res://scripts/pack.gd")
 const MHLocker := preload("res://scripts/locker.gd")
 
-# The base's lockers (scripts/locker.gd, docs/inventory.md step 2): sizes,
+# The base's lockers (scripts/locker.gd, docs/archive/design-notes/inventory.md step 2): sizes,
 # moving things between the pack and a locker (and where they land), Stow
 # all, a crate's part going to a locker when the pack is full, the Lab and
 # the hopper reaching lockers nearby, and a locker surviving a save.

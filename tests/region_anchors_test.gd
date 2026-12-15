@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/region_anchors_test.gd
-# Named anchors (docs/terrain-design.md §13): region.json "anchors" are read by
+# Named anchors (docs/archive/design-notes/terrain-design.md §13): region.json "anchors" are read by
 # MHRegion.anchor(); known ids resolve, sit on the ground, carry the right ring,
 # and an unknown id gives nothing.
 

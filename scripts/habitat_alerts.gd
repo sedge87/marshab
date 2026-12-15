@@ -1,6 +1,6 @@
 extends Node
 
-## Habitat alerts (backlog item 26, docs/designs-batches-4-6.md): the habitat
+## Habitat alerts (backlog item 26, docs/archive/design-notes/designs-batches-4-6.md): the habitat
 ## speaks up when something starts going wrong. It has a name (MHGame.habitat_name,
 ## "ARDEN" by default) and talks in the first person, warm and a little dry,
 ## saying what to do (data/voice_lines.json, a few variants of each line, with
@@ -106,7 +106,7 @@ func _record_day() -> void:
 ## sunrise and sunset once a sol, otherwise a remark every 7 to 14 minutes.
 func _remark() -> void:
 	_remark_wait -= .5
-	if int(world.get("opening_version")) >= 2: return   # ARDEN cut right back (docs/opening-days.md)
+	if int(world.get("opening_version")) >= 2: return   # ARDEN cut right back (docs/archive/design-notes/opening-days.md)
 	if not _active.is_empty() or not _was_inside: return
 	var cycle: Dictionary = MHGame.site().get("day_cycle", {})
 	var sunrise := float(cycle.get("sunrise_hour", 5.0))

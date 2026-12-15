@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Fit check for the full pit model (docs/pit-prototype.md §12): boots the Pit
+## Fit check for the full pit model (docs/archive/design-notes/pit-prototype.md §12): boots the Pit
 ## prototype and, every metre over the model, compares the ground's height
 ## (MHSiteTerrain.height, Terrain3D's) with the model's surface from a ray
 ## straight down onto the model's own collision. Ground above the model shows

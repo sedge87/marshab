@@ -17,9 +17,9 @@ Approved = binding design; candidate = possible solution; historical = prior pla
 - [Narrative and mission](05_Narrative_and_Mission.md) — D-074–088, D-108–111
 - [Scope, production and validation](06_Scope_and_Production.md) — D-089–103, D-112–115
 - [Canon, dependencies and investigations](07_Canon_and_Investigations.md) — D-104–115
-- [Complete Decision Register V8.0](Decision_Register_v8.0.md)
+- [Complete Decision Register V8.0](../archive/game-bible/Decision_Register_v8.0.md)
 - [Source archive and design history](Source_Index.md)
-- [Review and next-stage handover](REVIEW_AND_HANDOVER.md)
+- [Review and next-stage handover](../archive/game-bible/REVIEW_AND_HANDOVER.md)
 
 ## Quick production reference
 M0 Bible consolidation and review → M1 audit → M2 critical foundations → M3 first loop → M4 different second expedition → M5 complementary direction and viable order → M6 broad expansion → M7 mission convergence → M8 complete adventure → M9 release readiness. All three early gates must be accepted before broad expansion. See chapter 06 for full checks, scope ledger, risks and AI-assisted asset strategy (ChatGPT, Codex, Blender; optional later Meshy evaluation).
@@ -88,7 +88,7 @@ Not combat-led action, comprehensive engineering simulation, factory automation,
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00A_Vision_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 
 
@@ -166,7 +166,7 @@ Test developer, curious adventurer and creative builder/cautious explorer perspe
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00B_Playable_Spine_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - [Representative journey — reference, not fixed route](sources/00G_Player_Journey_v0.2.md)
 
@@ -349,7 +349,7 @@ Test curious adventurer, creative builder and cautious explorer perspectives whe
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00C_Progression_and_Systems_Architecture_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 
 
@@ -496,7 +496,7 @@ Recommended order (not implementation authorisation): verify actual state; prove
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00D_World_and_Destination_Architecture_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - Candidate atlas and destination register: full foundation §5; not fixed geography.
 
@@ -637,7 +637,7 @@ Validation sequence (candidate test plan, not implementation schedule):
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00E_Narrative_and_Mission_Architecture_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - Author-only timeline and conflict ledger: full foundation §4; unresolved details remain open.
 
@@ -722,7 +722,7 @@ Only after canon review and appropriate authorisation: issue bounded briefs stat
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00F_Scope_and_Production_Architecture_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - [00F_Scope_Ledger_v0.2.md](sources/00F_Scope_Ledger_v0.2.md)
 - [00F_Integrated_Playable_Proof_v0.3.md](sources/00F_Integrated_Playable_Proof_v0.3.md)
@@ -765,7 +765,7 @@ Author-side Heart mechanism and representative mission route must be investigate
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00G_Final_Canon_Review_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - [00G_Contradiction_Ledger_v1.0.md](sources/00G_Contradiction_Ledger_v1.0.md)
 - [00G_Dependency_Review_v0.2.md](sources/00G_Dependency_Review_v0.2.md)

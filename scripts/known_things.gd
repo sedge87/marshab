@@ -1,6 +1,6 @@
 extends Node
 
-## The known-things record (docs/master-design.md §5, systems-and-items §10f):
+## The known-things record (docs/archive/design-notes/master-design.md §5, systems-and-items §10f):
 ## one list of what is known, by whom. The Map, the compass and the slate all
 ## read it, and the voices check it before they speak, so nobody talks about
 ## something they couldn't know.

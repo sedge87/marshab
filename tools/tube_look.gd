@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Into the tube (docs/pit-prototype.md §9): the skylight's floor facing the
+## Into the tube (docs/archive/design-notes/pit-prototype.md §9): the skylight's floor facing the
 ## tube's mouth, 30 m in by lamplight, the warm vein (compass swinging), and
 ## the choke at the end.
 ##   godot --path . --script res://tools/tube_look.gd -- [out_dir]

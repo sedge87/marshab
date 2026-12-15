@@ -2,7 +2,7 @@ extends Control
 const MHFinds := preload("res://scripts/finds.gd")
 const MHFinds_Locker := preload("res://scripts/locker.gd")
 
-## The Print Shop's screen (E on the Print Shop; docs/start-and-chapter-one.md §4).
+## The Print Shop's screen (E on the Print Shop; docs/archive/design-notes/start-and-chapter-one.md §4).
 ## "Needed now" at the top (the plans the chapter just unlocked, and spares
 ## kits when a machine is worn), then the known plans as cards in tabs by
 ## purpose, with a search box. Pick a card to see its feedstock,

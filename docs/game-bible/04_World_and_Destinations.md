@@ -139,6 +139,6 @@ Recommended order (not implementation authorisation): verify actual state; prove
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00D_World_and_Destination_Architecture_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - Candidate atlas and destination register: full foundation §5; not fixed geography.

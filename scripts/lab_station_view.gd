@@ -1,6 +1,6 @@
 extends Control
 
-## Sitting at a Lab station (docs/lab-minigames.md §1): the camera moves in
+## Sitting at a Lab station (docs/archive/design-notes/lab-minigames.md §1): the camera moves in
 ## to the instrument and its screen shows the game (scripts/lab_*.gd), drawn
 ## in a SubViewport onto a panel at the station. A workbench standing in
 ## for stations not yet built runs several in turn. R tries

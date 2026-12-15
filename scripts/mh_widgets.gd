@@ -120,7 +120,7 @@ class Compass extends Control:
 		set(v):
 			if v != sealed: sealed = v; queue_redraw()
 	## 0..1: how far the needle has lost north (over the skylight tube's warm
-	## floor the field dips straight down, docs/pit-prototype.md §9): the
+	## floor the field dips straight down, docs/archive/design-notes/pit-prototype.md §9): the
 	## letters and ticks fade toward muted. The strip itself stays.
 	var lost := 0.0:
 		set(v):

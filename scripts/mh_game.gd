@@ -89,7 +89,7 @@ static var outside_temperature_c := -25.0
 static var pending_save_state: Dictionary = {}
 
 # ---------- game mode ----------
-# Like Subnautica's (docs/game-modes.md): each mode is a preset of the same
+# Like Subnautica's (docs/archive/design-notes/game-modes.md): each mode is a preset of the same
 # rules, and Custom lets you change them.
 const MHResources := preload("res://scripts/mh_resources.gd")
 const GAME_MODES := {"survival": "Survival", "freedom": "Freedom", "creative": "Creative", "custom": "Custom"}
@@ -100,7 +100,7 @@ const GAME_MODE_NOTES := {
 	"custom": "Start from a mode and change any rule.",
 }
 const MODE_ICONS := {"survival": "heart-pulse", "freedom": "wind", "creative": "sparkles", "custom": "settings"}
-## The rules (docs/game-modes.md §2), and each mode's preset.
+## The rules (docs/archive/design-notes/game-modes.md §2), and each mode's preset.
 const RULE_KEYS := ["simulation", "food_water", "tiredness", "suit_o2", "harm", "plans", "stores", "cargo", "landing", "lab"]
 const MODE_RULES := {
 	"survival": {"simulation": true, "food_water": true, "tiredness": true, "suit_o2": true, "harm": true, "plans": "earned", "stores": "90", "cargo": "crates", "landing": "ellipse", "lab": "normal"},
@@ -189,7 +189,7 @@ static var tutorial_mode := "hints"
 ## finished once, then Hints only.
 static func default_tutorial_mode() -> String:
 	return "hints"   # the step-by-step Full walk-through went with the old crates (revamp step 2)
-# ---------- challenge options (docs/new-game-options.md) ----------
+# ---------- challenge options (docs/archive/design-notes/new-game-options.md) ----------
 # Chosen on the Colony step; during a game one can be switched on from the
 # pause menu but never off, and surprises only go up a level.
 const SURPRISE_LEVELS := ["off", "rare", "usual", "often"]
@@ -404,7 +404,7 @@ static func picker_sites() -> Array:
 static var _founded_site := {}     # site() for a base founded away from the named zones
 static var _founded_from := {}     # the base_site it was made from
 
-## Landing sites that went (A6, docs/opening-days.md): an old save there loads
+## Landing sites that went (A6, docs/archive/design-notes/opening-days.md): an old save there loads
 ## with the plains' settings, on the same region.
 const GONE_SITES := {"region_crater": "region_plains", "region_riverbed": "region_plains"}
 
@@ -488,7 +488,7 @@ static func horizon_at(heading: Vector2) -> float:
 	return float(sun.get("horizon", 0.0)) if profile.is_empty() else MHBaseSite.skyline_towards(profile, heading)
 
 ## Real minutes of daylight in a sol, and of night: a 30-minute sol, 22 of
-## them daylight (docs/systems-and-items.md §8; the New numbers sheet).
+## them daylight (docs/archive/design-notes/systems-and-items.md §8; the New numbers sheet).
 static func daylight_minutes() -> float:
 	return MHResources.revamp("day_real_minutes", 22.0)
 

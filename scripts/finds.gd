@@ -5,7 +5,7 @@ const MHLocker := preload("res://scripts/locker.gd")
 
 # Loaded with preload() (const MHFinds), like scripts/pack.gd.
 
-## Loop slice 5 (docs/subnautica-loop-gap.md, 5 Dec): base recipes by item.
+## Loop slice 5 (docs/archive/design-notes/subnautica-loop-gap.md, 5 Dec): base recipes by item.
 ## Some Print Shop plans (data/plans.json "items") and the hydroponics room
 ## need named finds as well as bulk kg: clay, silica, gypsum, magnetite,
 ## copper, iron-rich rock ("ore"). They come from your pack and from lockers

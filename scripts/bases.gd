@@ -1,7 +1,7 @@
 class_name MHBases
 extends RefCounted
 
-## Several bases (A4, 14 Nov 2026; docs/bases-and-vehicles.md "Bases").
+## Several bases (A4, 14 Nov 2026; docs/archive/design-notes/bases-and-vehicles.md "Bases").
 ## One walker, one base. Each base is a record on the builder
 ## (builder.bases, id -> record), keyed by its walker's id ("w1" is Walker 1),
 ## so a core keeps its id when

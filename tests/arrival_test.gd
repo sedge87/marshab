@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The arrival story (docs/master-design.md §2, 7 Nov):
+# The arrival story (docs/archive/design-notes/master-design.md §2, 7 Nov):
 # - no landing map in a story game: the entry carries you near one of the
 #   region's landing zones, onto ground with room for a base;
 # - the descent's cameras mark up to three safe spots, spread apart, tagged;

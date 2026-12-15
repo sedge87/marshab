@@ -1,6 +1,6 @@
 class_name AirlockDoor
 extends Node3D
-# Every habitat door is a hinged pressure hatch (21 Nov, docs/habitat-look.md):
+# Every habitat door is a hinged pressure hatch (21 Nov, docs/archive/design-notes/habitat-look.md):
 # a rounded frame through the wall, a 1.2 x 1.9 m opening over a low sill
 # (wide enough for GAR-Y), a thick leaf on a left-hand hinge. A plate fills
 # the rest of the doorway. Hatches between rooms stand open on a hold-back

@@ -3,7 +3,7 @@ const MHItems := preload("res://scripts/items.gd")
 const MHPack := preload("res://scripts/pack.gd")
 const LIFEPOD := preload("res://scripts/lifepod.gd")
 
-## Slice 8 (docs/subnautica-loop-gap.md, 6 Dec): the Workshop's equipment
+## Slice 8 (docs/archive/design-notes/subnautica-loop-gap.md, 6 Dec): the Workshop's equipment
 ## bench, Subnautica's modification station. The Print Shop makes things for
 ## the base; this makes things for you: lamp heads, visors, the later suit
 ## gear that used to come off the lander's printer (big bottle, scrubber, cape),
@@ -50,7 +50,7 @@ const UPGRADES := {
 	# 6 Dec: the slate's demodulator (scripts/slate_lens.gd): the Signal lens
 	# reads each peak's shape, and the wheel tunes it to one. File at s02.
 	"slate_demod": {"recipe": {"copper": 2, "silica": 1}, "found": true},
-	# The slate's thermal core (docs/thermal-lens.md): the Thermal lens. File at s05.
+	# The slate's thermal core (docs/archive/design-notes/thermal-lens.md): the Thermal lens. File at s05.
 	"slate_thermal": {"recipe": {"copper": 2, "silica": 2, "magnetite": 1}, "found": true},
 }
 ## Field kit made as often as you like, into the pack: line kits (learned by

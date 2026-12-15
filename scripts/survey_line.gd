@@ -1,6 +1,6 @@
 extends Node
 
-## The survey line (opening slice chunk 2, docs/opening-slice.md §4a Scenes
+## The survey line (opening slice chunk 2, docs/archive/design-notes/opening-slice.md §4a Scenes
 ## 10–11 and §5): you plant the two end stakes by hand, and GAR-Y drives
 ## between them, reading the ground as it goes. The slate draws the profile:
 ## solid, faint, void, or no reading where GAR-Y couldn't get.

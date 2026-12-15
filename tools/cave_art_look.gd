@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Screenshots of the modelled cave tubes (scripts/caves.gd ART,
-## docs/pit-art-handoff), windowed: the pit tube's mouth from the pit floor and
+## docs/archive/pit-art-handoff), windowed: the pit tube's mouth from the pit floor and
 ## inside it at GAR-Y's height, the skylight from its rim and its floor, and
 ## the skylight tube at the throat, the benches, the vein, the choke and the
 ## capped far end. MH_CAVE_ART=0 shoots the old generated tubes to compare.

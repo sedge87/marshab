@@ -32,7 +32,7 @@ Author-side Heart mechanism and representative mission route must be investigate
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00G_Final_Canon_Review_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - [00G_Contradiction_Ledger_v1.0.md](sources/00G_Contradiction_Ledger_v1.0.md)
 - [00G_Dependency_Review_v0.2.md](sources/00G_Dependency_Review_v0.2.md)

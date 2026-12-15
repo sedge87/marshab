@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The Pit prototype (docs/pit-prototype.md §2-7, built 28 Nov): the pit's
+# The Pit prototype (docs/archive/design-notes/pit-prototype.md §2-7, built 28 Nov): the pit's
 # zones and what the hammer finds; GAR-Y's Look there pins; his work reserve
 # and its rescue share; rigging a rope on the west lip, riding it down and
 # GAR-Y winching after you; the tube profile; who can reach you when you're
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	_check(pit != null and not is_inf(pit.centre.x), "the pit site is built")
 	if pit == null: return quit(1)
 	var c: Vector2 = pit.centre
-	var full: bool = pit.model_mode   # the full pit model (docs/pit-prototype.md §12)
+	var full: bool = pit.model_mode   # the full pit model (docs/archive/design-notes/pit-prototype.md §12)
 	# Spots on the pit in its own frame: (x, z) model metres on the full pit, metres from the centre on the old one.
 	var at := func(full_pit: Vector2, old: Vector2) -> Vector2: return pit.to_site(full_pit) if full else c + old
 

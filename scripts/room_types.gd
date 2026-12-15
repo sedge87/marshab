@@ -1,9 +1,9 @@
 class_name MHRoomTypes
 extends RefCounted
 
-## The room model of 14 Nov (docs/rooms-and-equipment.md; build plan A3):
+## The room model of 14 Nov (docs/archive/design-notes/rooms-and-equipment.md; build plan A3):
 ## plan by type, place freely.
-## 6 Dec (docs/timed-plans-pass.md, "Free rooms, found machines"): Subnautica's
+## 6 Dec (docs/archive/design-notes/timed-plans-pass.md, "Free rooms, found machines"): Subnautica's
 ## rule. Every room type can be planned from day one; a room does nothing until
 ## its key machine is in it, and the key machines are scanned where the robots
 ## left them (data/outposts.json kit_finds) or worked out (the galley). Only the

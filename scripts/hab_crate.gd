@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-## One crate of the hab's stores (docs/silent-outposts.md §18, 3 Dec), packed
+## One crate of the hab's stores (docs/archive/design-notes/silent-outposts.md §18, 3 Dec), packed
 ## on Earth for the first crew and riding in the hab on Walker 1's back. Once
 ## the hab's down they stand along its wall. E opens its equipment list
 ## (scripts/crate_list_card.gd); take it all and the crate's gone. What's in

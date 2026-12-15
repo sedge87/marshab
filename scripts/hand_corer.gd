@@ -1,6 +1,6 @@
 extends Node
 
-## The hand corer (docs/start-and-chapter-one.md §6), from the Outside crate.
+## The hand corer (docs/archive/design-notes/start-and-chapter-one.md §6), from the Outside crate.
 ## Only on ground GAR-Y has surveyed (no hole without a reason), away from
 ## the base and not looking at anything: E plants the MC-01 in front of you
 ## and you work it by hand (stroke by stroke, then open, draw and cap). The core shows the ice's depth
@@ -14,7 +14,7 @@ const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const ICE_KNOWLEDGE := preload("res://scripts/ice_knowledge.gd")
 const FIELD_KIT := preload("res://scripts/field_kit.gd")
 const BASE_WATER := preload("res://scripts/base_water.gd")
-## 6 Dec (docs/water-loop.md): a Rodwell on good ice pumps this much a sol, times purity.
+## 6 Dec (docs/archive/design-notes/water-loop.md): a Rodwell on good ice pumps this much a sol, times purity.
 const RODWELL_L := 40.0
 
 ## GAR-Y's survey still opens ground to the corer, except in the water loop,

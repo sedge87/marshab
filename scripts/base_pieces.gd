@@ -6,7 +6,7 @@ extends RefCounted
 ##   when it's short for the climb, a steep ship's ladder you walk up;
 ## - the crew's landing pad and its beacon (the main base);
 ## - the traces a refolded base leaves: its rooms' printed footprints.
-## Docs: docs/bases-and-vehicles.md, "As built (A4)".
+## Docs: docs/archive/design-notes/bases-and-vehicles.md, "As built (A4)".
 
 const BASES := preload("res://scripts/bases.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")

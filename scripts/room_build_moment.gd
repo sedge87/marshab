@@ -1,7 +1,7 @@
 extends Node3D
 
 ## The short "watch it build" moment when a liner room is placed
-## (docs/rooms-and-equipment.md, "How building feels"): the liner inflates
+## (docs/archive/design-notes/rooms-and-equipment.md, "How building feels"): the liner inflates
 ## off the floor, then the crawler makes one quick pass over the roof laying
 ## the regolith shell behind it, and the room is simply there. About three
 ## seconds, purely for show: the room works the moment it's placed.

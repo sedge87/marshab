@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Into the tube (docs/pit-prototype.md §9): the skylight tube exists and is
+# Into the tube (docs/archive/design-notes/pit-prototype.md §9): the skylight tube exists and is
 # dark past the mouth; the vein pulls the compass and can be chipped; the
 # suit runs cold underground; GAR-Y loses you deep in; the choke is shut and
 # raises its thought when you reach it.

@@ -5,7 +5,7 @@ const MHFragments := preload("res://scripts/fragments.gd")
 const ROBOT_STOPS := preload("res://scripts/robot_stops.gd")
 const OPENING := preload("res://scripts/outposts_opening.gd")
 
-# Slice 6 (docs/subnautica-loop-gap.md): the robots' stalled units. Reading a
+# Slice 6 (docs/archive/design-notes/subnautica-loop-gap.md): the robots' stalled units. Reading a
 # log lights the next locators; a strip gives copper once; fragments learn a
 # plan at full count (a spare piece is salvage); a drive gives a cartridge;
 # the state round-trips.

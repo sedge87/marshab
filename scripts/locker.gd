@@ -4,7 +4,7 @@ const MHItems := preload("res://scripts/items.gd")
 
 # Loaded with preload() (const MHLocker) like scripts/pack.gd, not a global class.
 
-## The base's lockers (docs/inventory.md, step 2, 5 Dec): each placed suit
+## The base's lockers (docs/archive/design-notes/inventory.md, step 2, 5 Dec): each placed suit
 ## locker or stores locker keeps its own grid, packed by hand like the suit
 ## pack. E on one opens the two-sided screen (scripts/pack_page.gd): the pack
 ## on the left, the locker on the right, drag across.

@@ -1,7 +1,7 @@
 class_name MHNotices
 extends Node
 
-## Every piece of news, one way (docs/pda.md §4–5): a core's result, a storm
+## Every piece of news, one way (docs/archive/design-notes/pda.md §4–5): a core's result, a storm
 ## forecast, a task done, something GAR-Y found, a thought of your own. Each
 ## notice shows in one box under the compass, one at a time, long enough to
 ## read, and goes into the slate's Log (scripts/pda.gd), so nothing you

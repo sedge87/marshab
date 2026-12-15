@@ -1,6 +1,6 @@
 extends "res://scripts/small_screen.gd"
 
-## The suit rack (scripts/suit.gd add-ons; docs/build-plan-2026-11-14.md A2):
+## The suit rack (scripts/suit.gd add-ons; docs/archive/design-notes/build-plan-2026-11-14.md A2):
 ## the suit's three slots and what's on the rack beside them. Take one off
 ## to make room, fit another for the next trip: the heater for a night walk,
 ## the lamp for a cave. New add-ons still clip on by themselves at a refill

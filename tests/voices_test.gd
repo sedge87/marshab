@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Who speaks where (docs/systems-and-items.md §10e+): the suit has no voice,
+# Who speaks where (docs/archive/design-notes/systems-and-items.md §10e+): the suit has no voice,
 # only a tone and a visor alert; ARDEN is the habitat's voice and says
 # nothing out on the ground, but speaks in the lander cabin. Run with:
 # godot --headless --path . --script res://tests/voices_test.gd

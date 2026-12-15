@@ -2,7 +2,7 @@ extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/base_site_world_test.gd
 # A region game founded at a base site away from the named zones
-# (docs/landing-and-base-siting.md §4): Terrain3D's ground over the pad and
+# (docs/archive/design-notes/landing-and-base-siting.md §4): Terrain3D's ground over the pad and
 # its apron matches MHSiteTerrain.height, the base site is saved, and the
 # precursor cargo came down at the landing oval's centre, a walk away.
 

@@ -1,10 +1,10 @@
 extends Node3D
 
-## A crew food locker at a hab outpost (6 Dec, docs/food-loop-rundown.md F1):
+## A crew food locker at a hab outpost (6 Dec, docs/archive/design-notes/food-loop-rundown.md F1):
 ## the robots stocked it for a crew that never came. E takes the ration packs
 ## that fit in your pack; what's left stays for next time. Finite, like
 ## Subnautica's supply crates. The outpost stores locker model stands in
-## until its own (model brief: docs/food-loop-rundown.md).
+## until its own (model brief: docs/archive/design-notes/food-loop-rundown.md).
 
 const CARRY_FOOD := preload("res://scripts/carry_food.gd")
 const MHItems := preload("res://scripts/items.gd")
@@ -26,7 +26,7 @@ func setup(owner: Node, locker_id: String, left: int, holds := "ration", label :
 	name = "FoodLocker_" + id
 	var entry := EquipmentCatalog.get_entry("stores_locker")
 	var path := str(entry.get("asset_scene", ""))
-	# Their own models (docs/asset-brief-water-food.md), once they're in.
+	# Their own models (docs/archive/design-notes/asset-brief-water-food.md), once they're in.
 	var own := "res://assets/models/outposts/%s.glb" % ("crew_food_locker" if holds == "ration" else ("culture_bank" if holds == "algae_culture" else "seed_store"))
 	if ResourceLoader.exists(own): path = own
 	if not path.is_empty() and ResourceLoader.exists(path): add_child((load(path) as PackedScene).instantiate())

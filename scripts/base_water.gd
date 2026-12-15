@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Drinking water at a base (6 Dec playtest, docs/water-loop.md, W2).
+## Drinking water at a base (6 Dec playtest, docs/archive/design-notes/water-loop.md, W2).
 ## Inside a base you drink from its clean tank (scripts/habitat_sim.gd
 ## water_l), not the lander's. What you drink goes into the grey tank: a
 ## Water Processor gets most of it back, and with none it's lost. The

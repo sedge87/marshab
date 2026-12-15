@@ -4,7 +4,7 @@ extends CanvasLayer
 ## shaded relief of the whole region, coloured by ground, with named places,
 ## the landing zones, you (and which way you face), the lander, the base, the
 ## crew rover and GAR-Y, a grid and the distance home. Gameplay loop prototype
-## (docs/gameplay-loop-brief.md §5.3); the map images (relief with contours)
+## (docs/archive/design-notes/gameplay-loop-brief.md §5.3); the map images (relief with contours)
 ## are made by tools/generate_region.py.
 ##
 ## It's a map you can move: the mouse wheel zooms (towards the cursor), drag
@@ -67,7 +67,7 @@ var _dragging := false
 var _mouse_before := Input.MOUSE_MODE_CAPTURED
 var _freeze_before := false
 var _trail_check := 0.0
-## On the slate's screen (docs/pda.md §3): the map square is lent to its Map
+## On the slate's screen (docs/archive/design-notes/pda.md §3): the map square is lent to its Map
 ## app, scaled to fit, and takes the mouse there (embed / unembed).
 var embedded := false
 var _cursor_at := Vector2(-1, -1)   # the mouse over the lent map, map px

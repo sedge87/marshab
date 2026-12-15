@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Trenches: cut and cover (gameplay loop prototype, docs/gameplay-loop-brief.md
+## Trenches: cut and cover (gameplay loop prototype, docs/archive/design-notes/gameplay-loop-brief.md
 ## §9a). A trench is dug into a region site's build pad: a rectangle of cells
 ## 3.4 m deep with retaining walls, a paved rim and a ramp up one side (R turns
 ## it while placing). Rooms built in it stand on its floor, and the base stays

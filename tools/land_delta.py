@@ -1,4 +1,4 @@
-"""The sculpt layer's file (B5 step 6, docs/terrain-design.md §13 "As built"): height differences on the
+"""The sculpt layer's file (B5 step 6, docs/archive/design-notes/terrain-design.md §13 "As built"): height differences on the
 region's 2 m grid, kept in tiles so only the edited parts are stored, gzipped. The same format is read and
 written by scripts/land_delta.gd (MHLandDelta) in the Godot editor and the exported game, and the per-save
 layer (C-phase) reuses it.

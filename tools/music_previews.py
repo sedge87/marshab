@@ -1,4 +1,4 @@
-"""Preview renders of the proposed dynamic score (docs/music-and-ambience.md):
+"""Preview renders of the proposed dynamic score (docs/archive/design-notes/music-and-ambience.md):
 Dawn, Day (today's score), Dusk, Night and Danger, plus day and night
 ambience. Each is rendered offline the way the game would play it: the same
 drone, chord pads and bells as tools/generate_audio.py, scheduled by a small

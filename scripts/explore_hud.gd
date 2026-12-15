@@ -115,7 +115,7 @@ func _ready() -> void:
 	_root.add_child(_readiness_slot)
 	_minimal_nodes.append(_readiness_slot)
 	# The old Classic HUD panels stay hidden: the slate has all of it
-	# (docs/pda.md §4). They go with the old sim (docs/systems-and-items.md §14).
+	# (docs/archive/design-notes/pda.md §4). They go with the old sim (docs/archive/design-notes/systems-and-items.md §14).
 	# The sol clock stays (playtest 10 Nov: it vanished after loading a save,
 	# since only stepping out of the lander at the start ever showed it).
 	for node in [_chip_slot, telemetry, _readiness_slot]: (node as CanvasItem).visible = false
@@ -152,7 +152,7 @@ func _ready() -> void:
 	apply_hud_style()
 
 ## On screen: the crosshair, prompts, compass, notice line, warning icons
-## and storm pill; the slate has the rest (docs/pda.md §4).
+## and storm pill; the slate has the rest (docs/archive/design-notes/pda.md §4).
 func apply_hud_style() -> void:
 	if _hint_strip != null: _hint_strip.visible = not _key_rows.is_empty()
 	_update_systems_panel()

@@ -1,6 +1,6 @@
 extends RefCounted
 
-## The Thermal lens's rules (docs/thermal-lens.md, built 6 Dec): what the
+## The Thermal lens's rules (docs/archive/design-notes/thermal-lens.md, built 6 Dec): what the
 ## ground's temperature is here at this hour, worked out from rules rather
 ## than simulated. Real effects only:
 ## - thermal inertia: bare rock swings less through the sol and lags the sun,

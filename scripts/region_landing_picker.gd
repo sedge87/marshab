@@ -1,6 +1,6 @@
 extends Control
 
-## The Land step on a region site (docs/landing-and-base-siting.md §5.1): the
+## The Land step on a region site (docs/archive/design-notes/landing-and-base-siting.md §5.1): the
 ## region map with the suggested landing zones marked, zoomed to 2.4 km
 ## round the oval (the mouse wheel shows the whole region). Click or drag to
 ## place the landing oval:
@@ -15,7 +15,7 @@ const SAMPLE := 70.0                  # metres between the points checked for ba
 ## Rocks that formed in or were changed by water (data/discoveries.json rock types).
 const WATER_ROCKS := ["hematite", "gypsum", "conglomerate", "sandstone", "mudstone", "clay", "sulfur", "perchlorate_crust"]
 ## Mission Control's word on each suggested zone, from orbit.
-## Only the plains are a landing site now (A6, docs/opening-days.md): the
+## Only the plains are a landing site now (A6, docs/archive/design-notes/opening-days.md): the
 ## crater floor and the riverbed went; their zones stay in region.json until
 ## the next region rebuild, but aren't shown.
 const HINTS := {"plains": "Open ground, strong sun"}

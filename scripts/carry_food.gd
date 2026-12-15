@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Food and water you carry (6 Dec playtest, docs/water-loop.md W5b:
+## Food and water you carry (6 Dec playtest, docs/archive/design-notes/water-loop.md W5b:
 ## "closer to Subnautica where it suits our game"). Water pouches (1 L) and
 ## ration packs ride in the pack.
 ## - A pouch is filled at a dispenser (the lander's, or a base's). Outside,

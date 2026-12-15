@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The new survival core (scripts/survival_core.gd, docs/systems-and-items.md
+# The new survival core (scripts/survival_core.gd, docs/archive/design-notes/systems-and-items.md
 # §14 step 1), on its own: a night in the General Module (the base; the
 # lander has looked after itself since 8 Nov) is a real choice.
 # - Everything on, without pallet 2's blanket: the battery runs out in the

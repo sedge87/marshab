@@ -2,7 +2,7 @@ extends Node
 const MHLocker := preload("res://scripts/locker.gd")
 const PACK_PAGE := preload("res://scripts/pack_page.gd")
 
-## E on a suit locker or a stores locker (docs/inventory.md, step 2): its door
+## E on a suit locker or a stores locker (docs/archive/design-notes/inventory.md, step 2): its door
 ## swings open and the slate comes up two-sided, the pack beside the locker.
 
 var world: Node

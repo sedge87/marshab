@@ -118,7 +118,7 @@ const CREW_TARGET := 6
 const RESEARCH_TARGET := 6
 const ZONE_TYPES := {
 	# The ids stay so saves keep working; the names are the 14 Nov room model
-	# (docs/rooms-and-equipment.md, scripts/room_types.gd): general is the
+	# (docs/archive/design-notes/rooms-and-equipment.md, scripts/room_types.gd): general is the
 	# walker's core (once the General Module), living Quarters, science the
 	# Lab, hydroponics the Greenhouse, engineering the Workshop, medical the
 	# Shelter, vehicle_bay the Garage. Life Support, Hygiene, Mission
@@ -310,7 +310,7 @@ var player_marker: Node3D
 var player_marker_label: Label3D
 var zoom := 54.0
 var habitat_base_y := 0.35
-## Several bases (A4, 14 Nov; scripts/bases.gd, docs/bases-and-vehicles.md).
+## Several bases (A4, 14 Nov; scripts/bases.gd, docs/archive/design-notes/bases-and-vehicles.md).
 ## Each zone has its base and its own floor; habitat_base_y is the floor where
 ## you are (the room you're in, or your nearest base's core, or the base the
 ## Site plan is on), and while the habitat is rebuilt, the piece being built's.
@@ -804,7 +804,7 @@ func _toggle() -> void:
 	var explore_hud:=world.get_node_or_null("ExploreHUD") as CanvasLayer
 	if explore_hud!=null: explore_hud.visible=not build_mode
 	if not build_mode: _set_tool("place"); _update_hologram_ui([],""); _preview_key=""; _draw_preview([],false); BUILD_RULES.plan_closed(self)
-	elif not display_only and not BUILD_RULES.kit_drop(self): preload("res://scripts/feature_hints.gd").first(get_tree(), "site_plan")   # the kit drop teaches it (docs/first-base-kit.md)
+	elif not display_only and not BUILD_RULES.kit_drop(self): preload("res://scripts/feature_hints.gd").first(get_tree(), "site_plan")   # the kit drop teaches it (docs/archive/design-notes/first-base-kit.md)
 	if build_mode and BUILD_RULES.stage(self) == "set_down":
 		# The first lesson: the module first, then its airlock.
 		equipment_id = ""
@@ -1201,7 +1201,7 @@ func reassign_reason(zone: Dictionary) -> String:
 	if _used_cargo() - int(zone.cost) + _reassigned_cost(zone, kind) > MHGame.cargo_budget(): return short_note()
 	return ""
 
-## Room kinds cut on 14 Nov (docs/rooms-and-equipment.md): their kit moved to
+## Room kinds cut on 14 Nov (docs/archive/design-notes/rooms-and-equipment.md): their kit moved to
 ## the core and the eight rooms, and older saves convert them on load.
 const CUT_ROOMS := {"life_support": "engineering", "hygiene": "living", "communications": "science", "waste_management": "storage"}
 
@@ -2171,7 +2171,7 @@ func _prune_equipment() -> int:
 			remove_free_interior_equipment(str(item.get("placement_id", "")))
 	return refund
 
-## A General Module sleeps this many at most (docs/room-changes.md).
+## A General Module sleeps this many at most (docs/archive/design-notes/room-changes.md).
 const GENERAL_MODULE_BUNKS := 2
 
 func _bunks_in(zone: Dictionary) -> int:
@@ -5476,7 +5476,7 @@ func _build_regolith_intake(zone: Dictionary) -> void:
 	_add_site_plan_tile(zone)
 
 ## Its model is the regolith intake's until the air batch is modelled
-## (docs/survival-systems.md §9).
+## (docs/archive/design-notes/survival-systems.md §9).
 func _build_atmosphere_processor(zone: Dictionary) -> void:
 	_add_site_machine(zone, "atmosphere_processor", _site_ground(zone), Vector3(2.0, 1.2, 2.4))
 	_add_site_plan_tile(zone)
@@ -5542,7 +5542,7 @@ func _add_site_machine(zone: Dictionary, model_id: String, position: Vector3, si
 	collision.shape = shape; collision.position.y = size.y * .5
 	body.add_child(collision)
 	var path := str(EquipmentCatalog.get_entry(model_id).get("asset_scene", ""))
-	# The Rodwell's own well head (docs/asset-brief-water-food.md), once it's in.
+	# The Rodwell's own well head (docs/archive/design-notes/asset-brief-water-food.md), once it's in.
 	if str(zone.kind) == "ice_extractor" and RODWELL.on() and ResourceLoader.exists(RODWELL_MODEL): path = RODWELL_MODEL
 	if not path.is_empty() and ResourceLoader.exists(path):
 		var model := (load(path) as PackedScene).instantiate() as Node3D
@@ -6808,7 +6808,7 @@ func readiness() -> Array:
 		shelter_detail="Connected" if reachable==habitat_cells else "%d / %d cells" % [reachable,habitat_cells]
 	elif airlock_cells>0: shelter_status="partial"; shelter_detail="No rooms yet"
 	var items:Array=[{"id":"shelter","label":"Shelter + airlock","detail":shelter_detail,"status":shelter_status,"icon":"door-closed"}]
-	# Life support from the simulation's numbers (docs/resource-model.md).
+	# Life support from the simulation's numbers (docs/archive/design-notes/resource-model.md).
 	var flows: Dictionary = simulation().daily_flows()
 	var crew := int(flows.crew)
 	var sim: RefCounted = simulation()
@@ -7277,7 +7277,7 @@ func _ui() -> void:
 	hologram_pill=Control.new(); hologram_pill.mouse_filter=Control.MOUSE_FILTER_IGNORE; hologram_pill.visible=false; ui.add_child(hologram_pill)
 	_update_budget(); _update_summary(); _select_kind(kind)
 
-## The kit drop (docs/first-base-kit.md): what's on Walker 1's cradle, how
+## The kit drop (docs/archive/design-notes/first-base-kit.md): what's on Walker 1's cradle, how
 ## much of it your plan uses, and Build this, the one way to commit it.
 var _kit_panel: PanelContainer
 var _kit_label: Label
@@ -7291,7 +7291,7 @@ func _build_kit_panel(into: Control) -> void:
 	_kit_build.set_meta("tutorial_target","kit:build"); _kit_build.add_to_group("tutorial_target")
 	_kit_build.pressed.connect(_build_this)
 
-## The kit moment is the Site plan lesson (docs/first-base-kit.md): four
+## The kit moment is the Site plan lesson (docs/archive/design-notes/first-base-kit.md): four
 ## steps that tick from what you do, Castle with each, the next thing pulsing.
 const LESSON := [
 	["look", "Find the levelled ground: the glowing square", [["W","A","S","D"],"Pan"], [["Q","E"],"Turn"], [["Wheel"],"Zoom"]],

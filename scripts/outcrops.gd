@@ -3,7 +3,7 @@ extends Node
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const FIELD_KIT := preload("res://scripts/field_kit.gd")
 
-## Loop slice 7 (docs/subnautica-loop-gap.md, 5 Dec playtest: "break off
+## Loop slice 7 (docs/archive/design-notes/subnautica-loop-gap.md, 5 Dec playtest: "break off
 ## chunks with the multitool, then pick them up, like Subnautica"): rock
 ## outcrops of each Mars material, big enough to see from a way off. With the
 ## rock hammer in hand (2), hold the left mouse on one: a chunk cracks off and

@@ -1,7 +1,7 @@
 class_name MHCaves
 extends Node3D
 
-## Caves and the lava tube on a region site (docs/terrain-overhaul.md §3).
+## Caves and the lava tube on a region site (docs/archive/design-notes/terrain-overhaul.md §3).
 ## Each cave in region.json "caves" is a centreline with a floor height
 ## (made by tools/generate_region.py, which also cut the ramp pit, the
 ## skylights and the notches in front of the mouths). A heightmap can't
@@ -27,7 +27,7 @@ const MARGIN := 3.5           # ground sunk this far past a cave's walls (more t
 
 static var _caves: Array = []
 
-## Modelled tubes over the generated ones (docs/pit-art-handoff, 29 Nov), the
+## Modelled tubes over the generated ones (docs/archive/pit-art-handoff, 29 Nov), the
 ## Pit prototype's only: each GLB is placed at its cave's first point with no
 ## rotation (made from the same points, so floors match to the centimetre).
 ## "lining": only the look; the generated tunnel keeps the collision (GAR-Y's
@@ -93,13 +93,13 @@ static func caves() -> Array:
 		var deep: Dictionary = data.get("deep", {})
 		var cave := {"id": str(data.id), "name": str(data.name), "kind": str(data.kind), "points": points,
 			"half": half, "height": heights, "finds": data.get("finds", []), "noise": noise,
-			# The deep (docs/terrain-design.md): the point where the passage goes on past the upper tube, the
+			# The deep (docs/archive/design-notes/terrain-design.md): the point where the passage goes on past the upper tube, the
 			# rope pitches (point indices of each top and foot) and the point at the heart. Empty for other caves.
 			"deep_from": int(deep.get("from", points.size())), "pitches": deep.get("pitches", []), "heart_point": int(deep.get("heart", {}).get("point", -1)),
 			"bounds": bounds.grow(widest * 1.4 + MARGIN + 4.0),
 			"length": (points.size() - 1) * Vector2(points[1].x - points[0].x, points[1].z - points[0].z).length() if points.size() > 1 else 0.0,
 			"skylights": [], "piles": [], "walls": [], "tint": data.get("tint", []), "places": data.get("places", []), "hazards": data.get("hazards", [])}
-		# The maze (docs/terrain-design.md §12): walls of rock that split the passage into lanes, and
+		# The maze (docs/archive/design-notes/terrain-design.md §12): walls of rock that split the passage into lanes, and
 		# the chokes that close some of them, each a line of points with a thickness.
 		for wall in data.get("walls", []):
 			var line := PackedVector2Array()
@@ -189,7 +189,7 @@ static func darkness(position: Vector3) -> float:
 	return dark
 
 ## How hard a magnetic find pulls the compass here, 0 to 1: the warm vein in
-## the skylight tube (region.json caves[].finds "magnetic_vein"; docs/pit-prototype.md §9),
+## the skylight tube (region.json caves[].finds "magnetic_vein"; docs/archive/design-notes/pit-prototype.md §9),
 ## felt from about 45 m off, strongest within a few metres.
 static func magnetism(position: Vector3) -> float:
 	var cave := cave_at(position)
@@ -203,7 +203,7 @@ static func magnetism(position: Vector3) -> float:
 	return most
 
 ## How warm the rock is here from the warm floor past the skylight tube's
-## choke (finds "deep_pull"; docs/pit-prototype.md §9), 0 to 1: full within
+## choke (finds "deep_pull"; docs/archive/design-notes/pit-prototype.md §9), 0 to 1: full within
 ## about 6 m, gone by 30 m, and nothing through a shut gate.
 static func warmth(position: Vector3) -> float:
 	var cave := cave_at(position)
@@ -599,7 +599,7 @@ func _ring(cave: Dictionary, k: int) -> PackedVector3Array:
 		ring.append(Vector3(p.x, centre.y + up, p.y))
 	return ring
 
-## The warm magnetic vein (docs/pit-prototype.md §9): a dark, glassy band in
+## The warm magnetic vein (docs/archive/design-notes/pit-prototype.md §9): a dark, glassy band in
 ## the right-hand wall at each "magnetic_vein" find, about 14 m long, widest
 ## in the middle, from near the floor to head height. Drawn just proud of the
 ## rock; hammer hits go through it to the wall (MHSamples.rock_at names it).

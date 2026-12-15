@@ -8,11 +8,11 @@ const FELL_THROUGH := 30.0   # m under the ground's own height (not a cave): you
 const SLATE_WALK := .55   # of walking pace, with the slate up
 const SPRINT_SPEED := 8.0
 const MOUSE_SENSITIVITY := 0.0025
-# Mars's pull is 38% of Earth's (docs/traversal.md): long, floaty jumps and slow
+# Mars's pull is 38% of Earth's (docs/archive/design-notes/traversal.md): long, floaty jumps and slow
 # falls. 3.6 m/s against 5.5 m/s² reaches about 1.2 m, with 1.3 s in the air.
 const GRAVITY := 5.5
 const JUMP_VELOCITY := 3.6
-# The lope (docs/traversal.md, phase 1): outside, holding sprint bounds you
+# The lope (docs/archive/design-notes/traversal.md, phase 1): outside, holding sprint bounds you
 # along on its own. Tapping jump as you land is never needed and never
 # punished: each tap in time builds your flow, and flow makes you faster,
 # your bounds longer and your breathing easier (scripts/suit.gd).
@@ -91,7 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if MHInput.held("wrist") and stakes != null and stakes.call("ping"): pass
 		elif not _use_looked_at_interactable("interact_secondary"):
 			set_flashlight_enabled(not _flashlight_enabled)
-	# I: the slate's Pack page (5 Dec, docs/inventory.md), wherever you look.
+	# I: the slate's Pack page (5 Dec, docs/archive/design-notes/inventory.md), wherever you look.
 	# 7 Dec playtest: the looked-at item's About card is gone; it blocked the pack.
 	if exploring and MHInput.pressed(event, "info"):
 		var pda := get_tree().get_first_node_in_group("pda")

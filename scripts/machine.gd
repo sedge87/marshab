@@ -1,7 +1,7 @@
 class_name MHMachine
 extends RefCounted
 
-## A broken machine's brain (the repair kit, docs/silent-outposts.md §13).
+## A broken machine's brain (the repair kit, docs/archive/design-notes/silent-outposts.md §13).
 ## Every machine in the game is this plus a data file (data/machines/<id>.json)
 ## plus a model with named spots for its pieces (scripts/machine_piece.gd).
 ## Pure logic: no nodes, so it's tested headless (tests/repair_kit_test.gd).

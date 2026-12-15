@@ -1,7 +1,7 @@
 extends SceneTree
 
 # The known-things record and the Map that fills in (scripts/known_things.gd,
-# region_map.gd; docs/systems-and-items.md §14 step 2):
+# region_map.gd; docs/archive/design-notes/systems-and-items.md §14 step 2):
 # - a new game's Map is dark except round where you stand;
 # - walking clears it, and named places join the record once in sight;
 # - who knows what: you, GAR-Y, Earth, the orbiter;

@@ -1,6 +1,6 @@
 extends Control
 
-## The habitat monitoring station (backlog item 28, docs/designs-batches-4-6.md):
+## The habitat monitoring station (backlog item 28, docs/archive/design-notes/designs-batches-4-6.md):
 ## the whole base working in real time, built from the simulation, not
 ## cameras. The game keeps running underneath (you stand still), so it's
 ## live.
@@ -222,7 +222,7 @@ func _fill_flows() -> void:
 	_flows_panel.add_child(_line("Temperature: %d °C %s (comfortable 18–24 °C)" % [roundi(float(s.habitat_temp)), _trend("temp", float(s.habitat_temp))],
 		MHStyle.TEXT_PRIMARY if float(s.habitat_temp) >= 18.0 else (MHStyle.WARN if float(s.habitat_temp) >= 12.0 else MHStyle.DANGER), 15))
 	var crew := int(flows.crew)
-	# The Chains view (docs/survival-systems.md §8): one row per chain, with
+	# The Chains view (docs/archive/design-notes/survival-systems.md §8): one row per chain, with
 	# how closed it is, what it holds and the link to fix next.
 	_flows_panel.add_child(MHStyle.eyebrow("Chains", MHStyle.accent, 13))
 	# Survival and Mission readiness (crew_plan.gd): who's here, and who Earth plans for.

@@ -1,6 +1,6 @@
 extends RefCounted
 
-## The builder's rules for step 3c (docs/systems-and-items.md §14, "Setting
+## The builder's rules for step 3c (docs/archive/design-notes/systems-and-items.md §14, "Setting
 ## it down"), split out of scripts/build_controller.gd so the first lesson
 ## lives in one place. Since 14 Nov (A3) the carried module is the walker's
 ## core (zone kind "general"): airlock, life support and the power hub on its
@@ -39,7 +39,7 @@ static func walker(builder: Node) -> Node:
 		if str(node.get("base_id")) == base: return node
 	return null
 
-## A version 3 game (the opening slice, docs/opening-slice.md).
+## A version 3 game (the opening slice, docs/archive/design-notes/opening-slice.md).
 static func slice(builder: Node) -> bool:
 	var world: Node = builder.get("world") if builder != null else null
 	return world != null and int(world.get("opening_version")) >= 3
@@ -100,7 +100,7 @@ static func offered(builder: Node, kind: String) -> bool:
 	# never drawn by hand once there's a walker in the world. Creative still can.
 	if kind == "general" and active(builder): return stowed(builder)   # a core you took down goes back up from the store
 	# The story game: the crew's pad goes where you've proven the ground
-	# (the new job, docs/opening-slice.md Scene 12), not straight off the
+	# (the new job, docs/archive/design-notes/opening-slice.md Scene 12), not straight off the
 	# bar (23 Nov playtest). Until that's built, it isn't offered.
 	if kind == "landing_pad" and slice(builder): return false
 	# 6 Dec: a room type shows on the bar once you've found its key machine (Subnautica's blueprints).
@@ -222,7 +222,7 @@ static func with_airlock(builder: Node, zone: Dictionary) -> void:
 	if build_now(builder):
 		builder.call("_flash_notice", "valid", "Walker 1's building your hab: %d of %d cells" % [used, KIT_CELLS], "It walks to the stakes and puts it together, airlock first.")
 
-## The kit drop (5 Dec, docs/first-base-kit.md): Walker 1 brings flat-packed
+## The kit drop (5 Dec, docs/archive/design-notes/first-base-kit.md): Walker 1 brings flat-packed
 ## shell for this many cells and one airlock, and you draw the hab.
 const KIT_CELLS := 6
 const MIN_HAB_CELLS := 4
@@ -352,7 +352,7 @@ static func unpack_print_shop() -> bool:
 	unpack_chunk_three()
 	return true
 
-## Chunk 3 (24 Nov, docs/assets-chunk3-review.md): the EVA station, the base
+## Chunk 3 (24 Nov, docs/archive/design-notes/assets-chunk3-review.md): the EVA station, the base
 ## radio and the salvage tub come in the same kit box. Extra stock, not KIT
 ## pieces, so a save past the kit isn't told it has pieces left to place.
 ## 6 Dec playtest ("no free objects"): only the EVA station now, a survival

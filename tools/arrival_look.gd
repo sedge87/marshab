@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Screenshots of the arrival story (docs/master-design.md §2), windowed: the
+## Screenshots of the arrival story (docs/archive/design-notes/master-design.md §2), windowed: the
 ## menu's Arrive step, the descent with the cameras' safe spots, then in the
 ## game the Map (clear round the landing, coarse survey beyond) and the
 ## slate's Cargo manifest.

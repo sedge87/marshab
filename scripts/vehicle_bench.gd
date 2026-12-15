@@ -3,7 +3,7 @@ const MHItems := preload("res://scripts/items.gd")
 const MHPack := preload("res://scripts/pack.gd")
 const MHFinds := preload("res://scripts/finds.gd")
 
-## Loop slice 4 (docs/subnautica-loop-gap.md, 5 Dec): the Garage's vehicle
+## Loop slice 4 (docs/archive/design-notes/subnautica-loop-gap.md, 5 Dec): the Garage's vehicle
 ## bench. E on the rover charger in a Garage (room_types.gd vehicle_bay)
 ## opens a small screen (scripts/vehicle_bench_screen.gd): build a cargo
 ## trike, or, once you've stripped the buggy wreck's motors for magnetite,

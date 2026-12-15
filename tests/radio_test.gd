@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The radio (scripts/radio.gd, data/radio/*.txt, docs/radio.md):
+# The radio (scripts/radio.gd, data/radio/*.txt, docs/archive/design-notes/radio.md):
 # - the scripts parse: every section has steps, every spoken line an ID, no
 #   ID used twice, every cue and wait is one the game knows;
 # - a call plays once, replies set flags, "?" lines follow them, "=>" jumps;

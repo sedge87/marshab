@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Wear and the daily rounds (core-loop step 7; docs/survival-systems.md
+## Wear and the daily rounds (core-loop step 7; docs/archive/design-notes/survival-systems.md
 ## §12.4). Owned by the habitat simulation (habitat_sim.gd `wear`), which
 ## calls step() every step. Chapter rules only (older saves and Missions keep
 ## the old random breakdowns alone).

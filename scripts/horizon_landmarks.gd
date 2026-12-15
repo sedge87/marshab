@@ -1,6 +1,6 @@
 extends Node3D
 
-## Far horizon landmarks (B5, docs/terrain-design.md §14): a volcano and a
+## Far horizon landmarks (B5, docs/archive/design-notes/terrain-design.md §14): a volcano and a
 ## great crater's rim beyond the edge of the region, so the skyline isn't the
 ## same all the way round and you can steer by it. They come from region.json
 ## "horizon" ({id, kind, bearing (degrees clockwise from north), distance,

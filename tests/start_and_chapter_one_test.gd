@@ -2,7 +2,7 @@ extends SceneTree
 
 const MHResources := preload("res://scripts/mh_resources.gd")
 
-# The start and chapter one (docs/start-and-chapter-one.md, core-loop step 4):
+# The start and chapter one (docs/archive/design-notes/start-and-chapter-one.md, core-loop step 4):
 # unpacking crates, no tonnes budget, plan gating, a fabricator job, the
 # stores and soft net, cores, the four steps, Freedom and Creative, old saves.
 # Run with: godot --headless --path . --script res://tests/start_and_chapter_one_test.gd
@@ -145,7 +145,7 @@ func _initialize() -> void:
 	_check(ice_knowledge.surveyed(readings, Vector2(44, -42)) and not ice_knowledge.surveyed(readings, Vector2(10, 10)) and not ice_knowledge.surveyed([], Vector2(40, -40)), "cores only on ground GAR-Y has surveyed")
 	_check(not MHChapterOne.rover_landed(), "the crew rover waits for a later lander")
 	MHChapterOne.ice_found(10.0)
-	# 6 Dec water loop (docs/water-loop.md): the ice drill is the Rodwell,
+	# 6 Dec water loop (docs/archive/design-notes/water-loop.md): the ice drill is the Rodwell,
 	# scanned at the Ice Mine; a good core no longer hands its plan out.
 	_check(not MHChapterOne.made.has("ice_drill") and not MHChapterOne.plan_known("ice_drill"), "a good core doesn't hand out the Rodwell's plan")
 	# The extractor drills where a core found ice, not anywhere ice happens to be.
@@ -175,7 +175,7 @@ func _initialize() -> void:
 	_check(MHChapterOne.soil == "washed" and is_equal_approx(float(sim.water_l), 100.0 - MHChapterOne.WASH_WATER_L), "the bench washes it with water")
 	MHChapterOne.bench_use(sim, float(sim.hours_run))
 	MHChapterOne.tick(1.0, b)
-	# 7 Dec food loop: grow trays are known from the start (docs/food-loop-rundown.md F2).
+	# 7 Dec food loop: grow trays are known from the start (docs/archive/design-notes/food-loop-rundown.md F2).
 	_check(MHChapterOne.soil == "potted", "a test seed takes a sol")
 	sim.hours_run = float(sim.hours_run) + MHChapterOne.SOIL_TEST_HOURS + 1.0
 	MHChapterOne.tick(.5, b)

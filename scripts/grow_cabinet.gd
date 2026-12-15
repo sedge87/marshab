@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-## The hab's grow cabinet (docs/silent-outposts.md §15, round 8): a small
+## The hab's grow cabinet (docs/archive/design-notes/silent-outposts.md §15, round 8): a small
 ## closed grower, like NASA's Veggie on the ISS, built into the module. Slow
 ## greens under a pink-white lamp, forever: a meal about every 20 hours, up
 ## to two waiting. It's the survival floor's food (never tied to an outpost);

@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The habitat's supply (docs/hab-supply.md; scripts/survival_core.gd):
+# The habitat's supply (docs/archive/design-notes/hab-supply.md; scripts/survival_core.gd):
 # - with the power out, the module gets cold first (about a quarter of a sol),
 #   then the air you breathe goes stale (harmful about half a sol in), because
 #   with the fans off your breath pools round you;

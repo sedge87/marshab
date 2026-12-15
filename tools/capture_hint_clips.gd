@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## The "Show me" clips for ARDEN's tutorial, the mission steps and the
-## first-time hint cards (docs/tutorial-design.md): a few seconds of the real
+## first-time hint cards (docs/archive/design-notes/tutorial-design.md): a few seconds of the real
 ## game doing one thing, with the keys pressed shown as big key caps.
 ## Record them all with tools/record_hint_clips.sh; one by hand:
 ##   godot --path . --write-movie out/<clip>.avi --fixed-fps 30 \

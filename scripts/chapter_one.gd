@@ -5,7 +5,7 @@ const MHLocker := preload("res://scripts/locker.gd")
 const MHItems := preload("res://scripts/items.gd")
 const MHFinds := preload("res://scripts/finds.gd")
 
-## The start and chapter one (core-loop step 4, docs/start-and-chapter-one.md):
+## The start and chapter one (core-loop step 4, docs/archive/design-notes/start-and-chapter-one.md):
 ## the precursor crates instead of a tonnes budget, plans and the fabricator,
 ## stores shown as sols left with a soft net, and the four self-sufficiency
 ## steps (ice, water, oxygen, food) that end chapter one.
@@ -38,14 +38,14 @@ const KITS_PER_JOB := 2
 ## 23 Nov: the Print Shop prints from iron and salvage; regolith only grows
 ## the base (rooms, corridors, the site plan).
 const KIT_COST := {"feedstock_kg": 0.0, "metal_kg": 3.0, "salvage_kg": 1.0, "hours": 2.0}
-## The pit prototype's line kit (docs/pit-prototype.md §4): one 40 m rope and
+## The pit prototype's line kit (docs/archive/design-notes/pit-prototype.md §4): one 40 m rope and
 ## two anchors, printed as often as you like, straight into your kit
 ## (scripts/rope_routes.gd). Known in the pit prototype, or once handed over.
 const LINE_KIT := "line_kit"
 const LINE_KIT_COST := {"feedstock_kg": 0.0, "metal_kg": 8.0, "salvage_kg": 4.0, "hours": 2.0}
 static func repeatable(id: String) -> bool:
 	return id == SPARES_KIT or id == LINE_KIT
-## Chunk 3 (docs/assets-chunk3-review.md): hand-sized parts. Each fits the
+## Chunk 3 (docs/archive/design-notes/assets-chunk3-review.md): hand-sized parts. Each fits the
 ## Print Shop's build plate (0.65 x 0.32 m) and comes out in its output
 ## drawer: E at the printer takes it (scripts/fabricator.gd). One of each,
 ## and only once the story hands you its plan (known[id], set by the
@@ -118,7 +118,7 @@ static var feedstock_kg := 0.0
 static var regolith_paid := 0
 static var glazing_paid := 0    # loop slice 5: hydroponics rooms whose silica glazing is paid
 static var known: Dictionary = {}        # plan id -> how it came ("sent", "discovered")
-## Each Print Shop's work (docs/start-and-chapter-one.md §13.5): placement id
+## Each Print Shop's work (docs/archive/design-notes/start-and-chapter-one.md §13.5): placement id
 ## -> {current: {id, hours_left, hours} or {}, queue: [plan ids]}.
 static var jobs: Dictionary = {}
 static var made: Dictionary = {}         # id -> true once the fabricator has made one
@@ -482,7 +482,7 @@ static func shop_lists(id: String) -> bool:
 
 static func plan_known(id: String) -> bool:
 	if HAND.has(id): return known.has(id)   # the story hands these over
-	# F2 (docs/food-loop-rundown.md): in the food loop you grow and cook your
+	# F2 (docs/archive/design-notes/food-loop-rundown.md): in the food loop you grow and cook your
 	# own from the start, as Subnautica lets you cook from day one.
 	if id in FOOD_LOOP_KNOWN and preload("res://scripts/base_water.gd").on(): return true
 	if str(MHGame.rule("plans")) == "all" or plan_source(id) == "brought": return true
@@ -494,7 +494,7 @@ static func plan_hint(id: String) -> String:
 	if plan_source(id) == "discovered":
 		return {"ice": "Plan: find ice (GAR-Y's survey, then a core)", "water": "Plan: test the ice extractor's water",
 			"oxygen": "Plan: make enough water to split", "food": "Plan: wash regolith of perchlorate"}.get(after, "Plan: a discovery")
-	# 6 Dec: Mission Control sends nothing (docs/timed-plans-pass.md).
+	# 6 Dec: Mission Control sends nothing (docs/archive/design-notes/timed-plans-pass.md).
 	if after.begins_with("scan:"):
 		var where := str((preload("res://scripts/slate_lens.gd").scannables_data().get(after.trim_prefix("scan:"), {}) as Dictionary).get("where", "one"))
 		return "Plan: scan %s with the slate (hold C, Scan) and walk round it" % where
@@ -518,7 +518,7 @@ static func learn_after(event: String) -> Array:
 				MHNotices.post("valid", "New room: %s" % MHRoomTypes.label(kind), "The %s plan is yours. Plan a %s at the Site terminal, print the %s and put it in." % [label(str(id)), MHRoomTypes.label(kind), label(str(id))], "log")
 	return learned
 
-## 6 Dec (docs/timed-plans-pass.md): learning a plan only teaches it, as in
+## 6 Dec (docs/archive/design-notes/timed-plans-pass.md): learning a plan only teaches it, as in
 ## Subnautica; you print it from what you gathered. The exception keeps the
 ## basics to survive in reach: the four survival machines' first copies still
 ## arrive printed (§13.3).
@@ -879,7 +879,7 @@ static func _check_steps(builder: Object, sim: Object, last: Dictionary, hours: 
 	if intakes > 0 and not steps.has("feedstock") and float(last.get("regolith_in", 0.0)) > 0.0:
 		steps["feedstock"] = now
 		out.append({"id": "step", "title": "Regolith is coming in", "text": ("The intake is sifting Mars dirt into regolith: up to %d kg a sol on spare daytime power (the slate shows what it made today). It builds rooms, corridors and airlocks. Build more and it multiplies. While it fills, go exploring." if preload("res://scripts/base_water.gd").on() else "The intake is sifting Mars dirt into regolith: up to %d kg a sol on spare daytime power (the slate shows what it made today). It builds rooms, corridors and airlocks. Build more and it multiplies. While the crate refills, go exploring: on your slate's Map, radar shows where ice might be, and GAR-Y can survey it for you.") % roundi(sim.feedstock_rate(sim.inventory())), "tone": "valid"})
-	# 2. Water, the water loop (6 Dec, docs/water-loop.md): a base tank with
+	# 2. Water, the water loop (6 Dec, docs/archive/design-notes/water-loop.md): a base tank with
 	# water in it and a processor sending used water round again.
 	if preload("res://scripts/base_water.gd").on() and not steps.has("water") and placed_count("water_reclaimer", builder) > 0 and float(sim.get("water_l")) >= 30.0:
 		steps["water"] = now
@@ -971,7 +971,7 @@ static func ice_found(now: float) -> Array:
 		return [{"id": "step", "title": "Water ice confirmed", "text": "A good core, and it's on your map. Chip ice to carry home, or put a Rodwell on it: the robots ran one at the Ice Mine.", "tone": "valid"}]
 	return [{"id": "step", "title": "Water ice confirmed", "text": "A good core. Plan: Ice Extractor, and the first one is ready on the build bar. Place it within 7 m of a core that found ice.", "tone": "valid"}]
 	# (14 Nov: the "crew rover is on its way" notice went: no Earth resupply,
-	# and the rovers are found in wrecks, docs/bases-and-vehicles.md.)
+	# and the rovers are found in wrecks, docs/archive/design-notes/bases-and-vehicles.md.)
 
 ## The soft net (question 3): no game over from the stores alone.
 static func _check_stores(sim: Object, crew: int, now: float) -> Array:

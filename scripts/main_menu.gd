@@ -951,7 +951,7 @@ func _landing_back() -> String:
 	return "rules"
 
 # 1b+ --------------------------------------------------------------
-## Rules step (docs/game-modes.md): four mode cards, the crew, the challenge,
+## Rules step (docs/archive/design-notes/game-modes.md): four mode cards, the crew, the challenge,
 ## the rules (every row editable in Custom), and the tutorial.
 func _rules_screen() -> void:
 	_scrim("right", .5, .92, .34)
@@ -1032,7 +1032,7 @@ func _rules_side() -> void:
 	var tutorial_panel := MHStyle.hud_panel(24, false, true)
 	tutorial_panel.add_child(_tutorial_choice())
 	side.add_child(tutorial_panel)
-	# Challenge options (docs/new-game-options.md): in the game, each can only be switched on.
+	# Challenge options (docs/archive/design-notes/new-game-options.md): in the game, each can only be switched on.
 	var challenge := CHALLENGE_UI.build(false, MHGame.remember_challenge)
 	if challenge != null:
 		var challenge_box := MHStyle.vbox(10)
@@ -1205,7 +1205,7 @@ func _landing_screen() -> void:
 	show_verdict.call(picker.target, picker.verdict)
 
 ## The Land step on a region site: the landing oval on the whole region map
-## (docs/landing-and-base-siting.md §5.1). The base is founded where the
+## (docs/archive/design-notes/landing-and-base-siting.md §5.1). The base is founded where the
 ## lander touches down; until the descent is built, the autopilot picks the
 ## nearest good ground to the oval's centre.
 func _region_landing_screen() -> void:
@@ -1286,13 +1286,13 @@ var _landing_area := Vector2.INF   # the landing oval's centre (region metres)
 ## the remembered box caught a playtester out).
 var _skip_descent := false
 
-## A story game on a region (docs/master-design.md §2): no landing map. You
+## A story game on a region (docs/archive/design-notes/master-design.md §2): no landing map. You
 ## were to home in on the finished base's beacon; it's silent and the dusty
 ## air throws your entry long, so where you come down is chosen on the way
 ## down from what the lander's cameras see (scripts/descent.gd). Creative
 ## keeps the map.
 func _arrives() -> bool:
-	# Every mode plays the silent-outposts opening (docs/silent-outposts.md §14), Creative too.
+	# Every mode plays the silent-outposts opening (docs/archive/design-notes/silent-outposts.md §14), Creative too.
 	return MHChapterOne.new_rules() and MHSiteTerrain.shape() == "region"
 
 ## The silent-outposts landing area (data/outposts.json "landing"): you come
@@ -1304,8 +1304,8 @@ static func outposts_landing() -> Dictionary:
 	return {"centre": Vector2(float(landing.centre[0]), float(landing.centre[1])), "radius": float(landing.get("radius", 110.0)),
 		"keep_off": float(landing.get("keep_off", 140.0)), "depot": Vector2(float(data.depot.at[0]), float(data.depot.at[1]))}
 
-## Where the entry carries you (A6, docs/opening-days.md): always the plains
-## round home (region.json "home"; docs/terrain-design.md §1). You steer the
+## Where the entry carries you (A6, docs/archive/design-notes/opening-days.md): always the plains
+## round home (region.json "home"; docs/archive/design-notes/terrain-design.md §1). You steer the
 ## rest in the descent, up to DESCENT_SCRIPT.HOME_RADIUS from it. The crater
 ## floor and the riverbed are no longer landing sites.
 static func entry_area(_rng: RandomNumberGenerator = null) -> Vector2:
@@ -1388,7 +1388,7 @@ func _descent_screen() -> void:
 	descent.finished.connect(func(touchdown: Vector2) -> void:
 		descent.queue_free()
 		# Never ticks "Skip the descent" for you: it stays as you left it
-		# (docs/game-modes.md, off by default; opening review, 8 Nov).
+		# (docs/archive/design-notes/game-modes.md, off by default; opening review, 8 Nov).
 		_found_base(touchdown))
 	backdrop.add_child(descent)
 
@@ -1405,7 +1405,7 @@ func _found_base(touchdown: Vector2) -> void:
 	MHGame.cargo_at = _landing_area - touchdown   # site metres from the base
 	MHGame.landing_target = Vector2.INF            # the lander sets down on the pad's centre
 	MHChapterOne.reset()
-	# Every new story game plays the silent-outposts opening (docs/silent-outposts.md §14).
+	# Every new story game plays the silent-outposts opening (docs/archive/design-notes/silent-outposts.md §14).
 	var world_script = load("res://scripts/mars_world.gd")
 	world_script.new_game_opening = world_script.OUTPOSTS_OPENING if MHChapterOne.new_rules() else world_script.NO_OPENING
 	environment.rebuild_site()   # the backdrop behind the loading screen: the new base

@@ -6,7 +6,7 @@ const SUIT := preload("res://scripts/suit.gd")
 const VISOR := preload("res://scripts/suit_visor.gd")
 const LIFEPOD := preload("res://scripts/lifepod.gd")
 
-# Slice 8 (docs/subnautica-loop-gap.md, 6 Dec): the Workshop's equipment bench.
+# Slice 8 (docs/archive/design-notes/subnautica-loop-gap.md, 6 Dec): the Workshop's equipment bench.
 # Its plan from scanning W-2's field bench; upgrades by the material rule or
 # from data drives; a job into the pack; one per slot; the lamp heads' beams;
 # the visor slot; the mineral visor's read; the lander printer handing over.

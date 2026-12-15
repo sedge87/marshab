@@ -131,14 +131,14 @@ var gary_met := true
 var orbiter_texts: Node  # scripts/orbiter_texts.gd: the orbiter crew's texts and photos (Comms)
 const REPLIES := preload("res://scripts/replies.gd")
 const RADIO := preload("res://scripts/radio.gd")
-var radio: Node        # scripts/radio.gd: Castellanos and you (docs/radio.md)
+var radio: Node        # scripts/radio.gd: Castellanos and you (docs/archive/design-notes/radio.md)
 var _radio_state := {}
 ## Which opening this game played. 1-3 were the old scripted openings (removed
 ## 1 Dec, tag v0.4-old-opening); a new game is NO_OPENING: you land, GAR-Y and
 ## Walker 1 are there and working, and you're free. The new opening (phase0
 ## assessment §2) will take its place. The field kit's slots gate from 3 up.
 const NO_OPENING := 4
-## The silent-outposts opening (docs/silent-outposts.md §14): land by the dark
+## The silent-outposts opening (docs/archive/design-notes/silent-outposts.md §14): land by the dark
 ## landing pad, light its beacon, Walker 1 comes in, choose a home site (scripts/outposts_opening.gd).
 const OUTPOSTS_OPENING := 5
 ## What a new game plays: the main menu sets OUTPOSTS_OPENING; tests keep the old "land, then free".
@@ -168,7 +168,7 @@ var gar_y_orders: CanvasLayer   # scripts/gar_y_orders.gd: hold G to give GAR-Y 
 var monitor: Control            # the open live view (habitat_monitor.gd or habitat_cameras.gd)
 var showcase: Node              # scripts/showcase.gd, in Showcase mode
 var scout_rover: Node3D
-## The vehicles (scripts/crew_rover.gd; A7, docs/bases-and-vehicles.md
+## The vehicles (scripts/crew_rover.gd; A7, docs/archive/design-notes/bases-and-vehicles.md
 ## "As built (A7)"): the pressurised rover (crew_rover) and the scout buggy,
 ## and the scout drone (scripts/scout_drone.gd) with a drone dock at every
 ## Garage (scripts/drone_dock.gd). On a region site they're found as wrecks
@@ -180,7 +180,7 @@ const SCOUT_DRONE_SCRIPT := preload("res://scripts/scout_drone.gd")
 const DRONE_DOCK_SCRIPT := preload("res://scripts/drone_dock.gd")
 const VEHICLE_MODEL := preload("res://scripts/vehicle_model.gd")
 const DROP_SHELL := preload("res://scripts/drop_shell.gd")
-## 21 Nov (docs/intro-rework.md R3): what each vehicle came down in, set out at
+## 21 Nov (docs/archive/design-notes/intro-rework.md R3): what each vehicle came down in, set out at
 ## its wreck and kept after it's fixed. kind -> scripts/drop_shell.gd.
 var drop_shells := {}
 var _shell_spots := {}   # kind -> Vector3, from the save, set out on the next check
@@ -201,7 +201,7 @@ var _trike_state := {}
 var _drone_state := {}
 var _vehicle_check := 0.0
 var debug_vehicles_now := false   # the debug panel: wrecks out now, chapters or not
-var pda: MHPda   # the slate (scripts/pda.gd, docs/pda.md): Tab
+var pda: MHPda   # the slate (scripts/pda.gd, docs/archive/design-notes/pda.md): Tab
 var region_map: CanvasLayer   # scripts/region_map.gd (region sites only): Tab, and your trail since the airlock
 var _crew_rover_state := {}
 var interior_builder: MHInteriorBuildController
@@ -241,7 +241,7 @@ var _resupply_check := 0.0
 func _ready() -> void:
 	add_to_group("habitat_world")
 	MHGame.set_accent(MHGame.accent_index)
-	# The outposts opening's home sites are graded flat (docs/silent-outposts.md
+	# The outposts opening's home sites are graded flat (docs/archive/design-notes/silent-outposts.md
 	# §17): the ground needs them before it's built.
 	var outposts_game := MHGame.pending_save_state.has("outposts") or (MHGame.pending_save_state.is_empty() and new_game_opening == OUTPOSTS_OPENING)
 	MHSiteTerrain.graded_sites = OUTPOSTS.graded_sites() if outposts_game else []
@@ -663,7 +663,7 @@ func _resupply_spot() -> Dictionary:
 	return {"position": Vector3(fallback.x, MHSiteTerrain.height(fallback.x, fallback.y), fallback.y), "yaw": 0.0}
 
 ## Live play: named crew and the game's challenge options
-## (docs/new-game-options.md).
+## (docs/archive/design-notes/new-game-options.md).
 func configure_life() -> void:
 	var sim: RefCounted = builder.simulation()
 	var life: RefCounted = sim.life
@@ -751,7 +751,7 @@ func _begin_lander_intro() -> void:
 		if first_step != null: first_step.arm()
 	# What the lander's cameras saw coming down is sharp on the Map (master-design §2).
 	if known != null: known.reveal(Vector2(lander.global_position.x, lander.global_position.z) + known.origin, known.CAMERA_PATCH)
-	# Your slate lies on the console; a text from orbit lights it up (docs/pda.md §8).
+	# Your slate lies on the console; a text from orbit lights it up (docs/archive/design-notes/pda.md §8).
 	_place_slate.call_deferred()
 	# Touchdown in beats (opening review, 8 Nov): engines off and a few seconds'
 	# quiet, ARDEN's link-lost line, then the slate lights with the text. Put
@@ -783,7 +783,7 @@ func _walker_one_spot() -> Vector3:
 			best = Vector3(q.x, MHSiteTerrain.height(q.x, q.y), q.y)
 	return best
 
-## The opening's three parts (docs/master-design.md §2; a working idea, never
+## The opening's three parts (docs/archive/design-notes/master-design.md §2; a working idea, never
 ## shown): 1 Down (sol 1), 2 the lifepod days (sol 2 until the walker moves),
 ## 3 Walker 1 (until the General Module's down), then 4.
 func opening_part() -> int:
@@ -1205,7 +1205,7 @@ func _sync_drone_docks() -> void:
 		added = true
 	if added and drone != null: drone.dock_built.call_deferred()
 
-# ---------- chapter one (docs/start-and-chapter-one.md) ----------
+# ---------- chapter one (docs/archive/design-notes/start-and-chapter-one.md) ----------
 
 ## Two cargo landers beside the crew lander, with the crates not yet unpacked
 ## in front of their ramps.
@@ -1258,7 +1258,7 @@ func _tick_chapter_one() -> void:
 		MHSamples.science_open = true
 		if notes != null: notes.answer("module_plans")
 		for learned in MHChapterOne.learn_after("science_open"): messages.append(MHChapterOne._plan_message(learned))   # the core's Lab services (scripts/room_types.gd)
-		# The game opens up: the four goals arrive (docs/opening-days.md).
+		# The game opens up: the four goals arrive (docs/archive/design-notes/opening-days.md).
 		if orbiter_texts != null:
 			orbiter_texts.send("science_open", "castellanos", "Water of your own. Houston's whole floor cheered. The science teams have been waiting for this: Life, Climate, Geology and Humans. Anything odd you find out there, a rock, a reading, a hollow, put it on the bench and send it up. Discoveries is on your slate.")
 	messages.append_array(MHSamples.tick(hours, builder))
@@ -1275,7 +1275,7 @@ func _tick_chapter_one() -> void:
 ## Something of your own built past the General Module, its airlock and the
 ## fit-out kit: a room or site part, any equipment, or furniture beyond the kit.
 ## What opens science: in the opening, the ice extractor (the module's
-## plans; docs/opening-days.md). Without the opening (Creative, older saves),
+## plans; docs/archive/design-notes/opening-days.md). Without the opening (Creative, older saves),
 ## anything of your own.
 func _science_build() -> bool:
 	if walker == null: return _built_own()
@@ -1314,8 +1314,8 @@ func show_chapter_messages(messages: Array) -> void:
 
 ## The comms terminal (the Communications Station, or the lander's Mission
 ## Planning Console): Mission Control's station screen, with the Monitor,
-## Cameras, Crew and Dossier (docs/pda.md §6).
-## A Site plan terminal (docs/opening-slice.md, building rule): the planner.
+## Cameras, Crew and Dossier (docs/archive/design-notes/pda.md §6).
+## A Site plan terminal (docs/archive/design-notes/opening-slice.md, building rule): the planner.
 func open_site_plan() -> void:
 	if builder != null: builder.open_from_terminal()
 

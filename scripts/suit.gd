@@ -24,7 +24,7 @@ extends Node
 ## Freedom (Survival without food or water) runs the suit the same way;
 ## Creative doesn't run it.
 ##
-## The suit's dosimeter (docs/survival-systems.md §7) keeps your own radiation
+## The suit's dosimeter (docs/archive/design-notes/survival-systems.md §7) keeps your own radiation
 ## dose: the full surface rate outside (almost none in a cave), a little less
 ## in the rover's cab or the lander, and the crew's indoor rate in the habitat.
 
@@ -61,7 +61,7 @@ const LOW := 0.25
 const LEAK := 1.5                # a damaged seal: oxygen goes this much faster
 const PATCH_HOURS := 1.0         # patching a seal by hand, with no service panel
 const DRINK_L := 1.0             # the in-suit drink bag (step 4a): about 8 game hours of sipping
-## Add-ons (docs/range-ladder.md, 14 Nov): the suit starts bare (about a 600 m
+## Add-ons (docs/archive/design-notes/range-ladder.md, 14 Nov): the suit starts bare (about a 600 m
 ## reach from a refill, no heater pack) and takes add-ons in a few slots. The
 ## old suit's numbers are the bare suit plus its air pack, battery and heater.
 const SLOTS := 7                 # one each of tank, back, lamp, visor (slice 8, 6 Dec), boots, layer, power (scripts/items.gd)
@@ -148,7 +148,7 @@ var dry_hours := 0.0             # out here with the bag dry (saved)
 var addons: Array = []           # fitted, at most SLOTS (saved)
 var waiting: Array = []          # found or printed, fitted at the next refill (saved)
 var stowed: Array = []           # taken off at the suit rack: stays there till you fit it (saved)
-## The wrist pad's introduction (docs/pda.md §8): the first time the hatch
+## The wrist pad's introduction (docs/archive/design-notes/pda.md §8): the first time the hatch
 ## opens, the suit runs a seal check and lifts your arm to show it. Its screen
 ## names the key (HOLD ALT) the first few times; a working display, so text is fine.
 const WRIST_HINT_TIMES := 4
@@ -156,7 +156,7 @@ const SEAL_CHECK_SECONDS := 4.5
 var seal_checked := false        # (saved)
 var wrist_hint_uses := 0         # times you've raised it yourself (saved)
 var seal_banner := false         # the check is on the pad now
-## Putting it on and taking it off (docs/hab-supply.md, 14 Nov). At the airlock
+## Putting it on and taking it off (docs/archive/design-notes/hab-supply.md, 14 Nov). At the airlock
 ## it's a couple of seconds as you pass: a clunk and the visor lighting up, or
 ## the reverse. Indoors, K suits you up from wherever you stand: you breathe
 ## the suit's air (and its heat), so a cold or stale module can't hurt you
@@ -222,7 +222,7 @@ func _process(delta: float) -> void:
 		if not passed_out: step(hours)
 		sip(hours)
 	elif where == "habitat" and BASE_WATER.on():
-		# 6 Dec (docs/water-loop.md): in a base you drink from its tank, and a
+		# 6 Dec (docs/archive/design-notes/water-loop.md): in a base you drink from its tank, and a
 		# dispenser keeps the bag topped up.
 		BASE_WATER.drink(world, hours)
 		if _check == .25 and drink_l < DRINK_L - .01 and BASE_WATER.has_dispenser(world): BASE_WATER.fill_bag(world, self)
@@ -421,7 +421,7 @@ func dose(hours: float) -> void:
 func breathing_rate() -> float:
 	var rate := 1.0
 	var player: CharacterBody3D = world.player
-	if bool(player.get_meta("loping", false)): rate *= lerpf(LOPE, LOPE_FLOW, clampf(float(player.get("lope_flow")) / 3.0, 0.0, 1.0))   # the lope: easier the better your rhythm (docs/traversal.md)
+	if bool(player.get_meta("loping", false)): rate *= lerpf(LOPE, LOPE_FLOW, clampf(float(player.get("lope_flow")) / 3.0, 0.0, 1.0))   # the lope: easier the better your rhythm (docs/archive/design-notes/traversal.md)
 	elif Vector2(player.velocity.x, player.velocity.z).length() > 5.5: rate *= SPRINT   # faster than a walk
 	if world.get("carry") != null and not (world.carry.carrying as Dictionary).is_empty(): rate *= CARRYING
 	rate *= load_factor()
@@ -531,7 +531,7 @@ func warm_layer() -> bool:
 
 ## The guided chapters were tuned for the old battery and heater: the bare
 ## battery and the heater pack only matter once they're over (until the
-## chapter rewrite, docs/build-plan-2026-11-14.md A6).
+## chapter rewrite, docs/archive/design-notes/build-plan-2026-11-14.md A6).
 func power_hours() -> float:
 	return POWER_HOURS - (0.0 if has_addon("battery") or _chapters_kit() else BATTERY_HOURS)
 
@@ -548,7 +548,7 @@ func power_rate() -> float:
 	var sun := MHGame.sunlight_fraction
 	var rate := lerpf(night_power(), 1.0, smoothstep(0.0, COLD_SUN, sun))
 	# Underground it's night-cold whatever the hour: the heater works as hard
-	# as at night, more the further in (docs/pit-prototype.md §9).
+	# as at night, more the further in (docs/archive/design-notes/pit-prototype.md §9).
 	# Over the warm floor past the tube's choke the heater eases right off,
 	# whatever the hour: the wrist's drain drops, which is how you know.
 	return lerpf(maxf(rate, lerpf(1.0, night_power(), underground())), 1.0, warmth())

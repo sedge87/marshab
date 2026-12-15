@@ -1,6 +1,6 @@
 extends Node3D
 
-## The descent (docs/landing-and-base-siting.md §5.2; master-design §2): after the Arrive (or Land) step on a
+## The descent (docs/archive/design-notes/landing-and-base-siting.md §5.2; master-design §2): after the Arrive (or Land) step on a
 ## region site, the crew lander comes down into the landing oval and you
 ## move the landing point; the autopilot flies. Played in the main menu's
 ## backdrop: its landscape is rebuilt round the oval (a preview: no caves or
@@ -24,7 +24,7 @@ const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 const MHPalette := preload("res://scripts/mh_palette.gd")
 const TRAVERSABILITY := preload("res://scripts/traversability.gd")
 const OVAL := Vector2(400.0, 250.0)       # the landing oval's half axes (region_landing_picker.gd)
-## Story games (A6, docs/opening-days.md): you always come down on the plains
+## Story games (A6, docs/archive/design-notes/opening-days.md): you always come down on the plains
 ## round home, and steer anywhere within this many metres of it.
 const HOME_RADIUS := 750.0
 ## The lander's own footprint, not a base pad (15 Nov playtest: the 120 m pad
@@ -81,7 +81,7 @@ const SAFE_SPOTS := 3
 const SAFE_APART := 140.0                 # metres between the cameras' safe spots
 var _safe: Array = []                     # [{at: Vector2 (site metres), tag, ring, label}]
 
-## The silent-outposts opening (docs/silent-outposts.md §14 beat 1): the Depot
+## The silent-outposts opening (docs/archive/design-notes/silent-outposts.md §14 beat 1): the Depot
 ## (region metres) the safe spots keep off, the outposts dark below, and
 ## one small light moving east of the Depot: GAR-Y's lamp.
 var _depot := Vector2.INF

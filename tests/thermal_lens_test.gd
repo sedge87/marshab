@@ -5,7 +5,7 @@ const BENCH := preload("res://scripts/equipment_bench.gd")
 const MHItems := preload("res://scripts/items.gd")
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 
-# 6 Dec, the Thermal lens (docs/thermal-lens.md): rock holds the day's heat
+# 6 Dec, the Thermal lens (docs/archive/design-notes/thermal-lens.md): rock holds the day's heat
 # and dust loses it (and the two cross, flat, mid-morning and late afternoon);
 # ice-cold ground in the afternoon; cave openings warm at night and cool by
 # day, seen from far off; the heart's faint warm cracks; the wheel's fifth

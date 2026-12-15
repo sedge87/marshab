@@ -1,5 +1,5 @@
 extends RefCounted
-## The challenge options' rows (docs/new-game-options.md), shared by the
+## The challenge options' rows (docs/archive/design-notes/new-game-options.md), shared by the
 ## Colony step (free to set) and the pause menu (on only, never off).
 
 ## A column of rows for this game mode, or null when the mode has none.
@@ -137,7 +137,7 @@ static func _row(option: String, running: bool, changed: Callable) -> Control:
 		sw.queue_redraw())
 	return row
 
-# ---------- the rules (docs/game-modes.md) ----------
+# ---------- the rules (docs/archive/design-notes/game-modes.md) ----------
 
 ## Rules that can change in a running Custom game; the rest are set at the start.
 ## Stores, cargo, landing and lab speed left the menus on 6 Dec (the crates,

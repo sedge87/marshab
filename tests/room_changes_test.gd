@@ -1,7 +1,7 @@
 extends SceneTree
 
 
-# Room changes (docs/room-changes.md, 31 Oct): the General Module (basic kit
+# Room changes (docs/archive/design-notes/room-changes.md, 31 Oct): the General Module (basic kit
 # only, two bunks, noisy, slower work, half space), the renamed rooms and
 # their kit, Waste Management saves turning into Storage & Recycling, old
 # kit staying put, the crew's day and the roof fittings.
@@ -55,7 +55,7 @@ func _initialize() -> void:
 	MHGame.debug_free_power = true
 
 	# ---- names and kit ----
-	# Renamed again on 14 Nov (A3, docs/rooms-and-equipment.md).
+	# Renamed again on 14 Nov (A3, docs/archive/design-notes/rooms-and-equipment.md).
 	_check(str(BuildController.ZONE_TYPES.living.label) == "Quarters" and str(BuildController.ZONE_TYPES.galley.label) == "Galley", "living is Quarters, galley the Galley")
 	_check(str(BuildController.ZONE_TYPES.engineering.label) == "Workshop" and str(BuildController.ZONE_TYPES.storage.label) == "Storage", "the Workshop and Storage")
 	_check(not BuildController.zone_offered("waste_management"), "Waste Management is off the build menu")

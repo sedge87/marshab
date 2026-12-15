@@ -502,7 +502,7 @@ Additional thoughts: None. Next D-135. M2.2a open; corrective work does not clos
 
 
 ## D-135–D-139 — M2.2a acceptance and consolidation (14 December 2026)
-Appended to Decision Register V12.0 as V13.0. D-001–D-134 above are unchanged. Next available decision D-140. Package as supplied: [approval-packages/M2.2a-closure](approval-packages/M2.2a-closure/START_HERE.md).
+Appended to Decision Register V12.0 as V13.0. D-001–D-134 above are unchanged. Next available decision D-140. Package as supplied: [approval-packages/M2.2a-closure](../archive/game-bible/approval-packages/M2.2a-closure/START_HERE.md).
 
 | ID | Approved decision | Scope and limits |
 |---|---|---|

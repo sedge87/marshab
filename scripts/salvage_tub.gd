@@ -1,6 +1,6 @@
 extends Node3D
 
-## The salvage tub by the Print Shop (chunk 3, docs/assets-chunk3-review.md
+## The salvage tub by the Print Shop (chunk 3, docs/archive/design-notes/assets-chunk3-review.md
 ## §6): what's stripped from the storm pallets, shown, not handled. Its three
 ## groups (harness, control board, mounting hardware) fill as the salvage
 ## store rises; no pickup busywork. Model: assets/models/chunk3/salvage_tub.glb.

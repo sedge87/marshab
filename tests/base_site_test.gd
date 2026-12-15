@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/base_site_test.gd
-# Founding the base where the lander comes down (docs/landing-and-base-siting.md
+# Founding the base where the lander comes down (docs/archive/design-notes/landing-and-base-siting.md
 # §4): the three named zones pass the siting check, a cliff, a dune, a
 # skylight and the region's edge don't, and a base founded at another
 # level spot gets a level pad that blends back into the ground.
@@ -46,7 +46,7 @@ func _initialize() -> void:
 	var step := 0.0
 	for d in range(60, int(reach) + 2):
 		step = maxf(step, absf(MHSiteTerrain.height(d + 1, 0.0) - MHSiteTerrain.height(d, 0.0)))
-	# The base's own conditions (docs/landing-and-base-siting.md §10): a base
+	# The base's own conditions (docs/archive/design-notes/landing-and-base-siting.md §10): a base
 	# deep between walls loses low sun and has warmer nights than one on the
 	# open plain; ice fields get rich ice and heavy frost.
 	MHGame.base_site = {}
@@ -72,7 +72,7 @@ func _initialize() -> void:
 	var crater := MHBaseSite.science(1580.0, -320.0)
 	var plains := MHBaseSite.science(-1400.0, 1000.0)
 	assert((crater.rocks as Array).size() > (plains.rocks as Array).size(), "The crater has more to study than the plains.")
-	# Home ground has no cave of its own: the lava tube is on the far side, under the east lava plain (docs/terrain-design.md).
+	# Home ground has no cave of its own: the lava tube is on the far side, under the east lava plain (docs/archive/design-notes/terrain-design.md).
 	assert(float(plains.cave_m) > 2000.0, "No cave within 2 km of the plains zone (%.0f m to %s)." % [float(plains.cave_m), str(plains.cave)])
 	var night := float(MHGame.site().day_cycle.night_temp_c)
 	MHGame.base_site = walled

@@ -2,7 +2,7 @@ class_name MHRepairKit
 extends RefCounted
 const MHPack := preload("res://scripts/pack.gd")
 
-## What you carry for repairs (docs/silent-outposts.md §13-14): the jump
+## What you carry for repairs (docs/archive/design-notes/silent-outposts.md §13-14): the jump
 ## pack on your belt, and the parts in your pockets: pulled, found in cargo
 ## or stripped from another machine. Scorched ones are kept as scrap.
 ##
@@ -11,7 +11,7 @@ const MHPack := preload("res://scripts/pack.gd")
 ## It refills at a safe spot (the lander's cabin, inside a base), one charge
 ## at a time, and each one really comes out of that place's batteries; out in
 ## the world a wreck's or a lost drone's cell can be drained into it once
-## (docs/silent-outposts.md §17). A bigger pack holds more charges.
+## (docs/archive/design-notes/silent-outposts.md §17). A bigger pack holds more charges.
 ## The brush is always with you. The glove heater is gear you find later
 ## (§17, 2 Dec): until then a frozen part can't be thawed.
 

@@ -93,7 +93,7 @@ func _build_outcrop() -> void:
 	add_child(beads)
 	_collide(Vector3(4.5, 1.0, 3.5), Vector3(0, .5, 0))
 
-## The ice wall is the land itself (B5, docs/terrain-design.md §14): a small
+## The ice wall is the land itself (B5, docs/archive/design-notes/terrain-design.md §14): a small
 ## ice scarp near home, its pale banded face made by the region generator.
 ## The site sits at the foot of the face (local +Z looks out from it), and
 ## adds only a thin, invisible plate lying on the face so you can chip it.

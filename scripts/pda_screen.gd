@@ -1,6 +1,6 @@
 extends Control
 
-## The slate's screen (scripts/pda.gd, docs/pda.md §3): drawn into its
+## The slate's screen (scripts/pda.gd, docs/archive/design-notes/pda.md §3): drawn into its
 ## SubViewport at 1280 x 800. A status bar along the top (time, day or night,
 ## the resupply countdown, the link), a row of page tabs with an unread dot on
 ## each, and the open page filling the rest. 1–5 (or LB/RB) switch pages.
@@ -371,7 +371,7 @@ func _update_status() -> void:
 		for channel in DOTS.get(key, [key]): waiting += int(MHNotices.unread.get(str(channel), 0))
 		(_rail_buttons[key].dot as Control).visible = key != app and waiting > 0
 
-## In a cave the slate has no link (docs/terrain-overhaul.md: no link underground).
+## In a cave the slate has no link (docs/archive/design-notes/terrain-overhaul.md: no link underground).
 func _linked() -> bool:
 	if world == null or world.player == null: return true
 	if MHCaves.cave_at(world.player.global_position).is_empty(): return true
@@ -387,7 +387,7 @@ func _heading(title: String, note := "") -> VBoxContainer:
 	if not note.is_empty(): top.add_child(MHStyle.body(note, 17, MHStyle.TEXT_MUTED))
 	return top
 
-## Kit (opening slice, docs/opening-slice.md §4a Scene 3): what you carry,
+## Kit (opening slice, docs/archive/design-notes/opening-slice.md §4a Scene 3): what you carry,
 ## what's on your suit, what's fitted to GAR-Y.
 ## Lines: every survey line's profile, newest first (scripts/survey_line.gd).
 ## Brown is solid ground; the warmer and taller the colour from below, the
@@ -618,7 +618,7 @@ func _notes_signature() -> String:
 
 ## Goals: the getting-started goals down the left, the current one's tasks
 ## with the next one's how-to, keys and Show me, and what the base still
-## needs (the readiness list). Replaces the on-screen checklist (docs/pda.md §3).
+## needs (the readiness list). Replaces the on-screen checklist (docs/archive/design-notes/pda.md §3).
 func _goals_page() -> Control:
 	_shown_goals = _goals_signature()
 	var tutorial: Node = world.get("tutorial") if world != null else null
@@ -742,7 +742,7 @@ func _base_page() -> Control:
 	# Several bases (A4): a switcher, the one you're at first.
 	var switcher := _base_switcher()
 	if switcher != null: left.add_child(switcher)
-	# Three readings per base (docs/hab-supply.md): power, heat and air. The
+	# Three readings per base (docs/archive/design-notes/hab-supply.md): power, heat and air. The
 	# base's core (the General Module) first, the lander as the backup.
 	if module != null and module.running() and bool(module.commissioned):
 		left.add_child(_heading(_base_title(), "Power, heat and air, and how long each lasts as things are set. With no power it gets cold first, then the air goes stale."))
@@ -961,7 +961,7 @@ func _base_switcher() -> Control:
 const READINGS := [["battery", "Power", "zap"], ["warmth", "Heat", "thermometer"], ["air", "Air", "wind"]]
 
 ## 6 Dec: what's making and using the base's power right now, in kW.
-## 6 Dec (docs/water-loop.md): the base tank, and whether anything gets it back.
+## 6 Dec (docs/archive/design-notes/water-loop.md): the base tank, and whether anything gets it back.
 func _water_line() -> Control:
 	var bw := preload("res://scripts/base_water.gd")
 	var col := MHStyle.vbox(4)
@@ -974,7 +974,7 @@ func _water_line() -> Control:
 	if not bw.has_dispenser(world): col.add_child(MHStyle.body("Print a Water Dispenser to drink and fill your bag here.", 13, MHStyle.WARN))
 	return col
 
-## F1 (docs/food-loop-rundown.md): the ration packs you have and the grow
+## F1 (docs/archive/design-notes/food-loop-rundown.md): the ration packs you have and the grow
 ## cabinet's greens.
 func _food_line() -> Control:
 	var cf := preload("res://scripts/carry_food.gd")
@@ -1059,7 +1059,7 @@ func _redraw() -> void:
 
 ## Comms: messages from Earth by person, newest first, each with Play; and
 ## the Discoveries (what's been found, leads, and what might be out there).
-## One-way: no replies (docs/mission-control-voice.md).
+## One-way: no replies (docs/archive/design-notes/mission-control-voice.md).
 func _comms_page() -> Control:
 	_shown_comms = _comms_signature()
 	var link: Node = get_tree().get_first_node_in_group("mission_control_link") if is_inside_tree() else null

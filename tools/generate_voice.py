@@ -19,7 +19,7 @@ Three speakers, all from data/voice_lines.json:
     and through a narrower, crunchier link than Earth's, with data chirps
     either side instead of Quindar beeps.
 
-  - The Mission Control cast (docs/mission-control-voice.md): each person in
+  - The Mission Control cast (docs/archive/design-notes/mission-control-voice.md): each person in
     data/mc_cast.json has their own Windows OneCore voice (the newer set,
     through tools/speak_onecore.ps1), their own pitch and pace (SSML) and
     their own tweak of the Earth link's band. Every line in

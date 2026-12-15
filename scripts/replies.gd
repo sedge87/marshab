@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-## Short replies (docs/systems-and-items.md §10e, §10f; data/replies.json):
+## Short replies (docs/archive/design-notes/systems-and-items.md §10e, §10f; data/replies.json):
 ## when ARDEN or an orbit text says something that wants an answer, two or
 ## three short replies come up above the subtitles (keys 1-3) and fade after
 ## a few seconds. Silence is an answer too. No dialogue tree.

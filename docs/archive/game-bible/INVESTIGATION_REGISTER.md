@@ -1,5 +1,5 @@
 # Investigation routing
-All original investigations remain open: [complete index](sources/00G_Investigation_Index_v1.0.md), [CL-001–025](sources/00G_Contradiction_Ledger_v1.0.md), [dependency review](sources/00G_Dependency_Review_v0.2.md), [scope ledger](sources/00F_Scope_Ledger_v0.2.md), and all earlier open issues in Decision Register V9.0. This routing adds no closures.
+All original investigations remain open: [complete index](../../game-bible/sources/00G_Investigation_Index_v1.0.md), [CL-001–025](../../game-bible/sources/00G_Contradiction_Ledger_v1.0.md), [dependency review](../../game-bible/sources/00G_Dependency_Review_v0.2.md), [scope ledger](../../game-bible/sources/00F_Scope_Ledger_v0.2.md), and all earlier open issues in Decision Register V9.0. This routing adds no closures.
 | Investigation | Route |
 |---|---|
 | Safe saves, stale vs real regressions | M2.1 |

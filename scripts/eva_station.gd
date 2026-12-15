@@ -1,6 +1,6 @@
 extends Node3D
 
-## The EVA station (chunk 3, docs/assets-chunk3-review.md §5), in the General
+## The EVA station (chunk 3, docs/archive/design-notes/assets-chunk3-review.md §5), in the General
 ## Module. It shows the real state and changes nothing by itself: GAR-Y's
 ## fittings sit on their stow pegs while they're not on GAR-Y, the survey
 ## sled on its rack once it's built, and the six kit slots hold your spares

@@ -1,6 +1,6 @@
 extends RefCounted
 
-## GAR-Y's way over open ground (docs/pit-prototype.md §1): Godot's A* on a
+## GAR-Y's way over open ground (docs/archive/design-notes/pit-prototype.md §1): Godot's A* on a
 ## 2 m grid laid over the terrain round him and where he's going, the same
 ## approach as the crew rover's way home (scripts/rover_route.gd) at his own
 ## scale. Cliffs, rocks he can't climb and the habitat's rooms are walls;

@@ -1,6 +1,6 @@
 extends SceneTree
 
-# A5, room workflows and the four materials (docs/rooms-and-equipment.md
+# A5, room workflows and the four materials (docs/archive/design-notes/rooms-and-equipment.md
 # "As built (A5)"; scripts/materials.gd, scripts/greenhouse.gd, samples.gd):
 # - materials: a new game's metal and salvage, plans that need them, what's
 #   short, paid when placed and given back; an older save gets a full store;

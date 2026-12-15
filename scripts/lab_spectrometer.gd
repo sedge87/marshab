@@ -1,6 +1,6 @@
 extends "res://scripts/lab_instrument.gd"
 
-## The spectrometer (docs/lab-minigames.md §2). Two parts, in any order:
+## The spectrometer (docs/archive/design-notes/lab-minigames.md §2). Two parts, in any order:
 ## - Sweep: move the mouse (or hold D/A) to run the detector across the
 ##   wavelengths. A quick sweep is noisy; going back over a stretch averages
 ##   it out.
@@ -88,7 +88,7 @@ static func reference(id: String, l: float) -> float:
 		"carbonate": return .6 - _dip(l, 2.33, .04, .3) - _dip(l, 2.52, .04, .3)
 		"sulfur": return .15 + .65 * smoothstep(.42, .52, l) - .02 * l
 		"magnetite": return .06 + .01 * l
-		# Phase 3, the water story (docs/minerals-and-finds.md): jarosite's sharp
+		# Phase 3, the water story (docs/archive/design-notes/minerals-and-finds.md): jarosite's sharp
 		# 2.27 dip with iron at 0.92; Fe/Mg smectite at 2.29 (the Al clay above
 		# is at 2.21); siderite's iron dip near 1 µm with the carbonate pair;
 		# chloride almost featureless in the near infrared (found from orbit in

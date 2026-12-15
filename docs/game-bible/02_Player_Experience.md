@@ -70,6 +70,6 @@ Test developer, curious adventurer and creative builder/cautious explorer perspe
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00B_Playable_Spine_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - [Representative journey — reference, not fixed route](sources/00G_Player_Journey_v0.2.md)

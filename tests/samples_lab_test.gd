@@ -2,7 +2,7 @@ extends SceneTree
 
 const MHSiteTerrain := preload("res://scripts/site_terrain.gd")
 
-# Samples, the lab and discoveries (docs/samples-lab-journal.md, core-loop
+# Samples, the lab and discoveries (docs/archive/design-notes/samples-lab-journal.md, core-loop
 # step 5): rocks typed by the ground and the caves, the six-slot case,
 # unloading, lab-only analysis on power with a microscope, leads confirmed by
 # different spots, Earth's reply and its unlock, cave readings, research
@@ -87,7 +87,7 @@ func _initialize() -> void:
 	b.zones.append({"kind": "science", "cells": _block(0, 0, 3, 3), "door_direction": Vector2i(0, -1), "cost": 0})
 	_check(MHSamples.benches(b).is_empty(), "no lab without a Science Workbench")
 	var bench := _add(b, "science_workbench")
-	# A bare workbench has its instruments built in (docs/lab-minigames.md; the pit rules, 1 Dec).
+	# A bare workbench has its instruments built in (docs/archive/design-notes/lab-minigames.md; the pit rules, 1 Dec).
 	_check(MHSamples.benches(b).size() == 1 and bool(MHSamples.benches(b)[0].microscope) and (MHSamples.benches(b)[0].placed as Array).is_empty(), "a workbench is a bench, its instruments built in")
 	_add(b, "microscope_station", Vector2i(1, 1))
 	_check((MHSamples.benches(b)[0].placed as Array).has("microscope_station"), "a microscope station in the same room stands with it")
@@ -163,7 +163,7 @@ func _initialize() -> void:
 	_check(book.page == 1 and book._turn.text.contains("Sol 2"), "the book opens on the newest sol (%s)" % book._turn.text)
 	book.queue_free()
 
-	# ---- Creative keeps samples, so the story still runs (docs/game-modes.md) ----
+	# ---- Creative keeps samples, so the story still runs (docs/archive/design-notes/game-modes.md) ----
 	MHGame.game_mode = "creative"
 	MHChapterOne.reset()
 	_check(MHSamples.on() and not MHChapterOne.on() and MHSamples.bonus("food") == 1.0, "Creative keeps samples and the Discoveries, without the crates")

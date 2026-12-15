@@ -76,7 +76,7 @@ func _initialize() -> void:
 	copy.simulation().load(saved)
 	_check(is_equal_approx(float(copy.simulation().battery_kwh), float(sim.battery_kwh)) and is_equal_approx(float(copy.simulation().food_kg), float(sim.food_kg)), "stores survive save and load")
 
-	# The chain stores (docs/survival-systems.md §9 phase 1).
+	# The chain stores (docs/archive/design-notes/survival-systems.md §9 phase 1).
 	_check(float(sim.stores.grey_l) < 20.0 and not (sim.last.vented as Dictionary).has("grey_l"), "with a water processor grey water is cleaned as it's made (%.0f L, no grey water vented)" % sim.stores.grey_l)
 	_check(float(sim.stores.co2_kg) > 0.0 and float(sim.stores.h2_kg) > 0.0, "scrubbed CO2 and the oxygen generator's hydrogen are kept (%.1f, %.2f kg)" % [sim.stores.co2_kg, sim.stores.h2_kg])
 	_check(is_equal_approx(float(copy.simulation().stores.co2_kg), float(sim.stores.co2_kg)), "the chain stores survive save and load")
@@ -319,7 +319,7 @@ func _initialize() -> void:
 	_check(not (stuffy.simulation().warnings() as Array).filter(func(w): return str(w.text).contains("no air recycler")).is_empty(), "the CO2 warning names the missing air recycler")
 	_check(float(stuffy.simulation().crew_health) < 100.0, "in Survival bad air harms the crew")
 
-	# Freedom (docs/game-modes.md): bad air still hurts, but nobody needs food
+	# Freedom (docs/archive/design-notes/game-modes.md): bad air still hurts, but nobody needs food
 	# or water, so empty stores don't.
 	MHGame.game_mode = "freedom"
 	var thin := _habitat("plains", 6, kit)

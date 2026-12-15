@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-## The power module (opening slice, docs/opening-slice.md §4a Scenes 3-4):
+## The power module (opening slice, docs/archive/design-notes/opening-slice.md §4a Scenes 3-4):
 ## one heavy unit in the power pallet. It wakes Walker 1, whose own battery
 ## the storm ran flat, then rides home inside it and becomes the core's power
 ## and basic life support when it folds. One object, two jobs. It replaces

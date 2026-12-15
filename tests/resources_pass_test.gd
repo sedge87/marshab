@@ -3,7 +3,7 @@ const ITEM_FIELD := preload("res://scripts/item_field.gd")
 const FAKE_WORLD := preload("res://tests/resources_pass_world.gd")
 const MHItems := preload("res://scripts/items.gd")
 
-# The 6 Dec resources pass (docs/resource-density-2026-12-06.md): rock brought
+# The 6 Dec resources pass (docs/archive/design-notes/resource-density-2026-12-06.md): rock brought
 # into a base is iron at once (no smelter), prints take real seconds, the basics
 # cost less iron, and storms and quakes turn up fresh finds near home (saved).
 # Run with: godot --headless --path . --script res://tests/resources_pass_test.gd

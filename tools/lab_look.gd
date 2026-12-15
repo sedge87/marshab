@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Screenshots of the Lab's four instrument screens mid-play
-## (docs/lab-minigames.md), windowed:
+## (docs/archive/design-notes/lab-minigames.md), windowed:
 ##   godot --path . --script res://tools/lab_look.gd -- [out_dir]
 
 const LAB_READS := preload("res://scripts/lab_reads.gd")

@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-## The vehicles (A7, docs/bases-and-vehicles.md "Vehicles and the drone" and
+## The vehicles (A7, docs/archive/design-notes/bases-and-vehicles.md "Vehicles and the drone" and
 ## "As built (A7)"). One driving script, two kinds:
 ##
 ## - "buggy", the scout buggy: open, so you stay suited and breathe your own
@@ -12,7 +12,7 @@ extends CharacterBody3D
 ## - "rover", the HabRover: Traverse 06 (Phase 6; the EVA-6 model is the
 ##   fallback). Slow (3 m/s), about 6 km to a charge. A sealed cab with its own
 ##   air, power, water and food: one of the three survival states (in a hab,
-##   in the rover, on foot; docs/pillars.md). Parked, you can sleep (Z), eat
+##   in the rover, on foot; docs/archive/design-notes/pillars.md). Parked, you can sleep (Z), eat
 ##   and drink (X), and your suit tops up from it. It bogs on sand and ripple
 ##   ground, its wheels wear on sharp boulders and platy lava, and it takes
 ##   add-ons in two slots: dune wheels (the dune sea's gate, landmark 24) and
@@ -70,7 +70,7 @@ const EYE_FORWARD := .25        # m ahead of the model's Driver_Eye: a better vi
 const EYE_UP := {"rover": .15}  # m above it: the HabRover's seat sat you too low (playtest 21 Nov)
 const BOARD_SECONDS := .85      # getting in or out, or up from the seat: the camera's move
 const CAB_EYE_HEIGHT := 1.4     # standing under the HabRover's ceiling
-## Wrecks (21 Nov decision, docs/bases-and-vehicles.md): a hard hit, a fall or
+## Wrecks (21 Nov decision, docs/archive/design-notes/bases-and-vehicles.md): a hard hit, a fall or
 ## a roll wrecks a vehicle where it lies. Never lost: fix it there with
 ## spares, or GAR-Y tows it (about a sol per 3 km; from somewhere you can't
 ## reach, back to the last safe spot). A wreck never breaches the HabRover's
@@ -101,7 +101,7 @@ const SPECS := {
 		"solar_per_h": 4.0, "sealed": false, "wheelbase": 2.24, "wheel_r": .51, "half_track": .99, "half_base": 1.12,
 		"hull": Vector3(2.2, 1.0, 3.4), "seat": Vector3(-.32, 1.0, .2), "cab_view": Vector3(-.32, 1.62, .18),
 		"dash": Vector3.INF, "dash_size": Vector2.ZERO, "chase": Vector2(6.0, 2.4)},
-	# Loop slice 4 (docs/subnautica-loop-gap.md): the first vehicle you build at
+	# Loop slice 4 (docs/archive/design-notes/subnautica-loop-gap.md): the first vehicle you build at
 	# the Garage's bench. Open, slow, short-legged, a cargo rack behind the seat.
 	"trike": {"label": "Cargo trike", "speed": 6.0, "reverse": 2.0, "reserve_speed": 3.0, "range_m": 4000.0, "reserve_m": 400.0,
 		"solar_per_h": 3.0, "sealed": false, "wheelbase": 1.9, "wheel_r": .42, "half_track": .8, "half_base": .95,
@@ -287,7 +287,7 @@ var _tow_hour := -1.0
 ## LEFT_HOURS of game time with you far off, GAR-Y goes and tows it home
 ## (to the Garage, or beside the lander or your base if there's none).
 const LEFT_HOURS := 6.0
-## 24 Nov: the field repair kit (docs/vehicle-recovery.md). Each vehicle
+## 24 Nov: the field repair kit (docs/archive/design-notes/vehicle-recovery.md). Each vehicle
 ## carries one: on a crash with no spares kits, it splints the damage so it
 ## limps home at LIMP_SHARE of its top speed. Fixed for good with spares kits
 ## (G beside it) or at a Garage; a new kit is packed whenever it charges at
@@ -1001,7 +1001,7 @@ func make_wreck() -> void:
 	_model.rotation = Vector3(.05, 0, -.08)
 	_sync_scannable()
 
-## Loop slice 4 (docs/subnautica-loop-gap.md): the found buggy wreck, far out,
+## Loop slice 4 (docs/archive/design-notes/subnautica-loop-gap.md): the found buggy wreck, far out,
 ## is a thing to scan (the slate's Scan lens gives the Garage bench the buggy's
 ## plan), then strip for its two motors. It doesn't drive again.
 const WRECK_SCAN := "buggy_wreck"
@@ -1131,7 +1131,7 @@ func _strip_motors() -> bool:
 
 func _wreck_prompt() -> Dictionary:
 	var prompt := _wreck_prompt_main()
-	# A found wreck's locator cell (docs/silent-outposts.md §17): drained into
+	# A found wreck's locator cell (docs/archive/design-notes/silent-outposts.md §17): drained into
 	# the jump pack once, out in the world.
 	if _cell_to_drain(): prompt["secondary"] = "Drain its locator cell into the jump pack"
 	if _packs_to_take() and not prompt.has("tertiary"): prompt["tertiary"] = "Take its %d ration pack%s" % [wreck_packs, "" if wreck_packs == 1 else "s"]

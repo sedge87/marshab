@@ -45,7 +45,7 @@ var cabin_lights: Array = []     # the cabin's lamps (scripts/lander_cabin_life.
 var cabin_glow: StandardMaterial3D
 var _ramp: Node3D     # its hinged hatch ramp
 var _open := false
-## The hatch's seal (docs/systems-and-items.md §14 step 2): closing swings the
+## The hatch's seal (docs/archive/design-notes/systems-and-items.md §14 step 2): closing swings the
 ## ramp shut, the latches clamp, then the cabin repressurises from its tank.
 ## Only then is the cabin's air yours again (and the suit refills here).
 ## "open", "closing", "latching", "pressurising" or "sealed".

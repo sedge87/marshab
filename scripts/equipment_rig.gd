@@ -100,7 +100,7 @@ func _action_label(action: Dictionary) -> String:
 			if not bool(a.seeded): return "Seed it with a live culture (%d in your pack)" % CARRY_FOOD.MHItems.count("algae_culture")
 			return "Harvest the paste · %s" % str(algae.algae_status(pid))
 		return "Draw off a culture for another tank" if algae.algae_can_split(pid) else "Algae tank · %s" % str(algae.algae_status(pid))
-	# F2 (docs/food-loop-rundown.md): the galley cooks and packs your harvest.
+	# F2 (docs/archive/design-notes/food-loop-rundown.md): the galley cooks and packs your harvest.
 	if equipment_id == GALLEY and CARRY_FOOD.on() and str(action.get("key", "")) in ["primary", "secondary"]:
 		var kg := CARRY_FOOD.fresh_kg(_world())
 		if str(action.get("key")) == "primary": return "Cook a hot meal (%.1f kg fresh in the store)" % kg

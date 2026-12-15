@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/caves_test.gd
-# Caves and the lava tube (docs/terrain-overhaul.md §3): every cave has a
+# Caves and the lava tube (docs/archive/design-notes/terrain-overhaul.md §3): every cave has a
 # floor at its mouth and inside, floor_at() answers inside and is NAN
 # outside (and on the ground over a cave), the tube's ramp pit is under 20
 # degrees, it's dark deep in and light under a skylight, and the tunnel
@@ -42,7 +42,7 @@ func _initialize() -> void:
 		var b := a - axis * 4.0
 		worst = maxf(worst, absf(MHSiteTerrain.height(b.x, b.y) - MHSiteTerrain.height(a.x, a.y)) / 4.0)
 	assert(worst < tan(deg_to_rad(20.0)), "The tube's ramp is under 20 degrees (worst %.1f)." % rad_to_deg(atan(worst)))
-	# The deep (docs/terrain-design.md §3): past the upper tube the passage goes down three rope
+	# The deep (docs/archive/design-notes/terrain-design.md §3): past the upper tube the passage goes down three rope
 	# pitches to the heart's chamber, about 150 m under the land, and it's a floor all the way.
 	assert(int(tube.deep_from) < points.size() - 100 and (tube.pitches as Array).size() == 3, "The tube goes on into the deep, by three pitches.")
 	var heart: int = tube.heart_point

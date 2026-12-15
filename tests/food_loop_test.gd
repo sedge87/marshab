@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The food loop (docs/food-loop-rundown.md), phase by phase.
+# The food loop (docs/archive/design-notes/food-loop-rundown.md), phase by phase.
 # F1: crew food lockers at the hab outposts, ration packs in wrecks, the
 # HabRover as the trip pantry, the low-rations note and the Base page count.
 # Run with: godot --headless --path . --script res://tests/food_loop_test.gd

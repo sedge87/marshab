@@ -1,7 +1,7 @@
 extends "res://scripts/lab_instrument.gd"
 
 ## The bake-out oven: evolved gas analysis, as Phoenix's TEGA and Curiosity's
-## SAM do it (docs/lab-minigames.md §2, §7; reworked after the 29 Nov playtest
+## SAM do it (docs/archive/design-notes/lab-minigames.md §2, §7; reworked after the 29 Nov playtest
 ## to follow real practice). Three parts:
 ## - Ramp: pick the heating rate. The real trade-off: slow gives sharp but
 ##   faint peaks (a faint trace can sink into the noise); fast gives tall but
@@ -17,7 +17,7 @@ extends "res://scripts/lab_instrument.gd"
 const LOW := -60.0
 const HIGH := 1000.0
 const GRAPH := Rect2(60, 90, 620, 380)
-## Phase 3, the water story (docs/minerals-and-finds.md §9): two more traces,
+## Phase 3, the water story (docs/archive/design-notes/minerals-and-finds.md §9): two more traces,
 ## SO2 (mass 64) from sulfates (gypsum, jarosite) and HCl (mass 36), which
 ## perchlorate gives off beside its oxygen. Oxygen with no HCl beside it is a
 ## manganese oxide's (a real SAM trick). Carbonates give CO2 at a heat that

@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Waste (docs/survival-systems.md §6, phase 5): what the crew throw away,
+## Waste (docs/archive/design-notes/survival-systems.md §6, phase 5): what the crew throw away,
 ## sorted into plastics, metals and organics, recycled into the fabricator's
 ## feedstock, or composted for the nutrient mixer. Owned by the habitat
 ## simulation (habitat_sim.gd `waste`), which calls step() every step.

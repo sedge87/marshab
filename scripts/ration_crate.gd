@@ -1,6 +1,6 @@
 extends Node
 
-## The cabin's ration crate (step 4a, docs/systems-and-items.md §1.5): the
+## The cabin's ration crate (step 4a, docs/archive/design-notes/systems-and-items.md §1.5): the
 ## small supply crate by the airlock. Its packs are counted by the lifepod
 ## (scripts/lifepod.gd, saved with it): two from the descent, and pallet 1's
 ## ten once you've brought them home. E eats one; hunger (scripts/body.gd)

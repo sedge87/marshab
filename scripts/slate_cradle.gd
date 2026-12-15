@@ -1,6 +1,6 @@
 extends StaticBody3D
 
-## Your slate, lying on the cabin console at touchdown (docs/pda.md §8): the
+## Your slate, lying on the cabin console at touchdown (docs/archive/design-notes/pda.md §8): the
 ## lander start's first object. A few seconds in, a text comes in from orbit
 ## and its screen lights up and beeps; ARDEN says it's there. E picks it up,
 ## and it rises in your hands on what came in (scripts/pda.gd hand_over()).

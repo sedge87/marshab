@@ -1,11 +1,11 @@
 extends RefCounted
 
-## The new survival core (docs/systems-and-items.md §14 step 1): one small
+## The new survival core (docs/archive/design-notes/systems-and-items.md §14 step 1): one small
 ## model of stores and flows for power, heat and air, kept apart from the
 ## builder. Step 1 runs the lander cabin with it; later steps add the
 ## habitat's rooms and machines to the same model.
 ##
-## Power + hull (21 Nov, docs/systems-and-items.md §1.3): the core is the
+## Power + hull (21 Nov, docs/archive/design-notes/systems-and-items.md §1.3): the core is the
 ## room's life support. It needs only power and a sound hull. There's no
 ## oxygen tank, no separate scrubber: one switch (heater_mode, shown as "life
 ## support": off, low or warm) runs the scrubbing, the oxygen and the heat.
@@ -32,7 +32,7 @@ extends RefCounted
 ## When the battery is flat, every powered machine stops.
 ##
 ## The lander cabin is self-sufficient (the user, 8 Nov: a lifepod, too small
-## to be a base; docs/opening-days.md): a small radioisotope unit gives it
+## to be a base; docs/archive/design-notes/opening-days.md): a small radioisotope unit gives it
 ## power day and night, and it recycles its water. Only food runs down. The
 ## General Module has none of that.
 ##
@@ -118,7 +118,7 @@ func _init(room := "cabin") -> void:
 	o2_kg = air_kg * .209 / O2_VOL
 	co2_kg = air_kg * .0004 / CO2_VOL
 
-## 6 Dec playtest (docs/water-loop.md): under the new rules, with needs on,
+## 6 Dec playtest (docs/archive/design-notes/water-loop.md): under the new rules, with needs on,
 ## the lander's tank no longer refills itself; you top it up with melted ice.
 static func water_loop() -> bool:
 	return MHChapterOne.new_rules() and MHGame.needs_food_water()

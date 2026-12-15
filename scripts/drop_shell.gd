@@ -1,6 +1,6 @@
 extends Node3D
 
-## What a vehicle came down in (docs/intro-rework.md §2, R3): nothing lies on
+## What a vehicle came down in (docs/archive/design-notes/intro-rework.md §2, R3): nothing lies on
 ## the plain without a story. Set out round a vehicle's wreck by
 ## scripts/mars_world.gd, and it stays after the vehicle's fixed, as a trace.
 ## - "buggy" (pallet 5): its cargo shell split in two on impact, one half

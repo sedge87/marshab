@@ -1,7 +1,7 @@
 extends SceneTree
 const MHPack := preload("res://scripts/pack.gd")
 
-# The suit pack (scripts/pack.gd, docs/inventory.md step 1): shapes on a
+# The suit pack (scripts/pack.gd, docs/archive/design-notes/inventory.md step 1): shapes on a
 # grid, first fit, room checks for samples, parts and rock, moving and
 # turning, leaving things behind, loose things from an old save, and the
 # layout surviving a save.

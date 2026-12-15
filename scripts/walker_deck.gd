@@ -1,6 +1,6 @@
 extends Node3D
 
-## Walker 1's deck on the dawn ride (opening slice, docs/opening-slice.md §4a
+## Walker 1's deck on the dawn ride (opening slice, docs/archive/design-notes/opening-slice.md §4a
 ## Scene 6). Riding it while it's ready: hold W and it walks where you look.
 ## Its deck screen (a working display, so text is fine) reads the ground
 ## beneath it: ground, sun, shelter, water. E on the screen: "Set down here".

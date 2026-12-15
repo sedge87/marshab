@@ -111,7 +111,7 @@ func enter() -> void:
 		return
 	active = true
 	preload("res://scripts/feature_hints.gd").first(get_tree(), "interior")
-	# The kit drop's lesson, part 2 (docs/first-base-kit.md): Castle, once.
+	# The kit drop's lesson, part 2 (docs/archive/design-notes/first-base-kit.md): Castle, once.
 	var world_node: Node = builder.get("world")
 	var opening: Node = world_node.get("outposts") if world_node != null else null
 	if opening != null and opening.has_method("say_once") and bool(opening.get("home_down")): opening.say_once("oo_lesson_furnish")

@@ -1,7 +1,7 @@
 class_name MHPda
 extends Node3D
 
-## The slate (docs/pda.md): the crew's rugged handheld, in code the PDA. Tab
+## The slate (docs/archive/design-notes/pda.md): the crew's rugged handheld, in code the PDA. Tab
 ## lifts it into view and lowers it again; Esc lowers it too. Its screen is a
 ## live 2D page (pda_screen.gd) drawn into a SubViewport on the model
 ## (asset_packs/mars_slate_v1), and the mouse works on that screen directly:
@@ -50,7 +50,7 @@ var _camera := false      # the Camera app: the mouse looks round, a click takes
 ## the 3D screen is (it's square to the camera then): sharp, and still the slate.
 var _crisp_layer: CanvasLayer
 var _crisp: TextureRect
-## Phase 3 (docs/silent-outposts.md §16): C raises it as a camera with lenses
+## Phase 3 (docs/archive/design-notes/silent-outposts.md §16): C raises it as a camera with lenses
 ## (scripts/slate_lens.gd), held lower, in the bottom half of the view, its
 ## glass a live view ahead with the lens's reading over it. Not the menu.
 var lens_mode := false
@@ -151,7 +151,7 @@ func can_open() -> bool:
 	if world.get("interior_builder") != null and bool(world.interior_builder.active): return false
 	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"   # tests: no mouse
 
-## The lander start (docs/pda.md §8): ARDEN passes the slate over once you've
+## The lander start (docs/archive/design-notes/pda.md §8): ARDEN passes the slate over once you've
 ## had a moment to take in the cabin. It lifts into view on Goals; lowering it
 ## is on you, and the first task then asks you to raise it yourself.
 func hand_over(raise := true) -> void:

@@ -1,6 +1,6 @@
 extends "res://scripts/lab_instrument.gd"
 
-## The rock saw and its light table (docs/lab-minigames.md §2; reworked after
+## The rock saw and its light table (docs/archive/design-notes/lab-minigames.md §2; reworked after
 ## the 29 Nov playtest, where running a lamp and tapping on bands was boring
 ## and confusing). Two short parts:
 ## - Saw: push the blade along the core (hold D) and keep it on the cut line

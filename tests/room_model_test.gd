@@ -1,6 +1,6 @@
 extends SceneTree
 
-# A3, the room model (docs/rooms-and-equipment.md; scripts/room_types.gd):
+# A3, the room model (docs/archive/design-notes/rooms-and-equipment.md; scripts/room_types.gd):
 # the eight renamed rooms, the cut room types and their kit, the walker core,
 # key pieces (free, and where they go), the bonuses, and core upgrades.
 # Run with: godot --headless --path . --script res://tests/room_model_test.gd
@@ -44,7 +44,7 @@ func _initialize() -> void:
 		var key := MHRoomTypes.key_of(str(kind))
 		_check(BuildController.still_fits(key, str(kind)), "%s's key piece %s fits it" % [kind, key])
 
-	# ---- a new Survival game: free rooms, found machines (6 Dec, docs/timed-plans-pass.md) ----
+	# ---- a new Survival game: free rooms, found machines (6 Dec, docs/archive/design-notes/timed-plans-pass.md) ----
 	MHChapterOne.reset()
 	_check(MHRoomTypes.gated(), "a new Survival game uses the room rules")
 	for kind in MHRoomTypes.ROOMS: _check(MHRoomTypes.locked_reason(str(kind)).is_empty(), "%s can be planned from day one" % kind)

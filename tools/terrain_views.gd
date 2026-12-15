@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Screenshots of the region's landforms from fixed viewpoints (terrain
-## overhaul, docs/terrain-overhaul.md), for checking the ground by eye.
+## overhaul, docs/archive/design-notes/terrain-overhaul.md), for checking the ground by eye.
 ##   godot --path . --script res://tools/terrain_views.gd -- [out_dir] [site=<id>] [hud=off] [view names...]
 ## walk_01 to walk_28 are a walk through the lava tube and the deep, mouth to heart.
 ## Also "rover_ground" (the debug overlay from above the pad's edge), "map"
@@ -26,7 +26,7 @@ const VIEWS := {
 	"mound": [1180.0, -260.0, -39.0, 6.0, 2.0],
 	# A base founded away from the named zones (run with base=-715,442).
 	"base_pad": [-640.0, 380.0, -130.0, -14.0, 14.0],
-	# The reshaped region (B2, docs/terrain-design.md).
+	# The reshaped region (B2, docs/archive/design-notes/terrain-design.md).
 	"home": [-1400.0, 1000.0, 45.0, -2.0, 2.0],
 	"outcrop": [-1165.0, 745.0, 125.0, 0.0, 1.8],
 	"pit": [-1065.0, 1355.0, 45.0, -25.0, 1.8],
@@ -52,7 +52,7 @@ const VIEWS := {
 	"chaos": [2300.0, 2100.0, 90.0, 0.0, 2.0],
 	"ripples": [2500.0, -900.0, 90.0, -5.0, 2.0],
 	"canyon_chute": [-800.0, -1960.0, 0.0, -15.0, 2.0],
-	# More of the landmarks, for the review page (docs/terrain/landmarks.md).
+	# More of the landmarks, for the review page (docs/archive/terrain/landmarks.md).
 	"home_plain": [-1460.0, 1060.0, 45.0, -2.0, 2.5],
 	"sand_sheet": [-1640.0, 520.0, 0.0, -5.0, 2.5],
 	"near_mesa": [-1180.0, 750.0, 52.0, 2.0, 2.5],
@@ -78,7 +78,7 @@ const VIEWS := {
 	"canyon_inside": [-1200.0, -2282.0, 180.0, 0.0, 0.0, "cave"],
 	"ice_cave": [-1571.3, -1297.0, 167.0, 2.0, 1.7],
 	"ice_inside": [-1564.4, -1268.0, 167.0, -5.0, 0.0, "cave"],
-	# Region audit (docs/terrain/region-audit-2026-11-29.md): each area's centre, two headings.
+	# Region audit (docs/archive/terrain/region-audit-2026-11-29.md): each area's centre, two headings.
 	"audit_black_sands_a": [-650.0, -1640.0, 0.0, 0.0, 1.7],
 	"audit_black_sands_b": [-650.0, -1640.0, 180.0, 0.0, 1.7],
 	"audit_ice_country_a": [-1650.0, -1100.0, 0.0, 0.0, 1.7],

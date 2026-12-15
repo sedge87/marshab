@@ -1,6 +1,6 @@
 extends SceneTree
 
-# GAR-Y outdoors (docs/pit-prototype.md §1, built 28 Nov): his route planner
+# GAR-Y outdoors (docs/archive/design-notes/pit-prototype.md §1, built 28 Nov): his route planner
 # goes round walls, rocks and the real Collapse pit; he keeps 3-6 m off your
 # shoulder as you walk and when you stop, never in front of you; an order to
 # the far side of the habitat drives round it; and the safety net only puts
@@ -73,7 +73,7 @@ func _initialize() -> void:
 			var d := q - pit
 			return absf(d.x) < 4.8 and d.y < -3.0 and d.y > -24.0
 		var into := ROUTE.plan(pit + Vector2(-20, 0), pit + Vector2(2, 0), no_slope)
-		# The full pit (docs/pit-prototype.md §12) keeps its switchback ramp open
+		# The full pit (docs/archive/design-notes/pit-prototype.md §12) keeps its switchback ramp open
 		# and he drives it to the tube: he may reach the floor, but only on
 		# ground his wheels can take, never down a wall.
 		var steepest := 0.0

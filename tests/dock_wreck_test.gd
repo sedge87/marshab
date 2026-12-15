@@ -2,7 +2,7 @@ extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/dock_wreck_test.gd
 # 21 Nov: the HabRover's sealed dock and vehicles that break
-# (docs/bases-and-vehicles.md). A docking port on a room's outside wall
+# (docs/archive/design-notes/bases-and-vehicles.md). A docking port on a room's outside wall
 # becomes its home: it backs on, E on the port walks you aboard, E in the cab
 # walks you back into the room. A hard hit wrecks it where it lies: pinned,
 # a beacon, fixed with spares; or recalled, GAR-Y tows it home over hours

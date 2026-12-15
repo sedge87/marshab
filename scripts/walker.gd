@@ -1,6 +1,6 @@
 extends Node3D
 
-## Walker 1, carrying the General Module (step 3c, docs/systems-and-items.md
+## Walker 1, carrying the General Module (step 3c, docs/archive/design-notes/systems-and-items.md
 ## §14; the model is asset_packs/walker_v1/source/build_walker.py).
 ## - It stalled about 2 km out after the storm: one wheel packed with dust,
 ##   its fault lamp blinking.
@@ -22,12 +22,12 @@ extends Node3D
 ##   stands over the spot and lowers it.
 ## - Down: the fit-out kit is yours to place, the module's plans join your
 ##   own, and the first night in a real room follows.
-## The guided days, version 2 (docs/opening-days.md): set right, it doesn't
+## The guided days, version 2 (docs/archive/design-notes/opening-days.md): set right, it doesn't
 ## walk home now. It's "coming": it'll crawl home overnight, checking itself
 ## as it goes. That afternoon B marks where the module goes (a footprint on
 ## the ground); at dawn it's parked by the lander and sets the module down on
 ## your mark while you watch.
-## Several bases (A4, 14 Nov; docs/bases-and-vehicles.md): each walker's id
+## Several bases (A4, 14 Nov; docs/archive/design-notes/bases-and-vehicles.md): each walker's id
 ## is its base's (base_id, "w1" for Walker 1). Set down, it kneels and folds
 ## into its core: nothing's left standing. Refolded from the core's panel
 ## (as often as you like), it stands up again, "ready": mark a spot on the
@@ -80,7 +80,7 @@ const LEAVE_REACH := 12.0       # ... and walks on once you're this far off
 const HOLD_FOR_YOU := 8.0       # ... or once you've stood by it this long without climbing
 const PHOTO_SIZE := Vector2i(480, 300)
 const PHOTO_METRES := 70.0
-## Version 3, the opening slice (docs/opening-slice.md §4a Scene 4): stalled
+## Version 3, the opening slice (docs/archive/design-notes/opening-slice.md §4a Scene 4): stalled
 ## in view on a flat battery, woken by the power module in its frame socket,
 ## its seal found by eye (a dust plume and frost) and patched, then home to
 ## kneel by the lander for the night.
@@ -94,7 +94,7 @@ var _seal_fx: Node3D
 const DECK_SCRIPT := preload("res://scripts/walker_deck.gd")
 var _deck: Node3D                # v3: the dawn ride's deck screen and set-down (scripts/walker_deck.gd)
 
-## The silent-outposts opening (version 5, docs/silent-outposts.md §14 round
+## The silent-outposts opening (version 5, docs/archive/design-notes/silent-outposts.md §14 round
 ## 7): a one-job carrier. It froze mid-carry with your hab module on its back
 ## (its faults are the repair kit's, scripts/outposts_opening.gd); repaired,
 ## it walks the module to the surveyed pad you choose, sets it down, steps
@@ -240,7 +240,7 @@ static func _arr(v: Vector3) -> Array:
 	return [] if is_inf(v.x) else [v.x, v.y, v.z]
 
 ## About 550 m out on open ground, inside the bare suit's reach (A6,
-## docs/opening-days.md), away from the other finds' bearings.
+## docs/archive/design-notes/opening-days.md), away from the other finds' bearings.
 func _choose() -> Vector3:
 	# The old opening's drop field placed it among the pallets; with that gone
 	# (1 Dec) a stalled walker waits about 550 m out on the flattest ground.
@@ -1361,7 +1361,7 @@ func _finish_set_down(animate := true) -> void:
 		return
 	_bring_cargo()
 	# 7 Dec: in the water loop the ice drill is the Rodwell, scanned at the Ice
-	# Mine (docs/water-loop.md W4); the module no longer brings its plan.
+	# Mine (docs/archive/design-notes/water-loop.md W4); the module no longer brings its plan.
 	if not MHChapterOne.known.has("ice_drill") and not preload("res://scripts/base_water.gd").on(): MHChapterOne.known["ice_drill"] = "module"
 	MHChapterOne.learn_after("module_down")
 	if carrier:

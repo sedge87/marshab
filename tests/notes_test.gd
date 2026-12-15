@@ -83,7 +83,7 @@ func _initialize() -> void:
 	notes._check = 0.0
 	await process_frame
 	await process_frame
-	# The self-sufficient lander (docs/opening-days.md): no night worry at all.
+	# The self-sufficient lander (docs/archive/design-notes/opening-days.md): no night worry at all.
 	_check(not notes.is_open("power"), "the lander's power cell sees out the night: ARDEN has no warning")
 
 	# Few at a time.

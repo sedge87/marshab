@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The dynamic score (docs/music-and-ambience.md, scripts/mh_audio.gd): every
+# The dynamic score (docs/archive/design-notes/music-and-ambience.md, scripts/mh_audio.gd): every
 # stem exists; the menu plays Day; on the surface the hour picks Dawn, Day,
 # Dusk or Starlight; danger turns it to Danger with a heartbeat and resolves
 # with a Dawn chord; the night wind takes over from the day wind. Run with:

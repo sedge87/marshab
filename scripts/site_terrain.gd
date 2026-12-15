@@ -208,7 +208,7 @@ static func _region_height(p: Vector2) -> float:
 	return natural
 
 ## Home sites the robots graded flat before the silence (the outposts
-## opening, docs/silent-outposts.md §17): [{centre: Vector2 (region metres),
+## opening, docs/archive/design-notes/silent-outposts.md §17): [{centre: Vector2 (region metres),
 ## half, apron}]. Dead level inside the square, an earthwork slope across the
 ## apron back to the land. Set by scripts/mars_world.gd before the ground's built.
 static var graded_sites: Array = []
@@ -294,7 +294,7 @@ static func area_at(x: float, z: float) -> Dictionary:
 
 ## The site's landing zone in its region ({} when it isn't a region site):
 ## the base site founded where the lander came down when there is one
-## (MHGame.base_site, docs/landing-and-base-siting.md), else the site's
+## (MHGame.base_site, docs/archive/design-notes/landing-and-base-siting.md), else the site's
 ## named zone.
 static func region_zone() -> Dictionary:
 	var s := settings()

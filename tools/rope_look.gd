@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Screenshots of a rope rigged on the full pit's west lip (docs/pit-prototype.md
+## Screenshots of a rope rigged on the full pit's west lip (docs/archive/design-notes/pit-prototype.md
 ## §13), windowed: down it from the lip, up it from the floor with its coil, the
 ## sheath close up, and hanging on it in first person.
 ##   godot --path . --script res://tools/rope_look.gd -- [out_dir]

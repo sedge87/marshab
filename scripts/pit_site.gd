@@ -1,6 +1,6 @@
 extends Node3D
 
-## The Collapse pit (docs/pit-prototype.md §5): a lava-tube skylight about
+## The Collapse pit (docs/archive/design-notes/pit-prototype.md §5): a lava-tube skylight about
 ## 26 x 20 m and 12 m deep, made by tools/generate_region.py (the bowl, the
 ## ledge 6 m down under the south wall and the rubble slope out to the north),
 ## with what a heightmap can't make built here:
@@ -45,7 +45,7 @@ var sky_radius := Vector2(5.0, 4.0)
 var sky_rim_y := 0.0
 var sky_floor_y := 0.0
 var _slab: Node3D
-# The full pit (docs/pit-prototype.md §12, 29 Nov): the art handoff's model,
+# The full pit (docs/archive/design-notes/pit-prototype.md §12, 29 Nov): the art handoff's model,
 # placed by tools/generate_region.py (region.json home_ground.pit_model) over
 # ground pressed just under it. Its baked surface (data/collapse_pit_model.json)
 # answers the zones. Pit prototype only.
@@ -434,7 +434,7 @@ func _process(delta: float) -> void:
 		_grit(player)
 	if e <= BREAK_E: _give_way(player)
 
-# ---------- the skylight tube (docs/pit-prototype.md §9) ----------
+# ---------- the skylight tube (docs/archive/design-notes/pit-prototype.md §9) ----------
 
 const CHOKE_NEAR := 9.0
 const SUIT := preload("res://scripts/suit.gd")

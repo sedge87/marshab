@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Phase 3 (docs/silent-outposts.md §16): the slate as a camera with lenses on
+# Phase 3 (docs/archive/design-notes/silent-outposts.md §16): the slate as a camera with lenses on
 # C (no menu), the lens wheel's directions, Spectrum on a rock settling to a
 # rough name and a lead, Scan round a pad lamp post to a print file,
 # Signal hearing the lost survey drone and peaking towards it, its data card;

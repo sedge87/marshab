@@ -1,7 +1,7 @@
 extends SceneTree
 
 # The lander hatch's seal (scripts/crew_lander.gd, survival_core.gd,
-# lander_cabin_life.gd, suit.gd; docs/systems-and-items.md §14 step 2):
+# lander_cabin_life.gd, suit.gd; docs/archive/design-notes/systems-and-items.md §14 step 2):
 # - a new game starts shut and sealed, with the seal lamp green;
 # - opening vents the cabin at once: no air to breathe, a little colder, the
 #   lamp red, and the suit doesn't refill (it drains as outside);

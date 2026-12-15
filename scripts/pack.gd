@@ -4,7 +4,7 @@ const MHItems := preload("res://scripts/items.gd")
 # Loaded with preload() by the scripts that use it (const MHPack), not
 # registered as a global class, so it works before the editor rescans.
 
-## The suit pack (docs/inventory.md, 5 Dec): one grid for what you carry
+## The suit pack (docs/archive/design-notes/inventory.md, 5 Dec): one grid for what you carry
 ## out, packed by hand. Each thing takes a shape; you drag and turn (R) them
 ## to fit. A full pack is a real choice in the field.
 ##

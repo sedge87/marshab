@@ -1,6 +1,6 @@
 extends "res://scripts/suit_rack_screen.gd"
 
-## The EVA station's screen (chunk 3, docs/assets-chunk3-review.md §5): two
+## The EVA station's screen (chunk 3, docs/archive/design-notes/assets-chunk3-review.md §5): two
 ## halves. You: the suit's add-on slots, the suit rack's own logic. GAR-Y:
 ## its mast, front and hitch, one fitting each or nothing. Lamps and scoop
 ## share the front mount. A change goes on as you next go out through the

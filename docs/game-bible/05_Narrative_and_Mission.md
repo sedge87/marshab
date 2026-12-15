@@ -132,6 +132,6 @@ Validation sequence (candidate test plan, not implementation schedule):
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00E_Narrative_and_Mission_Architecture_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - Author-only timeline and conflict ledger: full foundation §4; unresolved details remain open.

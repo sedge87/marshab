@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The Lab's stations in the world (docs/lab-minigames.md §6): the Pit
+## The Lab's stations in the world (docs/archive/design-notes/lab-minigames.md §6): the Pit
 ## prototype's Lab with its four stations and the display case, a tube-ice
 ## sample at the saw's light table, and a close look in the case.
 ##   godot --path . --script res://tools/lab_station_look.gd -- [out_dir]

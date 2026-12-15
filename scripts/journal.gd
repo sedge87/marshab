@@ -1,7 +1,7 @@
 class_name MHJournal
 extends RefCounted
 
-## The crew journal (core-loop step 5, docs/samples-lab-journal.md §7):
+## The crew journal (core-loop step 5, docs/archive/design-notes/samples-lab-journal.md §7):
 ## written for you, a few first-person lines a sol, from what the game
 ## already says (chapter one's news, samples, leads, discoveries, Earth's
 ## replies, plans). A sol with something worth drawing outside gets a pencil

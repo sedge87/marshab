@@ -1,6 +1,6 @@
 extends Node
 
-## First-time hint cards (docs/tutorial-design.md, part 2): the first time a
+## First-time hint cards (docs/archive/design-notes/tutorial-design.md, part 2): the first time a
 ## player opens a feature (the site plan, furnishing, carrying, the rover,
 ## Mission Control, shielding, a first alert), a small card shows how it's
 ## done: a looping clip of the real game (assets/tutorial/clips), the keys,

@@ -1,6 +1,6 @@
 extends Node
 
-## The radio: Castellanos and you (docs/radio.md). Calls are written in plain
+## The radio: Castellanos and you (docs/archive/design-notes/radio.md). Calls are written in plain
 ## text in data/radio/*.txt (the old opening's day and slice files went 1 Dec), so the
 ## lines can be edited without touching code:
 ##
@@ -24,7 +24,7 @@ extends Node
 ##   nudge Castellanos: ... [ID:x]        and while you're quiet, these are said
 ##                                        (one every NUDGE_EVERY seconds)
 ##
-## 21 Nov (docs/intro-rework.md §3, R1): lines check the world as they play.
+## 21 Nov (docs/archive/design-notes/intro-rework.md §3, R1): lines check the world as they play.
 ##   ? near:crate:40 Castellanos: ...     a condition can be a live fact, name:arg:arg,
 ##                                        asked of code the moment the line comes up
 ##                                        (facts: below; a plain word is a fact if one
@@ -239,7 +239,7 @@ static func _steps(rows: Array) -> Array:
 			steps.append({"type": "fresh", "seconds": float(seconds) if seconds.is_valid_float() else FRESH_SECONDS})
 			i += 1
 			continue
-		# A place-bound line, and what's said instead (docs/intro-rework.md §3.2).
+		# A place-bound line, and what's said instead (docs/archive/design-notes/intro-rework.md §3.2).
 		if body.begins_with("@else"):
 			if not steps.is_empty() and str(steps[-1].type) == "place": steps[-1]["else"] = _step(body.substr(5).strip_edges())
 			i += 1

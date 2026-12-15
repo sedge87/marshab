@@ -1,7 +1,7 @@
 class_name MHBaseSite
 extends RefCounted
 
-## Where the main base can be founded (docs/landing-and-base-siting.md §4).
+## Where the main base can be founded (docs/archive/design-notes/landing-and-base-siting.md §4).
 ## The base is founded where the lander touches down: the game writes a
 ## zone for that spot (make) in the shape of region.json's zones, with
 ## "dynamic" set, and MHSiteTerrain.region_zone() returns it. The pad is
@@ -35,7 +35,7 @@ static func make(rx: float, rz: float, label: String, half := 60.0) -> Dictionar
 		"ice_deposits": ice_deposits(rx, rz), "conditions": conditions(rx, rz)}
 
 ## What living at (rx, rz) is like, from the ground round it
-## (docs/landing-and-base-siting.md §10): the trade-offs of the landing spot.
+## (docs/archive/design-notes/landing-and-base-siting.md §10): the trade-offs of the landing spot.
 ##   horizon: the skyline's height in degrees, HORIZON_SIDES directions from
 ##     east through south (+Z), as MHGame.sun_heading; walls hide a low sun.
 ##   shelter_c: how much warmer the nights are between walls.

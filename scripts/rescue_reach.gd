@@ -1,7 +1,7 @@
 extends Node3D
 const MHPack := preload("res://scripts/pack.gd")
 
-## Rescue in the pit prototype (docs/pit-prototype.md §6).
+## Rescue in the pit prototype (docs/archive/design-notes/pit-prototype.md §6).
 ## - One rule for being down: out of suit air or at zero health, GAR-Y comes,
 ##   if he can reach you. He can when he's in link, not away on a job, and
 ##   either you're on ground his sled can drag you clear on (some way out no

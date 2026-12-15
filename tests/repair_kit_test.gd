@@ -1,7 +1,7 @@
 extends SceneTree
 
 # The repair kit's logic (scripts/machine.gd, scripts/repair_kit.gd;
-# docs/silent-outposts.md §13), on the old Depot's power and Walker 1 (cut
+# docs/archive/design-notes/silent-outposts.md §13), on the old Depot's power and Walker 1 (cut
 # from the game in §17, kept as fixtures in tests/fixtures/machines for the
 # breakers, panels and sockets they exercise), then the landing pad (§17):
 # - a dead display is dark; the jump pack wakes it to show its log;

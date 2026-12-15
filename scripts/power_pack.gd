@@ -110,7 +110,7 @@ func _mat(role: String) -> StandardMaterial3D:
 # ---------- carrying ----------
 
 func near_lander() -> bool:
-	# The self-sufficient lander has no use for it (docs/opening-days.md): it's the module's.
+	# The self-sufficient lander has no use for it (docs/archive/design-notes/opening-days.md): it's the module's.
 	var cabin: Node = world.get("cabin_life")
 	if cabin != null and bool(cabin.core.self_sufficient): return false
 	var lander: Node3D = world.lander

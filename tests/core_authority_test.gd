@@ -1,6 +1,6 @@
 extends SceneTree
 
-# M2.2a survival system ownership (D-124, D-129; docs/game-bible/
+# M2.2a survival system ownership (D-124, D-129; docs/archive/game-bible/
 # implementation-briefs/M2.2a_IMPLEMENTATION_BRIEF.md §1–§3).
 # Run with: tools/run_tests.sh core_authority_test (isolated profile).
 # The real version-5 opening to "hab down" at home site A, then:

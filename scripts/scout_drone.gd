@@ -1,6 +1,6 @@
 extends Node3D
 
-## The scout drone (A7, docs/bases-and-vehicles.md "Vehicles and the drone"
+## The scout drone (A7, docs/archive/design-notes/bases-and-vehicles.md "Vehicles and the drone"
 ## and "As built (A7)"). Ingenuity's layout, a little bigger. It lives at a
 ## Garage's drone dock (scripts/drone_dock.gd), and the user chose this over a
 ## pocket drone: a small one would be thrown about by the weather. You fly it
@@ -115,7 +115,7 @@ func interaction_prompt() -> Dictionary:
 		"landed": return {"label": "Scout drone · landed flat · charging in the sun %d%%" % roundi(battery)}
 	return {}
 
-## The wreck's cell (docs/silent-outposts.md §17): drained into the jump pack once.
+## The wreck's cell (docs/archive/design-notes/silent-outposts.md §17): drained into the jump pack once.
 func _cell_to_drain() -> bool:
 	return state == "wrecked" and MHRepairKit.carried and not MHRepairKit.cell_drained("wreck_drone") and not MHRepairKit.pack_full()
 

@@ -1,6 +1,6 @@
 extends Control
 
-## A close look at the Lab's display case (docs/lab-minigames.md §6): the
+## A close look at the Lab's display case (docs/archive/design-notes/lab-minigames.md §6): the
 ## camera moves to the case and then to each sample in turn; a card beside
 ## it says what it is, where it came from, its best reads and the discovery
 ## it proved. A/D (or the arrows) step through them, Esc steps back. Opened

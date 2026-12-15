@@ -1,6 +1,6 @@
 extends SceneTree
 
-# The water loop (6 Dec playtest, docs/water-loop.md), phase by phase.
+# The water loop (6 Dec playtest, docs/archive/design-notes/water-loop.md), phase by phase.
 # W1: the lander's tank starts full, drains as you drink and doesn't refill
 # itself; melted ice tops it up; Freedom keeps the old recycler.
 # Run with: godot --headless --path . --script res://tests/water_loop_test.gd

@@ -1,6 +1,6 @@
 extends SceneTree
 
-# A4, several bases (docs/bases-and-vehicles.md; scripts/bases.gd,
+# A4, several bases (docs/archive/design-notes/bases-and-vehicles.md; scripts/bases.gd,
 # scripts/base_pieces.gd, scripts/walker.gd):
 # - levels: rooms that touch share a floor; a room touching two levels is
 #   refused; a corridor between two levels climbs (a ramp, or a ship's ladder

@@ -1,6 +1,6 @@
 extends "res://scripts/lab_instrument.gd"
 
-## The thin-section microscope (docs/lab-minigames.md §2; reworked twice after
+## The thin-section microscope (docs/archive/design-notes/lab-minigames.md §2; reworked twice after
 ## the 29 Nov playtest to follow what petrographers really do). Two parts:
 ## - Grind: the rock slice, glued to a glass slide, is ground down on a
 ##   spinning lap (hold Space, or circle the mouse). You see it from the side,

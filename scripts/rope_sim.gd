@@ -1,6 +1,6 @@
 extends MeshInstance3D
 
-## One rigged rope as a real rope (docs/pit-prototype.md §13): short links on
+## One rigged rope as a real rope (docs/archive/design-notes/pit-prototype.md §13): short links on
 ## Mars gravity, hanging from its anchor, draped over the lip and lying on the
 ## rock (scripts/pit_walls.gd ground(), the pit's model included), never through
 ## it. Whatever the drop doesn't need lies coiled at the foot. It sways a little,

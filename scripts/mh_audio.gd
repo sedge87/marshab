@@ -34,7 +34,7 @@ const SFX_TRIM := {
 	"guitar_strum_0": -5.0, "guitar_strum_1": -5.0, "guitar_strum_2": -5.0, "guitar_strum_3": -5.0,
 	"plush_squeak_0": -12.0, "plush_squeak_1": -12.0, "plush_squeak_2": -12.0
 }
-# The dynamic score (docs/music-and-ambience.md, stems from
+# The dynamic score (docs/archive/design-notes/music-and-ambience.md, stems from
 # tools/generate_score.py). Each palette: its pads (chord -> file), which
 # chord may follow which, the drone, levels, the gap between chords, the
 # bells (recorded at bell_root semitones from D5), their notes, gaps, levels
@@ -105,7 +105,7 @@ static func weather(storm_level: float) -> void:
 # How much danger you're in, 0 to 1 (the world sets it: low suit oxygen, a
 # storm on you, turning back too late...). Above about a third the score
 # turns to Danger, with a heartbeat that follows the level; when it passes,
-# a Dawn chord resolves it (docs/music-and-ambience.md §2).
+# a Dawn chord resolves it (docs/archive/design-notes/music-and-ambience.md §2).
 static func danger(level: float) -> void:
 	var d := director()
 	if d != null: d._run("_set_danger", [level])
@@ -169,7 +169,7 @@ static func orbiter_line(id: String, who: String, text: String, note := "", cut_
 	if cut_in: d._run("_hush", [])
 	d._run("_queue_cast", [id, crew_caption(who), text, note, "voice/orb_" + id])
 
-# Names on voices (22 Nov, docs/opening-slice.md "How and when the crew
+# Names on voices (22 Nov, docs/archive/design-notes/opening-slice.md "How and when the crew
 # talk"): each crew member's first NAMED_LINES lines in a game are captioned
 # with their full name and role ("Devan Rao · Pilot"), then just the short
 # name. The count is saved with the radio (scripts/radio.gd); the descent

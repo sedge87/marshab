@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Run with: godot --headless --path . --script res://tests/vehicles_test.gd
-# A7 (docs/bases-and-vehicles.md "As built (A7)"): on a region game, once the
+# A7 (docs/archive/design-notes/bases-and-vehicles.md "As built (A7)"): on a region game, once the
 # guided chapters are over, the scout buggy, the pressurised rover and the
 # scout drone are out in the land as wrecks, marked on the Map. Fixing each
 # one; the open buggy (your suit's air, the dashboard, the cockpit and chase

@@ -26,7 +26,7 @@ func _initialize() -> void:
 		if plan.is_empty() or str((plans.get(plan, {}) as Dictionary).get("after", "")) != "scan:" + str(k.scan):
 			failures += 1
 			print("FAIL kit find %s doesn't teach a plan" % str(k.scan))
-	# Mission Control sends nothing (docs/timed-plans-pass.md).
+	# Mission Control sends nothing (docs/archive/design-notes/timed-plans-pass.md).
 	for id in plans:
 		if str(plans[id].get("source", "brought")) == "sent":
 			failures += 1

@@ -1,6 +1,6 @@
 extends Node
 
-## The equipment list a hab crate shows when you open it (docs/silent-outposts.md
+## The equipment list a hab crate shows when you open it (docs/archive/design-notes/silent-outposts.md
 ## §18, 3 Dec): every item in it with a line on what it does, so you know what
 ## you've picked up. "Take it all" (Enter or E) takes the lot and the crate's
 ## gone; "Leave it for now" (Esc) shuts the lid. The game pauses while it's up.

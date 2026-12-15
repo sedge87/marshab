@@ -1,6 +1,6 @@
 extends Node
 
-## The slate's lenses (docs/silent-outposts.md §16, phase 3): the slate held
+## The slate's lenses (docs/archive/design-notes/silent-outposts.md §16, phase 3): the slate held
 ## low in front of you as a camera, its glass showing the live view ahead
 ## (a little magnified) with each lens's reading in a strip over it. No hand
 ## analyser: its jobs are the slate camera's lenses and the corer's counter.
@@ -59,7 +59,7 @@ const SIG_RESET_M := 25.0        # walk this far and the old plot is cleared
 ## 6 Dec: what the lens hears, and how it says so without saying what it is.
 ## Every source has a shape (a working machine's steady carrier, a lost unit's
 ## slow blip) and a sort within it. Radio only: caves give off none (they're
-## for a thermal lens, docs/thermal-lens.md). The lens only ever
+## for a thermal lens, docs/archive/design-notes/thermal-lens.md). The lens only ever
 ## hears the 3 loudest; a source goes quiet once there's nothing left there.
 const SIG_HEAR := 3
 const FIND_DBM := -62.0          # a machine lying out: faint, close only
@@ -93,7 +93,7 @@ var demod := false               # the demodulator's fitted (equipment bench, fi
 var band := "all"                # the shape the wheel's tuned to (with the demodulator)
 var shapes_known: Dictionary = {}   # shape -> true once you've stood on one
 var subs_found: Dictionary = {}  # sort -> how many you've stood on
-## 6 Dec (docs/unlock-map.md): lenses open as you first need them, Photo from
+## 6 Dec (docs/archive/design-notes/unlock-map.md): lenses open as you first need them, Photo from
 ## the start. Not under the new rules (Creative, tests): all open.
 var unlocked: Dictionary = {"photo": true}
 const LENS_LINES := {
@@ -929,7 +929,7 @@ func compass_markers(_you: Vector3) -> Array:
 	if thermal_mark >= 0.0: out.append({"bearing": thermal_mark, "label": "IR", "always": true, "distance": -1.0})
 	return out
 
-# ---------- Thermal (docs/thermal-lens.md) ----------
+# ---------- Thermal (docs/archive/design-notes/thermal-lens.md) ----------
 
 const TH_REACH := 1500.0         # cave openings this far (in sight)
 const TH_EVERY := .25            # s between fresh looks

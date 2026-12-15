@@ -76,7 +76,7 @@ Only after canon review and appropriate authorisation: issue bounded briefs stat
 
 ## Complete supporting records
 - [Full foundation, including every open issue and omitted historical section](sources/00F_Scope_and_Production_Architecture_v1.0.md)
-- [Complete Decision Register](Decision_Register_v8.0.md)
+- [Complete Decision Register](../archive/game-bible/Decision_Register_v8.0.md)
 - [Investigation routing index](sources/00G_Investigation_Index_v1.0.md)
 - [00F_Scope_Ledger_v0.2.md](sources/00F_Scope_Ledger_v0.2.md)
 - [00F_Integrated_Playable_Proof_v0.3.md](sources/00F_Integrated_Playable_Proof_v0.3.md)

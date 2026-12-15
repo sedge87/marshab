@@ -4,7 +4,7 @@ const MHItems := preload("res://scripts/items.gd")
 const MHLocker := preload("res://scripts/locker.gd")
 const MHFinds := preload("res://scripts/finds.gd")
 
-# Loop slice 5 (docs/subnautica-loop-gap.md): base recipes by item. A plan's
+# Loop slice 5 (docs/archive/design-notes/subnautica-loop-gap.md): base recipes by item. A plan's
 # named finds come from the pack and lockers near the Print Shop; a job takes
 # them, a cancel gives them back; the hydroponics room's silica glazing.
 # Run with: godot --headless --path . --script res://tests/base_finds_test.gd

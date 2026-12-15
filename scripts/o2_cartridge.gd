@@ -8,7 +8,7 @@ extends StaticBody3D
 ## where: "pallet" (inside, until the lid is open), "ground", "carried",
 ## "sled" (on GAR-Y's sled) or "plugged" (in a cradle, for good).
 ##
-## The opening's redesign (8 Nov, docs/opening-days.md): the lander makes its
+## The opening's redesign (8 Nov, docs/archive/design-notes/opening-days.md): the lander makes its
 ## own air, so this is the General Module's. It waits by the lander (on foot
 ## or on GAR-Y's sled) and plugs into the module's outside socket
 ## (scripts/module_life.gd). An older game's lander still takes it.

@@ -1,6 +1,6 @@
 """Generate the test region (gameplay loop prototype, 31 Oct 2026).
 
-One 6 km x 6 km composite region with two landing zones (docs/gameplay-loop-brief.md
+One 6 km x 6 km composite region with two landing zones (docs/archive/design-notes/gameplay-loop-brief.md
 §5.1): open plains with mesas in the south-west, a 2.2 km crater with a layered central
 mound in the east, a canyon scarp along the north edge, a dune field below it,
 polygon-cracked ice fields in the north-west, and ragged hills framing the edge.
@@ -16,7 +16,7 @@ Writes assets/terrain/<id>/:
   colour.png      Terrain3D colour map (half resolution): large-scale tint
   ground_*.png    Terrain3D textures: albedo + height (alpha), normal + roughness (alpha)
 
-Every landform comes from data/region_layout.json (docs/terrain-design.md §13); this script holds the recipes.
+Every landform comes from data/region_layout.json (docs/archive/design-notes/terrain-design.md §13); this script holds the recipes.
 
 Usage: python tools/generate_region.py [region_id] [--quick] [--layout path]
 """
@@ -36,7 +36,7 @@ REGION_ID = ARGS[0] if ARGS else "test_region"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets", "terrain", REGION_ID)
 
-# ---------- the layout (data/region_layout.json, docs/terrain-design.md §13) ----------
+# ---------- the layout (data/region_layout.json, docs/archive/design-notes/terrain-design.md §13) ----------
 # Every landform's place and numbers live in the layout file; this script holds how each kind is made.
 # The names below are the layout read back into the shapes the recipes were written for.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -153,7 +153,7 @@ WRINKLE_RIDGES = [([_xz(p) for p in e["points"]], e["passes"]) for e in landform
 BOULDER_FIELDS = [(e["centre"][0], e["centre"][1], e["radius"]) for e in landforms("boulder_field")]
 SHARP_BOULDERS = [k for k, e in enumerate(landforms("boulder_field")) if e.get("sharp")]   # wind-sharpened rock that wears wheels
 
-# Home (docs/terrain-design.md, 14 Nov): you always land on the plains, within
+# Home (docs/archive/design-notes/terrain-design.md, 14 Nov): you always land on the plains, within
 # `radius` of this centre. The rings are distances from it, for pacing; the
 # land never draws them.
 HOME = {"centre": _xz(_R["home"]["centre"]), "radius": _R["home"]["radius"]}
@@ -185,7 +185,7 @@ _cb = landform("chaos_blocks")
 CHAOS_BLOCKS = (_cb["centre"][0], _cb["centre"][1], _cb["radius"], _cb["block"])   # centre, radius, block size
 _fc = landform("fresh_crater")
 FRESH_CRATER = (_fc["centre"][0], _fc["centre"][1], _fc["radius"])
-# Ring 1 (docs/terrain-design.md).
+# Ring 1 (docs/archive/design-notes/terrain-design.md).
 _ch = landform("channel"); _sl = landform("sliver")
 HOME_GROUND = {
     "frost_hollow": tuple(landform("frost_hollow")["centre"]) + (landform("frost_hollow")["radius"], landform("frost_hollow")["depth"]),   # x, z, radius, depth
@@ -193,7 +193,7 @@ HOME_GROUND = {
     "sand_sheet": tuple(landform("sand_sheet")["centre"]) + (landform("sand_sheet")["radius"],),
     "outcrop": tuple(landform("outcrop")["centre"]) + (landform("outcrop")["radius"], landform("outcrop")["height"]),          # the ladder's place: x, z, radius, height
     "pit": tuple(landform("collapse_pit")["centre"]) + (landform("collapse_pit")["radius"], landform("collapse_pit")["depth"]),  # the rope's place: x, z, radius, depth
-    "pit_shape": landform("collapse_pit"),   # the Pit prototype's skylight (docs/pit-prototype.md §5): ledge, ramp
+    "pit_shape": landform("collapse_pit"),   # the Pit prototype's skylight (docs/archive/design-notes/pit-prototype.md §5): ledge, ramp
     "sliver": {"from": _xz(_sl["points"][0]), "to": _xz(_sl["points"][-1]), "split": tuple(_sl["split"]), "bulge": _sl["bulge"], "half_width": _sl["half_width"], "depth": _sl["depth"]},   # the bridge's
 }
 # Step lines: where the land steps up from the home plain to the Reach. Each follows the geology and
@@ -636,7 +636,7 @@ def add_mesas(h, x, z, masks, medium, edge_warp):
 # ---------- wrinkle ridges ----------
 
 def add_wrinkle_ridges(h, x, z, masks, medium):
-    """Wrinkle ridges on the lava plains (T3, docs/terrain-design.md §13): a broad arch with a tall,
+    """Wrinkle ridges on the lava plains (T3, docs/archive/design-notes/terrain-design.md §13): a broad arch with a tall,
     lumpy crest on top, one side steep and broken into ledges and gullies (too steep for a rover; the
     gullies are scrambles on foot), the other gentler but still too steep to drive, and a few low
     saddles (passes): the only places a rover gets over."""
@@ -1504,7 +1504,7 @@ def add_chaos_blocks(h, x, z, masks, medium):
 
 
 def add_home_ground(h, x, z, masks, medium):
-    """Ring 1's own landforms (docs/terrain-design.md §3 and §6): the frost
+    """Ring 1's own landforms (docs/archive/design-notes/terrain-design.md §3 and §6): the frost
     hollow with its shallow ice, dry channels with low crossings, a
     sand sheet in a mesa's lee, and the places the land locks until you
     have the kit: a ledge-topped outcrop (a ladder) and a collapse pit (a
@@ -1540,7 +1540,7 @@ def add_home_ground(h, x, z, masks, medium):
     knob = 1.0 - smoothstep(1.0, 1.0 + 2.2 / orad, d)
     h[w] = h[w] * (1.0 - knob) + (top + 0.25 * medium[w]) * knob
     h[w] += 1.2 * np.clip(1.0 - (d - 1.1) / 0.9, 0.0, 1.0) * (d > 1.1)   # a little fallen rubble at its foot
-    # The collapse pit (docs/pit-prototype.md §5, 28 Nov): a lava-tube skylight
+    # The collapse pit (docs/archive/design-notes/pit-prototype.md §5, 28 Nov): a lava-tube skylight
     # about 26 x 20 m and 12 m deep with sheer walls, a ledge 6 m down under the
     # south wall, a rubble slope out to the north (about 35 degrees) and a sag
     # in the plain round it you can see from afar. The east lip's overhang and
@@ -1594,7 +1594,7 @@ def add_home_ground(h, x, z, masks, medium):
 
 def cut_model_pit(h, x, z, masks, medium, shape):
     """A pit that is a model in the game (29 Nov: the collapse pit from the art
-    handoff, docs/pit-prototype.md section 12). Its surface, read from above by
+    handoff, docs/archive/design-notes/pit-prototype.md section 12). Its surface, read from above by
     tools/pit_model_bake.gd, is pressed into the ground just under the model,
     so the land follows the pit (the rope's drape, GAR-Y's routes and the hole
     you see from afar) and never shows through it. The plain round it is
@@ -1828,7 +1828,7 @@ def plan_cracks(masks, plans, block):
 
 
 
-# ---------- no straight lines: step lines and broken ground (B2, docs/terrain-design.md §6) ----------
+# ---------- no straight lines: step lines and broken ground (B2, docs/archive/design-notes/terrain-design.md §6) ----------
 
 def smooth_line(control, step=16.0, wiggle=0.0, rng=None):
     """A smooth line through control points, with a meander of `wiggle` metres."""
@@ -2170,7 +2170,7 @@ LAVA_TUBE = dict(_caves["lava_tube"])
 LAVA_TUBE["course"] = [_xz(p) for p in LAVA_TUBE["course"]]
 # Skylights: how far along, radius, which side of the passage the fallen roof lies.
 LAVA_TUBE["skylights"] = [(s["along"], s["radius"], s["side"]) for s in LAVA_TUBE["skylights"]]
-# The deep (docs/terrain-design.md §3): past the upper tube's upstream end the passage goes on, down three
+# The deep (docs/archive/design-notes/terrain-design.md §3): past the upper tube's upstream end the passage goes on, down three
 # steep pitches (old lava falls: rope work, on foot only) to a lower level and the heart's chamber, about
 # 150 m under the plain. It never crosses itself on the map, so a place on the map is one place underground.
 DEEP = dict(_caves["deep"])
@@ -2598,7 +2598,7 @@ def save_heights(h):
 # ---------- ground textures ----------
 # Terrain3D texture slots (the control map refers to these numbers).
 DUST, BEDROCK, SAND, FROST, CLAY, GRAVEL, STRATA, TALUS, ICE, LAVA, PALE_SAND = range(11)
-# Each area's own ground (docs/terrain/region-identity.md): the colour map can only tint the orange textures
+# Each area's own ground (docs/archive/terrain/region-identity.md): the colour map can only tint the orange textures
 # above, so these five give the areas real colour. The control map swaps them in by area (write_control).
 BASALT, CREAM, RED_SPHERULE, SULFUR_CRUST, GYPSUM_FLOOR, BASALT_DUST, SPHERULE_LAG, VEIN_ROCK, PALE_ROCK, PIT_ICE, ICE_BANDS, SULFUR_ROCK = range(11, 23)
 AREA_GROUND = {"basalt_sand": BASALT, "pale_layered": CREAM, "haematite": RED_SPHERULE, "sulfur": SULFUR_CRUST, "gypsum": GYPSUM_FLOOR, "ice_rubble": PIT_ICE}
@@ -2623,7 +2623,7 @@ MATERIALS = [
     ("lava", (104, 78, 68), (70, 54, 50), 0.78, {"cracks": (90, 0.008, 0.4), "blocks": 0.22, "ripples": (9, 0.07)}, (112, 84, 72)),
     # The ripple belts' sand: pale, coarse-grained, in small ripples on the big ones.
     ("pale_sand", (204, 164, 130), (176, 136, 106), 0.92, {"ripples": (17, 0.16), "pebbles": (900, 1, 3)}, (212, 174, 140)),
-    # The areas' own grounds (docs/terrain/region-identity.md).
+    # The areas' own grounds (docs/archive/terrain/region-identity.md).
     # Black basalt sand: near black, fine ripples, a little paler grit in the troughs.
     ("basalt", (52, 48, 50), (30, 28, 31), 0.88, {"ripples": (15, 0.18), "pebbles": (500, 1, 3)}, (52, 48, 50)),
     # Pale layered sediment: cream, banded, finely cracked (the yardang fields).
@@ -3259,7 +3259,7 @@ def write_geology(h, masks):
 
 
 
-# ---------- the ground map and the design's checks (B2, docs/terrain-design.md §10) ----------
+# ---------- the ground map and the design's checks (B2, docs/archive/design-notes/terrain-design.md §10) ----------
 # What's under your boots, for traversal phase 2 (scripts/ground.gd reads ground.png).
 GROUND_KINDS = ["dust", "rock", "sand", "ripples", "gravel", "scree", "ice", "frost", "clay", "lava", "platy_lava", "sharp_boulders"]
 
@@ -3321,7 +3321,7 @@ def find_viewpoints(h, masks):
 
 
 def check_design(h, masks):
-    """The design's own checks (docs/terrain-design.md §6, §8 and §10):
+    """The design's own checks (docs/archive/design-notes/terrain-design.md §6, §8 and §10):
     how often a straight line meets a choice in each ring, that no step
     line is ring-shaped, that nothing you can walk into traps you, and
     that the canyon floor is only driven into by the ramp."""
@@ -3599,7 +3599,7 @@ def check_maze(h, masks):
             "at": [round(float(plan["entry"][0]), 1), round(float(plan["entry"][1]), 1)]}
 
 
-# ---------- named anchors (B5, docs/terrain-design.md §13) ----------
+# ---------- named anchors (B5, docs/archive/design-notes/terrain-design.md §13) ----------
 
 def _slug(name):
     return "".join(ch if ch.isalnum() else "_" for ch in name.lower()).strip("_").replace("__", "_")
@@ -3754,7 +3754,7 @@ def anchor_checks(anchors, previous):
         print(f"  FAIL: data names anchor {a}, which no longer exists")
     return {"count": len(anchors), "moved": moved, "gone_since_last_build": gone_since, "missing_in_data": missing}
 
-# What a choice every so many metres should be at most, ring by ring (docs/terrain-design.md §6).
+# What a choice every so many metres should be at most, ring by ring (docs/archive/design-notes/terrain-design.md §6).
 CHOICE_TARGET = [260.0, 200.0, 200.0]
 
 
@@ -3910,7 +3910,7 @@ def main():
         "glacier": {"from": list(GLACIER["from"]), "flow": list(GLACIER["flow"]), "length": GLACIER["length"], "pits": masks["glacier_pits"]},
         "home_ground": {"frost_hollow": list(HOME_GROUND["frost_hollow"]), "channel": masks["home_channel"], "crossings": masks["home_crossings"],
                         "sand_sheet": list(HOME_GROUND["sand_sheet"]), "pit_model": masks.get("pit_model", {})},
-        # Places the land locks until you have the kit (docs/terrain-design.md §6).
+        # Places the land locks until you have the kit (docs/archive/design-notes/terrain-design.md §6).
         # Places that an event opens or uncovers later in the game (the story decides when).
         "reveals": [
             {"id": "deep_plug", "by": "marsquake", "what": "the rockfall past the lava tube's cold trap comes down: the way into the deep", "position": caves[0]["mouth"], "cave": "lava_tube"},

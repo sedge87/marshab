@@ -4,7 +4,7 @@ const MHItems := preload("res://scripts/items.gd")
 const OUTCROPS := preload("res://scripts/outcrops.gd")
 const ROVER := preload("res://scripts/companion_rover.gd")
 
-# Slice 7 (docs/subnautica-loop-gap.md): rock outcrops you break with the
+# Slice 7 (docs/archive/design-notes/subnautica-loop-gap.md): rock outcrops you break with the
 # hammer. The spots are the same every time; without the hammer in hand it
 # won't break; each break drops a chunk until it's spent, and spent stays spent
 # through a save; a haematite chunk is iron in the pack; the rock survey's
