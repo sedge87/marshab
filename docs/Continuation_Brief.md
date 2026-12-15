@@ -41,7 +41,7 @@ Everything below until the approved First Home brief is background for reference
 
 You are the Pathfinder, the first human on the ground in Aeolis Reach. Machines came ahead to prepare the way. Their outposts have stopped answering. There are people above you who trust you with the decision to bring them down. You get to decide where to live, which question to follow today and how far you are willing to go to answer it.
 
-The personal inspiration matters. The earlier chat recollection describes your wife, an architect who enjoyed building in Subnautica but found the deeper exploration difficult. The approved vision independently preserves that player experience. Both halves deserve real play. The building should be satisfying while you are doing it. A player who loves their home should still be able to see the most extraordinary thing in the game.
+The personal inspiration matters. The game is inspired by a player who loved building in Subnautica but found the deeper exploration difficult. The approved vision independently preserves that player experience. Both halves deserve real play. The building should be satisfying while you are doing it. A player who loves their home should still be able to see the most extraordinary thing in the game.
 
 **Go further** means more than kilometres. Yesterday you could see a route but had no way to read it, reach it or get back safely. Today you have learned something, made something, earned help or found a better way through. **Make it home** has two meanings. Bring yourself back safely. Make the place you return to yours.
 
