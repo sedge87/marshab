@@ -12,7 +12,7 @@ Supporting:
 - **game-bible/** — the approved V1.1 chapters (01–07), `Game_Bible_V1.1.md`, `Decision_Register_v13.0.md` (official record through D-140) and `sources/`, the original foundation records the Bible cites.
 - **house-style.md** and **house-style/** — the art rules for models (role materials, Blender rules).
 - **MarsHabitat_Balance.xlsx** — live balance spreadsheet; `tools/import_balance.py` turns it into data/resources.json and data/hazards.json.
-- `/CONTROLS.md` (repo root) — controls.
+- Controls: in game, Escape → Controls (the old CONTROLS.md is archived).
 
 ## Rules
 - If two documents disagree, the order is Decision_Register.md → Game_Bible.md → game-bible/ originals. Report the conflict; don't pick silently.
